@@ -77,4 +77,17 @@ With `partialPrefetching`, `cookies()` can return during a runtime prerender. Su
 - shadcn/ui uses the "new-york" style with a neutral base color. Theme colors are CSS variables in `app/globals.css`, mapped in `tailwind.config.ts` (Tailwind **v3**, with `tailwindcss-animate`). Add primitives with `npx shadcn@latest add <name>`, which puts them in `components/ui/`.
 - Combine class names with `cn()` from `lib/utils.ts`. Icons come from `lucide-react`. Dark mode uses `next-themes` with `attribute="class"` (set in `app/layout.tsx`).
 - The `@/*` import alias points to the repo root.
-- `components/tutorial/*`, `hero`, `deploy-button`, `next-logo` and `supabase-logo`, plus the nav and footer copied into `app/page.tsx` and `app/protected/layout.tsx`, are starter demo content. Replace them as the app takes shape.
+- The homepage hero (`app/page.tsx`) is always dark, whatever the theme; the rest of the site follows the visitor's setting. Its art is `components/skyline/`, an original Stanford night scene drawn as halftone dots with WebGL. It's a close view with Memorial Church centred, Hoover Tower to its left, a full moon, the Dish small on the foothills, and palms at several depths.
+  - The palette is restrained: warm white and pale gold on deep navy, soft blue in the shadows. Colour appears only on the mosaic, Hoover's belfry, the roofs and the palms.
+  - Rendering takes two passes. `FIELD_FRAG` in `shaders.ts` paints the scene from 2D shapes, one texel per dot. `DRAW_FRAG` draws each dot, sized by brightness.
+  - `renderer.ts` handles the framing for wide and tall screens.
+  - `skyline.tsx` runs the 30fps loop: palms sway, stars twinkle, a shooting star appears every 10–20 s and the Dish sends up its beam. The loop pauses when the tab is hidden or the hero is off screen. With reduced motion it shows one still frame and no events.
+  - The dot grid never moves, and animation only changes dots' size and colour; anything that slides by fractions of a dot makes the image shimmer. Only the shooting star moves freely. That's why there is no parallax.
+- The homepage hero is pinned (`components/home/hero-scroll.tsx`) while the sections below slide over it.
+  - A fixed header (`components/home/site-header.tsx`) keeps Sign in and Sign up reachable. It turns solid and shows the site name once the hero is covered.
+  - If frames keep coming in slowly, the hero loop drops to standard resolution, a safeguard for slow devices.
+  - It sets `--hero-p` and `--hero-drift` CSS variables. The scene dims through opacity, the heading drifts and fades, and the stars fade through the shader's `uStars` uniform. The canvas is never moved or scaled on scroll.
+  - Sections fade in with `components/home/reveal.tsx`.
+- The auth pages (`app/auth/layout.tsx`) and `/startups` sit on `components/night-sky/`: the hero's sky and slow stars, without the buildings or the moon, at a low frame rate. The first shooting star appears within 2 s of opening the page, then one every 10–20 s; the frame rate rises only while it's on screen.
+  - They use the shared `NIGHT_PAGE` and `NIGHT_CARD` classes from `components/night-sky/styles.ts`.
+  - The page wrapper carries `dark`, so shadcn inputs and buttons match the hero's header buttons.

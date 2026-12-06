@@ -9,8 +9,8 @@ const defaultUrl = process.env.VERCEL_URL
 
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
-  title: "SFC Startup Central",
-  description: "SFC Startup Central is coming soon.",
+  title: "Stanford Startup Central",
+  description: "Stanford Startup Central is coming soon.",
 };
 
 const geistSans = Geist({

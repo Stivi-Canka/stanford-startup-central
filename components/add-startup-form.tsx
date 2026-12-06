@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ONE_LINER_MAX } from "@/lib/startups";
+import { NIGHT_CARD } from "@/components/night-sky/styles";
 import { cn } from "@/lib/utils";
 
 const initialState: AddStartupState = { status: "idle" };
@@ -28,7 +29,7 @@ export function AddStartupForm({ className }: { className?: string }) {
   });
   const error = (name: StartupField) =>
     state.errors?.[name] ? (
-      <p id={`startup-${name}-error`} className="text-sm text-red-500">
+      <p id={`startup-${name}-error`} className="text-sm text-red-400">
         {state.errors[name]}
       </p>
     ) : null;
@@ -36,7 +37,7 @@ export function AddStartupForm({ className }: { className?: string }) {
   return (
     <form
       action={formAction}
-      className={cn("rounded-lg border p-4 sm:p-5", className)}
+      className={cn(NIGHT_CARD, "p-5 sm:p-6", className)}
       noValidate
     >
       <h2 className="mb-4 font-semibold">Add your startup</h2>
@@ -78,7 +79,7 @@ export function AddStartupForm({ className }: { className?: string }) {
           aria-live="polite"
           className={cn(
             "text-sm",
-            state.status === "error" ? "text-red-500" : "text-muted-foreground",
+            state.status === "error" ? "text-red-400" : "text-muted-foreground",
           )}
         >
           {state.message}
