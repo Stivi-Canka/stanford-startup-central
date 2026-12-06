@@ -2,6 +2,7 @@ import { AuthButton } from "@/components/auth-button";
 import { EnvVarWarning } from "@/components/env-var-warning";
 import { ForestBackdrop } from "@/components/forest-backdrop";
 import { hasEnvVars } from "@/lib/utils";
+import Link from "next/link";
 import { Suspense } from "react";
 
 export default function Home() {
@@ -28,6 +29,14 @@ export default function Home() {
             SFC Startup Central
           </h1>
           <p className="mt-4 text-lg text-zinc-300 sm:text-xl">Coming soon.</p>
+          <p className="mt-8">
+            <Link
+              href="/startups"
+              className="text-sm font-medium text-white underline underline-offset-4 hover:text-zinc-300"
+            >
+              Browse startups →
+            </Link>
+          </p>
         </section>
       </main>
 
