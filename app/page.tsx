@@ -1,58 +1,60 @@
-import { DeployButton } from "@/components/deploy-button";
-import { EnvVarWarning } from "@/components/env-var-warning";
 import { AuthButton } from "@/components/auth-button";
-import { Hero } from "@/components/hero";
-import { ThemeSwitcher } from "@/components/theme-switcher";
-import { ConnectSupabaseSteps } from "@/components/tutorial/connect-supabase-steps";
-import { SignUpUserSteps } from "@/components/tutorial/sign-up-user-steps";
+import { EnvVarWarning } from "@/components/env-var-warning";
+import { ForestBackdrop } from "@/components/forest-backdrop";
 import { hasEnvVars } from "@/lib/utils";
-import Link from "next/link";
 import { Suspense } from "react";
 
 export default function Home() {
   return (
-    <main className="min-h-screen flex flex-col items-center">
-      <div className="flex-1 w-full flex flex-col gap-20 items-center">
-        <nav className="w-full flex justify-center border-b border-b-foreground/10 h-16">
-          <div className="w-full max-w-5xl flex justify-between items-center p-3 px-5 text-sm">
-            <div className="flex gap-5 items-center font-semibold">
-              <Link href={"/"}>Next.js Supabase Starter</Link>
-              <div className="flex items-center gap-2">
-                <DeployButton />
-              </div>
-            </div>
-            {!hasEnvVars ? (
-              <EnvVarWarning />
-            ) : (
-              <Suspense>
-                <AuthButton />
-              </Suspense>
-            )}
-          </div>
-        </nav>
-        <div className="flex-1 flex flex-col gap-20 max-w-5xl p-5">
-          <Hero />
-          <main className="flex-1 flex flex-col gap-6 px-4">
-            <h2 className="font-medium text-xl mb-4">Next steps</h2>
-            {hasEnvVars ? <SignUpUserSteps /> : <ConnectSupabaseSteps />}
-          </main>
-        </div>
+    // `dark` pins the shadcn tokens (e.g. the auth buttons) to dark mode on this page.
+    <div className="dark relative min-h-svh bg-black text-white [color-scheme:dark]">
+      <ForestBackdrop />
 
-        <footer className="w-full flex items-center justify-center border-t mx-auto text-center text-xs gap-8 py-16">
-          <p>
-            Powered by{" "}
-            <a
-              href="https://supabase.com/?utm_source=create-next-app&utm_medium=template&utm_term=nextjs"
-              target="_blank"
-              className="font-bold hover:underline"
-              rel="noreferrer"
-            >
-              Supabase
-            </a>
-          </p>
-          <ThemeSwitcher />
-        </footer>
-      </div>
-    </main>
+      <header className="absolute inset-x-0 top-0 z-10">
+        <nav className="flex h-16 items-center justify-end px-5 text-sm sm:px-8">
+          {!hasEnvVars ? (
+            <EnvVarWarning />
+          ) : (
+            <Suspense>
+              <AuthButton />
+            </Suspense>
+          )}
+        </nav>
+      </header>
+
+      <main className="relative">
+        <section className="flex min-h-svh flex-col justify-end px-5 pb-[14svh] sm:px-8">
+          <h1 className="text-5xl font-semibold tracking-tight sm:text-7xl">
+            SFC Startup Central
+          </h1>
+          <p className="mt-4 text-lg text-zinc-300 sm:text-xl">Coming soon.</p>
+        </section>
+      </main>
+
+      {/* Scroll room for the forest to zoom and fade, ending on the credit. */}
+      <footer className="relative flex min-h-[50svh] items-end px-5 pb-8 text-xs text-zinc-500 sm:px-8">
+        <p>
+          Animation:{" "}
+          <a
+            href="https://www.ascii-magic.com/ascii/redwood-forest-light"
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-4 hover:text-zinc-300"
+          >
+            Redwood Forest Light
+          </a>{" "}
+          by{" "}
+          <a
+            href="https://www.ascii-magic.com"
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-4 hover:text-zinc-300"
+          >
+            ASCII Magic
+          </a>
+          , MIT License.
+        </p>
+      </footer>
+    </div>
   );
 }
