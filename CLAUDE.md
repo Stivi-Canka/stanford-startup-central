@@ -1,0 +1,73 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+@AGENTS.md
+
+## Project state
+
+This repo is the official Next.js + Supabase starter (`create-next-app --example with-supabase`), not yet customized. The installed Next.js is **16.x** (App Router). `next`, `@supabase/ssr` and `@supabase/supabase-js` are set to `latest` in `package.json`, so `package-lock.json` decides the real versions. Check `node_modules/next/dist/docs/` before relying on Next.js APIs you remember.
+
+The linked Supabase project is set in `.mcp.json` (Supabase MCP server). Its `public` schema has no tables yet, and the repo has no local `supabase/` directory, migrations or generated database types.
+
+## Rules
+
+- **Database changes:** make every schema change as a migration through the Supabase MCP (`apply_migration`). Don't run DDL through `execute_sql`, and don't change the schema in the dashboard.
+- **New tables:** the migration that creates a table must also enable RLS on it, add its policies and grant explicit access to `anon` and/or `authenticated`. Never leave a table unprotected or without grants between migrations.
+- **Secrets:** never put a secret key (for example the Supabase secret or service-role key) in a `NEXT_PUBLIC_` variable, because Next.js ships those to the browser. Never commit `.env.local` (it's in `.gitignore`).
+- **Destructive operations:** ask the user before deleting data or dropping tables, even inside a migration.
+
+## Commands
+
+```bash
+npm run dev      # dev server on http://localhost:3000
+npm run build    # production build (also surfaces cacheComponents / prerender errors)
+npm run start    # serve the production build
+npm run lint     # eslint . (next/core-web-vitals + next/typescript)
+npx tsc --noEmit # type-check
+```
+
+No test framework is configured.
+
+If `cacheComponents` errors appear only during `next build`, run `next build --debug-prerender` to get stack traces that name the failing component.
+
+Env vars go in `.env.local` (copy from `.env.example`): `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (a legacy anon key also works). `hasEnvVars` in `lib/utils.ts` is starter scaffolding. When the vars are missing, it skips the proxy auth check and shows `EnvVarWarning` instead of `AuthButton`.
+
+## Architecture
+
+### Three Supabase clients, chosen by where the code runs
+
+- `lib/supabase/client.ts`: `createBrowserClient`, for `"use client"` components (all the auth forms use it).
+- `lib/supabase/server.ts`: async `createClient()` built on `cookies()`, for Server Components, Route Handlers and Server Actions. Its `setAll` deliberately ignores errors, because Server Components can't set cookies; the proxy refreshes sessions instead.
+- `lib/supabase/proxy.ts`: `updateSession()`, called only from the root `proxy.ts`.
+
+Create a new client in each request or function. Never store one in a module-level variable (this matters on Fluid compute).
+
+Auth checks use `supabase.auth.getClaims()`, which verifies the JWT, rather than `getUser()`.
+
+### Session refresh and route protection (`proxy.ts`)
+
+`proxy.ts` is Next 16's rename of `middleware.ts`, and it exports `proxy`, not `middleware`. It runs on every non-static path and calls `updateSession`, which:
+
+1. Refreshes the session through `getClaims()`. Don't put any code between `createServerClient` and `getClaims()`, or users can get logged out at random.
+2. Redirects unauthenticated users to `/auth/login` unless the path is `/`, starts with `/login` or starts with `/auth`. **Every new route is therefore auth-protected by default.** To make a route public, add it to that allowlist in `lib/supabase/proxy.ts`.
+3. Must return `supabaseResponse` itself. If you build a different response, copy its cookies onto it, or the browser and server sessions fall out of sync.
+
+### Auth flow
+
+Login uses email and password. The pages live in `app/auth/*`, and each one renders a client form from `components/*-form.tsx` that calls the browser client directly. No Server Actions are involved.
+
+Links in Supabase emails point to `app/auth/confirm/route.ts`. That route calls `verifyOtp({ token_hash, type })`, then redirects to the `next` query param (default `/`) or to `/auth/error?error=...`.
+
+After login, and through sign-up's `emailRedirectTo`, users go to `/protected`. `app/protected/` is the sample authenticated area, and its page runs its own server-side `getClaims()` check as well.
+
+### `cacheComponents: true` (next.config.ts)
+
+With this flag, any server component that calls `cookies()` or `headers()`, or awaits uncached data, needs a parent `<Suspense>` boundary. The alternative is to cache the data with `"use cache"`. The server Supabase client reads cookies, so **every component that uses `lib/supabase/server.ts` needs a `<Suspense>` boundary**. For examples, see `AuthButton` in `app/page.tsx` and `UserDetails` in `app/protected/page.tsx`.
+
+### UI
+
+- shadcn/ui uses the "new-york" style with a neutral base color. Theme colors are CSS variables in `app/globals.css`, mapped in `tailwind.config.ts` (Tailwind **v3**, with `tailwindcss-animate`). Add primitives with `npx shadcn@latest add <name>`, which puts them in `components/ui/`.
+- Combine class names with `cn()` from `lib/utils.ts`. Icons come from `lucide-react`. Dark mode uses `next-themes` with `attribute="class"` (set in `app/layout.tsx`).
+- The `@/*` import alias points to the repo root.
+- `components/tutorial/*`, `hero`, `deploy-button`, `next-logo` and `supabase-logo`, plus the nav and footer copied into `app/page.tsx` and `app/protected/layout.tsx`, are starter demo content. Replace them as the app takes shape.
