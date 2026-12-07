@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { getSkyView, skyDay, subscribeSkyMode, type SkyView } from "@/lib/sky-time";
 import { cn } from "@/lib/utils";
 import { BANNER_MESSAGES } from "./banner";
-import { gullAt, newGulls, newPlane, pickMessage, planeAt, type Gull, type Plane, type Vec4 } from "./flyers";
+import { newPlane, pickMessage, planeAt, type Plane } from "./flyers";
 import { GUST_LIFE, heroStill, NO_EFFECTS, SkylineRenderer, type SkylineEffects } from "./renderer";
 import { BACKDROP, type SceneMode } from "./scene-mode";
 import { drawStill, isTouchDevice } from "./still";
@@ -19,7 +19,6 @@ const SHOOT_LIFE = 0.9;
 const BEAM_EVERY: [number, number] = [16, 32];
 const BEAM_LIFE = 5.5;
 const GUST_EVERY: [number, number] = [20, 30];
-const GULL_EVERY: [number, number] = [15, 30];
 const PLANE_EVERY: [number, number] = [60, 90];
 // A still frame (reduced motion, or a paused loop) re-checks Stanford time this often.
 const RECHECK_MS = 60_000;
@@ -33,8 +32,8 @@ const between = ([a, b]: [number, number]) => a + Math.random() * (b - a);
  * at night or in golden hour, following the time at Stanford (lib/sky-time.ts)
  * with a gradual blend at sunrise and sunset. Decorative, so it's hidden from
  * assistive tech. Palms sway, with a gust every 20-30 s. At night stars twinkle,
- * and a shooting star and the Dish's beam appear now and then; by day gulls glide
- * past and, more rarely, a banner plane. The dot grid never moves.
+ * and a shooting star and the Dish's beam appear now and then; by day a red
+ * banner plane crosses from right to left, high above the buildings. The dot grid never moves.
  *
  * Phones and tablets render lighter: one sample per dot, a capped resolution
  * and 20 frames a second. It's never blank. Reduced motion, or a desktop too
@@ -74,7 +73,7 @@ export function Skyline({ className }: { className?: string }) {
     // first section covers it. Stars fade with it; at 1 the loop pauses.
     let covered = 0;
     // Occasional events, scheduled on the scene clock. Night: shooting stars and
-    // the Dish's beam. Day: gulls and the banner plane.
+    // the Dish's beam. Day: the banner plane.
     let shoot: [number, number, number] | null = null;
     let shootAt = clock + between([4, 12]);
     let shootStart = 0;
@@ -82,8 +81,6 @@ export function Skyline({ className }: { className?: string }) {
     let beamStart = -100;
     let gustAt = clock + between([8, 14]);
     let gustStart = -100;
-    let gulls: Gull[] = [];
-    let gullAtTime = clock + between([4, 9]);
     let plane: Plane | null = null;
     let planeAtTime = clock + between([18, 30]);
     let lastMessage: string | null = null;
@@ -125,7 +122,6 @@ export function Skyline({ className }: { className?: string }) {
         beam: beamAge <= BEAM_LIFE ? beamAge : -1,
         stars,
         gust: gustAge <= GUST_LIFE ? gustAge : -1,
-        gulls: gulls.map((g) => gullAt(g, clock, size.w)).filter((g): g is Vec4 => g !== null),
         plane: plane ? planeAt(plane, clock, size.w) : null,
       };
     };
@@ -166,14 +162,6 @@ export function Skyline({ className }: { className?: string }) {
         gustAt = clock + between(GUST_EVERY);
       }
       const plan = renderer.flightPlan();
-      if (clock >= gullAtTime) {
-        if (isDay) {
-          const y = plan.gullBand[0] + Math.random() * (plan.gullBand[1] - plan.gullBand[0]);
-          gulls.push(...newGulls(clock, { width: plan.width, cell: plan.cell, y, span: plan.gullSpan, speed: plan.gullSpeed }));
-        }
-        gullAtTime = clock + between(GULL_EVERY);
-      }
-      gulls = gulls.filter((g) => gullAt(g, clock, plan.width) !== null);
       if (clock >= planeAtTime) {
         if (isDay && !plane) {
           lastMessage = pickMessage(BANNER_MESSAGES, lastMessage);

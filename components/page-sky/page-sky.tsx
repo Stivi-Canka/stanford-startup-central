@@ -2,16 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { gullAt, newGulls, type Gull, type Vec4 } from "@/components/skyline/flyers";
-import { createContext, maxCanvasSide } from "@/components/skyline/renderer";
+import { createContext, GUST_CROSSING, GUST_LIFE, maxCanvasSide } from "@/components/skyline/renderer";
 import { BACKDROP, type SceneMode } from "@/components/skyline/scene-mode";
 import { DRAW_FRAG, VERT } from "@/components/skyline/shaders";
 import { cappedDpr, drawStill, type StillScene } from "@/components/skyline/still";
 import { getSkyView, skyDay, subscribeSkyMode, type SkyView } from "@/lib/sky-time";
 import { cn } from "@/lib/utils";
-import { MAX_SKY_GULLS, SKY_FRAG } from "./shaders";
+import { MAX_SKY_GULLS, MAX_SKY_PALMS, SKY_FRAG } from "./shaders";
 
 const FPS = 8;                         // the stars change slowly, so a few frames a second is plenty
+const FPS_PALMS = 15;                  // enough for the palms' slow sway
 const FPS_MOVING = 30;                 // smooth while a shooting star or a gull crosses
+const GUST_EVERY: [number, number] = [20, 30];
 const SHOOT_EVERY: [number, number] = [10, 20];
 const SHOOT_LIFE = 0.9;
 const GULL_EVERY: [number, number] = [35, 60];   // calmer than the homepage
@@ -23,20 +25,47 @@ const DAY_PAPER: [number, number, number] = [5 / 255, 6 / 255, 12 / 255];
 
 const between = ([a, b]: [number, number]) => a + Math.random() * (b - a);
 
+/** Where golden hour's sun sits: low near the bottom right. */
+const sunFor = (w: number, h: number): [number, number, number] => [w * 0.84, h * 0.9, Math.min(22, Math.max(9, 0.014 * Math.max(w, h)))];
+
+/**
+ * Palms framing the page's edges, in scene units (h CSS px each, y up from the
+ * bottom edge, x = 0 at the centre), far to near. They stand at the sides, so
+ * the middle, where the form card sits, stays calm: on wide screens two each
+ * side reaching at most about a fifth of the width in; on phones and tall
+ * screens one in each bottom corner, below the card.
+ */
+function palmsFor(w: number, h: number): number[][] {
+  const S = h;
+  // A palm by where its crown is (CSS px from the top left) and its frond length.
+  const palm = (x: number, crownY: number, reach: number, phase: number) => {
+    const size = reach / (0.3 * S);
+    return [(x - w / 2) / S, (h - crownY) / S - 0.95 * size, size, phase];
+  };
+  if (w < 640 || w / h < 0.9) {
+    const reach = Math.min(0.36 * w, 0.2 * h);
+    return [palm(0, 0.88 * h, reach, 1.3), palm(w, 0.83 * h, reach * 1.1, 2.2)];
+  }
+  return [
+    palm(0.13 * w, 0.62 * h, Math.min(0.14 * h, 0.09 * w), 3.7),
+    palm(0.88 * w, 0.64 * h, Math.min(0.13 * h, 0.085 * w), 4.6),
+    palm(0.035 * w, 0.4 * h, Math.min(0.25 * h, 0.16 * w), 1.3),
+    palm(0.965 * w, 0.34 * h, Math.min(0.27 * h, 0.17 * w), 2.2),
+  ];
+}
+
 /**
  * The hero's sky behind forms and content, following the time at Stanford like
  * the hero (lib/sky-time.ts). Night: slowly twinkling stars and an occasional
  * shooting star. Golden hour: the warm sky, the sun low near the bottom right,
  * and now and then a gull, only at heights clear of every card (`sky-avoid`).
+ * With `palms`, the hero's palms sway at the edges, with a gust every 20-30 s.
  * No moon or buildings, on the same fixed halftone grid. Decorative. Reduced
- * motion gets a still frame with no flyovers. It's never blank: without WebGL
- * (or if it fails or is lost) a 2D canvas shows a still of the sky
+ * motion gets a still frame with no flyovers or sway. It's never blank: without
+ * WebGL (or if it fails or is lost) a 2D canvas shows a still of the sky
  * (components/skyline/still.ts), and failing that a gradient in its colours.
  */
-/** Where golden hour's sun sits: low near the bottom right. */
-const sunFor = (w: number, h: number): [number, number, number] => [w * 0.84, h * 0.9, Math.min(22, Math.max(9, 0.014 * Math.max(w, h)))];
-
-export function PageSky({ className }: { className?: string }) {
+export function PageSky({ className, palms = false }: { className?: string; palms?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stillRef = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState<SceneMode>("loading");
@@ -193,6 +222,11 @@ export function PageSky({ className }: { className?: string }) {
     const gullData = new Float32Array(MAX_SKY_GULLS * 4);
     const liveGulls = (): Vec4[] => gulls.map((g) => gullAt(g, clock, size.w)).filter((g): g is Vec4 => g !== null);
 
+    // Gusts crossing the palms, scheduled on the sky's clock.
+    let gustStart = -100;
+    let gustAt = between([6, 12]);
+    const palmData = new Float32Array(MAX_SKY_PALMS * 4);
+
     const render = (time: number, day: number, moving: boolean) => {
       if (gl.isContextLost()) return;
       const { w, h, cellPx, dpr, cols, rows } = size;
@@ -212,6 +246,18 @@ export function PageSky({ className }: { className?: string }) {
       gullData.fill(0);
       if (moving) liveGulls().slice(0, MAX_SKY_GULLS).forEach((g, i) => gullData.set(g, i * 4));
       gl.uniform4fv(gl.getUniformLocation(sky, "uGulls"), gullData);
+      // Palms, lit at night from the upper left and by day from the sun.
+      const layout = palms ? palmsFor(w, h).slice(0, MAX_SKY_PALMS) : [];
+      palmData.fill(0);
+      layout.forEach((pm, i) => palmData.set(pm, i * 4));
+      gl.uniform1f(gl.getUniformLocation(sky, "uScale"), h);
+      gl.uniform4fv(gl.getUniformLocation(sky, "uPalms"), palmData);
+      gl.uniform1f(gl.getUniformLocation(sky, "uPalmCount"), layout.length);
+      const half = w / 2 / h;
+      const gustAge = moving && time - gustStart <= GUST_LIFE ? time - gustStart : -1;
+      gl.uniform3f(gl.getUniformLocation(sky, "uGust"), gustAge, -half - 0.15, (2 * half + 0.3) / GUST_CROSSING);
+      const [sunX, sunY] = sunFor(w, h);
+      gl.uniform4f(gl.getUniformLocation(sky, "uLights"), -1.2 * half, 1.2, (sunX - w / 2) / h, (h - sunY) / h);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -254,7 +300,7 @@ export function PageSky({ className }: { className?: string }) {
       raf = 0;
       if (!animating()) { last = 0; return; }
       raf = requestAnimationFrame(loop);
-      const fps = shootAge() >= 0 || gulls.length ? FPS_MOVING : FPS;
+      const fps = shootAge() >= 0 || gulls.length ? FPS_MOVING : palms ? FPS_PALMS : FPS;
       if (last && now - last < 1000 / fps - 2) return;
       if (last) clock += Math.min(now - last, 250) / 1000;
       last = now;
@@ -271,6 +317,10 @@ export function PageSky({ className }: { className?: string }) {
         gullTime = clock + between(GULL_EVERY);
       }
       gulls = gulls.filter((g) => gullAt(g, clock, size.w) !== null);
+      if (palms && clock >= gustAt) {
+        gustStart = clock;
+        gustAt = clock + between(GUST_EVERY);
+      }
       try {
         render(clock, day, true);
       } catch (error) {
@@ -349,7 +399,7 @@ export function PageSky({ className }: { className?: string }) {
         gl.deleteFramebuffer(fbo);
       }
     };
-  }, []);
+  }, [palms]);
 
   return (
     <div aria-hidden="true" className={cn("overflow-hidden", className)} data-scene={mode}>

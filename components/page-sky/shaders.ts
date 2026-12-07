@@ -1,13 +1,16 @@
 // The hero's sky without the buildings, behind forms and content. Night: deep
 // navy, slowly twinkling stars, now and then a shooting star. Golden hour: deep
 // blue to warm amber, the sun low near the bottom right, now and then a gull.
+// Optionally the hero's swaying palms framing the edges (uPalmCount > 0).
 // uDay blends the two. GLSL ES 1.00. SKY_FRAG paints one texel per halftone
-// dot; the hero's draw pass turns each texel into a round dot. Everything is in
-// CSS px from the top left.
+// dot; the hero's draw pass turns each texel into a round dot. Positions are in
+// CSS px from the top left; palms in scene units (uScale CSS px each, y up,
+// x = 0 at the centre, y = 0 at the bottom edge).
 
-import { SHARED_GLSL } from "@/components/skyline/shaders";
+import { PALM_GLSL, SHARED_GLSL } from "@/components/skyline/shaders";
 
 export const MAX_SKY_GULLS = 2;
+export const MAX_SKY_PALMS = 4;
 
 export const SKY_FRAG = /* glsl */ `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -24,10 +27,23 @@ uniform vec2 uStreak;    // shooting star speed (px/s) and tail length (px)
 uniform float uDay;      // 0 = night .. 1 = golden hour
 uniform vec3 uSun;       // golden hour: x, y, radius (CSS px)
 uniform vec4 uGulls[${MAX_SKY_GULLS}];   // x, y (CSS px), wingspan in dots (0 = none), wing position
+uniform float uScale;    // CSS px per scene unit, for the palms
+uniform vec4 uPalms[${MAX_SKY_PALMS}];   // base x, base y, size, sway phase (scene units)
+uniform float uPalmCount;
+uniform vec3 uGust;      // a gust crossing left to right: age (s; < 0 = none), start x, speed (units/s)
+uniform vec4 uLights;    // where the palms' night rim light and golden-hour sun are, scene units
 
 ${SHARED_GLSL}
 
-vec3 sky(vec2 px, vec3 starAdd) {
+float gMos;              // unused here; the shared palm code clears it under fronds
+vec3 pick(vec3 n, vec3 g, float depth) {
+  if (uDay <= 0.0) return n;
+  return uDay >= 1.0 ? g : mix(n, g, uDay);
+}
+
+${PALM_GLSL}
+
+vec3 sky(vec2 px, vec3 starAdd, float t) {
   vec3 col = vec3(0.0);
   if (uDay < 1.0) {
     // Darkest at the top, a little lighter toward the bottom, as in the hero.
@@ -56,12 +72,24 @@ vec3 sky(vec2 px, vec3 starAdd) {
     float d = length(px - uSun.xy), R = uSun.z, beyond = max(d - R, 0.0);
     day += vec3(1.0, 0.66, 0.32) * (0.6 * exp(-beyond / (R * 1.3)) + 0.2 * exp(-beyond / (R * 6.0)));
     day = mix(day, G_SUN, fill(d - R, uCell * 0.5));
+    col = uDay >= 1.0 ? day : mix(col, day, uDay);
+  }
+  // Palms framing the edges, swaying as on the homepage.
+  if (uPalmCount > 0.0) {
+    vec2 p = vec2(px.x - 0.5 * uSize.x, uSize.y - px.y) / uScale;
+    float aa = 0.5 * uCell / uScale;
+    for (int i = 0; i < ${MAX_SKY_PALMS}; i++) {
+      if (float(i) >= uPalmCount) break;
+      palm(p, uPalms[i], t, aa, 0.0, uLights.xy, uLights.zw, col);
+    }
+  }
+  // By day, now and then a gull, in front of everything.
+  if (uDay > 0.0) {
     for (int i = 0; i < ${MAX_SKY_GULLS}; i++) {
       vec4 gull = uGulls[i];
       if (gull.z == 0.0) continue;
-      day = mix(day, GULL, fill(sdGull(vec2(px.x - gull.x, gull.y - px.y) / uCell, abs(gull.z), gull.w), 0.6));
+      col = mix(col, GULL, fill(sdGull(vec2(px.x - gull.x, gull.y - px.y) / uCell, abs(gull.z), gull.w), 0.6) * uDay);
     }
-    col = uDay >= 1.0 ? day : mix(col, day, uDay);
   }
   return col;
 }
@@ -77,7 +105,7 @@ void main() {
   vec3 sum = vec3(0.0);
   for (int j = 0; j < 2; j++) {
     for (int i = 0; i < 2; i++) {
-      sum += sky((cellId + vec2(0.25 + 0.5 * float(i), 0.25 + 0.5 * float(j))) * uCell, starAdd);
+      sum += sky((cellId + vec2(0.25 + 0.5 * float(i), 0.25 + 0.5 * float(j))) * uCell, starAdd, uTime);
     }
   }
   gl_FragColor = vec4(clamp(sum * 0.25, 0.0, 1.0), 1.0);

@@ -1,6 +1,6 @@
-// Daytime flyovers, in CSS px from the canvas's top left: gulls gliding past
-// and, now and then, the red banner plane. Shaders draw them by lighting dots
-// on the fixed grid, so they move smoothly without moving the grid.
+// Daytime flyovers, in CSS px from the canvas's top left: the hero's red banner
+// plane and the page sky's gulls. Shaders draw them by lighting dots on the
+// fixed grid, so they move smoothly without moving the grid.
 
 import { BANNER_ROWS, bannerBitmap } from "./banner";
 
@@ -64,9 +64,14 @@ export type Plane = {
 
 const NOSE_TO_BANNER = 18;   // dots from the plane's nose to the banner's near edge
 
+/**
+ * The plane always flies right to left, towing the banner behind it to its
+ * right. The text reads left to right from the plane, so the words come into
+ * view in reading order as it enters.
+ */
 export function newPlane(t: number, o: { cell: number; y: number; speed: number; message: string }): Plane {
   const { data, width } = bannerBitmap(o.message);
-  return { start: t, dir: Math.random() < 0.5 ? 1 : -1, y: o.y, speed: o.speed, cell: o.cell, bannerWidth: width, text: data };
+  return { start: t, dir: -1, y: o.y, speed: o.speed, cell: o.cell, bannerWidth: width, text: data };
 }
 
 /** The plane (x, y, direction, opacity) and its banner (left, top, width and height in dots), or null once past. */

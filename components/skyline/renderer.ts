@@ -1,6 +1,6 @@
 import { BANNER_TEX_H, BANNER_TEX_W } from "./banner";
 import type { Vec4 } from "./flyers";
-import { DRAW_FRAG, fieldFrag, MAX_GULLS, MAX_PALMS, VERT } from "./shaders";
+import { DRAW_FRAG, fieldFrag, MAX_PALMS, VERT } from "./shaders";
 import { cappedDpr, type StillScene } from "./still";
 import type { SkyView } from "@/lib/sky-time";
 
@@ -17,25 +17,20 @@ export type SkylineEffects = {
   stars: number;
   /** Age in seconds of a gust crossing the palms from left to right; < 0 = none. */
   gust: number;
-  /** Gulls in flight (see flyers.ts). */
-  gulls: Vec4[];
   /** The banner plane and its banner, or null. */
   plane: { plane: Vec4; banner: Vec4 } | null;
 };
 
-export const NO_EFFECTS: SkylineEffects = { shoot: [0, 0, 0, -1], beam: -1, stars: 1, gust: -1, gulls: [], plane: null };
+export const NO_EFFECTS: SkylineEffects = { shoot: [0, 0, 0, -1], beam: -1, stars: 1, gust: -1, plane: null };
 
 /** How long a gust takes to cross the scene, in seconds; the palms settle over a few more. */
 export const GUST_CROSSING = 2.4;
 export const GUST_LIFE = GUST_CROSSING + 4.5;
 
-/** Where daytime flyovers go, in CSS px. */
+/** Where the banner plane flies, in CSS px. */
 export type FlightPlan = {
   width: number;
   cell: number;
-  gullBand: [number, number];   // top and bottom of the heights gulls fly at
-  gullSpan: number;             // wingspan, dots
-  gullSpeed: number;            // CSS px per s
   planeY: number;
   planeSpeed: number;
 };
@@ -47,6 +42,11 @@ const CHURCH_W = 0.4;                 // facade width, scene units
 const HOOVER_SCALE = 0.73;            // close view: Hoover looks smaller next to the church
 const HOOVER_X = -0.325;
 const HEADER = 70;                    // CSS px kept clear for the page header
+const TALLEST = 0.44;                 // scene units: Hoover's lantern, the scene's highest point
+// Dots kept clear under the header for the banner plane: its centre line sits
+// 6 dots below HEADER, the banner reaches 5 dots below that, plus 2 dots of sky.
+const PLANE_LINE = 6;
+const PLANE_CLEAR = PLANE_LINE + 7;
 
 type Layout = {
   scale: number;
@@ -63,8 +63,7 @@ type Layout = {
   /** Scene y at the top edge, and the depth of paving below the church's foot. */
   top: number;
   groundDepth: number;
-  /** Scene heights gulls fly between, and the banner plane's height. */
-  gulls: [number, number];
+  /** The banner plane's height, in scene units. */
   plane: number;
 };
 
@@ -95,11 +94,15 @@ export function layoutFor(w: number, h: number): Layout {
       palmBack: 0,
       sky: { x0: -halfW + 0.05, x1: halfW - 0.05, y0: top * 0.6, y1: top - 0.03 },
       top, groundDepth: (h - horizon) / scale,
-      gulls: [0.46, Math.min(0.8, top - 0.12)], plane: Math.min(0.7, top - 0.15),
+      // The plane crosses the open sky between the header and the corner palms' crowns.
+      plane: Math.min(0.7, top - 0.15),
     };
   }
-  const scale = Math.min((0.4 * w) / CHURCH_W, (0.7 * h) / 0.45);
   const horizon = h * 0.78;
+  // Small enough that the tallest building stays below the banner plane's lane
+  // under the header (this only shrinks the scene on short, wide screens).
+  const lane = HEADER + PLANE_CLEAR * (w < 640 ? 4 : 5);
+  const scale = Math.max(1, Math.min((0.4 * w) / CHURCH_W, (0.7 * h) / 0.45, (horizon - lane) / TALLEST));
   const halfW = w / 2 / scale, left = -halfW, right = halfW;
   const top = horizon / scale;
   return {
@@ -119,8 +122,8 @@ export function layoutFor(w: number, h: number): Layout {
     palmBack: 5,
     sky: { x0: left + 0.05, x1: right - 0.05, y0: top * 0.82, y1: top - 0.02 },
     top, groundDepth: (h - horizon) / scale,
-    // Gulls cross the warm lower sky; the plane flies high, just under the header.
-    gulls: [0.24, Math.min(0.42, top - 0.06)], plane: top,
+    // The plane flies high, just under the header and above every building.
+    plane: top,
   };
 }
 
@@ -187,7 +190,6 @@ export class SkylineRenderer {
   private grid: [number, number] = [1, 1];
   private layout: Layout = layoutFor(1440, 900);
   private palms = new Float32Array(MAX_PALMS * 4);
-  private gulls = new Float32Array(MAX_GULLS * 4);
   private day = 0;
   private maxSide = 4096;
 
@@ -283,7 +285,7 @@ export class SkylineRenderer {
     return this.link(fieldFrag(!light), [
       "uCell", "uOrigin", "uScale", "uTime", "uLayout", "uDepth", "uMoon", "uShoot", "uBeam",
       "uPalms", "uPalmCount", "uPalmBack", "uStars", "uGust", "uDay", "uSun", "uGroundDepth",
-      "uGulls", "uPlane", "uBanner", "uBannerText", "uBannerSize",
+      "uPlane", "uBanner", "uBannerText", "uBannerSize",
     ]);
   }
 
@@ -300,17 +302,14 @@ export class SkylineRenderer {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, BANNER_TEX_W, BANNER_TEX_H, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, data);
   }
 
-  /** Where daytime flyovers go on this frame, in CSS px. */
+  /** Where the banner plane flies on this frame, in CSS px. */
   flightPlan(): FlightPlan {
     const { layout: L, cellCss: c, size } = this;
     const css = (y: number) => L.origin[1] - y * L.scale;
-    const planeY = Math.max(HEADER + 5 * c, css(L.plane));
+    const planeY = Math.max(HEADER + PLANE_LINE * c, css(L.plane));
     return {
       width: size.w,
       cell: c,
-      gullBand: [Math.max(HEADER + 4 * c, css(L.gulls[1])), Math.max(HEADER + 6 * c, css(L.gulls[0]))],
-      gullSpan: size.w < 640 ? 13 : 17,
-      gullSpeed: Math.min(110, Math.max(50, size.w * 0.07)),
       planeY,
       planeSpeed: Math.min(85, Math.max(45, size.w * 0.055)),
     };
@@ -354,9 +353,6 @@ export class SkylineRenderer {
     gl.uniform1f(f.uDay, day);
     gl.uniform4f(f.uSun, L.sun[0], L.sun[1], L.sun[2], 0);
     gl.uniform1f(f.uGroundDepth, Math.max(0.01, L.groundDepth));
-    this.gulls.fill(0);
-    fx.gulls.slice(0, MAX_GULLS).forEach((g, i) => this.gulls.set(g, i * 4));
-    gl.uniform4fv(f.uGulls, this.gulls);
     const p = fx.plane;
     gl.uniform4f(f.uPlane, p?.plane[0] ?? 0, p?.plane[1] ?? 0, p?.plane[2] ?? 1, p ? p.plane[3] : 0);
     gl.uniform4f(f.uBanner, p?.banner[0] ?? 0, p?.banner[1] ?? 0, p?.banner[2] ?? 1, p?.banner[3] ?? 1);
