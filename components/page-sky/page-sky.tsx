@@ -5,6 +5,7 @@ import { gullAt, newGulls, type Gull, type Vec4 } from "@/components/skyline/fly
 import { createContext, GUST_CROSSING, GUST_LIFE, maxCanvasSide } from "@/components/skyline/renderer";
 import { BACKDROP, type SceneMode } from "@/components/skyline/scene-mode";
 import { DRAW_FRAG, VERT } from "@/components/skyline/shaders";
+import { createSkyDebug, describeGl } from "@/components/skyline/debug";
 import { cappedDpr, drawStill, type StillScene } from "@/components/skyline/still";
 import { getSkyView, skyDay, subscribeSkyMode, type SkyView } from "@/lib/sky-time";
 import { cn } from "@/lib/utils";
@@ -296,6 +297,18 @@ export function PageSky({ className, palms = false }: { className?: string; palm
 
     let raf = 0, last = 0, clock = 0;
     const animating = () => !failed && !software && !document.hidden && !reducedMotion.matches;
+
+    // ?debug=sky: an on-screen readout of what's running (components/skyline/debug.ts).
+    const debug = createSkyDebug("page sky");
+    const reportTimer = debug
+      ? window.setInterval(() => {
+          debug.set("mode", failed ? "2D still" : animating() ? "WebGL animating" : "WebGL still frame");
+          debug.set("webgl", describeGl(gl));
+          debug.set("software webgl", software);
+          debug.set("prefers-reduced-motion", reducedMotion.matches ? "REDUCE (animation off)" : "no");
+          debug.set("palms", palms);
+        }, 1000)
+      : 0;
     const loop = (now: number) => {
       raf = 0;
       if (!animating()) { last = 0; return; }
@@ -323,6 +336,7 @@ export function PageSky({ className, palms = false }: { className?: string; palm
       }
       try {
         render(clock, day, true);
+        debug?.frame();
       } catch (error) {
         fail("animation failed", error);
       }
@@ -381,6 +395,8 @@ export function PageSky({ className, palms = false }: { className?: string; palm
 
     return () => {
       disposed = true;
+      window.clearInterval(reportTimer);
+      debug?.dispose();
       window.clearTimeout(restoreTimer);
       canvas.removeEventListener("webglcontextlost", onLost);
       canvas.removeEventListener("webglcontextrestored", onRestored);

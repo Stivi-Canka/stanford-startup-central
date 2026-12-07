@@ -44,9 +44,11 @@ const HOOVER_X = -0.325;
 const HEADER = 70;                    // CSS px kept clear for the page header
 const TALLEST = 0.44;                 // scene units: Hoover's lantern, the scene's highest point
 // Dots kept clear under the header for the banner plane: its centre line sits
-// 6 dots below HEADER, the banner reaches 5 dots below that, plus 2 dots of sky.
-const PLANE_LINE = 6;
-const PLANE_CLEAR = PLANE_LINE + 7;
+// 5 dots below HEADER, the banner reaches 5 dots below that, and then at least
+// 6 dots of open sky before the top of Hoover (the church's gable is lower
+// still), so the plane clearly flies above the buildings.
+const PLANE_LINE = 5;
+const PLANE_CLEAR = PLANE_LINE + 5 + 6;
 
 type Layout = {
   scale: number;
@@ -192,6 +194,11 @@ export class SkylineRenderer {
   private palms = new Float32Array(MAX_PALMS * 4);
   private day = 0;
   private maxSide = 4096;
+
+  /** WebGL version and GPU, for the ?debug=sky readout. */
+  get glInfo() {
+    return this.gl;
+  }
 
   /** Whether the context is software-only (see createContext). */
   readonly software: boolean;

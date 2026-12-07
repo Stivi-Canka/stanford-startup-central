@@ -7,6 +7,7 @@ import { BANNER_MESSAGES } from "./banner";
 import { newPlane, pickMessage, planeAt, type Plane } from "./flyers";
 import { GUST_LIFE, heroStill, NO_EFFECTS, SkylineRenderer, type SkylineEffects } from "./renderer";
 import { BACKDROP, type SceneMode } from "./scene-mode";
+import { createSkyDebug, describeGl } from "./debug";
 import { drawStill, isTouchDevice } from "./still";
 
 const FPS = 30;
@@ -57,7 +58,6 @@ export function Skyline({ className }: { className?: string }) {
     let fps = touch ? FPS_TOUCH : FPS;
     let renderer: SkylineRenderer | null = null;
     let fallback = false;
-    let onScreen = true;
     let raf = 0;
     let lastFrame = 0;
     let slowFrames = 0;
@@ -86,7 +86,28 @@ export function Skyline({ className }: { className?: string }) {
     let lastMessage: string | null = null;
 
     const still = () => reducedMotion.matches || tooSlow;
-    const animating = () => !!renderer && !fallback && onScreen && covered < 1 && !document.hidden && !still();
+    // The hero is pinned, so it's on screen until the sections cover it (covered = 1).
+    const animating = () => !!renderer && !fallback && covered < 1 && !document.hidden && !still();
+
+    // ?debug=sky: an on-screen readout of what's running (see debug.ts).
+    const debug = createSkyDebug("hero");
+    const report = (why?: string) => {
+      if (!debug) return;
+      debug.set("mode", fallback ? "2D still (no WebGL)" : renderer ? (still() ? "WebGL still frame" : "WebGL animating") : "starting");
+      debug.set("webgl", renderer ? describeGl(renderer.glInfo) : "none");
+      debug.set("software webgl", renderer?.software ?? false);
+      debug.set("light mode", renderer?.isLight ?? false);
+      debug.set("prefers-reduced-motion", reducedMotion.matches ? "REDUCE (animation off)" : "no");
+      debug.set("touch device", touch);
+      debug.set("too slow", tooSlow);
+      debug.set("fps target", fps);
+      debug.set("dpr", `${window.devicePixelRatio} (cap ${dprCap})`);
+      debug.set("canvas", `${canvas.width}x${canvas.height} for ${Math.round(size.w)}x${Math.round(size.h)} css`);
+      debug.set("covered", covered.toFixed(2));
+      debug.set("tab hidden", document.hidden);
+      if (why) debug.set("last error", why);
+    };
+    const reportTimer = debug ? window.setInterval(() => report(), 1000) : 0;
 
     // The static fallback: the 2D still, or failing that the gradient.
     const showFallback = () => {
@@ -107,6 +128,7 @@ export function Skyline({ className }: { className?: string }) {
     const fail = (why: string, error?: unknown) => {
       if (fallback) return;
       console.warn(`Skyline: ${why}; showing the still frame.`, error ?? "");
+      report(`${why}: ${error instanceof Error ? error.message : String(error ?? "")}`);
       renderer = null;
       showFallback();
     };
@@ -213,7 +235,10 @@ export function Skyline({ className }: { className?: string }) {
           step(Math.min(now - lastFrame, 100) / 1000);
         }
         lastFrame = now;
-        if (!tooSlow) renderer!.render(clock, effects());
+        if (!tooSlow) {
+          renderer!.render(clock, effects());
+          debug?.frame();
+        }
       } catch (error) {
         fail("animation failed", error);
       }
@@ -265,13 +290,7 @@ export function Skyline({ className }: { className?: string }) {
     });
     resizeObserver.observe(canvas);
 
-    // Pause while the hero is scrolled away or the tab is hidden.
-    const intersection = new IntersectionObserver((entries) => {
-      onScreen = entries[entries.length - 1].isIntersecting;
-      start();
-    });
-    intersection.observe(canvas);
-
+    // Paused while the sections cover the hero (see onScroll) or the tab is hidden.
     let scrollRaf = 0;
     const onScroll = () => {
       covered = Math.min(1, Math.max(0, window.scrollY / Math.max(1, canvas.clientHeight)));
@@ -311,7 +330,8 @@ export function Skyline({ className }: { className?: string }) {
       cancelAnimationFrame(raf);
       cancelAnimationFrame(resizeRaf);
       resizeObserver.disconnect();
-      intersection.disconnect();
+      window.clearInterval(reportTimer);
+      debug?.dispose();
       cancelAnimationFrame(scrollRaf);
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVisibility);
