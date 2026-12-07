@@ -16,6 +16,70 @@ export type Database = {
   }
   public: {
     Tables: {
+      milestones: {
+        Row: {
+          created_at: string
+          created_by: string
+          details: string | null
+          happened_on: string
+          id: string
+          kind: string
+          startup_id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          details?: string | null
+          happened_on: string
+          id?: string
+          kind: string
+          startup_id: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          details?: string | null
+          happened_on?: string
+          id?: string
+          kind?: string
+          startup_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "milestones_startup_id_fkey"
+            columns: ["startup_id"]
+            isOneToOne: false
+            referencedRelation: "startups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          id: string
+          role: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id: string
+          role?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       startups: {
         Row: {
           created_at: string
