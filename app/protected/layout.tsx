@@ -31,7 +31,10 @@ export default function ProtectedLayout({
           {children}
         </div>
 
-        <footer className="w-full flex items-center justify-center border-t mx-auto py-8">
+        <footer className="w-full flex flex-col items-center justify-center gap-4 border-t mx-auto py-8 px-5 text-center">
+          <p className="text-xs text-muted-foreground">
+            A student-led project of Stanford Founders Club. Not an official Stanford University website.
+          </p>
           <ThemeSwitcher />
         </footer>
       </div>

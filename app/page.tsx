@@ -1,36 +1,25 @@
-import { AuthButton } from "@/components/auth-button";
-import { EnvVarWarning } from "@/components/env-var-warning";
 import { HeroScroll } from "@/components/home/hero-scroll";
 import { Reveal } from "@/components/home/reveal";
 import { SiteHeader } from "@/components/home/site-header";
-import { SkyModeToggle } from "@/components/sky-mode-toggle";
-import { SKY_CARD } from "@/components/page-sky/styles";
+import { HeaderActions } from "@/components/site-nav";
+import { SKY_CARD, SKY_LABEL, SKY_LINK } from "@/components/page-sky/styles";
+import { SiteFooter } from "@/components/site-footer";
+import { STARTUP_CARD_COLUMNS, StartupCard } from "@/components/startups/startup-card";
 import { Skyline } from "@/components/skyline/skyline";
 import { createClient } from "@/lib/supabase/server";
-import { hasEnvVars } from "@/lib/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
-const LINK =
-  "font-medium text-white underline decoration-white/40 underline-offset-[6px] hover:decoration-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-200";
+const LINK = SKY_LINK;
 
 export default function Home() {
   return (
     // Always dark, whatever the theme; `dark` pins the shadcn tokens (the auth
     // buttons) to dark mode on this page.
     <div className="dark bg-[#04060b] text-white [color-scheme:dark]">
-      {/* Stays at the top, so Sign in and Sign up are always reachable. */}
+      {/* Stays at the top, so the links, Sign in and Sign up are always reachable. */}
       <SiteHeader>
-        <div className="ml-auto flex min-w-0 items-center gap-2">
-          <SkyModeToggle />
-          {!hasEnvVars ? (
-            <EnvVarWarning />
-          ) : (
-            <Suspense>
-              <AuthButton />
-            </Suspense>
-          )}
-        </div>
+        <HeaderActions />
       </SiteHeader>
 
       {/* The hero stays pinned while the sections slide up over it. Scrolling only
@@ -70,7 +59,7 @@ export default function Home() {
         <main className="flex-1 bg-[#04060b]">
           <section aria-labelledby="what-it-is" className="mx-auto max-w-5xl px-6 pb-20 pt-6 sm:px-10">
             <Reveal>
-              <h2 id="what-it-is" className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-200/70">
+              <h2 id="what-it-is" className={SKY_LABEL}>
                 What it is
               </h2>
               <p className="mt-4 max-w-3xl text-2xl leading-snug text-white/90 sm:text-3xl">
@@ -84,6 +73,7 @@ export default function Home() {
             <Reveal>
               <AudienceCard
                 title="For founders"
+                href="/founders"
                 items={[
                   "A profile investors can follow",
                   "Early access to opportunities",
@@ -94,6 +84,7 @@ export default function Home() {
             <Reveal delay={120}>
               <AudienceCard
                 title="For investors"
+                href="/investors"
                 items={["A weekly email with new startups", "Private follows", "Intros that founders approve"]}
               />
             </Reveal>
@@ -102,15 +93,15 @@ export default function Home() {
           <section aria-labelledby="latest-startups" className="mx-auto max-w-5xl px-6 pb-24 sm:px-10">
             <Reveal>
               <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <h2 id="latest-startups" className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-200/70">
-                  Latest startups
+                <h2 id="latest-startups" className={SKY_LABEL}>
+                  Newest startups
                 </h2>
                 <Link href="/startups" className={`text-sm ${LINK}`}>
                   See all startups →
                 </Link>
               </div>
-              <div className={`${SKY_CARD} mt-4 px-5 sm:px-6`}>
-                <Suspense fallback={<p className="py-5 text-sm text-zinc-400">Loading startups…</p>}>
+              <div className="mt-4">
+                <Suspense fallback={<p className={`${SKY_CARD} px-5 py-5 text-sm text-zinc-400 sm:px-6`}>Loading startups…</p>}>
                   <LatestStartups />
                 </Suspense>
               </div>
@@ -118,21 +109,25 @@ export default function Home() {
           </section>
         </main>
 
-        <footer className="border-t border-white/10 bg-[#04060b]">
-          <p className="mx-auto max-w-5xl px-6 py-8 text-xs text-zinc-400 sm:px-10">
-            A student-led project of Stanford Founders Club. Not an official Stanford University website.
-          </p>
-        </footer>
+        <SiteFooter className="bg-[#04060b] backdrop-blur-none" />
       </div>
     </div>
   );
 }
 
-function AudienceCard({ title, items }: { title: string; items: string[] }) {
+/** A card for one audience, linking to its page. The whole card is the link's target area. */
+function AudienceCard({ title, href, items }: { title: string; href: string; items: string[] }) {
   return (
-    <div className={`${SKY_CARD} h-full p-6`}>
+    <div className={`${SKY_CARD} relative flex h-full flex-col p-6 transition-colors focus-within:border-amber-200/40 hover:border-amber-200/30`}>
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-lg font-semibold">{title}</h3>
+        <h3 className="text-lg font-semibold">
+          <Link
+            href={href}
+            className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-amber-200"
+          >
+            {title}
+          </Link>
+        </h3>
         <span className="rounded-full border border-amber-200/30 px-2.5 py-0.5 text-xs text-amber-100/90">
           Coming soon.
         </span>
@@ -145,6 +140,9 @@ function AudienceCard({ title, items }: { title: string; items: string[] }) {
           </li>
         ))}
       </ul>
+      <p aria-hidden="true" className="mt-auto pt-6 text-sm font-medium text-white">
+        Learn more <span className="text-amber-200">→</span>
+      </p>
     </div>
   );
 }
@@ -154,52 +152,31 @@ async function LatestStartups() {
   const supabase = await createClient();
   const { data: startups, error } = await supabase
     .from("startups")
-    .select("id, name, one_liner, website")
+    .select(STARTUP_CARD_COLUMNS)
     .order("created_at", { ascending: false })
     .limit(3);
 
   if (error) {
     console.error("Loading latest startups failed:", error.code, error.message);
-    return <p className="py-5 text-sm text-zinc-400">Couldn&apos;t load startups right now.</p>;
+    return <p className={`${SKY_CARD} px-5 py-5 text-sm text-zinc-400 sm:px-6`}>Couldn&apos;t load startups right now.</p>;
   }
   if (startups.length === 0) {
     return (
-      <p className="py-5 text-sm text-zinc-400">
+      <p className={`${SKY_CARD} px-5 py-5 text-sm text-zinc-300 sm:px-6`}>
         No startups yet.{" "}
-        <Link href="/startups" className={LINK}>
+        <Link href="/startups/new" className={LINK}>
           Add yours
         </Link>
       </p>
     );
   }
   return (
-    <ul className="divide-y divide-white/10">
+    <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {startups.map((startup) => (
-        <li key={startup.id} className="flex flex-col gap-1 py-4">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h3 className="font-semibold">{startup.name}</h3>
-            {startup.website && (
-              <a
-                href={startup.website}
-                target="_blank"
-                rel="noopener noreferrer nofollow ugc"
-                className="text-sm text-zinc-400 underline underline-offset-4 hover:text-white"
-              >
-                {hostOf(startup.website)}
-              </a>
-            )}
-          </div>
-          <p className="text-zinc-300">{startup.one_liner}</p>
+        <li key={startup.id} className="flex">
+          <StartupCard startup={startup} className="w-full" />
         </li>
       ))}
     </ul>
   );
-}
-
-function hostOf(url: string) {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
 }

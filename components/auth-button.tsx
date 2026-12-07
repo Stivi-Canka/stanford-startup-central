@@ -13,9 +13,9 @@ export async function AuthButton() {
 
   return user ? (
     <div className="flex min-w-0 items-center gap-4">
-      {/* Hidden on phones, so the header still fits with the sky toggle. */}
-      <span className="hidden max-w-[16rem] truncate sm:inline">Hey, {user.email}!</span>
-      <LogoutButton />
+      {/* Only on wide screens, so the header still fits with the links and the sky toggle. */}
+      <span className="hidden max-w-[14rem] truncate xl:inline">Hey, {user.email}!</span>
+      <LogoutButton size="sm" />
     </div>
   ) : (
     <div className="flex gap-2">

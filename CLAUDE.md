@@ -38,11 +38,12 @@ Env vars go in `.env.local` (copy from `.env.example`): `NEXT_PUBLIC_SUPABASE_UR
 
 ## Architecture
 
-### Three Supabase clients, chosen by where the code runs
+### Supabase clients, chosen by where the code runs
 
 - `lib/supabase/client.ts`: `createBrowserClient`, for `"use client"` components (all the auth forms use it).
 - `lib/supabase/server.ts`: async `createClient()` built on `cookies()`, for Server Components, Route Handlers and Server Actions. Its `setAll` deliberately ignores errors, because Server Components can't set cookies; the proxy refreshes sessions instead.
 - `lib/supabase/proxy.ts`: `updateSession()`, called only from the root `proxy.ts`.
+- `lib/supabase/public.ts`: `createPublicClient()`, a cookie-free `anon` client for public reads on the server (used by `/startups/[id]` for the page and its title).
 
 Create a new client in each request or function. Never store one in a module-level variable (this matters on Fluid compute).
 
@@ -97,6 +98,11 @@ With `partialPrefetching`, `cookies()` can return during a runtime prerender. Su
   - If frames keep coming in slowly, the hero loop steps down: standard resolution, then light mode, then a still frame on desktop. Phones and tablets never go still for being slow; they drop to 12fps instead.
   - It sets `--hero-p` and `--hero-drift` CSS variables. The scene dims through opacity, the heading drifts and fades, and the stars fade through the shader's `uStars` uniform. The canvas is never moved or scaled on scroll.
   - Sections fade in with `components/home/reveal.tsx`.
+- Pages other than the homepage use `components/page-shell.tsx` (`<PageShell palms?>`): the page sky, the site header (`components/site-nav.tsx`) and the footer (`components/site-footer.tsx`, on every page, including `/protected`).
+  - The header has Startups, Founders and Investors (`components/nav-links.tsx`), the sun/moon button and Sign in / Sign up (`HeaderActions`, also used by the homepage's fixed header). On phones the links get a second row. `NavLinks` reads `usePathname()` inside its own `<Suspense>`, which dynamic routes need under `cacheComponents`.
+  - Shared styles in `components/page-sky/styles.ts`: `SKY_CARD`, `SKY_PAGE`, `SKY_AVOID`, `SKY_LINK`, and `SKY_LABEL` (the small gold section labels, with a dark halo for the golden-hour sky).
+- Startups: `/startups` is a grid of `components/startups/startup-card.tsx` (select `STARTUP_CARD_COLUMNS`); the homepage shows the newest three. `/startups/[id]` is the detail page (with Edit for the owner), `/startups/new` adds and `/startups/[id]/edit` edits through `components/startup-form.tsx` and the Server Actions in `app/startups/actions.ts`. Monogram tiles and stage, sector and Raising chips are in `components/startups/`.
+- `/founders` and `/investors` are static pages on `<PageShell palms>`. Their FAQ answers are placeholders, marked "Placeholder:" on the page.
 - The auth pages (`app/auth/layout.tsx`) and `/startups` sit on `components/page-sky/`: the hero's sky without the buildings or the moon, at a low frame rate (8fps, 15 with palms), by night (slow stars; the first shooting star within 2 s of opening the page, then one every 10–20 s) or golden hour (the sun low near the bottom right, a gull every 35–60 s). The frame rate rises only while something crosses.
   - `<PageSky palms>` (the auth pages) adds the hero's swaying palms, with gusts, at the edges: two each side on wide screens, one in each bottom corner on phones, so the middle behind the form card stays calm (`palmsFor`). The palm shader is shared as `PALM_GLSL` in `components/skyline/shaders.ts`.
   - Gulls only fly at heights clear of the header and of every element with the `sky-avoid` class. `SKY_CARD` includes it; add `SKY_AVOID` to other content they shouldn't pass behind.

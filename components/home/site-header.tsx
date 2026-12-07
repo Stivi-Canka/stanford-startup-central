@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { NavLinks } from "@/components/nav-links";
 import { cn } from "@/lib/utils";
 
 /**
- * A slim header that stays at the top of the homepage, so Sign in and Sign up
- * are always reachable. Transparent over the hero; once the sections cover the
- * hero it turns dark and translucent and shows the site name.
+ * A slim header that stays at the top of the homepage, so the links, Sign in
+ * and Sign up are always reachable. Transparent over the hero; once the
+ * sections cover the hero it turns dark and translucent and shows the site
+ * name. On phones the links get a row of their own below.
  */
 export function SiteHeader({ children }: { children: React.ReactNode }) {
   const [solid, setSolid] = useState(false);
@@ -30,20 +32,27 @@ export function SiteHeader({ children }: { children: React.ReactNode }) {
         solid ? "border-white/10 bg-[#04060b]/80 backdrop-blur-md" : "border-transparent",
       )}
     >
-      <div className="flex h-16 items-center justify-between px-5 text-sm sm:px-8">
-        <Link
-          href="/"
-          tabIndex={solid ? undefined : -1}
-          aria-hidden={solid ? undefined : true}
-          className={cn(
-            "font-semibold text-white/90 transition-opacity duration-300 hover:text-white max-sm:hidden",
-            solid ? "opacity-100" : "pointer-events-none opacity-0",
-          )}
-        >
-          Stanford Startup Central
-        </Link>
-        {children}
-      </div>
+      <nav aria-label="Main" className="px-5 text-sm sm:px-8">
+        <div className="flex h-16 items-center justify-between gap-3">
+          <Link
+            href="/"
+            tabIndex={solid ? undefined : -1}
+            aria-hidden={solid ? undefined : true}
+            className={cn(
+              "shrink-0 font-semibold text-white/90 transition-opacity duration-300 hover:text-white max-sm:hidden",
+              solid ? "opacity-100" : "pointer-events-none opacity-0",
+            )}
+          >
+            <span className="lg:hidden">Startup Central</span>
+            <span className="hidden lg:inline">Stanford Startup Central</span>
+          </Link>
+          <div className="ml-auto flex min-w-0 items-center gap-3">
+            <NavLinks className="max-sm:hidden" />
+            {children}
+          </div>
+        </div>
+        <NavLinks className="-mx-2.5 -mt-2 pb-2 sm:hidden" />
+      </nav>
     </header>
   );
 }
