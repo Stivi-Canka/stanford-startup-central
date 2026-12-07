@@ -3,7 +3,8 @@ import { EnvVarWarning } from "@/components/env-var-warning";
 import { HeroScroll } from "@/components/home/hero-scroll";
 import { Reveal } from "@/components/home/reveal";
 import { SiteHeader } from "@/components/home/site-header";
-import { NIGHT_CARD } from "@/components/night-sky/styles";
+import { SkyModeToggle } from "@/components/sky-mode-toggle";
+import { SKY_CARD } from "@/components/page-sky/styles";
 import { Skyline } from "@/components/skyline/skyline";
 import { createClient } from "@/lib/supabase/server";
 import { hasEnvVars } from "@/lib/utils";
@@ -20,13 +21,16 @@ export default function Home() {
     <div className="dark bg-[#04060b] text-white [color-scheme:dark]">
       {/* Stays at the top, so Sign in and Sign up are always reachable. */}
       <SiteHeader>
-        {!hasEnvVars ? (
-          <EnvVarWarning />
-        ) : (
-          <Suspense>
-            <AuthButton />
-          </Suspense>
-        )}
+        <div className="ml-auto flex min-w-0 items-center gap-2">
+          <SkyModeToggle />
+          {!hasEnvVars ? (
+            <EnvVarWarning />
+          ) : (
+            <Suspense>
+              <AuthButton />
+            </Suspense>
+          )}
+        </div>
       </SiteHeader>
 
       {/* The hero stays pinned while the sections slide up over it. Scrolling only
@@ -105,7 +109,7 @@ export default function Home() {
                   See all startups →
                 </Link>
               </div>
-              <div className={`${NIGHT_CARD} mt-4 px-5 sm:px-6`}>
+              <div className={`${SKY_CARD} mt-4 px-5 sm:px-6`}>
                 <Suspense fallback={<p className="py-5 text-sm text-zinc-400">Loading startups…</p>}>
                   <LatestStartups />
                 </Suspense>
@@ -126,7 +130,7 @@ export default function Home() {
 
 function AudienceCard({ title, items }: { title: string; items: string[] }) {
   return (
-    <div className={`${NIGHT_CARD} h-full p-6`}>
+    <div className={`${SKY_CARD} h-full p-6`}>
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-lg font-semibold">{title}</h3>
         <span className="rounded-full border border-amber-200/30 px-2.5 py-0.5 text-xs text-amber-100/90">

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ONE_LINER_MAX } from "@/lib/startups";
-import { NIGHT_CARD } from "@/components/night-sky/styles";
+import { SKY_CARD } from "@/components/page-sky/styles";
 import { cn } from "@/lib/utils";
 
 const initialState: AddStartupState = { status: "idle" };
@@ -37,7 +37,7 @@ export function AddStartupForm({ className }: { className?: string }) {
   return (
     <form
       action={formAction}
-      className={cn(NIGHT_CARD, "p-5 sm:p-6", className)}
+      className={cn(SKY_CARD, "p-5 sm:p-6", className)}
       noValidate
     >
       <h2 className="mb-4 font-semibold">Add your startup</h2>

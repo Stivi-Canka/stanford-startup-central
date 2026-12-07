@@ -12,8 +12,9 @@ export async function AuthButton() {
   const user = data?.claims;
 
   return user ? (
-    <div className="flex items-center gap-4">
-      Hey, {user.email}!
+    <div className="flex min-w-0 items-center gap-4">
+      {/* Hidden on phones, so the header still fits with the sky toggle. */}
+      <span className="hidden max-w-[16rem] truncate sm:inline">Hey, {user.email}!</span>
       <LogoutButton />
     </div>
   ) : (

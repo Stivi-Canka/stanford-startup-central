@@ -36,7 +36,7 @@ export function SiteHeader({ children }: { children: React.ReactNode }) {
           tabIndex={solid ? undefined : -1}
           aria-hidden={solid ? undefined : true}
           className={cn(
-            "font-semibold text-white/90 transition-opacity duration-300 hover:text-white",
+            "font-semibold text-white/90 transition-opacity duration-300 hover:text-white max-sm:hidden",
             solid ? "opacity-100" : "pointer-events-none opacity-0",
           )}
         >

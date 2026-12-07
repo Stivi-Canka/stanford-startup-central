@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { skyDay, subscribeSkyMode } from "@/lib/sky-time";
 import { cn } from "@/lib/utils";
+import { BANNER_MESSAGES } from "./banner";
+import { gullAt, newGulls, newPlane, pickMessage, planeAt, type Gull, type Plane, type Vec4 } from "./flyers";
 import { GUST_LIFE, NO_EFFECTS, SkylineRenderer, type SkylineEffects } from "./renderer";
 
 const FPS = 30;
@@ -12,16 +15,22 @@ const SHOOT_LIFE = 0.9;
 const BEAM_EVERY: [number, number] = [16, 32];
 const BEAM_LIFE = 5.5;
 const GUST_EVERY: [number, number] = [20, 30];
+const GULL_EVERY: [number, number] = [15, 30];
+const PLANE_EVERY: [number, number] = [60, 90];
+// A still frame (reduced motion, or a paused loop) re-checks Stanford time this often.
+const RECHECK_MS = 60_000;
 
 const between = ([a, b]: [number, number]) => a + Math.random() * (b - a);
 
 /**
- * Stanford at night in halftone dots: Memorial Church, Hoover Tower, the Dish,
- * palms and a full moon. Decorative, so it's hidden from assistive tech. Palms
- * sway, with a gust every 20-30 s, and stars twinkle; a shooting star and the
- * Dish's beam appear now and then. The dot grid never moves. Reduced motion
- * gets one still frame with no events. Without WebGL the canvas stays empty and
- * the dark hero shows through.
+ * Stanford in halftone dots: Memorial Church, Hoover Tower, the Dish and palms,
+ * at night or in golden hour, following the time at Stanford (lib/sky-time.ts)
+ * with a gradual blend at sunrise and sunset. Decorative, so it's hidden from
+ * assistive tech. Palms sway, with a gust every 20-30 s. At night stars twinkle,
+ * and a shooting star and the Dish's beam appear now and then; by day gulls glide
+ * past and, more rarely, a banner plane. The dot grid never moves. Reduced
+ * motion gets one still frame with no events. Without WebGL the canvas stays
+ * empty and the dark hero shows through.
  */
 export function Skyline({ className }: { className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -44,7 +53,8 @@ export function Skyline({ className }: { className?: string }) {
     // How far the page has scrolled past the pinned hero: 0 at the top, 1 once the
     // first section covers it. Stars fade with it; at 1 the loop pauses.
     let covered = 0;
-    // Occasional events, scheduled on the scene clock.
+    // Occasional events, scheduled on the scene clock. Night: shooting stars and
+    // the Dish's beam. Day: gulls and the banner plane.
     let shoot: [number, number, number] | null = null;
     let shootAt = clock + between([4, 12]);
     let shootStart = 0;
@@ -52,6 +62,11 @@ export function Skyline({ className }: { className?: string }) {
     let beamStart = -100;
     let gustAt = clock + between([8, 14]);
     let gustStart = -100;
+    let gulls: Gull[] = [];
+    let gullAtTime = clock + between([4, 9]);
+    let plane: Plane | null = null;
+    let planeAtTime = clock + between([18, 30]);
+    let lastMessage: string | null = null;
 
     const animating = () => !!renderer && onScreen && covered < 1 && !document.hidden && !reducedMotion.matches;
 
@@ -61,30 +76,62 @@ export function Skyline({ className }: { className?: string }) {
       const shootAge = shoot ? clock - shootStart : -1;
       const beamAge = clock - beamStart;
       const gustAge = clock - gustStart;
+      const width = size.w;
       return {
         shoot: shoot && shootAge <= SHOOT_LIFE ? [shoot[0], shoot[1], shoot[2], shootAge] : [0, 0, 0, -1],
         beam: beamAge <= BEAM_LIFE ? beamAge : -1,
         stars,
         gust: gustAge <= GUST_LIFE ? gustAge : -1,
+        gulls: gulls.map((g) => gullAt(g, clock, width)).filter((g): g is Vec4 => g !== null),
+        plane: plane ? planeAt(plane, clock, width) : null,
       };
     };
-    const drawNow = () => renderer?.render(reducedMotion.matches ? STILL_TIME : clock, effects());
+    const drawNow = () => {
+      if (!renderer) return;
+      renderer.setDay(skyDay(reducedMotion.matches));
+      renderer.render(reducedMotion.matches ? STILL_TIME : clock, effects());
+    };
 
     const step = (dt: number) => {
       clock += dt;
-      if (clock >= shootAt && renderer) {
-        shoot = renderer.randomShootingStar();
-        shootStart = clock;
+      if (!renderer) return;
+      const day = skyDay();
+      renderer.setDay(day);
+      const isDay = day >= 0.5;
+      // Night events wait while it's day, and day events while it's night.
+      if (clock >= shootAt) {
+        if (!isDay) {
+          shoot = renderer.randomShootingStar();
+          shootStart = clock;
+        }
         shootAt = clock + between(SHOOT_EVERY);
       }
       if (clock >= beamAt) {
-        beamStart = clock;
+        if (!isDay) beamStart = clock;
         beamAt = clock + BEAM_LIFE + between(BEAM_EVERY);
       }
       if (clock >= gustAt) {
         gustStart = clock;
         gustAt = clock + between(GUST_EVERY);
       }
+      const plan = renderer.flightPlan();
+      if (clock >= gullAtTime) {
+        if (isDay) {
+          const y = plan.gullBand[0] + Math.random() * (plan.gullBand[1] - plan.gullBand[0]);
+          gulls.push(...newGulls(clock, { width: plan.width, cell: plan.cell, y, span: plan.gullSpan, speed: plan.gullSpeed }));
+        }
+        gullAtTime = clock + between(GULL_EVERY);
+      }
+      gulls = gulls.filter((g) => gullAt(g, clock, plan.width) !== null);
+      if (clock >= planeAtTime) {
+        if (isDay && !plane) {
+          lastMessage = pickMessage(BANNER_MESSAGES, lastMessage);
+          plane = newPlane(clock, { cell: plan.cell, y: plan.planeY, speed: plan.planeSpeed, message: lastMessage });
+          renderer.setBannerText(plane.text);
+        }
+        planeAtTime = clock + between(PLANE_EVERY);
+      }
+      if (plane && !planeAt(plane, clock, plan.width)) plane = null;
     };
 
     const loop = (now: number) => {
@@ -159,6 +206,12 @@ export function Skyline({ className }: { className?: string }) {
     const onMotion = () => (reducedMotion.matches ? drawNow() : start());
     document.addEventListener("visibilitychange", onVisibility);
     reducedMotion.addEventListener("change", onMotion);
+    // Day or night changed (the toggle), or the clock moved on while nothing animates.
+    const onMode = () => (animating() ? start() : drawNow());
+    const unsubscribe = subscribeSkyMode(onMode);
+    const recheck = window.setInterval(() => {
+      if (!animating() && !document.hidden) drawNow();
+    }, RECHECK_MS);
 
     // Phones may drop the WebGL context in the background; rebuild it on return.
     const onContextLost = (event: Event) => {
@@ -178,6 +231,8 @@ export function Skyline({ className }: { className?: string }) {
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVisibility);
       reducedMotion.removeEventListener("change", onMotion);
+      unsubscribe();
+      window.clearInterval(recheck);
       canvas.removeEventListener("webglcontextlost", onContextLost);
       canvas.removeEventListener("webglcontextrestored", setup);
       renderer?.dispose();

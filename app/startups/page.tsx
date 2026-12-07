@@ -1,8 +1,9 @@
 import { AddStartupForm } from "@/components/add-startup-form";
 import { AuthButton } from "@/components/auth-button";
 import { EnvVarWarning } from "@/components/env-var-warning";
-import { NightSky } from "@/components/night-sky/night-sky";
-import { NIGHT_CARD, NIGHT_PAGE } from "@/components/night-sky/styles";
+import { PageSky } from "@/components/page-sky/page-sky";
+import { SKY_AVOID, SKY_CARD, SKY_PAGE } from "@/components/page-sky/styles";
+import { SkyModeToggle } from "@/components/sky-mode-toggle";
 import { createClient } from "@/lib/supabase/server";
 import { hasEnvVars } from "@/lib/utils";
 import type { Metadata } from "next";
@@ -13,33 +14,37 @@ export const metadata: Metadata = {
   title: "Startups | Stanford Startup Central",
 };
 
-// On the hero's night sky, like the rest of the site. Both sections read the
+// On the hero's sky (night or golden hour), like the rest of the site. Both sections read the
 // session cookie, so each sits in its own <Suspense> (required with cacheComponents).
 export default function StartupsPage() {
   return (
-    <div className={NIGHT_PAGE}>
-      <NightSky className="fixed inset-0 -z-10 h-full w-full" />
+    <div className={SKY_PAGE}>
+      <PageSky className="fixed inset-0 -z-10 h-full w-full" />
       <header>
         <nav className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5 text-sm">
-          <Link href="/" className="font-semibold text-white/90 hover:text-white">
-            Stanford Startup Central
+          <Link href="/" className="shrink-0 font-semibold text-white/90 hover:text-white">
+            <span className="sm:hidden">Startup Central</span>
+            <span className="hidden sm:inline">Stanford Startup Central</span>
           </Link>
-          {!hasEnvVars ? (
-            <EnvVarWarning />
-          ) : (
-            <Suspense>
-              <AuthButton />
-            </Suspense>
-          )}
+          <div className="flex min-w-0 items-center gap-2">
+            <SkyModeToggle />
+            {!hasEnvVars ? (
+              <EnvVarWarning />
+            ) : (
+              <Suspense>
+                <AuthButton />
+              </Suspense>
+            )}
+          </div>
         </nav>
       </header>
 
-      <main className="mx-auto flex max-w-3xl flex-col gap-8 px-5 py-10">
+      <main className={`${SKY_AVOID} mx-auto flex max-w-3xl flex-col gap-8 px-5 py-10`}>
         <h1 className="text-3xl font-semibold tracking-tight">Startups</h1>
         <Suspense fallback={<div className="h-12" />}>
           <AddStartup />
         </Suspense>
-        <section className={`${NIGHT_CARD} px-5 sm:px-6`}>
+        <section className={`${SKY_CARD} px-5 sm:px-6`}>
           <Suspense fallback={<p className="py-5 text-muted-foreground">Loading startups…</p>}>
             <StartupList />
           </Suspense>
@@ -55,7 +60,7 @@ async function AddStartup() {
 
   if (!data?.claims) {
     return (
-      <p className={`${NIGHT_CARD} px-5 py-4 sm:px-6`}>
+      <p className={`${SKY_CARD} px-5 py-4 sm:px-6`}>
         <Link
           href="/auth/login?next=/startups"
           className="font-medium underline decoration-white/40 underline-offset-4 hover:decoration-amber-200"

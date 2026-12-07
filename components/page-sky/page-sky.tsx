@@ -1,27 +1,36 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { gullAt, newGulls, type Gull, type Vec4 } from "@/components/skyline/flyers";
 import { DRAW_FRAG, VERT } from "@/components/skyline/shaders";
+import { skyDay, subscribeSkyMode } from "@/lib/sky-time";
 import { cn } from "@/lib/utils";
-import { SKY_FRAG } from "./shaders";
+import { MAX_SKY_GULLS, SKY_FRAG } from "./shaders";
 
 const FPS = 8;                         // the stars change slowly, so a few frames a second is plenty
-const FPS_SHOOTING = 30;               // smooth while a shooting star crosses
+const FPS_MOVING = 30;                 // smooth while a shooting star or a gull crosses
 const SHOOT_EVERY: [number, number] = [10, 20];
 const SHOOT_LIFE = 0.9;
-const BACKGROUND: [number, number, number] = [4 / 255, 6 / 255, 11 / 255];
+const GULL_EVERY: [number, number] = [35, 60];   // calmer than the homepage
+const HEADER_CLEAR = 72;               // CSS px kept clear for the page header
+const RECHECK_MS = 60_000;
+const NIGHT_PAPER: [number, number, number] = [4 / 255, 6 / 255, 11 / 255];
+const DAY_PAPER: [number, number, number] = [5 / 255, 6 / 255, 12 / 255];
 
 const between = ([a, b]: [number, number]) => a + Math.random() * (b - a);
 
 type GL = WebGLRenderingContext | WebGL2RenderingContext;
 
 /**
- * The hero's night sky behind forms and content: slowly twinkling stars and an
- * occasional shooting star, no moon or buildings, on the same fixed halftone
- * grid. Decorative. Reduced motion gets a still frame with no shooting stars.
- * Without WebGL it stays empty and the page's dark background shows through.
+ * The hero's sky behind forms and content, following the time at Stanford like
+ * the hero (lib/sky-time.ts). Night: slowly twinkling stars and an occasional
+ * shooting star. Golden hour: the warm sky, the sun low near the bottom right,
+ * and now and then a gull, only at heights clear of every card (`sky-avoid`).
+ * No moon or buildings, on the same fixed halftone grid. Decorative. Reduced
+ * motion gets a still frame with no flyovers. Without WebGL it stays empty and
+ * the page's dark background shows through.
  */
-export function NightSky({ className }: { className?: string }) {
+export function PageSky({ className }: { className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
 
@@ -53,7 +62,7 @@ export function NightSky({ className }: { className?: string }) {
       sky = link(SKY_FRAG);
       draw = link(DRAW_FRAG);
     } catch (error) {
-      console.error("Night sky: WebGL setup failed", error);
+      console.error("Page sky: WebGL setup failed", error);
       return;
     }
     const buffer = gl.createBuffer()!;
@@ -75,6 +84,7 @@ export function NightSky({ className }: { className?: string }) {
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let size = { w: 0, h: 0, cellPx: 1, dpr: 1, cols: 1, rows: 1 };
+    const cell = () => size.cellPx / size.dpr;
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -101,7 +111,42 @@ export function NightSky({ className }: { className?: string }) {
     };
     const shootAge = () => (shoot && clock - shootStart <= SHOOT_LIFE ? clock - shootStart : -1);
 
-    const render = (time: number) => {
+    // Gulls by day, only at heights clear of the header and of every card.
+    let gulls: Gull[] = [];
+    let gullTime = between([6, 12]);
+    const launchGulls = () => {
+      const c = cell();
+      const span = size.w < 640 ? 12 : 15;
+      const reach = 0.6 * span * c + 2 * c;          // wing tips and the gentle rise and fall
+      let bands: [number, number][] = [[HEADER_CLEAR + reach + 0.55 * span * c, size.h - reach]];
+      for (const el of document.querySelectorAll(".sky-avoid")) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        const top = r.top - reach, bottom = r.bottom + reach + 0.55 * span * c;   // a second gull flies a little higher
+        bands = bands.flatMap(([a, b]): [number, number][] => {
+          if (bottom <= a || top >= b) return [[a, b]];
+          const out: [number, number][] = [];
+          if (top > a) out.push([a, top]);
+          if (bottom < b) out.push([bottom, b]);
+          return out;
+        });
+      }
+      bands = bands.filter(([a, b]) => b - a > c);
+      if (!bands.length) return;                     // no clear sky right now; skip this one
+      const total = bands.reduce((sum, [a, b]) => sum + b - a, 0);
+      let pick = Math.random() * total;
+      for (const [a, b] of bands) {
+        if (pick <= b - a) {
+          gulls.push(...newGulls(clock, { width: size.w, cell: c, y: a + pick, span, speed: Math.min(95, Math.max(45, size.w * 0.06)) }).slice(0, MAX_SKY_GULLS));
+          return;
+        }
+        pick -= b - a;
+      }
+    };
+    const gullData = new Float32Array(MAX_SKY_GULLS * 4);
+    const liveGulls = (): Vec4[] => gulls.map((g) => gullAt(g, clock, size.w)).filter((g): g is Vec4 => g !== null);
+
+    const render = (time: number, day: number, moving: boolean) => {
       if (gl.isContextLost()) return;
       const { w, h, cellPx, dpr, cols, rows } = size;
       const span = Math.max(w, h);
@@ -112,9 +157,14 @@ export function NightSky({ className }: { className?: string }) {
       gl.uniform1f(gl.getUniformLocation(sky, "uCell"), cellPx / dpr);
       gl.uniform2f(gl.getUniformLocation(sky, "uSize"), w, h);
       gl.uniform1f(gl.getUniformLocation(sky, "uTime"), time % 3600);
-      const age = reducedMotion.matches ? -1 : shootAge();
+      const age = moving ? shootAge() : -1;
       gl.uniform4f(gl.getUniformLocation(sky, "uShoot"), shoot?.[0] ?? 0, shoot?.[1] ?? 0, shoot?.[2] ?? 0, age);
       gl.uniform2f(gl.getUniformLocation(sky, "uStreak"), 1.05 * span, 0.16 * span);
+      gl.uniform1f(gl.getUniformLocation(sky, "uDay"), day);
+      gl.uniform3f(gl.getUniformLocation(sky, "uSun"), w * 0.84, h * 0.9, Math.min(22, Math.max(9, 0.014 * span)));
+      gullData.fill(0);
+      if (moving) liveGulls().slice(0, MAX_SKY_GULLS).forEach((g, i) => gullData.set(g, i * 4));
+      gl.uniform4fv(gl.getUniformLocation(sky, "uGulls"), gullData);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
@@ -125,10 +175,11 @@ export function NightSky({ className }: { className?: string }) {
       gl.uniform2f(gl.getUniformLocation(draw, "uGrid"), cols, rows);
       gl.uniform1f(gl.getUniformLocation(draw, "uCellPx"), cellPx);
       gl.uniform1f(gl.getUniformLocation(draw, "uHeight"), canvas.height);
-      gl.uniform3fv(gl.getUniformLocation(draw, "uBg"), BACKGROUND);
+      gl.uniform3f(gl.getUniformLocation(draw, "uBg"), ...(NIGHT_PAPER.map((v, i) => v + (DAY_PAPER[i] - v) * day) as [number, number, number]));
       gl.uniform1f(gl.getUniformLocation(draw, "uGain"), 1.7);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
+    const drawStill = () => render(clock, skyDay(reducedMotion.matches), false);
 
     let raf = 0, last = 0, clock = 0;
     const animating = () => !document.hidden && !reducedMotion.matches;
@@ -136,34 +187,46 @@ export function NightSky({ className }: { className?: string }) {
       raf = 0;
       if (!animating()) { last = 0; return; }
       raf = requestAnimationFrame(loop);
-      const fps = shootAge() >= 0 ? FPS_SHOOTING : FPS;
+      const fps = shootAge() >= 0 || gulls.length ? FPS_MOVING : FPS;
       if (last && now - last < 1000 / fps - 2) return;
       if (last) clock += Math.min(now - last, 250) / 1000;
       last = now;
+      const day = skyDay();
       if (clock >= shootAt) {
-        shoot = newShootingStar();
-        shootStart = clock;
+        if (day < 0.5) {
+          shoot = newShootingStar();
+          shootStart = clock;
+        }
         shootAt = clock + between(SHOOT_EVERY);
       }
-      render(clock);
+      if (clock >= gullTime) {
+        if (day >= 0.5) launchGulls();
+        gullTime = clock + between(GULL_EVERY);
+      }
+      gulls = gulls.filter((g) => gullAt(g, clock, size.w) !== null);
+      render(clock, day, true);
     };
     const start = () => { if (!raf && animating()) raf = requestAnimationFrame(loop); };
 
     resize();
-    render(clock);
+    drawStill();
     setReady(true);
     start();
 
     let resizeRaf = 0;
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(resizeRaf);
-      resizeRaf = requestAnimationFrame(() => { resize(); render(clock); });
+      resizeRaf = requestAnimationFrame(() => { resize(); drawStill(); });
     });
     observer.observe(canvas);
     const onVisibility = () => start();
-    const onMotion = () => (reducedMotion.matches ? render(clock) : start());
+    const onMotion = () => (reducedMotion.matches ? drawStill() : start());
     document.addEventListener("visibilitychange", onVisibility);
     reducedMotion.addEventListener("change", onMotion);
+    const unsubscribe = subscribeSkyMode(() => (animating() ? start() : drawStill()));
+    const recheck = window.setInterval(() => {
+      if (!animating() && !document.hidden) drawStill();
+    }, RECHECK_MS);
 
     return () => {
       cancelAnimationFrame(raf);
@@ -171,6 +234,8 @@ export function NightSky({ className }: { className?: string }) {
       observer.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       reducedMotion.removeEventListener("change", onMotion);
+      unsubscribe();
+      window.clearInterval(recheck);
       if (!gl.isContextLost()) {
         gl.deleteProgram(sky);
         gl.deleteProgram(draw);
