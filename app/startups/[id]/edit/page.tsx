@@ -2,6 +2,9 @@ import { updateStartup, type StartupFormValues } from "@/app/startups/actions";
 import { PageShell } from "@/components/page-shell";
 import { SKY_AVOID, SKY_CARD } from "@/components/page-sky/styles";
 import { StartupForm } from "@/components/startup-form";
+import { MilestoneListEditor } from "@/components/startups/milestones/milestone-list-editor";
+import { currentMonth } from "@/lib/milestones";
+import { MILESTONE_COLUMNS } from "@/lib/milestones";
 import { parseFounders, type Startup, isUuid } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
 import type { Metadata } from "next";
@@ -26,7 +29,7 @@ type Props = { params: Promise<{ id: string }> };
 // startup depends on the URL and the session, so it streams in inside <Suspense>.
 export default function EditStartupPage({ params }: Props) {
   return (
-    <PageShell palms>
+    <PageShell background="dots">
       <main className={`${SKY_AVOID} mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-10`}>
         <Suspense fallback={<div className={`${SKY_CARD} mt-24 h-96`} aria-hidden="true" />}>
           {params.then(({ id }) => (
@@ -88,8 +91,19 @@ async function EditStartup({ id }: { id: string }) {
     );
   }
 
+  const { data: milestones, error: milestonesError } = await supabase
+    .from("milestones")
+    .select(MILESTONE_COLUMNS)
+    .eq("startup_id", id)
+    .order("happened_on", { ascending: true })
+    .order("created_at", { ascending: true });
+  if (milestonesError) {
+    console.error("Loading milestones to edit failed:", milestonesError.code, milestonesError.message);
+  }
+
   // createClient() has already awaited io(), so reading the clock is fine here.
   const maxYear = new Date().getUTCFullYear() + 1;
+  const maxMonth = currentMonth();
   return (
     <>
       <BackLink id={id} />
@@ -104,6 +118,26 @@ async function EditStartup({ id }: { id: string }) {
         maxYear={maxYear}
         cancelHref={`/startups/${id}`}
       />
+
+      {/* Milestones save one at a time, separately from the form above. */}
+      <section id="journey" aria-labelledby="journey-heading" className={`${SKY_CARD} scroll-mt-24 p-5 sm:p-8`}>
+        <h2 id="journey-heading" className="text-2xl font-semibold tracking-tight">
+          Journey
+        </h2>
+        <p className="mt-2 text-zinc-300">
+          The steps so far, by month. They show as a timeline on your startup&apos;s page, and the latest one shows
+          on its card. Each change saves on its own.
+        </p>
+        <div className="mt-6">
+          {milestonesError ? (
+            <p role="alert" className="text-zinc-300">
+              Couldn&apos;t load the milestones. Please refresh the page, or try again in a moment.
+            </p>
+          ) : (
+            <MilestoneListEditor startupId={id} milestones={milestones} maxMonth={maxMonth} />
+          )}
+        </div>
+      </section>
     </>
   );
 }

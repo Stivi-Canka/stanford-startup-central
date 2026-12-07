@@ -5,6 +5,7 @@ import { HeaderActions } from "@/components/site-nav";
 import { SKY_CARD, SKY_LABEL, SKY_LINK } from "@/components/page-sky/styles";
 import { SiteFooter } from "@/components/site-footer";
 import { STARTUP_CARD_COLUMNS, StartupCard } from "@/components/startups/startup-card";
+import { latestMilestones } from "@/lib/milestones-server";
 import { Skyline } from "@/components/skyline/skyline";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
@@ -69,8 +70,8 @@ export default function Home() {
             </Reveal>
           </section>
 
-          <section aria-label="For founders and for investors" className="mx-auto grid max-w-5xl gap-5 px-6 pb-20 sm:px-10 md:grid-cols-2">
-            <Reveal>
+          <section aria-label="For founders" className="mx-auto max-w-5xl px-6 pb-20 sm:px-10">
+            <Reveal className="md:max-w-[calc(50%-0.625rem)]">
               <AudienceCard
                 title="For founders"
                 href="/founders"
@@ -79,13 +80,6 @@ export default function Home() {
                   "Early access to opportunities",
                   "One profile that doubles as your Demo Day application",
                 ]}
-              />
-            </Reveal>
-            <Reveal delay={120}>
-              <AudienceCard
-                title="For investors"
-                href="/investors"
-                items={["A weekly email with new startups", "Private follows", "Intros that founders approve"]}
               />
             </Reveal>
           </section>
@@ -170,11 +164,12 @@ async function LatestStartups() {
       </p>
     );
   }
+  const latest = await latestMilestones(supabase, startups.map((s) => s.id));
   return (
     <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {startups.map((startup) => (
         <li key={startup.id} className="flex">
-          <StartupCard startup={startup} className="w-full" />
+          <StartupCard startup={startup} latestMilestone={latest.get(startup.id)} className="w-full" />
         </li>
       ))}
     </ul>

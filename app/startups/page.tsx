@@ -2,6 +2,7 @@ import { PageShell } from "@/components/page-shell";
 import { SKY_AVOID, SKY_CARD, SKY_LABEL } from "@/components/page-sky/styles";
 import { STARTUP_CARD_COLUMNS, StartupCard } from "@/components/startups/startup-card";
 import { Button } from "@/components/ui/button";
+import { latestMilestones } from "@/lib/milestones-server";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { Plus } from "lucide-react";
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 // client, so it sits in <Suspense> (required with cacheComponents).
 export default function StartupsPage() {
   return (
-    <PageShell>
+    <PageShell background="dots">
       <main className={cn(SKY_AVOID, "mx-auto w-full max-w-6xl px-5 pb-20 pt-8 sm:px-8 sm:pt-12")}>
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -76,11 +77,17 @@ async function StartupGrid() {
 
   if (startups.length === 0) return <EmptyState />;
 
+  // One query for every card's latest milestone.
+  const latest = await latestMilestones(
+    supabase,
+    startups.map((s) => s.id),
+  );
+
   return (
     <ul className={GRID}>
       {startups.map((startup) => (
         <li key={startup.id}>
-          <StartupCard startup={startup} />
+          <StartupCard startup={startup} latestMilestone={latest.get(startup.id)} />
         </li>
       ))}
     </ul>

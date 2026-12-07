@@ -1,6 +1,7 @@
 import { SKY_CARD } from "@/components/page-sky/styles";
 import { RaisingBadge, SectorTags, StageChip } from "@/components/startups/chips";
 import { Monogram } from "@/components/startups/monogram";
+import { formatMonth, type Milestone } from "@/lib/milestones";
 import { displayHost, formatAdded, type Startup } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 import { ArrowUpRight, CalendarDays, MapPin, Users } from "lucide-react";
@@ -39,9 +40,18 @@ const MOSAIC_STYLE: React.CSSProperties = {
  * One startup in a grid: its monogram, name, one-liner, chips and details.
  * The whole card links to the startup's page (the name's link is stretched
  * over the card); the website link sits above that overlay. Fields left empty
- * are simply not shown.
+ * are simply not shown. `latestMilestone` (from latestMilestones() in
+ * lib/milestones-server.ts) adds one quiet line for the journey's latest step.
  */
-export function StartupCard({ startup, className }: { startup: StartupCardData; className?: string }) {
+export function StartupCard({
+  startup,
+  latestMilestone,
+  className,
+}: {
+  startup: StartupCardData;
+  latestMilestone?: Pick<Milestone, "kind" | "title" | "happened_on"> | null;
+  className?: string;
+}) {
   const location = startup.location?.trim();
   const oneLiner = startup.one_liner?.trim();
   const website = startup.website?.trim();
@@ -127,6 +137,22 @@ export function StartupCard({ startup, className }: { startup: StartupCardData; 
               </li>
             ))}
           </ul>
+        )}
+        {latestMilestone && (
+          <p className="mt-auto flex min-w-0 items-center gap-2 text-sm text-zinc-300">
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.55)]"
+            />
+            <span className="sr-only">Latest milestone: </span>
+            <span className="min-w-0 truncate">{latestMilestone.title}</span>
+            <span aria-hidden="true" className="shrink-0 text-zinc-400">
+              ·
+            </span>
+            <time dateTime={latestMilestone.happened_on.slice(0, 7)} className="shrink-0 text-zinc-400">
+              {formatMonth(latestMilestone.happened_on)}
+            </time>
+          </p>
         )}
       </div>
 

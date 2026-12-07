@@ -1,8 +1,10 @@
 import { PageShell } from "@/components/page-shell";
 import { SKY_AVOID, SKY_CARD, SKY_LABEL, SKY_LINK } from "@/components/page-sky/styles";
 import { RaisingBadge, SectorTags, StageChip } from "@/components/startups/chips";
+import { JourneyTimeline } from "@/components/startups/milestones/journey-timeline";
 import { Monogram } from "@/components/startups/monogram";
 import { Button } from "@/components/ui/button";
+import { MILESTONE_COLUMNS } from "@/lib/milestones";
 import { displayHost, formatAdded, parseFounders, stageLabel, isUuid } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -38,6 +40,30 @@ const getStartup = cache(async (id: string) => {
   return { startup: data, failed: false };
 });
 
+/** The startup's milestones, oldest first. Public too, so also read without the cookie. */
+const getMilestones = cache(async (id: string) => {
+  if (!isUuid(id)) return { milestones: [], failed: false };
+  const supabase = await createPublicClient();
+  const { data, error } = await supabase
+    .from("milestones")
+    .select(MILESTONE_COLUMNS)
+    .eq("startup_id", id)
+    .order("happened_on", { ascending: true })
+    .order("created_at", { ascending: true });
+  if (error) {
+    console.error("Loading milestones failed:", error.code, error.message);
+    return { milestones: [], failed: true };
+  }
+  return { milestones: data, failed: false };
+});
+
+/** The signed-in visitor's id, or null. Reads the session cookie, so only call it inside <Suspense>. */
+const getViewerId = cache(async () => {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  return data?.claims?.sub ?? null;
+});
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const { startup } = await getStartup(id);
@@ -49,7 +75,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 // cacheComponents, since params are runtime data without generateStaticParams).
 export default function StartupPage({ params }: Props) {
   return (
-    <PageShell>
+    <PageShell background="dots">
       <main className={`${SKY_AVOID} mx-auto flex w-full max-w-3xl flex-col gap-5 px-5 py-10`}>
         <p>
           <Link
@@ -70,7 +96,7 @@ export default function StartupPage({ params }: Props) {
 }
 
 async function StartupDetails({ id }: { id: string }) {
-  const { startup, failed } = await getStartup(id);
+  const [{ startup, failed }, journey] = await Promise.all([getStartup(id), getMilestones(id)]);
 
   if (failed) {
     return (
@@ -145,6 +171,50 @@ async function StartupDetails({ id }: { id: string }) {
         </section>
       )}
 
+      {journey.milestones.length > 0 || journey.failed ? (
+        <section aria-labelledby="startup-journey" className="mt-8 border-t border-white/10 pt-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+            <h2 id="startup-journey" className={SKY_LABEL}>
+              Journey
+            </h2>
+            <Suspense fallback={null}>
+              <OwnerOnly ownerId={startup.created_by}>
+                <Link
+                  href={`/startups/${startup.id}/edit#journey`}
+                  className="rounded-sm text-sm text-zinc-300 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-200"
+                >
+                  Edit journey
+                </Link>
+              </OwnerOnly>
+            </Suspense>
+          </div>
+          {journey.failed ? (
+            <p className="mt-4 text-sm text-zinc-300">
+              Couldn&apos;t load the journey. Please refresh the page, or try again in a moment.
+            </p>
+          ) : (
+            <JourneyTimeline milestones={journey.milestones} className="mt-6" />
+          )}
+        </section>
+      ) : (
+        <Suspense fallback={null}>
+          <OwnerOnly ownerId={startup.created_by}>
+            <section aria-labelledby="startup-journey" className="mt-8 border-t border-white/10 pt-6">
+              <h2 id="startup-journey" className={SKY_LABEL}>
+                Journey
+              </h2>
+              <p className="mt-3 max-w-prose text-zinc-300">
+                Show how far {startup.name} has come: when you founded it, your first users, a launch, a round.
+                Only you can see this prompt.
+              </p>
+              <Button asChild size="sm" variant="outline" className={`mt-4 ${FOCUS}`}>
+                <Link href={`/startups/${startup.id}/edit#journey`}>Add milestones</Link>
+              </Button>
+            </section>
+          </OwnerOnly>
+        </Suspense>
+      )}
+
       {founders.length > 0 && (
         <section aria-labelledby="startup-founders" className="mt-8 border-t border-white/10 pt-6">
           <h2 id="startup-founders" className={SKY_LABEL}>
@@ -168,11 +238,14 @@ async function StartupDetails({ id }: { id: string }) {
   );
 }
 
+/** Its children, shown only to the person who added the startup. Reads the session cookie. */
+async function OwnerOnly({ ownerId, children }: { ownerId: string; children: React.ReactNode }) {
+  return (await getViewerId()) === ownerId ? children : null;
+}
+
 /** "Edit", shown only to the person who added the startup. Reads the session cookie. */
 async function EditButton({ id, ownerId }: { id: string; ownerId: string }) {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  if (data?.claims?.sub !== ownerId) return null;
+  if ((await getViewerId()) !== ownerId) return null;
   return (
     <Button asChild size="sm" variant="outline" className={`shrink-0 ${FOCUS}`}>
       <Link href={`/startups/${id}/edit`}>Edit</Link>

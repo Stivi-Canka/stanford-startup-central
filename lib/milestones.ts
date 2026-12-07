@@ -40,3 +40,11 @@ export function formatMonth(date: string) {
 
 /** The columns the timeline and cards need. */
 export const MILESTONE_COLUMNS = "id, startup_id, kind, title, details, happened_on";
+
+/** The earliest month the database accepts (milestones_happened_on_valid). */
+export const MILESTONE_MONTH_MIN = "1900-01";
+
+/** This month in UTC ("2026-12"). Milestones are things that have happened, so none later. */
+export function currentMonth() {
+  return new Date().toISOString().slice(0, 7);
+}
