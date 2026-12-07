@@ -5,7 +5,7 @@ import Link from "next/link";
 // Shown for an id that isn't a UUID or doesn't match a startup.
 export default function StartupNotFound() {
   return (
-    <PageShell>
+    <PageShell background="dots">
       <main className={`${SKY_AVOID} mx-auto flex w-full max-w-3xl flex-col gap-5 px-5 py-10`}>
         <section className={`${SKY_CARD} p-6 sm:p-8`}>
           <h1 className="text-2xl font-semibold tracking-tight">Startup not found</h1>

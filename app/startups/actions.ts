@@ -205,7 +205,7 @@ function validate(values: StartupFormValues): Validated {
   };
 }
 
-// Startups appear on the list, their own page, /founders and /investors.
+// Startups appear on the homepage, the list and their own page.
 function revalidateStartupPages() {
   revalidatePath("/", "layout");
 }

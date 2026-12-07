@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 
-export function LogoutButton({ size }: { size?: "sm" | "default" }) {
+export function LogoutButton({ size, className }: { size?: "sm" | "default"; className?: string }) {
   const router = useRouter();
 
   const logout = async () => {
@@ -14,7 +14,7 @@ export function LogoutButton({ size }: { size?: "sm" | "default" }) {
   };
 
   return (
-    <Button size={size} variant="outline" onClick={logout}>
+    <Button size={size} variant="outline" onClick={logout} className={className}>
       Log out
     </Button>
   );
