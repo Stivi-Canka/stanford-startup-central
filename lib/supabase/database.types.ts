@@ -20,26 +20,47 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string
+          founded_year: number | null
+          founders: NonNullable<Json>
           id: string
+          location: string | null
           name: string
           one_liner: string
+          raising: boolean | null
+          sectors: string[]
+          stage: string | null
+          team_size: number | null
           website: string | null
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string
+          founded_year?: number | null
+          founders?: NonNullable<Json>
           id?: string
+          location?: string | null
           name: string
           one_liner: string
+          raising?: boolean | null
+          sectors?: string[]
+          stage?: string | null
+          team_size?: number | null
           website?: string | null
         }
         Update: {
           created_at?: string
           created_by?: string
+          founded_year?: number | null
+          founders?: NonNullable<Json>
           id?: string
+          location?: string | null
           name?: string
           one_liner?: string
+          raising?: boolean | null
+          sectors?: string[]
+          stage?: string | null
+          team_size?: number | null
           website?: string | null
         }
         Relationships: []

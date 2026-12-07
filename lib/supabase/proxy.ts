@@ -48,9 +48,13 @@ export async function updateSession(request: NextRequest) {
   const user = data?.claims;
 
   const path = request.nextUrl.pathname;
+  // Public: the homepage, the startups list and each startup's page (but not
+  // /startups/<id>/edit), the founders and investors pages, and sign-in.
   const isPublic =
     path === "/" ||
-    path === "/startups" ||
+    /^\/startups(\/[^/]+)?\/?$/.test(path) ||
+    path === "/founders" ||
+    path === "/investors" ||
     path.startsWith("/login") ||
     path.startsWith("/auth");
 

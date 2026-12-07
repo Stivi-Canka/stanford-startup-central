@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This repo is the official Next.js + Supabase starter (`create-next-app --example with-supabase`), not yet customized. The installed Next.js is **16.x** (App Router). `next`, `@supabase/ssr` and `@supabase/supabase-js` are set to `latest` in `package.json`, so `package-lock.json` decides the real versions. Check `node_modules/next/dist/docs/` before relying on Next.js APIs you remember.
 
-The linked Supabase project is set in `.mcp.json` (Supabase MCP server). Migrations are applied with the MCP. Each one is also saved in `supabase/migrations/<version>_<name>.sql`, using the version the MCP's `list_migrations` reports, so the repo keeps a record. Current tables: `public.startups`, used by `/startups`.
+The linked Supabase project is set in `.mcp.json` (Supabase MCP server). Migrations are applied with the MCP. Each one is also saved in `supabase/migrations/<version>_<name>.sql`, using the version the MCP's `list_migrations` reports, so the repo keeps a record. Current tables: `public.startups` (name and one-liner required; optional stage, sectors, location, founded year, team size, founders as JSON and raising), used by `/startups` and `/startups/[id]`. Its rules and labels are mirrored in `lib/startups.ts`.
 
 Generated database types are in `lib/supabase/database.types.ts`, and both Supabase clients are typed with them. Regenerate the file with the MCP's `generate_typescript_types` after every migration.
 
@@ -53,7 +53,7 @@ Auth checks use `supabase.auth.getClaims()`, which verifies the JWT, rather than
 `proxy.ts` is Next 16's rename of `middleware.ts`, and it exports `proxy`, not `middleware`. It runs on every non-static path and calls `updateSession`, which:
 
 1. Refreshes the session through `getClaims()`. Don't put any code between `createServerClient` and `getClaims()`, or users can get logged out at random.
-2. Redirects unauthenticated users to `/auth/login` unless the path is `/` or `/startups`, or starts with `/login` or `/auth`. **Every new route is therefore auth-protected by default.** To make a route public, add it to that allowlist in `lib/supabase/proxy.ts`.
+2. Redirects unauthenticated users to `/auth/login` unless the path is `/`, `/startups`, `/startups/<id>` (not `/startups/<id>/edit`), `/founders` or `/investors`, or starts with `/login` or `/auth`. **Every new route is therefore auth-protected by default.** To make a route public, add it to that allowlist in `lib/supabase/proxy.ts`.
 3. Must return `supabaseResponse` itself. If you build a different response, copy its cookies onto it, or the browser and server sessions fall out of sync.
 
 ### Auth flow
