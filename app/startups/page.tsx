@@ -1,11 +1,10 @@
-import { AddStartupForm } from "@/components/add-startup-form";
-import { AuthButton } from "@/components/auth-button";
-import { EnvVarWarning } from "@/components/env-var-warning";
-import { PageSky } from "@/components/page-sky/page-sky";
-import { SKY_AVOID, SKY_CARD, SKY_PAGE } from "@/components/page-sky/styles";
-import { SkyModeToggle } from "@/components/sky-mode-toggle";
+import { PageShell } from "@/components/page-shell";
+import { SKY_AVOID, SKY_CARD, SKY_LABEL } from "@/components/page-sky/styles";
+import { STARTUP_CARD_COLUMNS, StartupCard } from "@/components/startups/startup-card";
+import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
-import { hasEnvVars } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -14,116 +13,124 @@ export const metadata: Metadata = {
   title: "Startups | Stanford Startup Central",
 };
 
-// On the hero's sky (night or golden hour), like the rest of the site. Both sections read the
-// session cookie, so each sits in its own <Suspense> (required with cacheComponents).
+// Everyone can browse; /startups/new handles signed-out visitors itself, so the
+// button always shows. The grid reads the session cookie through the Supabase
+// client, so it sits in <Suspense> (required with cacheComponents).
 export default function StartupsPage() {
   return (
-    <div className={SKY_PAGE}>
-      <PageSky className="fixed inset-0 -z-10 h-full w-full" />
-      <header>
-        <nav className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5 text-sm">
-          <Link href="/" className="shrink-0 font-semibold text-white/90 hover:text-white">
-            <span className="sm:hidden">Startup Central</span>
-            <span className="hidden sm:inline">Stanford Startup Central</span>
-          </Link>
-          <div className="flex min-w-0 items-center gap-2">
-            <SkyModeToggle />
-            {!hasEnvVars ? (
-              <EnvVarWarning />
-            ) : (
-              <Suspense>
-                <AuthButton />
-              </Suspense>
-            )}
+    <PageShell>
+      <main className={cn(SKY_AVOID, "mx-auto w-full max-w-6xl px-5 pb-20 pt-8 sm:px-8 sm:pt-12")}>
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className={SKY_LABEL}>Directory</p>
+            <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">Startups</h1>
+            <p className="mt-3 max-w-xl text-zinc-300">
+              What the Stanford Founders Club community is building, newest first.
+            </p>
           </div>
-        </nav>
-      </header>
+          <AddStartupButton className="self-start sm:self-auto" />
+        </div>
 
-      <main className={`${SKY_AVOID} mx-auto flex max-w-3xl flex-col gap-8 px-5 py-10`}>
-        <h1 className="text-3xl font-semibold tracking-tight">Startups</h1>
-        <Suspense fallback={<div className="h-12" />}>
-          <AddStartup />
-        </Suspense>
-        <section className={`${SKY_CARD} px-5 sm:px-6`}>
-          <Suspense fallback={<p className="py-5 text-muted-foreground">Loading startups…</p>}>
-            <StartupList />
+        <section aria-labelledby="all-startups" className="mt-10">
+          <h2 id="all-startups" className="sr-only">
+            All startups
+          </h2>
+          <Suspense fallback={<GridSkeleton />}>
+            <StartupGrid />
           </Suspense>
         </section>
       </main>
-    </div>
+    </PageShell>
   );
 }
 
-async function AddStartup() {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-
-  if (!data?.claims) {
-    return (
-      <p className={`${SKY_CARD} px-5 py-4 sm:px-6`}>
-        <Link
-          href="/auth/login?next=/startups"
-          className="font-medium underline decoration-white/40 underline-offset-4 hover:decoration-amber-200"
-        >
-          Sign in to add your startup
-        </Link>
-      </p>
-    );
-  }
-  return <AddStartupForm />;
+function AddStartupButton({ className }: { className?: string }) {
+  return (
+    <Button asChild className={cn("h-10 px-5", className)}>
+      <Link href="/startups/new">
+        <Plus aria-hidden="true" />
+        Add your startup
+      </Link>
+    </Button>
+  );
 }
 
-async function StartupList() {
+const GRID = "grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3";
+
+async function StartupGrid() {
   const supabase = await createClient();
   const { data: startups, error } = await supabase
     .from("startups")
-    .select("id, name, one_liner, website, created_at")
+    .select(STARTUP_CARD_COLUMNS)
     .order("created_at", { ascending: false });
 
   if (error) {
     console.error("Loading startups failed:", error.code, error.message);
-    return <p className="py-5 text-red-400">Couldn&apos;t load startups. Please refresh.</p>;
-  }
-  if (startups.length === 0) {
-    return <p className="py-5 text-muted-foreground">No startups yet.</p>;
+    return (
+      <div role="alert" className={cn(SKY_CARD, "px-6 py-10 text-center")}>
+        <p className="font-medium text-white">Couldn&apos;t load startups.</p>
+        <p className="mt-1 text-sm text-zinc-300">Please refresh the page, or try again in a moment.</p>
+      </div>
+    );
   }
 
+  if (startups.length === 0) return <EmptyState />;
+
   return (
-    <ul className="divide-y divide-white/10">
+    <ul className={GRID}>
       {startups.map((startup) => (
-        <li key={startup.id} className="flex flex-col gap-1 py-4">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h2 className="font-semibold">{startup.name}</h2>
-            {startup.website && (
-              <a
-                href={startup.website}
-                target="_blank"
-                rel="noopener noreferrer nofollow ugc"
-                className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-              >
-                {displayHost(startup.website)}
-              </a>
-            )}
-          </div>
-          <p className="text-muted-foreground">{startup.one_liner}</p>
-          <time dateTime={startup.created_at} className="text-xs text-muted-foreground">
-            {new Date(startup.created_at).toLocaleDateString("en-US", {
-              month: "short",
-              day: "numeric",
-              year: "numeric",
-              timeZone: "UTC",
-            })}
-          </time>
+        <li key={startup.id}>
+          <StartupCard startup={startup} />
         </li>
       ))}
     </ul>
   );
 }
 
-function displayHost(url: string) {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
+function EmptyState() {
+  return (
+    <div className={cn(SKY_CARD, "flex flex-col items-center px-6 py-14 text-center sm:py-16")}>
+      {/* A small patch of gold halftone, like the mosaic. Decorative. */}
+      <span
+        aria-hidden="true"
+        className="h-12 w-12 rounded-full"
+        style={{
+          backgroundImage: "radial-gradient(rgba(253,224,140,0.7) 1.1px, transparent 1.5px)",
+          backgroundSize: "6px 6px",
+          maskImage: "radial-gradient(closest-side, #000 35%, transparent 100%)",
+          WebkitMaskImage: "radial-gradient(closest-side, #000 35%, transparent 100%)",
+        }}
+      />
+      <h3 className="mt-5 text-lg font-semibold text-white">No startups yet</h3>
+      <p className="mt-2 max-w-sm text-zinc-300">Be the first to put yours on the map.</p>
+      <AddStartupButton className="mt-6" />
+    </div>
+  );
+}
+
+function GridSkeleton() {
+  return (
+    <div role="status">
+      <span className="sr-only">Loading startups…</span>
+      <ul aria-hidden="true" className={GRID}>
+        {[0, 1, 2].map((i) => (
+          <li key={i} className={cn(SKY_CARD, "h-full p-5 sm:p-6")}>
+            <div className="flex items-start gap-4 motion-safe:animate-pulse">
+              <div className="h-11 w-11 shrink-0 rounded-xl bg-white/[0.07]" />
+              <div className="flex-1 space-y-2 pt-1">
+                <div className="h-4 w-2/3 rounded bg-white/[0.08]" />
+                <div className="h-3 w-1/3 rounded bg-white/[0.06]" />
+              </div>
+            </div>
+            <div className="mt-5 space-y-2 motion-safe:animate-pulse">
+              <div className="h-3 w-full rounded bg-white/[0.06]" />
+              <div className="h-3 w-4/5 rounded bg-white/[0.06]" />
+            </div>
+            <div className="mt-6 h-px bg-white/10" />
+            <div className="mt-4 h-3 w-1/2 rounded bg-white/[0.06]" />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
