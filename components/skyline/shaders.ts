@@ -1,9 +1,9 @@
 // GLSL ES 1.00, so the shaders run in WebGL 1 and WebGL 2 contexts.
 //
 // Two passes:
-// 1. FIELD_FRAG runs once per halftone dot (a texture of cols x rows). It
+// 1. fieldFrag() runs once per halftone dot (a texture of cols x rows). It
 //    paints the scene from simple shapes (four samples per dot, so edges stay
-//    smooth) and writes the colour at that dot, plus a size factor in alpha.
+//    smooth; one on phones) and writes the colour at that dot, plus a size factor in alpha.
 // 2. DRAW_FRAG runs once per screen pixel and draws the round dot of its cell:
 //    the dot's area follows the brightness, its ink follows the colour.
 //
@@ -84,7 +84,13 @@ const vec3 G_SUN = vec3(1.0, 0.88, 0.62);
 export const MAX_PALMS = 16;
 export const MAX_GULLS = 3;
 
-export const FIELD_FRAG = /* glsl */ `${PRECISION}
+/**
+ * The field pass. With supersample, four samples per dot keep edges smooth;
+ * without (phones, slow devices) one sample per dot is about four times less
+ * work, and the edges are only a little less smooth.
+ */
+export const fieldFrag = (supersample = true) => /* glsl */ `${PRECISION}
+#define SAMPLES ${supersample ? 2 : 1}
 
 uniform float uCell;          // dot spacing, CSS px
 uniform vec2 uOrigin;         // CSS px from the top left of scene (0, 0)
@@ -587,15 +593,15 @@ void main() {
   }
   vec3 sum = vec3(0.0);
   float mos = 0.0;
-  for (int j = 0; j < 2; j++) {
-    for (int i = 0; i < 2; i++) {
-      vec2 css = (cellId + vec2(0.25 + 0.5 * float(i), 0.25 + 0.5 * float(j))) * uCell;
+  for (int j = 0; j < SAMPLES; j++) {
+    for (int i = 0; i < SAMPLES; i++) {
+      vec2 css = (cellId + (vec2(float(i), float(j)) + 0.5) / float(SAMPLES)) * uCell;
       sum += scene(vec2(css.x - uOrigin.x, uOrigin.y - css.y) / uScale, starAdd, aa, uTime);
       mos += gMos;
     }
   }
-  sum *= 0.25;
-  mos *= 0.25;
+  sum /= float(SAMPLES * SAMPLES);
+  mos /= float(SAMPLES * SAMPLES);
   // The mosaic's tesserae: every dot keeps its own size (fixed per dot, so
   // nothing flickers), and every 14 s a slow sweep of light crosses the gold,
   // brightening it and filling the dots out. In golden hour, now and then a

@@ -1,8 +1,10 @@
 import { BANNER_TEX_H, BANNER_TEX_W } from "./banner";
 import type { Vec4 } from "./flyers";
-import { DRAW_FRAG, FIELD_FRAG, MAX_GULLS, MAX_PALMS, VERT } from "./shaders";
+import { DRAW_FRAG, fieldFrag, MAX_GULLS, MAX_PALMS, VERT } from "./shaders";
+import { cappedDpr, type StillScene } from "./still";
+import type { SkyView } from "@/lib/sky-time";
 
-type GL = WebGLRenderingContext | WebGL2RenderingContext;
+export type GL = WebGLRenderingContext | WebGL2RenderingContext;
 type Program = { program: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
 
 /** Per-frame effects; all off for reduced motion. */
@@ -73,7 +75,7 @@ type Layout = {
  * frame is just wide enough for Hoover, large palms in the top corners, the
  * Dish crops at the right edge, and the text sits below.
  */
-function layoutFor(w: number, h: number): Layout {
+export function layoutFor(w: number, h: number): Layout {
   const hooverLeft = HOOVER_X - 0.102 * HOOVER_SCALE;
   if (w / h < 0.9) {
     const scale = w / 2 / (-hooverLeft + 0.03);
@@ -123,6 +125,48 @@ function layoutFor(w: number, h: number): Layout {
 }
 
 /**
+ * A WebGL 2 (or 1) context for the halftone scenes, or null when there is
+ * none (as in Chrome with graphics acceleration off). Never throws. `software`
+ * is true when only a slow context with a major performance caveat (software
+ * rendering) was available: good for one still frame, not for animation.
+ */
+export function createContext(canvas: HTMLCanvasElement): { gl: GL; software: boolean } | null {
+  const base: WebGLContextAttributes = { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power" };
+  let reason = "";
+  const onError = (event: Event) => {
+    reason = (event as WebGLContextEvent).statusMessage || reason;
+  };
+  canvas.addEventListener("webglcontextcreationerror", onError);
+  try {
+    for (const software of [false, true]) {
+      const opts = { ...base, failIfMajorPerformanceCaveat: !software };
+      const gl =
+        (canvas.getContext("webgl2", opts) as WebGL2RenderingContext | null) ??
+        (canvas.getContext("webgl", opts) as WebGLRenderingContext | null);
+      if (gl && !gl.isContextLost()) return { gl, software };
+    }
+    console.info(`Halftone sky: WebGL unavailable${reason ? ` (${reason})` : ""}; showing the still frame.`);
+    return null;
+  } catch (error) {
+    console.info("Halftone sky: WebGL unavailable; showing the still frame.", error);
+    return null;
+  } finally {
+    canvas.removeEventListener("webglcontextcreationerror", onError);
+  }
+}
+
+/** The largest canvas side this context can draw to. */
+export function maxCanvasSide(gl: GL) {
+  const viewport = gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array | null;
+  return Math.min(
+    (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) || 4096,
+    (gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number) || 4096,
+    viewport?.[0] || 4096,
+    viewport?.[1] || 4096,
+  );
+}
+
+/**
  * Draws the Stanford scene as halftone dots with WebGL, at night or golden
  * hour (setDay). A small pass paints the scene at one texel per dot, and a
  * full-resolution pass draws the dots. SkylineRenderer.create() returns null
@@ -145,34 +189,34 @@ export class SkylineRenderer {
   private palms = new Float32Array(MAX_PALMS * 4);
   private gulls = new Float32Array(MAX_GULLS * 4);
   private day = 0;
+  private maxSide = 4096;
 
-  static create(canvas: HTMLCanvasElement): SkylineRenderer | null {
-    const opts: WebGLContextAttributes = {
-      alpha: false,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      powerPreference: "low-power",
-    };
-    const gl =
-      (canvas.getContext("webgl2", opts) as WebGL2RenderingContext | null) ??
-      (canvas.getContext("webgl", opts) as WebGLRenderingContext | null);
-    if (!gl) return null;
+  /** Whether the context is software-only (see createContext). */
+  readonly software: boolean;
+
+  /**
+   * A renderer, or null without WebGL or if setup fails. `light` draws one
+   * sample per dot instead of four, about four times less work for the GPU.
+   */
+  static create(canvas: HTMLCanvasElement, light = false): SkylineRenderer | null {
+    const context = createContext(canvas);
+    if (!context) return null;
     try {
-      return new SkylineRenderer(gl);
+      return new SkylineRenderer(context.gl, context.software, light || context.software);
     } catch (error) {
       console.error("Skyline: WebGL setup failed", error);
       return null;
     }
   }
 
-  private constructor(gl: GL) {
+  private light: boolean;
+
+  private constructor(gl: GL, software: boolean, light: boolean) {
     this.gl = gl;
-    this.field = this.link(FIELD_FRAG, [
-      "uCell", "uOrigin", "uScale", "uTime", "uLayout", "uDepth", "uMoon", "uShoot", "uBeam",
-      "uPalms", "uPalmCount", "uPalmBack", "uStars", "uGust", "uDay", "uSun", "uGroundDepth",
-      "uGulls", "uPlane", "uBanner", "uBannerText", "uBannerSize",
-    ]);
+    this.software = software;
+    this.light = light;
+    this.maxSide = maxCanvasSide(gl);
+    this.field = this.linkField(light);
     this.draw = this.link(DRAW_FRAG, ["uField", "uGrid", "uCellPx", "uHeight", "uBg", "uGain"]);
 
     // One triangle that covers the viewport.
@@ -189,20 +233,27 @@ export class SkylineRenderer {
     this.setBannerText(new Uint8Array(BANNER_TEX_W * BANNER_TEX_H));
   }
 
-  /** Size in CSS px and the device pixel ratio to render at. */
-  resize(cssW: number, cssH: number, dpr: number) {
+  /**
+   * Size in CSS px and the device pixel ratio to render at. The ratio is capped
+   * so the canvas stays within the browser's and the GPU's limits.
+   */
+  resize(cssW: number, cssH: number, wantDpr: number) {
     const { gl } = this;
     const w = Math.max(1, cssW), h = Math.max(1, cssH);
+    const dpr = cappedDpr(w, h, wantDpr, this.maxSide);
     const canvas = gl.canvas as HTMLCanvasElement;
-    canvas.width = Math.max(1, Math.round(w * dpr));
-    canvas.height = Math.max(1, Math.round(h * dpr));
+    const W = Math.max(1, Math.round(w * dpr)), H = Math.max(1, Math.round(h * dpr));
+    if (canvas.width !== W || canvas.height !== H) {
+      canvas.width = W;
+      canvas.height = H;
+    }
 
     // Dots 5 CSS px apart, 4 on phones, on a grid that never moves. Whole
     // device pixels keep every dot the same shape.
     this.cellPx = Math.max(2, Math.round((w < 640 ? 4 : 5) * dpr));
     this.cellCss = this.cellPx / dpr;
     this.size = { w, h };
-    this.grid = [Math.ceil(canvas.width / this.cellPx), Math.ceil(canvas.height / this.cellPx)];
+    this.grid = [Math.ceil(gl.drawingBufferWidth / this.cellPx), Math.ceil(gl.drawingBufferHeight / this.cellPx)];
 
     gl.bindTexture(gl.TEXTURE_2D, this.fieldTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, this.grid[0], this.grid[1], 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
@@ -213,6 +264,27 @@ export class SkylineRenderer {
     this.layout = layoutFor(w, h);
     this.palms.fill(0);
     this.layout.palms.slice(0, MAX_PALMS).forEach((pm, i) => this.palms.set(pm, i * 4));
+  }
+
+  /** Switch to one sample per dot (light) or back to four. */
+  setLight(light: boolean) {
+    if (light === this.light) return;
+    const next = this.linkField(light);
+    this.gl.deleteProgram(this.field.program);
+    this.field = next;
+    this.light = light;
+  }
+
+  get isLight() {
+    return this.light;
+  }
+
+  private linkField(light: boolean) {
+    return this.link(fieldFrag(!light), [
+      "uCell", "uOrigin", "uScale", "uTime", "uLayout", "uDepth", "uMoon", "uShoot", "uBeam",
+      "uPalms", "uPalmCount", "uPalmBack", "uStars", "uGust", "uDay", "uSun", "uGroundDepth",
+      "uGulls", "uPlane", "uBanner", "uBannerText", "uBannerSize",
+    ]);
   }
 
   /** 0 = night .. 1 = golden hour. */
@@ -256,7 +328,6 @@ export class SkylineRenderer {
   render(time: number, fx: SkylineEffects = NO_EFFECTS) {
     const { gl, layout: L, day } = this;
     if (gl.isContextLost()) return;
-    const canvas = gl.canvas as HTMLCanvasElement;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
 
     // Pass 1: the scene, one texel per dot.
@@ -297,7 +368,8 @@ export class SkylineRenderer {
 
     // Pass 2: the dots, at full resolution.
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    // The drawing buffer can be smaller than the canvas if the browser had to cap it.
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     this.use(this.draw);
     const d = this.draw.u;
     gl.activeTexture(gl.TEXTURE0);
@@ -305,7 +377,7 @@ export class SkylineRenderer {
     gl.uniform1i(d.uField, 0);
     gl.uniform2f(d.uGrid, this.grid[0], this.grid[1]);
     gl.uniform1f(d.uCellPx, this.cellPx);
-    gl.uniform1f(d.uHeight, canvas.height);
+    gl.uniform1f(d.uHeight, gl.drawingBufferHeight);
     gl.uniform3f(d.uBg, ...(NIGHT_PAPER.map((v, i) => v + (DAY_PAPER[i] - v) * day) as [number, number, number]));
     gl.uniform1f(d.uGain, GAIN);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -367,4 +439,16 @@ export class SkylineRenderer {
     for (const name of uniforms) u[name] = gl.getUniformLocation(program, name);
     return { program, u };
   }
+}
+
+/** The hero's layout as a still for the 2D fallback (still.ts): sun, moon and ground in CSS px. */
+export function heroStill(w: number, h: number, view: SkyView): StillScene {
+  const L = layoutFor(w, h);
+  const css = (x: number, y: number, r: number): [number, number, number] => [L.origin[0] + x * L.scale, L.origin[1] - y * L.scale, r * L.scale];
+  return {
+    view,
+    sun: css(L.sun[0], L.sun[1], L.sun[2]),
+    moon: css(L.moon[0], L.moon[1], L.moon[2]),
+    ground: { y: L.origin[1], scale: L.scale, hills: 0.19, dishX: L.dishX },
+  };
 }

@@ -2,8 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { gullAt, newGulls, type Gull, type Vec4 } from "@/components/skyline/flyers";
+import { createContext, maxCanvasSide } from "@/components/skyline/renderer";
+import { BACKDROP, type SceneMode } from "@/components/skyline/scene-mode";
 import { DRAW_FRAG, VERT } from "@/components/skyline/shaders";
-import { skyDay, subscribeSkyMode } from "@/lib/sky-time";
+import { cappedDpr, drawStill, type StillScene } from "@/components/skyline/still";
+import { getSkyView, skyDay, subscribeSkyMode, type SkyView } from "@/lib/sky-time";
 import { cn } from "@/lib/utils";
 import { MAX_SKY_GULLS, SKY_FRAG } from "./shaders";
 
@@ -14,12 +17,11 @@ const SHOOT_LIFE = 0.9;
 const GULL_EVERY: [number, number] = [35, 60];   // calmer than the homepage
 const HEADER_CLEAR = 72;               // CSS px kept clear for the page header
 const RECHECK_MS = 60_000;
+const RESTORE_WAIT_MS = 2000;
 const NIGHT_PAPER: [number, number, number] = [4 / 255, 6 / 255, 11 / 255];
 const DAY_PAPER: [number, number, number] = [5 / 255, 6 / 255, 12 / 255];
 
 const between = ([a, b]: [number, number]) => a + Math.random() * (b - a);
-
-type GL = WebGLRenderingContext | WebGL2RenderingContext;
 
 /**
  * The hero's sky behind forms and content, following the time at Stanford like
@@ -27,19 +29,60 @@ type GL = WebGLRenderingContext | WebGL2RenderingContext;
  * shooting star. Golden hour: the warm sky, the sun low near the bottom right,
  * and now and then a gull, only at heights clear of every card (`sky-avoid`).
  * No moon or buildings, on the same fixed halftone grid. Decorative. Reduced
- * motion gets a still frame with no flyovers. Without WebGL it stays empty and
- * the page's dark background shows through.
+ * motion gets a still frame with no flyovers. It's never blank: without WebGL
+ * (or if it fails or is lost) a 2D canvas shows a still of the sky
+ * (components/skyline/still.ts), and failing that a gradient in its colours.
  */
+/** Where golden hour's sun sits: low near the bottom right. */
+const sunFor = (w: number, h: number): [number, number, number] => [w * 0.84, h * 0.9, Math.min(22, Math.max(9, 0.014 * Math.max(w, h)))];
+
 export function PageSky({ className }: { className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [ready, setReady] = useState(false);
+  const stillRef = useRef<HTMLCanvasElement>(null);
+  const [mode, setMode] = useState<SceneMode>("loading");
+  const [view, setView] = useState<SkyView>("night");
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const opts: WebGLContextAttributes = { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power" };
-    const gl = (canvas.getContext("webgl2", opts) ?? canvas.getContext("webgl", opts)) as GL | null;
-    if (!gl) return;
+    const stillCanvas = stillRef.current;
+    if (!canvas || !stillCanvas) return;
+
+    // The static fallback: the 2D still, or failing that the gradient.
+    let disposed = false;
+    const showFallback = () => {
+      const current = getSkyView();
+      setView(current);
+      const { width: w, height: h } = stillCanvas.getBoundingClientRect();
+      const scene: StillScene = { view: current, sun: sunFor(w, h) };
+      let ok = false;
+      try {
+        ok = drawStill(stillCanvas, scene, w, h);
+      } catch (error) {
+        console.error("Page sky: still frame failed", error);
+      }
+      if (!disposed) setMode(ok ? "still" : "backdrop");
+    };
+    const fallbackOnly = () => {
+      showFallback();
+      const redraw = () => showFallback();
+      const observer = new ResizeObserver(redraw);
+      observer.observe(stillCanvas);
+      const unsubscribe = subscribeSkyMode(redraw);
+      const recheck = window.setInterval(redraw, RECHECK_MS);
+      return () => {
+        disposed = true;
+        observer.disconnect();
+        unsubscribe();
+        window.clearInterval(recheck);
+      };
+    };
+
+    const context = createContext(canvas);
+    if (!context) return fallbackOnly();
+    const { gl } = context;
+    // A software-only context can draw the sky, but not keep up: still frames only.
+    const software = context.software;
+    const maxSide = maxCanvasSide(gl);
 
     const compile = (type: number, source: string) => {
       const shader = gl.createShader(type)!;
@@ -62,8 +105,8 @@ export function PageSky({ className }: { className?: string }) {
       sky = link(SKY_FRAG);
       draw = link(DRAW_FRAG);
     } catch (error) {
-      console.error("Page sky: WebGL setup failed", error);
-      return;
+      console.warn("Page sky: WebGL setup failed; showing the still frame.", error);
+      return fallbackOnly();
     }
     const buffer = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -87,12 +130,16 @@ export function PageSky({ className }: { className?: string }) {
     const cell = () => size.cellPx / size.dpr;
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = Math.max(1, rect.width), h = Math.max(1, rect.height);
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
+      // Capped so the canvas stays within the browser's and the GPU's limits.
+      const dpr = cappedDpr(w, h, Math.min(window.devicePixelRatio || 1, 2), maxSide);
+      const W = Math.round(w * dpr), H = Math.round(h * dpr);
+      if (canvas.width !== W || canvas.height !== H) {
+        canvas.width = W;
+        canvas.height = H;
+      }
       const cellPx = Math.max(2, Math.round((w < 640 ? 4 : 5) * dpr));   // the hero's dot spacing
-      size = { w, h, cellPx, dpr, cols: Math.ceil(canvas.width / cellPx), rows: Math.ceil(canvas.height / cellPx) };
+      size = { w, h, cellPx, dpr, cols: Math.ceil(gl.drawingBufferWidth / cellPx), rows: Math.ceil(gl.drawingBufferHeight / cellPx) };
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size.cols, size.rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
@@ -161,28 +208,48 @@ export function PageSky({ className }: { className?: string }) {
       gl.uniform4f(gl.getUniformLocation(sky, "uShoot"), shoot?.[0] ?? 0, shoot?.[1] ?? 0, shoot?.[2] ?? 0, age);
       gl.uniform2f(gl.getUniformLocation(sky, "uStreak"), 1.05 * span, 0.16 * span);
       gl.uniform1f(gl.getUniformLocation(sky, "uDay"), day);
-      gl.uniform3f(gl.getUniformLocation(sky, "uSun"), w * 0.84, h * 0.9, Math.min(22, Math.max(9, 0.014 * span)));
+      gl.uniform3f(gl.getUniformLocation(sky, "uSun"), ...sunFor(w, h));
       gullData.fill(0);
       if (moving) liveGulls().slice(0, MAX_SKY_GULLS).forEach((g, i) => gullData.set(g, i * 4));
       gl.uniform4fv(gl.getUniformLocation(sky, "uGulls"), gullData);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
       bindProgram(draw);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.uniform1i(gl.getUniformLocation(draw, "uField"), 0);
       gl.uniform2f(gl.getUniformLocation(draw, "uGrid"), cols, rows);
       gl.uniform1f(gl.getUniformLocation(draw, "uCellPx"), cellPx);
-      gl.uniform1f(gl.getUniformLocation(draw, "uHeight"), canvas.height);
+      gl.uniform1f(gl.getUniformLocation(draw, "uHeight"), gl.drawingBufferHeight);
       gl.uniform3f(gl.getUniformLocation(draw, "uBg"), ...(NIGHT_PAPER.map((v, i) => v + (DAY_PAPER[i] - v) * day) as [number, number, number]));
       gl.uniform1f(gl.getUniformLocation(draw, "uGain"), 1.7);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
-    const drawStill = () => render(clock, skyDay(reducedMotion.matches), false);
+    // If anything goes wrong with WebGL, switch to the still frame for good.
+    let failed = false;
+    const fail = (why: string, error?: unknown) => {
+      if (failed) return;
+      failed = true;
+      console.warn(`Page sky: ${why}; showing the still frame.`, error ?? "");
+      cancelAnimationFrame(raf);
+      raf = 0;
+      showFallback();
+    };
+    const drawStillFrame = () => {
+      if (failed) {
+        showFallback();
+        return;
+      }
+      try {
+        render(clock, skyDay(reducedMotion.matches), false);
+      } catch (error) {
+        fail("drawing failed", error);
+      }
+    };
 
     let raf = 0, last = 0, clock = 0;
-    const animating = () => !document.hidden && !reducedMotion.matches;
+    const animating = () => !failed && !software && !document.hidden && !reducedMotion.matches;
     const loop = (now: number) => {
       raf = 0;
       if (!animating()) { last = 0; return; }
@@ -204,31 +271,69 @@ export function PageSky({ className }: { className?: string }) {
         gullTime = clock + between(GULL_EVERY);
       }
       gulls = gulls.filter((g) => gullAt(g, clock, size.w) !== null);
-      render(clock, day, true);
+      try {
+        render(clock, day, true);
+      } catch (error) {
+        fail("animation failed", error);
+      }
     };
     const start = () => { if (!raf && animating()) raf = requestAnimationFrame(loop); };
 
-    resize();
-    drawStill();
-    setReady(true);
+    // The first frame is drawn right away, before any resize or visibility event.
+    try {
+      resize();
+    } catch (error) {
+      fail("resizing failed", error);
+    }
+    drawStillFrame();
+    if (!failed) setMode("live");
     start();
 
     let resizeRaf = 0;
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(resizeRaf);
-      resizeRaf = requestAnimationFrame(() => { resize(); drawStill(); });
+      resizeRaf = requestAnimationFrame(() => {
+        if (!failed) {
+          try {
+            resize();
+          } catch (error) {
+            fail("resizing failed", error);
+          }
+        }
+        drawStillFrame();
+      });
     });
     observer.observe(canvas);
     const onVisibility = () => start();
-    const onMotion = () => (reducedMotion.matches ? drawStill() : start());
+    const onMotion = () => (reducedMotion.matches ? drawStillFrame() : start());
     document.addEventListener("visibilitychange", onVisibility);
     reducedMotion.addEventListener("change", onMotion);
-    const unsubscribe = subscribeSkyMode(() => (animating() ? start() : drawStill()));
+    const unsubscribe = subscribeSkyMode(() => (animating() ? start() : drawStillFrame()));
     const recheck = window.setInterval(() => {
-      if (!animating() && !document.hidden) drawStill();
+      if (!animating() && !document.hidden) drawStillFrame();
     }, RECHECK_MS);
 
+    // Phones may drop the context in the background. The page sky has no restore
+    // path of its own, so a lost context that doesn't come back soon shows the still.
+    let restoreTimer = 0;
+    const onLost = (event: Event) => {
+      event.preventDefault();
+      cancelAnimationFrame(raf);
+      raf = 0;
+      restoreTimer = window.setTimeout(() => fail("WebGL context lost"), RESTORE_WAIT_MS);
+    };
+    const onRestored = () => {
+      window.clearTimeout(restoreTimer);
+      fail("WebGL context was reset");
+    };
+    canvas.addEventListener("webglcontextlost", onLost);
+    canvas.addEventListener("webglcontextrestored", onRestored);
+
     return () => {
+      disposed = true;
+      window.clearTimeout(restoreTimer);
+      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextrestored", onRestored);
       cancelAnimationFrame(raf);
       cancelAnimationFrame(resizeRaf);
       observer.disconnect();
@@ -247,10 +352,16 @@ export function PageSky({ className }: { className?: string }) {
   }, []);
 
   return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className={cn("transition-opacity duration-700", ready ? "opacity-100" : "opacity-0", className)}
-    />
+    <div aria-hidden="true" className={cn("overflow-hidden", className)} data-scene={mode}>
+      {mode === "backdrop" && <div className="absolute inset-0" style={{ background: BACKDROP.sky[view] }} />}
+      <canvas
+        ref={stillRef}
+        className={cn("absolute inset-0 h-full w-full transition-opacity duration-700", mode === "still" ? "opacity-100" : "opacity-0")}
+      />
+      <canvas
+        ref={canvasRef}
+        className={cn("absolute inset-0 h-full w-full transition-opacity duration-700", mode === "live" ? "opacity-100" : "opacity-0")}
+      />
+    </div>
   );
 }
