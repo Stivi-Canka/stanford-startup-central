@@ -38,7 +38,7 @@ const STEPS = [
   {
     title: "Sign up",
     body: "Create an account with your email address.",
-    link: { href: "/auth/sign-up", label: "Sign up" },
+    link: { href: "/auth/sign-up?role=founder", label: "Sign up as a founder" },
   },
   {
     title: "Add your startup",

@@ -19,7 +19,7 @@ const LINK = `font-medium text-white underline decoration-white/40 underline-off
 // The form depends on the session cookie, so it streams in inside <Suspense>.
 export default function NewStartupPage() {
   return (
-    <PageShell palms>
+    <PageShell background="dots">
       <main className={`${SKY_AVOID} mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-10`}>
         <p>
           <Link
@@ -55,11 +55,11 @@ async function NewStartup() {
           Startups are added by their founders, so you&apos;ll need an account first.
         </p>
         <p className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <Link href="/auth/login?next=/startups/new" className={LINK}>
+          <Link href="/auth/login?role=founder&next=/startups/new" className={LINK}>
             Sign in
           </Link>
-          <Link href="/auth/sign-up" className={LINK}>
-            Create an account
+          <Link href="/auth/sign-up?role=founder&next=/startups/new" className={LINK}>
+            Create a founder account
           </Link>
         </p>
       </section>
