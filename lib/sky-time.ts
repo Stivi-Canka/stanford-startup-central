@@ -1,16 +1,17 @@
 // Day and night on the site follow the time at Stanford, not the visitor's
 // clock: daytime (golden hour) runs from sunrise to sunset at Stanford, with a
-// gradual blend of about 30 minutes at each. Visitors can pin Day or Night with
-// the sky toggle (remembered in localStorage), and ?time=day or ?time=night
-// overrides both for testing. Browser-only; nothing is fetched.
+// gradual blend of about 30 minutes at each. The sun/moon button switches
+// between day and night for the rest of the visit (sessionStorage); the next
+// visit follows Stanford time again. ?time=day or ?time=night overrides both
+// for testing. Browser-only; nothing is fetched.
 
-export type SkyMode = "auto" | "day" | "night";
+export type SkyView = "day" | "night";
 
 const LAT = 37.4275;            // Stanford, degrees north
 const LON = -122.1697;          // degrees east (west is negative)
 const BLEND_MS = 30 * 60_000;   // dawn and dusk each blend over about 30 minutes
 const FADE_MS = 1200;           // a manual switch fades instead of jumping
-const STORAGE_KEY = "sky-mode";
+const SESSION_KEY = "sky-override";
 
 const rad = Math.PI / 180;
 const dateInStanford = new Intl.DateTimeFormat("en-CA", {
@@ -53,66 +54,56 @@ export function stanfordDay(now: number): number {
   return smooth(rise - half, rise + half, now) * (1 - smooth(set - half, set + half, now));
 }
 
-// The visitor's choice, and the ?time= override.
-let stored: SkyMode = "auto";
-let override: SkyMode | null = null;
+// The visitor's switch for this visit, and the ?time= override (null: follow Stanford time).
+let override: SkyView | null = null;
 let loaded = false;
 const listeners = new Set<() => void>();
 let fadeFrom = -1;
 let fadeStart = 0;
 
-const isMode = (value: unknown): value is SkyMode => value === "auto" || value === "day" || value === "night";
+const isView = (value: unknown): value is SkyView => value === "day" || value === "night";
 
 function load() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
   try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (isMode(saved)) stored = saved;
+    const saved = window.sessionStorage.getItem(SESSION_KEY);
+    if (isView(saved)) override = saved;
+    // An earlier version remembered the choice across visits; that's gone now.
+    window.localStorage.removeItem("sky-mode");
   } catch {
-    // Storage can be unavailable (private windows, blocked site data); Auto it is.
+    // Storage can be unavailable (private windows, blocked site data); a switch still applies to this page.
   }
   const time = new URLSearchParams(window.location.search).get("time");
-  if (time === "day" || time === "night") override = time;
-  window.addEventListener("storage", (event) => {
-    if (event.key === STORAGE_KEY && isMode(event.newValue) && event.newValue !== stored) {
-      beginFade();
-      stored = event.newValue;
-      listeners.forEach((listener) => listener());
-    }
-  });
+  if (isView(time)) override = time;
 }
 
 function target(now: number) {
-  const mode = getSkyMode();
-  return mode === "day" ? 1 : mode === "night" ? 0 : stanfordDay(now);
+  load();
+  return override === "day" ? 1 : override === "night" ? 0 : stanfordDay(now);
 }
 
-function beginFade() {
+/** What the sky shows: the visitor's switch or ?time=, else Stanford time. */
+export function getSkyView(): SkyView {
+  return target(Date.now()) >= 0.5 ? "day" : "night";
+}
+
+/** Switch to night if it's day, or to day if it's night, for the rest of this visit. */
+export function toggleSky() {
+  load();
+  const next: SkyView = getSkyView() === "day" ? "night" : "day";
   fadeFrom = skyDay();
   fadeStart = performance.now();
-}
-
-/** The current mode: the ?time= override, else the visitor's choice, else Auto. */
-export function getSkyMode(): SkyMode {
-  load();
-  return override ?? stored;
-}
-
-export function setSkyMode(mode: SkyMode) {
-  load();
-  if (mode === getSkyMode()) return;
-  beginFade();
-  override = null;
-  stored = mode;
+  override = next;
   try {
-    window.localStorage.setItem(STORAGE_KEY, mode);
+    window.sessionStorage.setItem(SESSION_KEY, next);
   } catch {
     // Not remembered, but it still applies to this page.
   }
   listeners.forEach((listener) => listener());
 }
 
+/** Called when the visitor switches day or night. */
 export function subscribeSkyMode(listener: () => void) {
   load();
   listeners.add(listener);
@@ -121,9 +112,19 @@ export function subscribeSkyMode(listener: () => void) {
   };
 }
 
+/** Like subscribeSkyMode, and also once a minute, so a view following Stanford time notices sunrise and sunset. */
+export function subscribeSkyView(listener: () => void) {
+  const unsubscribe = subscribeSkyMode(listener);
+  const timer = window.setInterval(listener, 60_000);
+  return () => {
+    unsubscribe();
+    window.clearInterval(timer);
+  };
+}
+
 /**
- * How much the sky should show day right now, 0..1. A manual switch fades over
- * about a second; pass instant (reduced motion) to skip the fade.
+ * How much the sky should show day right now, 0..1. A switch fades over about
+ * a second; pass instant (reduced motion) to skip the fade.
  */
 export function skyDay(instant = false): number {
   const day = target(Date.now());
@@ -134,9 +135,4 @@ export function skyDay(instant = false): number {
     return day;
   }
   return fadeFrom + (day - fadeFrom) * k * k * (3 - 2 * k);
-}
-
-/** True while a manual switch is still fading. */
-export function skyFading() {
-  return fadeFrom >= 0 && performance.now() - fadeStart < FADE_MS;
 }
