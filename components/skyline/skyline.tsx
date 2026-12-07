@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { NO_EFFECTS, SkylineRenderer, type SkylineEffects } from "./renderer";
+import { GUST_LIFE, NO_EFFECTS, SkylineRenderer, type SkylineEffects } from "./renderer";
 
 const FPS = 30;
 // The moment shown as a still frame for reduced motion.
@@ -11,15 +11,17 @@ const SHOOT_EVERY: [number, number] = [10, 20];
 const SHOOT_LIFE = 0.9;
 const BEAM_EVERY: [number, number] = [16, 32];
 const BEAM_LIFE = 5.5;
+const GUST_EVERY: [number, number] = [20, 30];
 
 const between = ([a, b]: [number, number]) => a + Math.random() * (b - a);
 
 /**
  * Stanford at night in halftone dots: Memorial Church, Hoover Tower, the Dish,
  * palms and a full moon. Decorative, so it's hidden from assistive tech. Palms
- * sway and stars twinkle; a shooting star and the Dish's beam appear now and
- * then. The dot grid never moves. Reduced motion gets one still frame with no
- * events. Without WebGL the canvas stays empty and the dark hero shows through.
+ * sway, with a gust every 20-30 s, and stars twinkle; a shooting star and the
+ * Dish's beam appear now and then. The dot grid never moves. Reduced motion
+ * gets one still frame with no events. Without WebGL the canvas stays empty and
+ * the dark hero shows through.
  */
 export function Skyline({ className }: { className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -48,6 +50,8 @@ export function Skyline({ className }: { className?: string }) {
     let shootStart = 0;
     let beamAt = clock + between([6, 14]);
     let beamStart = -100;
+    let gustAt = clock + between([8, 14]);
+    let gustStart = -100;
 
     const animating = () => !!renderer && onScreen && covered < 1 && !document.hidden && !reducedMotion.matches;
 
@@ -56,10 +60,12 @@ export function Skyline({ className }: { className?: string }) {
       if (reducedMotion.matches) return { ...NO_EFFECTS, stars };
       const shootAge = shoot ? clock - shootStart : -1;
       const beamAge = clock - beamStart;
+      const gustAge = clock - gustStart;
       return {
         shoot: shoot && shootAge <= SHOOT_LIFE ? [shoot[0], shoot[1], shoot[2], shootAge] : [0, 0, 0, -1],
         beam: beamAge <= BEAM_LIFE ? beamAge : -1,
         stars,
+        gust: gustAge <= GUST_LIFE ? gustAge : -1,
       };
     };
     const drawNow = () => renderer?.render(reducedMotion.matches ? STILL_TIME : clock, effects());
@@ -74,6 +80,10 @@ export function Skyline({ className }: { className?: string }) {
       if (clock >= beamAt) {
         beamStart = clock;
         beamAt = clock + BEAM_LIFE + between(BEAM_EVERY);
+      }
+      if (clock >= gustAt) {
+        gustStart = clock;
+        gustAt = clock + between(GUST_EVERY);
       }
     };
 

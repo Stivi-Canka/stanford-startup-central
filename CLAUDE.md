@@ -79,9 +79,9 @@ With `partialPrefetching`, `cookies()` can return during a runtime prerender. Su
 - The `@/*` import alias points to the repo root.
 - The homepage hero (`app/page.tsx`) is always dark, whatever the theme; the rest of the site follows the visitor's setting. Its art is `components/skyline/`, an original Stanford night scene drawn as halftone dots with WebGL. It's a close view with Memorial Church centred, Hoover Tower to its left, a full moon, the Dish small on the foothills, and palms at several depths.
   - The palette is restrained: warm white and pale gold on deep navy, soft blue in the shadows. Colour appears only on the mosaic, Hoover's belfry, the roofs and the palms.
-  - Rendering takes two passes. `FIELD_FRAG` in `shaders.ts` paints the scene from 2D shapes, one texel per dot. `DRAW_FRAG` draws each dot, sized by brightness.
+  - Rendering takes two passes. `FIELD_FRAG` in `shaders.ts` paints the scene from 2D shapes, one texel per dot. `DRAW_FRAG` draws each dot, sized by brightness. The field's alpha scales a dot's size: the mosaic uses it so every tessera keeps its own size.
   - `renderer.ts` handles the framing for wide and tall screens.
-  - `skyline.tsx` runs the 30fps loop: palms sway, stars twinkle, a shooting star appears every 10–20 s and the Dish sends up its beam. The loop pauses when the tab is hidden or the hero is off screen. With reduced motion it shows one still frame and no events.
+  - `skyline.tsx` runs the 30fps loop: palms sway (frond tips travel 3–4 dots on each palm's own 4–6 s cycle, and a gust crosses from the left every 20–30 s), stars twinkle, a shooting star appears every 10–20 s and the Dish sends up its beam. The mosaic has a slow shimmer sweep every 14 s. The loop pauses when the tab is hidden or the hero is off screen. With reduced motion it shows one still frame and no events.
   - The dot grid never moves, and animation only changes dots' size and colour; anything that slides by fractions of a dot makes the image shimmer. Only the shooting star moves freely. That's why there is no parallax.
 - The homepage hero is pinned (`components/home/hero-scroll.tsx`) while the sections below slide over it.
   - A fixed header (`components/home/site-header.tsx`) keeps Sign in and Sign up reachable. It turns solid and shows the site name once the hero is covered.

@@ -11,9 +11,15 @@ export type SkylineEffects = {
   beam: number;
   /** Star brightness, 1 at rest; fades as the page scrolls. */
   stars: number;
+  /** Age in seconds of a gust crossing the palms from left to right; < 0 = none. */
+  gust: number;
 };
 
-export const NO_EFFECTS: SkylineEffects = { shoot: [0, 0, 0, -1], beam: -1, stars: 1 };
+export const NO_EFFECTS: SkylineEffects = { shoot: [0, 0, 0, -1], beam: -1, stars: 1, gust: -1 };
+
+/** How long a gust takes to cross the scene, in seconds; the palms settle over a few more. */
+export const GUST_CROSSING = 2.4;
+export const GUST_LIFE = GUST_CROSSING + 4.5;
 
 const BACKGROUND: [number, number, number] = [4 / 255, 6 / 255, 11 / 255]; // #04060b
 const GAIN = 1.7;
@@ -125,7 +131,7 @@ export class SkylineRenderer {
     this.gl = gl;
     this.field = this.link(FIELD_FRAG, [
       "uCell", "uOrigin", "uScale", "uTime", "uLayout", "uDepth", "uMoon", "uShoot", "uBeam",
-      "uPalms", "uPalmCount", "uPalmBack", "uStars",
+      "uPalms", "uPalmCount", "uPalmBack", "uStars", "uGust",
     ]);
     this.draw = this.link(DRAW_FRAG, ["uField", "uGrid", "uCellPx", "uHeight", "uBg", "uGain"]);
 
@@ -202,6 +208,9 @@ export class SkylineRenderer {
     gl.uniform4fv(f.uPalms, this.palms);
     gl.uniform1f(f.uPalmCount, Math.min(L.palms.length, MAX_PALMS));
     gl.uniform1f(f.uPalmBack, L.palmBack);
+    // A gust enters at the left edge and crosses in GUST_CROSSING seconds.
+    const gustFrom = L.sky.x0 - 0.15, gustTo = L.sky.x1 + 0.15;
+    gl.uniform3f(f.uGust, fx.gust, gustFrom, (gustTo - gustFrom) / GUST_CROSSING);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // Pass 2: the dots, at full resolution.

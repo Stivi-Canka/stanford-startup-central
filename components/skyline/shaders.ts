@@ -3,7 +3,7 @@
 // Two passes:
 // 1. FIELD_FRAG runs once per halftone dot (a texture of cols x rows). It
 //    paints the night scene from simple shapes (four samples per dot, so edges
-//    stay smooth) and writes the colour at that dot.
+//    stay smooth) and writes the colour at that dot, plus a size factor in alpha.
 // 2. DRAW_FRAG runs once per screen pixel and draws the round dot of its cell:
 //    the dot's area follows the brightness, its ink follows the colour.
 //
@@ -46,15 +46,18 @@ uniform float uStars;         // star brightness: 1 at rest, fading out as the p
 uniform vec4 uPalms[${MAX_PALMS}];      // base x, base y, size, sway phase (far to near)
 uniform float uPalmCount;
 uniform float uPalmBack;      // the first uPalmBack palms stand behind the buildings
+uniform vec3 uGust;           // a gust crossing left to right: age (s; < 0 = none), start x, speed (units/s)
 
 const vec3 MOON = vec3(0.98, 0.95, 0.86);
 const vec3 STONE = vec3(0.62, 0.55, 0.42);    // warm white-gold sandstone
 const vec3 SHADOW = vec3(0.1, 0.13, 0.23);    // soft blue
-const vec3 GOLD = vec3(0.8, 0.66, 0.42);       // soft, warm gold
+const vec3 MOSAIC = vec3(1.0, 0.8, 0.34);     // warm, bright gold
 const vec3 BELFRY = vec3(0.95, 0.76, 0.42);
 const vec3 TERRA = vec3(0.42, 0.25, 0.19);    // muted terracotta
 const vec3 PALM = vec3(0.012, 0.018, 0.014);  // near-black green silhouette
 const vec3 PALM_RIM = vec3(0.34, 0.39, 0.32); // where the moonlight catches it
+
+float gMos;    // how much of the current sample is mosaic, for its tesserae (see main)
 
 float hash12(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -96,15 +99,31 @@ float ridge(float x) {
        + 0.05 * exp(-pow((x - uLayout.y) * 3.0, 2.0));
 }
 
-// A Canary Island date palm swaying gently: a dark silhouette whose edges catch the moon.
+// A Canary Island date palm in the wind: a dark silhouette whose edges catch
+// the moon. The frond tips travel a few dots back and forth on the palm's own
+// 4-6 s cycle, the top of the trunk leans with them, and a passing gust pushes
+// them a little further downwind. The shape is warped, never the grid, so dots
+// along the edges just grow and shrink.
 void palm(vec2 p, vec4 pm, float t, float aa, inout vec3 col) {
   float size = pm.z, ph = pm.w;
   vec2 base = pm.xy;
   float L = 0.3 * size;
-  float sway = 0.03 * sin(t * 0.6 + ph) + 0.014 * sin(t * 1.21 + ph * 2.3);
-  vec2 crown = base + vec2(sign(base.x) * 0.06 * size + sway * 0.05 * size, 0.95 * size);
-  if (p.y < base.y || p.y > crown.y + L ||
-      p.x < min(base.x, crown.x) - L * 1.15 || p.x > max(base.x, crown.x) + L * 1.15) return;
+
+  // Tip travel, peak to peak: about 4 dots on the big palms, 3 on small far ones.
+  float amp = 0.5 * mix(3.0, 4.0, smoothstep(40.0, 160.0, L * uScale)) * uCell / uScale;
+  float w = 6.2831853 / (4.0 + 2.0 * fract(ph * 7.31));
+  float osc = (sin(t * w + ph) + 0.2 * sin(t * w * 2.03 + ph * 2.3)) / 1.2;
+  float gust = 0.0;
+  if (uGust.x >= 0.0) {
+    float tau = uGust.x - (base.x - uGust.y) / uGust.z;
+    gust = smoothstep(0.0, 1.0, tau) * (1.0 - smoothstep(1.4, 3.8, tau));
+  }
+  float tip = amp * (osc * (1.0 + 0.3 * gust) + 0.8 * gust);   // + is downwind (to the right)
+  float lean = 0.3 * tip;
+  vec2 crown = base + vec2(sign(base.x) * 0.06 * size + lean, 0.95 * size);
+  float reach = L * 1.15 + 2.0 * amp;
+  if (p.y < base.y || p.y > crown.y + L + amp ||
+      p.x < min(base.x, crown.x) - reach || p.x > max(base.x, crown.x) + reach) return;
   vec2 toMoon = normalize(uMoon.xy - crown);
 
   float ty = clamp((p.y - base.y) / (crown.y - base.y), 0.0, 1.0);
@@ -113,12 +132,18 @@ void palm(vec2 p, vec4 pm, float t, float aa, inout vec3 col) {
   float trunk = max(abs(p.x - cx) - tw, p.y - crown.y);
   float edge = smoothstep(0.45, 0.95, clamp((p.x - cx) / tw * sign(toMoon.x), -1.0, 1.0));
   vec3 bark = mix(PALM, PALM_RIM * 0.7, edge * 0.8) * (0.85 + 0.15 * sin(p.y * 230.0 / size));
-  col = mix(col, bark, fill(trunk, aa));
+  float barkCover = fill(trunk, aa);
+  col = mix(col, bark, barkCover);
+  gMos *= 1.0 - barkCover;
 
   vec2 d = p - crown;
+  float r0 = length(d);
+  if (r0 > L * 1.1 + 2.0 * amp) return;
+  // The fronds carry the rest of the sway, bending more toward their tips.
+  d.x -= (tip - lean) * pow(min(r0 / L, 1.0), 1.5);
   float r = length(d);
-  if (r > L * 1.1) return;
   float phi = atan(d.y, d.x);
+  float flutter = 0.012 * (1.0 + gust);
   float best = 1e5, rim = 0.0;
   for (int k = 0; k < 18; k++) {
     float fk = float(k);
@@ -126,7 +151,7 @@ void palm(vec2 p, vec4 pm, float t, float aa, inout vec3 col) {
     float len = L * (0.72 + 0.32 * h);
     float u = r / len;
     if (u > 1.0) continue;
-    float th = fk / 18.0 * 6.2831853 + h * 0.3 + sway + 0.025 * sin(t * 1.8 + fk * 1.3 + ph);
+    float th = fk / 18.0 * 6.2831853 + h * 0.3 + flutter * sin(t * 1.8 + fk * 1.3 + ph);
     float a = th - sign(cos(th)) * (0.55 + 0.4 * sin(th)) * u * u * 1.15;
     float dA = mod(phi - a + 3.1415927, 6.2831853) - 3.1415927;
     float halfW = len * (0.065 * sin(3.1415927 * pow(u, 0.7)) + 0.004);
@@ -139,10 +164,13 @@ void palm(vec2 p, vec4 pm, float t, float aa, inout vec3 col) {
       rim = smoothstep(0.35, 1.0, abs(dA) * r / max(halfW, 1e-4)) * max(0.0, dot(n, toMoon));
     }
   }
-  col = mix(col, mix(PALM, PALM_RIM, rim), fill(best, aa));
+  float cover = fill(best, aa);
+  col = mix(col, mix(PALM, PALM_RIM, rim), cover);
+  gMos *= 1.0 - cover;
 }
 
 vec3 scene(vec2 p, vec3 starAdd, float aa, float t) {
+  gMos = 0.0;
   // Deep navy sky, a little lighter low down.
   float hy = max(p.y, 0.0);
   vec3 col = mix(vec3(0.07, 0.09, 0.17), vec3(0.02, 0.03, 0.07), smoothstep(0.0, 1.0, hy));
@@ -267,16 +295,21 @@ vec3 scene(vec2 p, vec3 starAdd, float aa, float t) {
       col = mix(col, lit(flood * 0.95), fill(gable, ua));
       col = mix(col, lit(flood * 1.25), fill(max(gable, -gable - 0.022), ua));
 
-      // The mosaic: a soft, warm gold texture over the gable and the window zone's
-      // sides, with a very slow, faint shimmer passing across it.
+      // The mosaic over the gable and the window zone's sides: gold tesserae,
+      // warmer and brighter than the stone, in broad patches. The dot pass gives
+      // each dot its own size and runs the slow shimmer sweep (see main).
       float mz = min(sdGable(u - vec2(0.0, 0.71), 0.46, 0.325), sdBox(uw - vec2(0.392, 0.5625), vec2(0.055, 0.1525)));
       if (mz < ua) {
-        // Soft texture: broad patches and fine tesserae, so the dots vary in size.
-        float tex = 0.5 + 0.3 * noise(u * 14.0) + 0.2 * noise(u * 41.0 + 7.0) + 0.12 * (hash12(floor(u * 120.0)) - 0.5);
-        float shimmer = 0.93 + 0.1 * (0.5 + 0.5 * sin((u.x * 0.8 + u.y * 0.6) * 8.0 - t * 0.4));
-        col = mix(col, GOLD * tex * shimmer * (0.55 + 0.4 * flood), fill(mz, ua));
+        float tex = 0.82 + 0.2 * noise(u * 14.0) + 0.12 * noise(u * 41.0 + 7.0);
+        vec3 gold = MOSAIC * tex * (0.62 + 0.4 * flood);
+        gold = mix(gold, gold * vec3(0.95, 0.78, 0.6), 0.6 * smoothstep(0.55, 0.8, noise(u * 9.0 + 3.0)));
+        float m = fill(mz, ua);
+        col = mix(col, gold, m);
+        gMos = m;
       }
-      col = mix(col, lit(flood * 1.2), fill(sdBox(u - vec2(0.0, 0.698), vec2(0.333, 0.011)), ua));
+      float band = fill(sdBox(u - vec2(0.0, 0.698), vec2(0.333, 0.011)), ua);
+      col = mix(col, lit(flood * 1.2), band);
+      gMos *= 1.0 - band;
 
       // Window zone: the round-arched stained-glass window under its carved band,
       // three narrow windows each side. Amber light with a few deep blue panes.
@@ -337,18 +370,32 @@ void main() {
     starAdd = vec3(0.8, 0.84, 0.95) * (0.3 + 0.6 * s2) * twinkle * away * smoothstep(0.3, 0.5, pc.y) * uStars;
   }
   vec3 sum = vec3(0.0);
+  float mos = 0.0;
   for (int j = 0; j < 2; j++) {
     for (int i = 0; i < 2; i++) {
       vec2 css = (cellId + vec2(0.25 + 0.5 * float(i), 0.25 + 0.5 * float(j))) * uCell;
       sum += scene(vec2(css.x - uOrigin.x, uOrigin.y - css.y) / uScale, starAdd, aa, uTime);
+      mos += gMos;
     }
   }
-  gl_FragColor = vec4(clamp(sum * 0.25, 0.0, 1.0), 1.0);
+  sum *= 0.25;
+  mos *= 0.25;
+  // The mosaic's tesserae: every dot keeps its own size (fixed per dot, so
+  // nothing flickers), and every 14 s a slow sweep of light crosses the gold,
+  // brightening it and filling the dots out.
+  float size = 1.0;
+  if (mos > 0.0) {
+    vec2 u = pc / uLayout.w;
+    float sweep = exp(-pow((u.x * 0.8 + u.y * 0.6 - (-0.4 + 1.8 * fract(uTime / 14.0))) / 0.09, 2.0));
+    size = mix(1.0, mix(0.55 + 0.45 * hash12(cellId * 0.731 + 17.0), 1.0, 0.7 * sweep), mos);
+    sum = mix(sum, vec3(1.0, 0.92, 0.66), 0.35 * sweep * mos);
+  }
+  gl_FragColor = vec4(clamp(sum, 0.0, 1.0), size);
 }
 `;
 
 export const DRAW_FRAG = /* glsl */ `${PRECISION}
-uniform sampler2D uField;  // cols x rows, from FIELD_FRAG
+uniform sampler2D uField;  // cols x rows, from FIELD_FRAG; alpha scales the dot's size
 uniform vec2 uGrid;        // cols, rows
 uniform float uCellPx;     // dot spacing, device px (whole number)
 uniform float uHeight;     // canvas height, device px
@@ -359,10 +406,11 @@ void main() {
   vec2 px = vec2(gl_FragCoord.x, uHeight - gl_FragCoord.y);   // top-left origin
   vec2 cell = floor(px / uCellPx);
   vec2 local = (px - (cell + 0.5) * uCellPx) / uCellPx;       // -0.5 .. 0.5
-  vec3 c = texture2D(uField, (cell + 0.5) / uGrid).rgb;
+  vec4 field = texture2D(uField, (cell + 0.5) / uGrid);
+  vec3 c = field.rgb;
   float lum = dot(c, vec3(0.299, 0.587, 0.114));
   // Dot area follows brightness, as in print halftone; ink keeps the hue.
-  float r = 0.5 * sqrt(clamp(lum * uGain, 0.0, 1.0));
+  float r = 0.5 * sqrt(clamp(lum * uGain, 0.0, 1.0)) * field.a;
   float aa = 0.75 / uCellPx;
   float a = (1.0 - smoothstep(r - aa, r + aa, length(local))) * smoothstep(0.07, 0.11, r);
   float m = max(max(c.r, c.g), max(c.b, 0.0001));
