@@ -1,0 +1,116 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import type { ActionState } from "@/components/dashboard/founder/startup-model";
+import { readUpdateValues, validateUpdate, type UpdateFormState } from "@/components/dashboard/founder/update-model";
+import { getViewer } from "@/lib/auth";
+import { isUuid } from "@/lib/startups";
+import { createClient } from "@/lib/supabase/server";
+
+// Server Actions for progress updates: post, edit and delete. Each checks the
+// session, finds the viewer's own startup (created_by = viewer.id) and only
+// touches updates of that startup; RLS (owner-only writes) is the final guard.
+
+const SIGNED_OUT = "Your session has ended. Sign in again, then try once more.";
+const NOT_FOUND = "This update couldn't be found. It may have been deleted.";
+const LIST = "/dashboard/startup/updates";
+
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+/** The viewer's startup id, or a reason it couldn't be found. */
+async function ownStartupId(supabase: Supabase, userId: string): Promise<{ id: string } | { error: string }> {
+  const { data, error } = await supabase.from("startups").select("id").eq("created_by", userId).maybeSingle();
+  if (error) {
+    console.error("Finding the founder's startup failed:", error.code, error.message);
+    return { error: "Couldn't reach your startup. Check your connection and try again." };
+  }
+  if (!data) return { error: "Create your startup first, then post updates from your dashboard." };
+  return { id: data.id };
+}
+
+// Updates show on the dossier, in followers' feeds and on the dashboard.
+const revalidateEverywhere = () => revalidatePath("/", "layout");
+
+export async function postUpdate(_prev: UpdateFormState, formData: FormData): Promise<UpdateFormState> {
+  const values = readUpdateValues(formData);
+  const viewer = await getViewer();
+  if (!viewer) return { status: "error", message: SIGNED_OUT, values };
+
+  const errors = validateUpdate(values);
+  if (Object.keys(errors).length > 0) return { status: "error", message: "Check the messages next to the fields.", errors, values };
+
+  const supabase = await createClient();
+  const startup = await ownStartupId(supabase, viewer.id);
+  if ("error" in startup) return { status: "error", message: startup.error, values };
+
+  // author_id defaults to auth.uid(); RLS checks it and the startup's owner.
+  const { data, error } = await supabase
+    .from("startup_updates")
+    .insert({ startup_id: startup.id, title: values.title, body: values.body })
+    .select("id")
+    .single();
+  if (error || !data) {
+    console.error("postUpdate failed:", error?.code, error?.message);
+    return { status: "error", message: "Couldn't post your update. Please try again.", values };
+  }
+
+  revalidateEverywhere();
+  redirect(`${LIST}?posted=1`);
+}
+
+export async function saveUpdate(_prev: UpdateFormState, formData: FormData): Promise<UpdateFormState> {
+  const id = formData.get("update_id");
+  const values = readUpdateValues(formData);
+  if (!isUuid(id)) return { status: "error", message: NOT_FOUND, values };
+  const viewer = await getViewer();
+  if (!viewer) return { status: "error", message: SIGNED_OUT, values };
+
+  const errors = validateUpdate(values);
+  if (Object.keys(errors).length > 0) return { status: "error", message: "Check the messages next to the fields.", errors, values };
+
+  const supabase = await createClient();
+  const startup = await ownStartupId(supabase, viewer.id);
+  if ("error" in startup) return { status: "error", message: startup.error, values };
+
+  const { data, error } = await supabase
+    .from("startup_updates")
+    .update({ title: values.title, body: values.body })
+    .eq("id", id)
+    .eq("startup_id", startup.id)
+    .select("id");
+  if (error) {
+    console.error("saveUpdate failed:", error.code, error.message);
+    return { status: "error", message: "Couldn't save the update. Please try again.", values };
+  }
+  if (!data || data.length === 0) return { status: "error", message: NOT_FOUND, values };
+
+  revalidateEverywhere();
+  redirect(`${LIST}?saved=1`);
+}
+
+export async function deleteUpdate(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const id = formData.get("update_id");
+  if (!isUuid(id)) return { status: "error", message: NOT_FOUND };
+  const viewer = await getViewer();
+  if (!viewer) return { status: "error", message: SIGNED_OUT };
+
+  const supabase = await createClient();
+  const startup = await ownStartupId(supabase, viewer.id);
+  if ("error" in startup) return { status: "error", message: startup.error };
+
+  const { data, error } = await supabase
+    .from("startup_updates")
+    .delete()
+    .eq("id", id)
+    .eq("startup_id", startup.id)
+    .select("id");
+  if (error) {
+    console.error("deleteUpdate failed:", error.code, error.message);
+    return { status: "error", message: "Couldn't delete the update. Please try again." };
+  }
+  if (!data || data.length === 0) return { status: "error", message: NOT_FOUND };
+
+  revalidateEverywhere();
+  redirect(`${LIST}?deleted=1`);
+}

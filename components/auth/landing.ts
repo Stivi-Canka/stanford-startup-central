@@ -1,11 +1,16 @@
 import { isRole, type Role } from "@/lib/profiles";
 
-// Account types on the auth pages: reading ?role=, where each type lands after
-// signing in or confirming its email, and keeping ?next= on this site.
+// Where the auth pages send people: reading ?role= and ?next=, and keeping
+// ?next= on this site. After signing in, signing up or confirming an email,
+// everyone goes to ?next= (when it's safe) or the dashboard, which routes by
+// account type.
 
-/** The account type named by ?role=, or general. */
-export function roleFromParam(value: string | null | undefined): Role {
-  return isRole(value) ? value : "investor";
+/** Where people land when no ?next= says otherwise. */
+export const DEFAULT_DESTINATION = "/dashboard";
+
+/** The account type named by ?role=, or null (nothing preselected). The legacy "general" counts as none. */
+export function roleFromParam(value: string | null | undefined): Role | null {
+  return isRole(value) ? value : null;
 }
 
 /**
@@ -14,39 +19,30 @@ export function roleFromParam(value: string | null | undefined): Role {
  * "/\t/x.com" would become "//x.com") keeps it from leading to another domain.
  */
 export function safeNextPath(next: string | null | undefined): string | null {
-  if (!next || !/^\/(?![/\\])/.test(next)) return null;
+  if (!next || next.length > 2048 || !/^\/(?![/\\])/.test(next)) return null;
   const unsafe = [...next].some((c) => c === "\\" || c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f);
   return unsafe ? null : next;
 }
 
-/**
- * Where a type lands when no ?next= says otherwise. Founders go to their
- * startup's page, or to adding one if they don't have one yet.
- */
-export function landingPath(role: Role, startupId?: string | null): string {
-  if (role === "founder") return startupId ? `/startups/${startupId}` : "/startups/new";
-  if (role === "investor") return "/startups";
-  return "/";
+/** Where to go after signing in or confirming: a safe ?next=, else the dashboard. */
+export function destinationAfterAuth(next: string | null | undefined): string {
+  return safeNextPath(next) ?? DEFAULT_DESTINATION;
 }
 
-/** An auth page's link that keeps the chosen type (general is the default, so it's left out) and a safe ?next=. */
-export function authHref(path: string, role: Role, next?: string | null): string {
+/**
+ * A link between the auth pages that keeps a safe ?next= and, for sign-up, the
+ * preselected account type.
+ */
+export function authHref(path: string, { role, next }: { role?: Role | null; next?: string | null } = {}): string {
   const params = new URLSearchParams();
-  params.set("role", role);
+  if (role) params.set("role", role);
   const safe = safeNextPath(next);
-  if (safe) params.set("next", safe);
+  if (safe && safe !== DEFAULT_DESTINATION) params.set("next", safe);
   const query = params.toString();
   return query ? `${path}?${query}` : path;
 }
 
-/** The sign-in card's heading and line for each type. */
-export const SIGN_IN_COPY: Record<Role, { title: string; description: string }> = {
-  founder: {
-    title: "Sign in as a founder",
-    description: "You'll go to your startup's page, or to adding it if it isn't listed yet.",
-  },
-  investor: {
-    title: "Sign in as an investor",
-    description: "You'll go straight to the startups.",
-  },
-};
+/** The link that confirmation and reset emails point to: /auth/confirm, then `next`. */
+export function confirmUrl(origin: string, next: string): string {
+  return `${origin}/auth/confirm?next=${encodeURIComponent(next)}`;
+}

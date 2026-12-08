@@ -1,81 +1,72 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
+import { useActionState, useId, useTransition } from "react";
+import { setNewPassword, type AccountFormState } from "@/app/actions/account";
+import { PasswordInput } from "@/components/auth/password-input";
+import { PASSWORD_HINT, PASSWORD_MIN } from "@/components/auth/passwords";
+import { AUTH_BUTTON, AUTH_HINT, authErrorClass } from "@/components/auth/styles";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { SKY_CARD } from "@/components/page-sky/styles";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
 
-export function UpdatePasswordForm({
-  className,
-  ...props
-}: React.ComponentPropsWithoutRef<"div">) {
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const router = useRouter();
+const INITIAL: AccountFormState = { status: "idle" };
 
-  const handleForgotPassword = async (
-    e: React.SubmitEvent<HTMLFormElement>,
-  ) => {
+/**
+ * New password + confirmation, saved on the server (Server Action), then on
+ * to the dashboard. Shown only to a signed-in visitor: after a reset link
+ * (/auth/confirm signs them in) or from their account.
+ */
+export function UpdatePasswordForm() {
+  const [state, formAction, pending] = useActionState(setNewPassword, INITIAL);
+  const [, startTransition] = useTransition();
+  const hintId = useId();
+  const errorId = useId();
+  const error = state.status === "error" ? state.message : null;
+  const passwordInvalid = error && state.field !== "confirm";
+  const confirmInvalid = error && state.field !== "password";
+
+  // With JavaScript, submit in a transition so a failed attempt keeps what was
+  // typed (a plain form action resets the fields). Without it, the form posts.
+  function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    const supabase = createClient();
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const { error } = await supabase.auth.updateUser({ password });
-      if (error) throw error;
-      // Update this route to redirect to an authenticated route. The user already has an active session.
-      router.push("/protected");
-    } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    const data = new FormData(e.currentTarget);
+    startTransition(() => formAction(data));
+  }
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card className={SKY_CARD}>
-        <CardHeader>
-          <CardTitle className="text-2xl">Reset Your Password</CardTitle>
-          <CardDescription>
-            Please enter your new password below.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleForgotPassword}>
-            <div className="flex flex-col gap-6">
-              <div className="grid gap-2">
-                <Label htmlFor="password">New password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="New password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-              {error && <p className="text-sm text-red-500">{error}</p>}
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Saving..." : "Save new password"}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+    <form action={formAction} onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <div className="grid gap-2">
+        <Label htmlFor="password">New password</Label>
+        <PasswordInput
+          id="password"
+          name="password"
+          autoComplete="new-password"
+          required
+          minLength={PASSWORD_MIN}
+          aria-invalid={passwordInvalid ? true : undefined}
+          aria-describedby={passwordInvalid ? `${hintId} ${errorId}` : hintId}
+        />
+        <p id={hintId} className={AUTH_HINT}>
+          {PASSWORD_HINT}
+        </p>
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="confirm">Confirm new password</Label>
+        <PasswordInput
+          id="confirm"
+          name="confirm"
+          autoComplete="new-password"
+          required
+          minLength={PASSWORD_MIN}
+          aria-invalid={confirmInvalid ? true : undefined}
+          aria-describedby={confirmInvalid ? errorId : undefined}
+        />
+      </div>
+      <p id={errorId} aria-live="polite" className={authErrorClass(error)}>
+        {error}
+      </p>
+      <Button type="submit" className={AUTH_BUTTON} disabled={pending}>
+        {pending ? "Saving..." : "Save new password"}
+      </Button>
+    </form>
   );
 }

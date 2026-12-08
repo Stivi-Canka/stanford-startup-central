@@ -1,12 +1,26 @@
-// Shared classes for the auth forms on the dark sky cards.
+// Shared classes for the auth forms on the dark sky cards (DESIGN.md §1).
 
-/** The site's gold focus ring. */
+/** The site's gold focus ring: 2px, offset 2px. */
 export const AUTH_FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200";
 
-/** Brighter borders than the shadcn default, so fields stand out on the dark card. */
+/** 40px controls, 44px on touch screens. */
+const TOUCH_HEIGHT = "h-10 [@media(pointer:coarse)]:h-11";
+
+/**
+ * Brighter borders than the shadcn default, so fields stand out on the dark
+ * card. Use on the shadcn <Input>; add `aria-invalid` for the error border.
+ */
 export const AUTH_FIELD =
-  "h-10 border-white/30 bg-white/[0.03] text-white placeholder:text-zinc-400 focus-visible:ring-amber-200/80";
+  `${TOUCH_HEIGHT} border-white/30 bg-white/[0.03] text-base text-white placeholder:text-zinc-400 sm:text-sm ` +
+  "focus-visible:ring-0 focus-visible:border-amber-200/70 aria-[invalid=true]:border-red-300/80 " +
+  AUTH_FOCUS;
+
+/** The card's main action: white on dark, full width. */
+export const AUTH_BUTTON = `${TOUCH_HEIGHT} w-full ${AUTH_FOCUS}`;
+
+/** A field's hint line under the input. */
+export const AUTH_HINT = "text-xs leading-relaxed text-zinc-400";
 
 /** A small underlined link inside a card. */
 export const AUTH_LINK =
@@ -14,4 +28,4 @@ export const AUTH_LINK =
   AUTH_FOCUS;
 
 /** An error line that's announced when it appears; stays in place (visually hidden) when empty. */
-export const authErrorClass = (error: string | null) => (error ? "text-sm text-red-300" : "sr-only");
+export const authErrorClass = (error: string | null | undefined) => (error ? "text-sm text-red-300" : "sr-only");

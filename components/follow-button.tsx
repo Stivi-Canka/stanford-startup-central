@@ -24,14 +24,14 @@ export type FollowButtonProps = {
 
 const STYLES = {
   marketing: {
-    base: "inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-60",
+    base: "inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-60 aria-disabled:opacity-60",
     off: "bg-white text-[#04060b] hover:bg-white/90",
     on: "border border-amber-200/50 bg-amber-200/10 text-amber-50 hover:bg-amber-200/15",
     note: "text-sm text-zinc-400",
     error: "text-sm text-red-300",
   },
   app: {
-    base: "inline-flex h-9 items-center gap-2 rounded-sm px-3 font-mono text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-gold disabled:opacity-60",
+    base: "inline-flex h-9 items-center gap-2 rounded-sm px-3 font-mono text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-gold disabled:opacity-60 aria-disabled:opacity-60",
     off: "bg-app-gold text-app-gold-ink hover:bg-app-gold/90",
     on: "border border-app-line-strong text-app-text hover:border-app-danger hover:text-app-danger",
     note: "font-mono text-xs text-app-faint",
@@ -76,6 +76,9 @@ export function FollowButton({
   }
 
   const toggle = () => {
+    // aria-disabled rather than disabled while saving: a disabled button drops
+    // keyboard focus to <body>.
+    if (pending) return;
     const next = !following;
     setError(null);
     setFollowingState(next);
@@ -93,7 +96,7 @@ export function FollowButton({
       <button
         type="button"
         onClick={toggle}
-        disabled={pending}
+        aria-disabled={pending || undefined}
         aria-pressed={following}
         aria-describedby={error ? messageId : undefined}
         className={cn(s.base, following ? s.on : s.off)}

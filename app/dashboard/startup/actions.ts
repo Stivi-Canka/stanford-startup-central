@@ -1,0 +1,200 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import {
+  maxFoundedYear,
+  oneLine,
+  readStartupValues,
+  validateStartup,
+  type ActionState,
+  type StartupFormState,
+} from "@/components/dashboard/founder/startup-model";
+import { getViewer } from "@/lib/auth";
+import { LOGO_BUCKET } from "@/lib/logos";
+import type { TablesInsert } from "@/lib/supabase/database.types";
+import { createClient } from "@/lib/supabase/server";
+
+// Server Actions for the founder's startup profile: create (the guided flow),
+// edit, visibility and delete. Each one checks the session on the server,
+// works only on the viewer's own startup (created_by = viewer.id), validates
+// its input, and writes with the session client so RLS is the final guard.
+// Updates and logos have their own actions next to their pages.
+
+const SIGNED_OUT = "Your session has ended. Sign in again, then try once more.";
+const ALREADY_HAVE_ONE = "This account already has a startup, and each account can list one. Open your dashboard to edit it.";
+const FIELD_ERRORS = "Some fields need a fix. Check the messages next to them.";
+
+// The catalogue, the dossiers and the dashboard all read startups.
+const revalidateEverywhere = () => revalidatePath("/", "layout");
+
+export async function createStartup(_prev: StartupFormState, formData: FormData): Promise<StartupFormState> {
+  const values = readStartupValues(formData);
+  const viewer = await getViewer();
+  if (!viewer) return { status: "error", message: SIGNED_OUT, values };
+
+  const result = validateStartup(values, maxFoundedYear(new Date()));
+  if (!result.ok) return { status: "error", message: FIELD_ERRORS, errors: result.errors, rowErrors: result.rowErrors, values };
+
+  const supabase = await createClient();
+  const { data: existing, error: existingError } = await supabase
+    .from("startups")
+    .select("id")
+    .eq("created_by", viewer.id)
+    .maybeSingle();
+  if (existingError) {
+    console.error("createStartup: checking for an existing startup failed:", existingError.code, existingError.message);
+    return { status: "error", message: "Couldn't create your startup. Check your connection and try again.", values };
+  }
+  if (existing) return { status: "error", message: ALREADY_HAVE_ONE, values };
+
+  // created_by defaults to auth.uid() and RLS checks it; listed defaults to true.
+  const { data, error } = await supabase
+    .from("startups")
+    // The slug is filled by a BEFORE INSERT trigger, so it's never sent; the
+    // generated Insert type wrongly requires it.
+    .insert(result.fields as TablesInsert<"startups">)
+    .select("id")
+    .single();
+  if (error || !data) {
+    if (error?.code === "23505" && error.message.includes("startups_one_per_owner")) {
+      return { status: "error", message: ALREADY_HAVE_ONE, values };
+    }
+    console.error("createStartup insert failed:", error?.code, error?.message);
+    return { status: "error", message: "Couldn't create your startup. Please try again.", values };
+  }
+
+  revalidateEverywhere();
+  redirect("/dashboard");
+}
+
+export async function updateStartup(_prev: StartupFormState, formData: FormData): Promise<StartupFormState> {
+  const values = readStartupValues(formData);
+  const viewer = await getViewer();
+  if (!viewer) return { status: "error", message: SIGNED_OUT, values };
+
+  const result = validateStartup(values, maxFoundedYear(new Date()));
+  if (!result.ok) return { status: "error", message: FIELD_ERRORS, errors: result.errors, rowErrors: result.rowErrors, values };
+
+  // One startup per account, so the owner's id names it. RLS refusals match
+  // no rows rather than failing, so check that one came back.
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("startups")
+    .update(result.fields)
+    .eq("created_by", viewer.id)
+    .select("id");
+  if (error) {
+    console.error("updateStartup failed:", error.code, error.message);
+    return { status: "error", message: "Couldn't save your changes. Please try again.", values };
+  }
+  if (!data || data.length === 0) {
+    return { status: "error", message: "There's no startup on this account to edit. Create one from your dashboard.", values };
+  }
+
+  revalidateEverywhere();
+  return { status: "saved", message: "Changes saved. They show in the catalogue now.", values };
+}
+
+export async function setVisibility(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const choice = formData.get("visibility");
+  if (choice !== "listed" && choice !== "unlisted") return { status: "error", message: "Choose Listed or Unlisted." };
+  const viewer = await getViewer();
+  if (!viewer) return { status: "error", message: SIGNED_OUT };
+
+  const listed = choice === "listed";
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("startups")
+    .update({ listed })
+    .eq("created_by", viewer.id)
+    .select("id");
+  if (error) {
+    console.error("setVisibility failed:", error.code, error.message);
+    return { status: "error", message: "Couldn't save the visibility. Please try again." };
+  }
+  if (!data || data.length === 0) return { status: "error", message: "There's no startup on this account. Create one from your dashboard." };
+
+  revalidateEverywhere();
+  return {
+    status: "success",
+    message: listed
+      ? "Saved. Your startup is listed: it's in the catalogue and anyone with the link can open it."
+      : "Saved. Your startup is unlisted: only you can see it.",
+  };
+}
+
+/**
+ * Delete the founder's startup. The form must repeat the startup's name.
+ * Logo files go first: Storage checks ownership through the startups row, so
+ * they can't be removed once it's gone. Updates and follows cascade.
+ */
+export async function deleteStartup(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const typed = formData.get("confirm_name");
+  const viewer = await getViewer();
+  if (!viewer) return { status: "error", message: SIGNED_OUT };
+
+  const supabase = await createClient();
+  const { data: startup, error: loadError } = await supabase
+    .from("startups")
+    .select("id, name, logo_path")
+    .eq("created_by", viewer.id)
+    .maybeSingle();
+  if (loadError) {
+    console.error("deleteStartup: loading failed:", loadError.code, loadError.message);
+    return { status: "error", message: "Couldn't delete your startup. Please try again." };
+  }
+  if (!startup) return { status: "error", message: "There's no startup on this account to delete." };
+  if (typeof typed !== "string" || oneLine(typed) !== oneLine(startup.name)) {
+    return { status: "error", message: `Type the name exactly as shown, "${oneLine(startup.name)}", to confirm.` };
+  }
+
+  const UNCHANGED = "Couldn't delete your startup. Nothing was changed. Please try again.";
+  const LOGO_ONLY = "Couldn't delete your startup. Its logo was taken off; everything else is unchanged. Please try again.";
+
+  // 1. Find every file in the startup's folder: the current logo and any leftovers.
+  const bucket = supabase.storage.from(LOGO_BUCKET);
+  const { data: files, error: listError } = await bucket.list(startup.id, { limit: 1000 });
+  if (listError) {
+    console.error("deleteStartup: listing logo files failed:", listError.message);
+    return { status: "error", message: UNCHANGED };
+  }
+  const paths = new Set((files ?? []).filter((f) => f.id).map((f) => `${startup.id}/${f.name}`));
+  if (startup.logo_path) paths.add(startup.logo_path);
+
+  // 2. Stop pointing at the logo, so a later failure never leaves a broken image.
+  if (startup.logo_path) {
+    const { error } = await supabase.from("startups").update({ logo_path: null }).eq("id", startup.id).eq("created_by", viewer.id);
+    if (error) {
+      console.error("deleteStartup: clearing logo_path failed:", error.code, error.message);
+      return { status: "error", message: UNCHANGED };
+    }
+  }
+  const changed = Boolean(startup.logo_path);
+
+  // 3. Remove the files.
+  if (paths.size > 0) {
+    const { error: removeError } = await bucket.remove([...paths]);
+    if (removeError) {
+      console.error("deleteStartup: removing logo files failed:", removeError.message);
+      if (changed) revalidateEverywhere();
+      return { status: "error", message: changed ? LOGO_ONLY : UNCHANGED };
+    }
+  }
+
+  // 4. The row itself; its updates and follows go with it (on delete cascade).
+  const { data: deleted, error: deleteError } = await supabase
+    .from("startups")
+    .delete()
+    .eq("id", startup.id)
+    .eq("created_by", viewer.id)
+    .select("id");
+  if (deleteError || !deleted || deleted.length === 0) {
+    console.error("deleteStartup: delete failed:", deleteError?.code, deleteError?.message);
+    if (changed) revalidateEverywhere();
+    return { status: "error", message: changed ? LOGO_ONLY : UNCHANGED };
+  }
+
+  revalidateEverywhere();
+  redirect("/dashboard");
+}

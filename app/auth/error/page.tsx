@@ -1,52 +1,136 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { SKY_CARD } from "@/components/page-sky/styles";
+import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
+import { AuthCard } from "@/components/auth/auth-card";
+import { AUTH_BUTTON, AUTH_LINK } from "@/components/auth/styles";
+import { Button } from "@/components/ui/button";
 
-async function ErrorContent({
-  searchParams,
-}: {
-  searchParams: Promise<{ error: string }>;
-}) {
-  const params = await searchParams;
+export const metadata: Metadata = {
+  title: "Something went wrong",
+  description: "An email link couldn't be opened.",
+  robots: { index: false, follow: false },
+};
 
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+type Flow = "signup" | "recovery";
+type Action = { label: string; href: string };
+
+const SIGN_IN: Action = { label: "Sign in", href: "/auth/login" };
+const NEW_RESET_LINK: Action = { label: "Request a new reset link", href: "/auth/forgot-password" };
+const NEW_CONFIRMATION: Action = { label: "Send a new confirmation email", href: "/auth/sign-up-success" };
+
+/** What each reason from /auth/confirm means, and the way forward for each kind of email. */
+const REASONS: Record<string, { title: string; body: Record<Flow, string>; actions: Record<Flow, [Action, Action?]> }> = {
+  link_expired: {
+    title: "This link has expired",
+    body: {
+      signup:
+        "Links in our emails work once, for a limited time. If you've already confirmed your email, sign in. If not, send yourself a new confirmation email.",
+      recovery: "Reset links work once, for a limited time. Request a new one and open it in this browser.",
+    },
+    actions: { signup: [SIGN_IN, NEW_CONFIRMATION], recovery: [NEW_RESET_LINK, SIGN_IN] },
+  },
+  link_invalid: {
+    title: "This link doesn't work",
+    body: {
+      signup:
+        "It may be incomplete or already used. Open it straight from the email. If you've already confirmed your email, sign in.",
+      recovery: "It may be incomplete or already used. Request a new reset link and open it straight from the email.",
+    },
+    actions: { signup: [SIGN_IN, NEW_CONFIRMATION], recovery: [NEW_RESET_LINK, SIGN_IN] },
+  },
+  other_browser: {
+    title: "Open the link in the same browser",
+    body: {
+      signup:
+        "Confirmation links finish in the browser where you created your account. Your email is most likely confirmed already, so try signing in here.",
+      recovery:
+        "Reset links only work in the browser where you asked for them. Request a new link from this browser, or open the email in the other one.",
+    },
+    actions: { signup: [SIGN_IN, NEW_CONFIRMATION], recovery: [NEW_RESET_LINK, SIGN_IN] },
+  },
+  missing_link: {
+    title: "This link is incomplete",
+    body: {
+      signup: "Open the link straight from the email, or copy the whole address into your browser.",
+      recovery: "Open the link straight from the email, or copy the whole address into your browser.",
+    },
+    actions: { signup: [SIGN_IN, NEW_CONFIRMATION], recovery: [NEW_RESET_LINK, SIGN_IN] },
+  },
+  rate_limited: {
+    title: "Too many attempts",
+    body: {
+      signup: "Wait a few minutes, then open the link again.",
+      recovery: "Wait a few minutes, then open the link again.",
+    },
+    actions: { signup: [SIGN_IN], recovery: [SIGN_IN] },
+  },
+};
+
+function first(value: string | string[] | undefined) {
+  return typeof value === "string" ? value : Array.isArray(value) ? value[0] : undefined;
+}
+
+function Actions({ actions }: { actions: [Action, Action?] }) {
+  const [primary, secondary] = actions;
   return (
-    <>
-      {params?.error ? (
-        <p className="text-sm text-muted-foreground">
-          Code error: {params.error}
-        </p>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          An unspecified error occurred.
-        </p>
+    <div className="flex flex-col gap-3">
+      <Button asChild className={AUTH_BUTTON}>
+        <Link href={primary.href}>{primary.label}</Link>
+      </Button>
+      {secondary && (
+        <Button asChild variant="outline" className={AUTH_BUTTON}>
+          <Link href={secondary.href}>{secondary.label}</Link>
+        </Button>
       )}
-    </>
+    </div>
   );
 }
 
-export default function Page({
-  searchParams,
-}: {
-  searchParams: Promise<{ error: string }>;
-}) {
+async function ErrorDetails({ searchParams }: { searchParams: SearchParams }) {
+  const params = await searchParams;
+  const reason = first(params.error)?.slice(0, 200) ?? "";
+  const flow: Flow = first(params.flow) === "recovery" ? "recovery" : "signup";
+  const known = Object.hasOwn(REASONS, reason) ? REASONS[reason] : undefined;
+
+  if (known) {
+    return (
+      <AuthCard title={known.title} description={known.body[flow]}>
+        <Actions actions={known.actions[flow]} />
+      </AuthCard>
+    );
+  }
+
   return (
-    <div className="flex w-full flex-1 items-center justify-center p-6 md:p-10">
-      <div className="w-full max-w-sm">
-        <div className="flex flex-col gap-6">
-          <Card className={SKY_CARD}>
-            <CardHeader>
-              <CardTitle className="text-2xl">
-                Sorry, something went wrong.
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Suspense>
-                <ErrorContent searchParams={searchParams} />
-              </Suspense>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
+    <AuthCard
+      title="Something went wrong"
+      description="We couldn't finish that step. Open the link from the email again, or sign in."
+      footer={
+        reason ? (
+          // Shown as plain text, never as markup.
+          <p className="break-words font-mono text-xs text-zinc-400">Error: {reason}</p>
+        ) : undefined
+      }
+    >
+      <Actions actions={[SIGN_IN]} />
+    </AuthCard>
+  );
+}
+
+export default function Page({ searchParams }: { searchParams: SearchParams }) {
+  return (
+    <Suspense
+      fallback={
+        <AuthCard title="Something went wrong" description="Loading the details...">
+          <p className="text-sm">
+            <Link href="/auth/login" className={AUTH_LINK}>
+              Sign in
+            </Link>
+          </p>
+        </AuthCard>
+      }
+    >
+      <ErrorDetails searchParams={searchParams} />
+    </Suspense>
   );
 }

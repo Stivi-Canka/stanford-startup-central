@@ -1,5 +1,5 @@
 import { DotBackground } from "@/components/dot-background";
-import { PageSky } from "@/components/page-sky/page-sky";
+import { LazyPageSky } from "@/components/page-sky/lazy-page-sky";
 import { SKY_PAGE } from "@/components/page-sky/styles";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteNav } from "@/components/site-nav";
@@ -36,7 +36,7 @@ export function PageShell({
   return (
     <div className={cn(SKY_PAGE, dots && "bg-[#060607]", "flex flex-col", className)}>
       {dots && <DotBackground />}
-      {background === "sky" && <PageSky palms={palms} className="fixed inset-0 -z-10 h-full w-full" />}
+      {background === "sky" && <LazyPageSky palms={palms} className="fixed inset-0 -z-10 h-full w-full" />}
       <SiteNav showSkyToggle={showSkyToggle ?? !dots} />
       <div className="flex flex-1 flex-col">{children}</div>
       {footer && <SiteFooter />}

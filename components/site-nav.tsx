@@ -1,70 +1,85 @@
-import { AuthButton } from "@/components/auth-button";
-import { EnvVarWarning } from "@/components/env-var-warning";
-import { NavLinks } from "@/components/nav-links";
+import { ABOUT_ACTION, AboutPanel } from "@/components/about/about-panel";
+import { AddStartupLink, HeaderAccount, MenuAccount } from "@/components/nav/account";
 import { MobileMenu } from "@/components/nav/mobile-menu";
+import { NavLink } from "@/components/nav/nav-link";
+import { SiteName } from "@/components/nav/site-name";
+import { HEADER_LINK, type NavVariant } from "@/components/nav/styles";
 import { SkyModeToggle } from "@/components/sky-mode-toggle";
-import { hasEnvVars } from "@/lib/utils";
-import Link from "next/link";
-import { Suspense } from "react";
+import { cn } from "@/lib/utils";
 
-/** Sign in / Sign up, or the signed-in user and Log out. Reads cookies, hence the Suspense. */
-function Auth({ variant }: { variant?: "inline" | "menu" }) {
-  if (!hasEnvVars) return <EnvVarWarning />;
-  return (
-    <Suspense>
-      <AuthButton variant={variant} />
-    </Suspense>
-  );
-}
+const ABOUT_HEADING_ID = "about-title-menu";
 
 /**
- * The right side of a header row: the sun/moon button (unless
- * `showSkyToggle` is false), then Sign in / Sign up from `sm` up, or the menu
- * button on phones, whose panel holds the links and the auth controls.
- *
- * The menu panel spans the nearest positioned ancestor, so render this inside
- * a positioned <header> with no positioned elements in between.
+ * The right side of a header row. From sm up: the sun/moon button (marketing
+ * pages, unless `showSkyToggle` is false), Browse startups, then Sign in, or
+ * Dashboard and the account menu once the session is read (signed-out items
+ * until then). Below sm: the menu button and its full-screen menu, which also
+ * holds About and the sun/moon switch. Also used by the landing page's header.
  */
-export function HeaderActions({ showSkyToggle = true }: { showSkyToggle?: boolean }) {
+export function HeaderActions({
+  variant = "marketing",
+  showSkyToggle = true,
+}: {
+  variant?: NavVariant;
+  showSkyToggle?: boolean;
+}) {
+  const sky = variant === "marketing" && showSkyToggle;
   return (
-    <div className="flex min-w-0 shrink-0 items-center gap-2">
-      {showSkyToggle && <SkyModeToggle />}
-      <div className="flex min-w-0 items-center max-sm:hidden">
-        <Auth />
-      </div>
-      <MobileMenu className="sm:hidden" auth={<Auth variant="menu" />} />
+    <div className="flex min-w-0 items-center">
+      <ul className="flex min-w-0 items-center gap-1.5 max-sm:hidden">
+        {sky && (
+          <li className="mr-1">
+            <SkyModeToggle />
+          </li>
+        )}
+        <li>
+          <NavLink href="/startups" section="startups" className={HEADER_LINK[variant].base} currentClassName={HEADER_LINK[variant].current}>
+            Browse startups
+          </NavLink>
+        </li>
+        <HeaderAccount variant={variant} />
+      </ul>
+      <MobileMenu
+        className="sm:hidden"
+        variant={variant}
+        showSkyToggle={sky}
+        account={<MenuAccount variant={variant} />}
+        aboutHeadingId={ABOUT_HEADING_ID}
+        about={
+          <AboutPanel
+            headingId={ABOUT_HEADING_ID}
+            variant={variant}
+            addStartup={<AddStartupLink className={ABOUT_ACTION[variant].secondary} />}
+          />
+        }
+      />
     </div>
   );
 }
 
 /**
- * The header on the sky pages: the site name, Startups / Founders, the
- * sun/moon button (unless `showSkyToggle` is false) and Sign in / Sign up.
- * On phones the links and Sign in / Sign up move into a menu.
+ * The site header: the site name on the left, HeaderActions on the right, in
+ * one 64px row. `"marketing"` (default) sits over the scenes (DESIGN.md §1).
+ * `"app"` is the dashboards' graphite header (§2): mono items, a 1px bottom
+ * border, a solid surface and never the sun/moon button. The current section
+ * (Browse startups, Dashboard) is marked with aria-current.
  */
 export function SiteNav({
   showSkyToggle = true,
   variant = "marketing",
 }: {
   showSkyToggle?: boolean;
-  /** "marketing": over the scenes (DESIGN.md §1). "app": the graphite dashboards (§2), no sky toggle. */
-  variant?: "marketing" | "app";
+  variant?: NavVariant;
 }) {
-  void variant; // Styled per variant by workstream A.
+  const app = variant === "app";
   return (
-    <header className="relative z-20">
-      <nav aria-label="Main" className="mx-auto max-w-6xl px-5 text-sm sm:px-8">
-        <div className="flex h-16 items-center justify-between gap-3">
-          <Link
-            href="/"
-            className="shrink-0 rounded-sm font-semibold text-white/90 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-200"
-          >
-            <span className="lg:hidden">Startup Central</span>
-            <span className="hidden lg:inline">Stanford Startup Central</span>
-          </Link>
-          <NavLinks className="max-sm:hidden" />
-          <HeaderActions showSkyToggle={showSkyToggle} />
-        </div>
+    <header className={cn("relative z-20", app && "border-b border-app-line bg-app-bg")}>
+      <nav
+        aria-label="Main"
+        className={cn("mx-auto flex h-16 items-center justify-between gap-3 px-5 sm:px-8", app ? "max-w-5xl" : "max-w-6xl")}
+      >
+        <SiteName variant={variant} />
+        <HeaderActions variant={variant} showSkyToggle={showSkyToggle && !app} />
       </nav>
     </header>
   );

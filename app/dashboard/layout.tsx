@@ -16,7 +16,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <div className="relative isolate flex min-h-svh flex-col bg-app-bg text-app-text [color-scheme:dark]">
       <AppBackground />
       <SiteNav variant="app" showSkyToggle={false} />
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-5 pb-20 pt-8 sm:px-8 sm:pt-12">{children}</div>
+      <main id="main" className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-5 pb-20 pt-8 sm:px-8 sm:pt-12">{children}</main>
     </div>
   );
 }

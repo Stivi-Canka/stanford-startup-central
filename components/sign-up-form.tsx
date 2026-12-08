@@ -1,170 +1,170 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { SKY_CARD } from "@/components/page-sky/styles";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { RoleChoice } from "@/components/auth/role-choice";
-import { authHref, landingPath, roleFromParam, safeNextPath } from "@/components/auth/landing";
-import { AUTH_FIELD, AUTH_FOCUS, AUTH_LINK, authErrorClass } from "@/components/auth/styles";
-import type { Role } from "@/lib/profiles";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
+import { AuthCard } from "@/components/auth/auth-card";
+import { authErrorMessage } from "@/components/auth/auth-errors";
+import { authHref, confirmUrl, destinationAfterAuth, roleFromParam } from "@/components/auth/landing";
+import { PasswordInput } from "@/components/auth/password-input";
+import { PASSWORD_HINT, PASSWORD_MIN, passwordProblem } from "@/components/auth/passwords";
+import { rememberSignUp } from "@/components/auth/pending-sign-up";
+import { RoleChoice } from "@/components/auth/role-choice";
+import { AUTH_BUTTON, AUTH_FIELD, AUTH_HINT, AUTH_LINK, authErrorClass } from "@/components/auth/styles";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import type { Role } from "@/lib/profiles";
+import { createClient } from "@/lib/supabase/client";
 
 /**
  * The sign-up form with ?role= and ?next= from the URL. useSearchParams needs a
  * <Suspense> parent; app/auth/sign-up/page.tsx shows <SignUpForm /> as its fallback.
  */
-export function SignUpFormFromParams(props: { className?: string }) {
+export function SignUpFormFromParams() {
   const params = useSearchParams();
-  return (
-    <SignUpForm
-      {...props}
-      initialRole={roleFromParam(params.get("role"))}
-      next={params.get("next")}
-    />
-  );
+  return <SignUpForm initialRole={roleFromParam(params.get("role"))} next={params.get("next")} />;
 }
 
-export function SignUpForm({
-  initialRole = "investor",
-  next = null,
-  className,
-}: {
-  initialRole?: Role;
-  /** ?next=: where the confirmation link leads when it's a path on this site. */
-  next?: string | null;
-  className?: string;
-}) {
-  const [role, setRole] = useState<Role>(initialRole);
+/**
+ * Account type (required: Founder or Investor, nothing preselected unless
+ * ?role= says so), email and password. The type goes in the sign-up metadata,
+ * where the profiles trigger picks it up. With email confirmation on (the
+ * default), the next stop is "Check your email"; the link in that email leads
+ * through /auth/confirm to ?next= or the dashboard.
+ */
+export function SignUpForm({ initialRole = null, next = null }: { initialRole?: Role | null; next?: string | null }) {
+  const router = useRouter();
+  const errorId = useId();
+  const passwordHintId = useId();
+  const firstRoleRef = useRef<HTMLInputElement>(null);
+  const [role, setRole] = useState<Role | null>(initialRole);
+  const [roleError, setRoleError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [repeatPassword, setRepeatPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const router = useRouter();
+  const [error, setError] = useState<{ message: string; field: "email" | "password" | null } | null>(null);
+  const [pending, setPending] = useState(false);
 
-  const handleSignUp = async (e: React.SubmitEvent<HTMLFormElement>) => {
+  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    const supabase = createClient();
-    setIsLoading(true);
+    if (pending) return;
     setError(null);
 
-    if (password !== repeatPassword) {
-      setError("The passwords don't match.");
-      setIsLoading(false);
+    if (!role) {
+      setRoleError("Choose Founder or Investor to continue.");
+      firstRoleRef.current?.focus();
+      return;
+    }
+    const problem = passwordProblem(password);
+    if (problem) {
+      setError({ message: problem.message, field: "password" });
       return;
     }
 
-    // A new account has no startup yet, so founders land on adding one.
-    const destination = safeNextPath(next) ?? landingPath(role);
-
+    setPending(true);
+    const destination = destinationAfterAuth(next);
+    const address = email.trim();
     try {
+      const supabase = createClient();
       const { data, error } = await supabase.auth.signUp({
-        email,
+        email: address,
         password,
         options: {
-          // The profile trigger reads the account type from here.
+          // The profiles trigger stores this (founder or investor only).
           data: { role },
-          emailRedirectTo: `${window.location.origin}/auth/confirm?next=${encodeURIComponent(destination)}`,
+          emailRedirectTo: confirmUrl(window.location.origin, destination),
         },
       });
-      if (error) throw error;
+      if (error) {
+        const field = error.code === "weak_password" ? "password" : error.code?.startsWith("email_") ? "email" : null;
+        setError({ message: authErrorMessage(error, "Couldn't create your account. Please try again."), field });
+        setPending(false);
+        return;
+      }
       if (data.session) {
         // Email confirmation is off: already signed in.
-        router.push(destination);
+        router.replace(destination);
         router.refresh();
-      } else {
-        router.push(authHref("/auth/sign-up-success", role));
+        return;
       }
-    } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "Something went wrong. Please try again.");
-      setIsLoading(false);
+      rememberSignUp({ email: address, next: destination });
+      router.push("/auth/sign-up-success");
+    } catch (err: unknown) {
+      setError({ message: authErrorMessage(err as { name?: string }, "Couldn't create your account. Please try again."), field: null });
+      setPending(false);
     }
-  };
+  }
+
+  const emailInvalid = error && error.field !== "password";
+  const passwordInvalid = error && error.field !== "email";
 
   return (
-    <div className={cn("flex flex-col gap-6", className)}>
-      <Card className={SKY_CARD}>
-        <CardHeader>
-          <CardTitle className="text-2xl">Create an account</CardTitle>
-          <CardDescription className="text-zinc-300">
-            You can change your account type later.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSignUp}>
-            <div className="flex flex-col gap-6">
-              <RoleChoice
-                legend="I'm signing up as"
-                value={role}
-                onChange={setRole}
-                showDescription
-                disabled={isLoading}
-              />
-              <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className={AUTH_FIELD}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="password">Password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className={AUTH_FIELD}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="repeat-password">Repeat password</Label>
-                <Input
-                  id="repeat-password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  value={repeatPassword}
-                  onChange={(e) => setRepeatPassword(e.target.value)}
-                  className={AUTH_FIELD}
-                />
-              </div>
-              <p aria-live="polite" className={authErrorClass(error)}>
-                {error}
-              </p>
-              <Button type="submit" className={cn("h-10 w-full", AUTH_FOCUS)} disabled={isLoading}>
-                {isLoading ? "Creating your account..." : "Sign up"}
-              </Button>
-            </div>
-            <p className="mt-4 text-center text-sm text-zinc-300">
-              Already have an account?{" "}
-              <Link href={authHref("/auth/login", role, next)} className={AUTH_LINK}>
-                Sign in
-              </Link>
-            </p>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+    <AuthCard
+      title="Create an account"
+      description="You'll confirm your email address next."
+      footer={
+        <p>
+          Already have an account?{" "}
+          <Link href={authHref("/auth/login", { next })} className={AUTH_LINK}>
+            Sign in
+          </Link>
+        </p>
+      }
+    >
+      <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <RoleChoice
+          legend="I'm signing up as"
+          value={role}
+          onChange={(chosen) => {
+            setRole(chosen);
+            setRoleError(null);
+          }}
+          error={roleError}
+          disabled={pending}
+          firstInputRef={firstRoleRef}
+        />
+        <div className="grid gap-2">
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            spellCheck={false}
+            placeholder="you@example.com"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            aria-invalid={emailInvalid ? true : undefined}
+            aria-describedby={emailInvalid ? errorId : undefined}
+            className={AUTH_FIELD}
+          />
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="password">Password</Label>
+          <PasswordInput
+            id="password"
+            name="password"
+            autoComplete="new-password"
+            required
+            minLength={PASSWORD_MIN}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            aria-invalid={passwordInvalid ? true : undefined}
+            aria-describedby={passwordInvalid ? `${passwordHintId} ${errorId}` : passwordHintId}
+          />
+          <p id={passwordHintId} className={AUTH_HINT}>
+            {PASSWORD_HINT}
+          </p>
+        </div>
+        <p id={errorId} aria-live="polite" className={authErrorClass(error?.message)}>
+          {error?.message}
+        </p>
+        <Button type="submit" className={AUTH_BUTTON} disabled={pending}>
+          {pending ? "Creating your account..." : "Create account"}
+        </Button>
+      </form>
+    </AuthCard>
   );
 }

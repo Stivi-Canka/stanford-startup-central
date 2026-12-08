@@ -75,6 +75,19 @@ export async function updateSession(request: NextRequest) {
     return redirect;
   }
 
+  // Legacy /startups/<uuid> links: a real 308 to /startups/<slug>. RLS decides
+  // what this session may see (listed startups, or the owner's own); anything
+  // else falls through to the page, which 404s.
+  const legacy = /^\/startups\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i.exec(path);
+  if (legacy) {
+    const { data: startup } = await supabase.from("startups").select("slug").eq("id", legacy[1].toLowerCase()).maybeSingle();
+    if (startup && typeof startup.slug === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(startup.slug)) {
+      const redirect = NextResponse.redirect(new URL(`/startups/${startup.slug}`, request.url), 308);
+      supabaseResponse.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+      return redirect;
+    }
+  }
+
   // IMPORTANT: You *must* return the supabaseResponse object as it is.
   // If you're creating a new response object with NextResponse.next() make sure to:
   // 1. Pass the request in it, like so:

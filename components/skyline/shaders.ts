@@ -21,6 +21,8 @@
 // Scene units: the foot of the church is y = 0, y points up, x = 0 is the
 // church's centre line. One unit is uScale CSS px.
 
+import { glslBox, SIGN_DOT, SIGN_FOOT, SIGN_INNER, SIGN_PANEL, SIGN_POST, SIGN_SHADOW, SIGN_STEM } from "./sign";
+
 export const VERT = /* glsl */ `
 attribute vec2 aPos;
 void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
@@ -204,6 +206,7 @@ uniform vec4 uPlane;          // banner plane: nose x, y (CSS px), direction (-1
 uniform vec4 uBanner;         // its banner: left, top (CSS px), width, height (dots)
 uniform sampler2D uBannerText;  // the message, one texel per dot (1 = ink)
 uniform vec2 uBannerSize;     // texture size, texels
+uniform vec4 uSign;           // About sign: its foot's centre as a dot-grid corner (column, row), dots per design pixel (0 = none), glint age (s; < 0 = none)
 
 ${SHARED_GLSL}
 
@@ -303,6 +306,64 @@ void plane(vec2 q, inout vec3 col, float a) {
   col = mix(col, PLANE_RED * 0.82, fill(wing, 0.6) * a);
   col = mix(col, vec3(0.08, 0.07, 0.08), fill(gear, 0.6) * a);
   col = mix(col, vec3(0.06, 0.05, 0.08), fill(window, 0.6) * a);
+}
+
+// The About sign's parts (sign.ts), in design pixels: x0, y0, x1, y1.
+const vec4 SIGN_FOOT = ${glslBox(SIGN_FOOT)};
+const vec4 SIGN_POST = ${glslBox(SIGN_POST)};
+const vec4 SIGN_PANEL = ${glslBox(SIGN_PANEL)};
+const vec4 SIGN_INNER = ${glslBox(SIGN_INNER)};
+const vec4 SIGN_STEM = ${glslBox(SIGN_STEM)};
+const vec4 SIGN_DOT = ${glslBox(SIGN_DOT)};
+const vec4 SIGN_SHADOW = ${glslBox(SIGN_SHADOW)};
+const vec3 SIGN_GLINT = vec3(1.0, 0.86, 0.5);   // the mosaic's gold, brightened
+// 1 inside the box (x0, y0, x1, y1). The sign's edges fall between dots, so no smoothing.
+float inBox(vec2 q, vec4 r) { return step(r.x, q.x) * step(q.x, r.z) * step(r.y, q.y) * step(q.y, r.w); }
+float sdRect(vec2 q, vec4 r) { return sdBox(q - (r.xy + r.zw) * 0.5, (r.zw - r.xy) * 0.5); }
+
+// The About sign: a campus wayfinding sign on the paving in front of the right
+// arcade, drawn on the dot grid itself (uSign.z dots per design pixel) so its
+// edges and its "i" stay crisp. A slim post and a dark panel in a sandstone
+// frame, with a pale "i". Night: the frame and post catch the floodlight.
+// Golden hour: backlit, a warm rim down the sunny side and a short shadow on
+// the paving. Now and then the "i" glints: its dots brighten to gold for a
+// moment, with a faint glow on the panel around it.
+void aboutSign(vec2 p, inout vec3 col) {
+  if (uSign.z <= 0.0) return;
+  vec2 css = vec2(uOrigin.x + p.x * uScale, uOrigin.y - p.y * uScale);
+  vec2 q = vec2(css.x / uCell - uSign.x, uSign.y - css.y / uCell) / uSign.z;   // design pixels
+  if (q.x < SIGN_SHADOW.x || q.x > SIGN_PANEL.z || q.y < SIGN_SHADOW.y || q.y > SIGN_PANEL.w) return;
+  if (q.y < 0.0) {
+    if (uDay > 0.0) {
+      float sh = inBox(q, SIGN_SHADOW) * smoothstep(SIGN_SHADOW.x, SIGN_SHADOW.z, q.x);
+      col = pick(col, col * (1.0 - 0.5 * sh), 0.0);
+    }
+    return;
+  }
+  if (max(max(inBox(q, SIGN_FOOT), inBox(q, SIGN_POST)), inBox(q, SIGN_PANEL)) <= 0.0) return;
+  float glint = uSign.w < 0.0 ? 0.0 : smoothstep(0.0, 0.4, uSign.w) * (1.0 - smoothstep(0.5, 1.2, uSign.w));
+  vec3 n, g;
+  if (inBox(q, SIGN_PANEL) > 0.0) {
+    if (inBox(q, SIGN_INNER) <= 0.0) {
+      // The frame: its right side catches the sun, its top a little.
+      n = lit(0.62);
+      g = mix(mix(vec3(0.15, 0.1, 0.1), G_RIM * 0.42, step(SIGN_INNER.w, q.y)), G_RIM * 0.72, step(SIGN_INNER.z, q.x));
+    } else if (max(inBox(q, SIGN_STEM), inBox(q, SIGN_DOT)) > 0.0) {
+      n = mix(vec3(0.52, 0.49, 0.42), SIGN_GLINT, glint);
+      g = mix(vec3(0.62, 0.54, 0.42), SIGN_GLINT, glint);
+    } else {
+      float near = glint * (1.0 - smoothstep(0.0, 1.6, min(sdRect(q, SIGN_STEM), sdRect(q, SIGN_DOT))));
+      vec3 halo = vec3(0.55, 0.4, 0.16) * 0.22 * near;
+      n = vec3(0.022, 0.027, 0.048) + halo;
+      g = G_DARK * 0.7 + halo;
+    }
+  } else {
+    // The post and its foot: lit from the front at night; by day a silhouette with a warm rim on the right.
+    n = lit(0.48);
+    g = mix(G_DARK * 1.1, G_RIM * 0.5, step(0.0, q.x));
+  }
+  col = pick(n, g, 0.1);
+  gMos = 0.0;
 }
 
 vec3 scene(vec2 p, vec3 starAdd, float aa, float t) {
@@ -554,6 +615,9 @@ vec3 scene(vec2 p, vec3 starAdd, float aa, float t) {
       col = mix(col, ground, fill(p.y, aa));
     }
   }
+
+  // The About sign, standing on the paving.
+  aboutSign(p, col);
 
   // Palms in front, far to near; the big ones nearest.
   for (int i = 0; i < ${MAX_PALMS}; i++) {

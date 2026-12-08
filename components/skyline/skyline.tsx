@@ -5,7 +5,15 @@ import { getSkyView, skyDay, subscribeSkyMode, type SkyView } from "@/lib/sky-ti
 import { cn } from "@/lib/utils";
 import { BANNER_MESSAGES } from "./banner";
 import { newPlane, pickMessage, planeAt, type Plane } from "./flyers";
-import { GUST_LIFE, heroStill, NO_EFFECTS, SkylineRenderer, type SkylineEffects } from "./renderer";
+import {
+  GLINT_LIFE,
+  GUST_LIFE,
+  heroStill,
+  NO_EFFECTS,
+  SkylineRenderer,
+  type SignAvoid,
+  type SkylineEffects,
+} from "./renderer";
 import { BACKDROP, type SceneMode } from "./scene-mode";
 import { createSkyDebug, describeGl } from "./debug";
 import { drawStill, isTouchDevice } from "./still";
@@ -21,6 +29,7 @@ const BEAM_EVERY: [number, number] = [16, 32];
 const BEAM_LIFE = 5.5;
 const GUST_EVERY: [number, number] = [20, 30];
 const PLANE_EVERY: [number, number] = [60, 90];
+const GLINT_EVERY: [number, number] = [8, 14];   // the About sign's "i", day and night
 // A still frame (reduced motion, or a paused loop) re-checks Stanford time this often.
 const RECHECK_MS = 60_000;
 // If the context is lost and not restored within this long, show the still frame.
@@ -41,12 +50,47 @@ const between = ([a, b]: [number, number]) => a + Math.random() * (b - a);
  * slow to keep up, gets one still frame with no events. Without WebGL (or if it
  * fails or is lost) a 2D canvas shows a still of the sky and foothills
  * (still.ts), and if even that fails, a gradient in the scene's colours.
+ *
+ * The About sign stands on the plaza (renderer.ts aboutSignRect); its "i"
+ * glints every 8-14 s. It keeps clear of the hero's text, `signAvoid` (the
+ * measured block; a generous guess until then). The still frame and the
+ * gradient leave the sign out, so `onModeChange` tells the page which one is
+ * showing, and `onCell` reports the dot spacing the scene uses, so the page
+ * can place its button exactly over the sign.
  */
-export function Skyline({ className }: { className?: string }) {
+export function Skyline({
+  className,
+  onModeChange,
+  onCell,
+  signAvoid,
+}: {
+  className?: string;
+  onModeChange?: (mode: SceneMode) => void;
+  onCell?: (cell: number) => void;
+  signAvoid?: SignAvoid;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stillRef = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState<SceneMode>("loading");
   const [view, setView] = useState<SkyView>("night");
+  // The latest props, for the long-lived loop below.
+  const onCellRef = useRef(onCell);
+  const avoidRef = useRef(signAvoid);
+  // Set by the loop: re-place the sign and redraw.
+  const applyAvoidRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    onModeChange?.(mode);
+  }, [mode, onModeChange]);
+
+  useEffect(() => {
+    onCellRef.current = onCell;
+  }, [onCell]);
+
+  useEffect(() => {
+    avoidRef.current = signAvoid;
+    applyAvoidRef.current?.();
+  }, [signAvoid]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -69,9 +113,6 @@ export function Skyline({ className }: { className?: string }) {
     let restoreTimer = 0;
     let disposed = false;
 
-    // How far the page has scrolled past the pinned hero: 0 at the top, 1 once the
-    // first section covers it. Stars fade with it; at 1 the loop pauses.
-    let covered = 0;
     // Occasional events, scheduled on the scene clock. Night: shooting stars and
     // the Dish's beam. Day: the banner plane.
     let shoot: [number, number, number] | null = null;
@@ -84,10 +125,12 @@ export function Skyline({ className }: { className?: string }) {
     let plane: Plane | null = null;
     let planeAtTime = clock + between([18, 30]);
     let lastMessage: string | null = null;
+    let glintAt = clock + between([3, 6]);
+    let glintStart = -100;
 
     const still = () => reducedMotion.matches || tooSlow;
-    // The hero is pinned, so it's on screen until the sections cover it (covered = 1).
-    const animating = () => !!renderer && !fallback && covered < 1 && !document.hidden && !still();
+    // The hero fills the landing page, so it animates whenever the tab is visible.
+    const animating = () => !!renderer && !fallback && !document.hidden && !still();
 
     // ?debug=sky: an on-screen readout of what's running (see debug.ts).
     const debug = createSkyDebug("hero");
@@ -103,7 +146,6 @@ export function Skyline({ className }: { className?: string }) {
       debug.set("fps target", fps);
       debug.set("dpr", `${window.devicePixelRatio} (cap ${dprCap})`);
       debug.set("canvas", `${canvas.width}x${canvas.height} for ${Math.round(size.w)}x${Math.round(size.h)} css`);
-      debug.set("covered", covered.toFixed(2));
       debug.set("tab hidden", document.hidden);
       if (why) debug.set("last error", why);
     };
@@ -134,17 +176,18 @@ export function Skyline({ className }: { className?: string }) {
     };
 
     const effects = (): SkylineEffects => {
-      const stars = 1 - Math.min(1, covered / 0.6);
-      if (still()) return { ...NO_EFFECTS, stars };
+      if (still()) return NO_EFFECTS;
       const shootAge = shoot ? clock - shootStart : -1;
       const beamAge = clock - beamStart;
       const gustAge = clock - gustStart;
+      const glintAge = clock - glintStart;
       return {
         shoot: shoot && shootAge <= SHOOT_LIFE ? [shoot[0], shoot[1], shoot[2], shootAge] : [0, 0, 0, -1],
         beam: beamAge <= BEAM_LIFE ? beamAge : -1,
-        stars,
+        stars: 1,
         gust: gustAge <= GUST_LIFE ? gustAge : -1,
         plane: plane ? planeAt(plane, clock, size.w) : null,
+        glint: glintAge <= GLINT_LIFE ? glintAge : -1,
       };
     };
     const drawNow = () => {
@@ -182,6 +225,10 @@ export function Skyline({ className }: { className?: string }) {
       if (clock >= gustAt) {
         gustStart = clock;
         gustAt = clock + between(GUST_EVERY);
+      }
+      if (clock >= glintAt) {
+        glintStart = clock;
+        glintAt = clock + between(GLINT_EVERY);
       }
       const plan = renderer.flightPlan();
       if (clock >= planeAtTime) {
@@ -250,12 +297,20 @@ export function Skyline({ className }: { className?: string }) {
       if (!size.w || !size.h) return;
       if (renderer && !fallback) {
         try {
+          if (avoidRef.current) renderer.setSignAvoid(avoidRef.current);
           renderer.resize(size.w, size.h, Math.min(window.devicePixelRatio || 1, dprCap));
+          onCellRef.current?.(renderer.cell);
         } catch (error) {
           fail("resizing failed", error);
           return;
         }
       }
+      drawNow();
+    };
+    // The hero's text block moved (fonts loaded, a resize): re-place the sign.
+    applyAvoidRef.current = () => {
+      if (!renderer || fallback || !avoidRef.current) return;
+      renderer.setSignAvoid(avoidRef.current);
       drawNow();
     };
     const setup = () => {
@@ -275,7 +330,7 @@ export function Skyline({ className }: { className?: string }) {
       start();
     };
 
-    // Draw the first frame right away, before any resize, scroll or visibility event.
+    // Draw the first frame right away, before any resize or visibility event.
     const rect = canvas.getBoundingClientRect();
     size = { w: rect.width, h: rect.height };
     setup();
@@ -290,18 +345,7 @@ export function Skyline({ className }: { className?: string }) {
     });
     resizeObserver.observe(canvas);
 
-    // Paused while the sections cover the hero (see onScroll) or the tab is hidden.
-    let scrollRaf = 0;
-    const onScroll = () => {
-      covered = Math.min(1, Math.max(0, window.scrollY / Math.max(1, canvas.clientHeight)));
-      // The loop picks the change up; when it isn't running (a still frame), redraw once.
-      if (still() && !fallback && !scrollRaf) {
-        scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; drawNow(); });
-      }
-      start();
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
+    // Paused while the tab is hidden.
     const onVisibility = () => start();
     const onMotion = () => (still() ? drawNow() : start());
     document.addEventListener("visibilitychange", onVisibility);
@@ -332,8 +376,7 @@ export function Skyline({ className }: { className?: string }) {
       resizeObserver.disconnect();
       window.clearInterval(reportTimer);
       debug?.dispose();
-      cancelAnimationFrame(scrollRaf);
-      window.removeEventListener("scroll", onScroll);
+      applyAvoidRef.current = null;
       document.removeEventListener("visibilitychange", onVisibility);
       reducedMotion.removeEventListener("change", onMotion);
       unsubscribe();

@@ -1,6 +1,7 @@
 import { BANNER_TEX_H, BANNER_TEX_W } from "./banner";
 import type { Vec4 } from "./flyers";
 import { DRAW_FRAG, fieldFrag, MAX_PALMS, VERT } from "./shaders";
+import { SIGN_GLINT_LIFE, SIGN_H, SIGN_W } from "./sign";
 import { cappedDpr, type StillScene } from "./still";
 import type { SkyView } from "@/lib/sky-time";
 
@@ -13,19 +14,22 @@ export type SkylineEffects = {
   shoot: [number, number, number, number];
   /** Age of the Dish's beam in seconds; < 0 = none. */
   beam: number;
-  /** Star brightness, 1 at rest; fades as the page scrolls. */
+  /** Star brightness, 1 at rest. */
   stars: number;
   /** Age in seconds of a gust crossing the palms from left to right; < 0 = none. */
   gust: number;
   /** The banner plane and its banner, or null. */
   plane: { plane: Vec4; banner: Vec4 } | null;
+  /** Age in seconds of the About sign's glint (its "i" brightening); < 0 = none. */
+  glint: number;
 };
 
-export const NO_EFFECTS: SkylineEffects = { shoot: [0, 0, 0, -1], beam: -1, stars: 1, gust: -1, plane: null };
+export const NO_EFFECTS: SkylineEffects = { shoot: [0, 0, 0, -1], beam: -1, stars: 1, gust: -1, plane: null, glint: -1 };
 
 /** How long a gust takes to cross the scene, in seconds; the palms settle over a few more. */
 export const GUST_CROSSING = 2.4;
 export const GUST_LIFE = GUST_CROSSING + 4.5;
+export const GLINT_LIFE = SIGN_GLINT_LIFE;
 
 /** Where the banner plane flies, in CSS px. */
 export type FlightPlan = {
@@ -50,6 +54,27 @@ const TALLEST = 0.44;                 // scene units: Hoover's lantern, the scen
 const PLANE_LINE = 5;
 const PLANE_CLEAR = PLANE_LINE + 5 + 6;
 
+// The About sign (sign.ts): on the paving in front of the right arcade, between
+// the church's right pier (x 0.2) and the near palm's trunk (x 0.42), well
+// below the sun. Scene units.
+const SIGN_X = 0.29;
+const SIGN_X_MAX = 0.36;              // as far right as it may move to clear the hero text
+const SIGN_Y = -0.012;                // its foot, just in front of the arcade
+const SIGN_HEIGHT = 0.064;            // the height it aims for: about 40% of the arcade's
+const SIGN_HEIGHT_MAX = 0.105;        // on smaller scenes it would tower over the arcade, so it's left out
+const HERO_TEXT_GAP = 12;             // CSS px between the hero's text and the sign
+
+/**
+ * The hero's text block at the bottom left (components/home/hero.tsx): how
+ * far it reaches from the bottom-left corner, in CSS px. The sign moves right
+ * to clear it, or is left out. The hero measures the real block and passes it
+ * to both the scene and aboutSignRect, so they agree.
+ */
+export type SignAvoid = { width: number; height: number };
+
+/** A generous guess at the hero's text block, until it's measured. */
+export const HERO_TEXT: SignAvoid = { width: 780, height: 250 };
+
 type Layout = {
   scale: number;
   origin: [number, number];
@@ -67,6 +92,8 @@ type Layout = {
   groundDepth: number;
   /** The banner plane's height, in scene units. */
   plane: number;
+  /** Where the About sign would stand (x, y of its foot, scene units), or null in this framing. */
+  sign: [number, number] | null;
 };
 
 /**
@@ -98,6 +125,8 @@ export function layoutFor(w: number, h: number): Layout {
       top, groundDepth: (h - horizon) / scale,
       // The plane crosses the open sky between the header and the corner palms' crowns.
       plane: Math.min(0.7, top - 0.15),
+      // Too small to read in this framing; the hero shows an About button instead.
+      sign: null,
     };
   }
   const horizon = h * 0.78;
@@ -126,6 +155,60 @@ export function layoutFor(w: number, h: number): Layout {
     top, groundDepth: (h - horizon) / scale,
     // The plane flies high, just under the header and above every building.
     plane: top,
+    sign: [SIGN_X, SIGN_Y],
+  };
+}
+
+/** The dot spacing in CSS px for a canvas w CSS px wide at this device pixel ratio (as SkylineRenderer.resize). */
+export function cellCssFor(w: number, dpr: number) {
+  return Math.max(2, Math.round((w < 640 ? 4 : 5) * dpr)) / dpr;
+}
+
+/**
+ * Where the About sign sits on the dot grid: its foot's centre as a grid
+ * corner (column, row; CSS px = value x cell) and k, the dots per design
+ * pixel. Null when this layout leaves it out: the tall framing, a scene too
+ * small for it to read at its size, no room clear of the hero text, or off
+ * the canvas.
+ */
+export function signPlacement(
+  L: Layout,
+  w: number,
+  h: number,
+  cell: number,
+  avoid: SignAvoid = HERO_TEXT,
+): { col: number; row: number; k: number } | null {
+  if (!L.sign) return null;
+  const k = Math.max(1, Math.round((SIGN_HEIGHT * L.scale) / (SIGN_H * cell)));
+  const height = SIGN_H * k * cell, half = (SIGN_W / 2) * k * cell;   // CSS px
+  if (height / L.scale > SIGN_HEIGHT_MAX) return null;
+  let x = L.origin[0] + L.sign[0] * L.scale;
+  const bottom = L.origin[1] - L.sign[1] * L.scale;
+  const clearOfText = avoid.width + HERO_TEXT_GAP + half;
+  if (bottom > h - avoid.height && x < clearOfText) {
+    x = clearOfText;
+    if ((x - L.origin[0]) / L.scale > SIGN_X_MAX) return null;
+  }
+  if (x - half < 0 || x + half > w || bottom - height < HEADER || bottom > h) return null;
+  return { col: Math.round(x / cell), row: Math.round(bottom / cell), k };
+}
+
+export type SignRect = { x: number; y: number; width: number; height: number };
+
+/**
+ * The About sign's box in CSS px from the hero's top left, for a hero w x h
+ * CSS px with dots `cell` CSS px apart (the renderer's `cell`, or cellCssFor)
+ * and the hero's text block `avoid`, or null when the scene doesn't show it.
+ * Pure, so the HTML can place a button exactly over the drawn sign.
+ */
+export function aboutSignRect(w: number, h: number, cell = cellCssFor(w, 1), avoid: SignAvoid = HERO_TEXT): SignRect | null {
+  const s = signPlacement(layoutFor(w, h), w, h, cell, avoid);
+  if (!s) return null;
+  return {
+    x: (s.col - (SIGN_W / 2) * s.k) * cell,
+    y: (s.row - SIGN_H * s.k) * cell,
+    width: SIGN_W * s.k * cell,
+    height: SIGN_H * s.k * cell,
   };
 }
 
@@ -192,6 +275,8 @@ export class SkylineRenderer {
   private grid: [number, number] = [1, 1];
   private layout: Layout = layoutFor(1440, 900);
   private palms = new Float32Array(MAX_PALMS * 4);
+  private sign: ReturnType<typeof signPlacement> = null;
+  private signAvoid: SignAvoid = HERO_TEXT;
   private day = 0;
   private maxSide = 4096;
 
@@ -273,6 +358,18 @@ export class SkylineRenderer {
     this.layout = layoutFor(w, h);
     this.palms.fill(0);
     this.layout.palms.slice(0, MAX_PALMS).forEach((pm, i) => this.palms.set(pm, i * 4));
+    this.sign = signPlacement(this.layout, w, h, this.cellCss, this.signAvoid);
+  }
+
+  /** The dot spacing in CSS px, for aboutSignRect. */
+  get cell() {
+    return this.cellCss;
+  }
+
+  /** The hero's text block, which the About sign keeps clear of (see signPlacement). */
+  setSignAvoid(avoid: SignAvoid) {
+    this.signAvoid = avoid;
+    this.sign = signPlacement(this.layout, this.size.w, this.size.h, this.cellCss, avoid);
   }
 
   /** Switch to one sample per dot (light) or back to four. */
@@ -292,7 +389,7 @@ export class SkylineRenderer {
     return this.link(fieldFrag(!light), [
       "uCell", "uOrigin", "uScale", "uTime", "uLayout", "uDepth", "uMoon", "uShoot", "uBeam",
       "uPalms", "uPalmCount", "uPalmBack", "uStars", "uGust", "uDay", "uSun", "uGroundDepth",
-      "uPlane", "uBanner", "uBannerText", "uBannerSize",
+      "uPlane", "uBanner", "uBannerText", "uBannerSize", "uSign",
     ]);
   }
 
@@ -367,6 +464,8 @@ export class SkylineRenderer {
     gl.bindTexture(gl.TEXTURE_2D, this.bannerTex);
     gl.uniform1i(f.uBannerText, 1);
     gl.uniform2f(f.uBannerSize, BANNER_TEX_W, BANNER_TEX_H);
+    const s = this.sign;
+    gl.uniform4f(f.uSign, s?.col ?? 0, s?.row ?? 0, s?.k ?? 0, fx.glint);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // Pass 2: the dots, at full resolution.

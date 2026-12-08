@@ -1,108 +1,160 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
+import Link from "next/link";
+import { useEffect, useId, useState } from "react";
+import { AuthCard, EmailDeliveryNote } from "@/components/auth/auth-card";
+import { authErrorMessage } from "@/components/auth/auth-errors";
+import { confirmUrl } from "@/components/auth/landing";
+import { AUTH_BUTTON, AUTH_FIELD, AUTH_LINK, authErrorClass } from "@/components/auth/styles";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { SKY_CARD } from "@/components/page-sky/styles";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import Link from "next/link";
-import { useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 
-export function ForgotPasswordForm({
-  className,
-  ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+/**
+ * Asks for the account's email and sends a reset link. The link goes through
+ * /auth/confirm, which signs the visitor in on the server, then to
+ * /auth/update-password to choose a new one.
+ */
+export function ForgotPasswordForm() {
+  const errorId = useId();
+  const statusId = useId();
   const [email, setEmail] = useState("");
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [resent, setResent] = useState(false);
+  const [pending, setPending] = useState(false);
+  const titleId = useId();
 
-  const handleForgotPassword = async (
-    e: React.SubmitEvent<HTMLFormElement>,
-  ) => {
-    e.preventDefault();
-    const supabase = createClient();
-    setIsLoading(true);
+  // The form gives way to "Check your email": move focus to its heading so
+  // keyboard and screen reader users land on the new step.
+  useEffect(() => {
+    if (sentTo) document.getElementById(titleId)?.focus();
+  }, [sentTo, titleId]);
+
+  async function send(address: string): Promise<boolean> {
+    setPending(true);
     setError(null);
-
     try {
-      // The url which will be included in the email. This URL needs to be configured in your redirect URLs in the Supabase dashboard at https://supabase.com/dashboard/project/_/auth/url-configuration
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/auth/update-password`,
+      const supabase = createClient();
+      const { error } = await supabase.auth.resetPasswordForEmail(address, {
+        redirectTo: confirmUrl(window.location.origin, "/auth/update-password"),
       });
-      if (error) throw error;
-      setSuccess(true);
-    } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred");
+      if (error) {
+        setError(authErrorMessage(error, "Couldn't send the reset link. Please try again."));
+        return false;
+      }
+      return true;
+    } catch (err: unknown) {
+      setError(authErrorMessage(err as { name?: string }, "Couldn't send the reset link. Please try again."));
+      return false;
     } finally {
-      setIsLoading(false);
+      setPending(false);
     }
-  };
+  }
+
+  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (pending) return;
+    const address = email.trim();
+    if (await send(address)) setSentTo(address);
+  }
+
+  async function sendAgain() {
+    if (pending || !sentTo) return;
+    setResent(false);
+    if (await send(sentTo)) setResent(true);
+  }
+
+  if (sentTo) {
+    return (
+      <AuthCard
+        title="Check your email"
+        titleId={titleId}
+        description={
+          <p>
+            If an account uses <span className="break-all font-medium text-white">{sentTo}</span>, we&apos;ve sent it a
+            link to set a new password. Open the link in this browser.
+          </p>
+        }
+        footer={
+          <>
+            <p>
+              <Link href="/auth/login" className={AUTH_LINK}>
+                Back to sign in
+              </Link>
+            </p>
+            <p>
+              Wrong address?{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  setSentTo(null);
+                  setResent(false);
+                  setError(null);
+                  // Back to the form: put focus in the email field once it's rendered.
+                  requestAnimationFrame(() => document.getElementById("email")?.focus());
+                }}
+                className={AUTH_LINK}
+              >
+                Use a different email
+              </button>
+            </p>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <Button type="button" variant="outline" className={AUTH_BUTTON} disabled={pending} onClick={sendAgain}>
+            {pending ? "Sending..." : "Send the link again"}
+          </Button>
+          <p id={statusId} aria-live="polite" className={error ? "text-sm text-red-300" : resent ? "text-sm text-zinc-200" : "sr-only"}>
+            {error ?? (resent ? "Sent again. It can take a few minutes to arrive." : null)}
+          </p>
+          <EmailDeliveryNote />
+        </div>
+      </AuthCard>
+    );
+  }
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      {success ? (
-        <Card className={SKY_CARD}>
-          <CardHeader>
-            <CardTitle className="text-2xl">Check Your Email</CardTitle>
-            <CardDescription>Password reset instructions sent</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              If you registered using your email and password, you will receive
-              a password reset email.
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card className={SKY_CARD}>
-          <CardHeader>
-            <CardTitle className="text-2xl">Reset Your Password</CardTitle>
-            <CardDescription>
-              Type in your email and we&apos;ll send you a link to reset your
-              password
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleForgotPassword}>
-              <div className="flex flex-col gap-6">
-                <div className="grid gap-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="m@example.com"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </div>
-                {error && <p className="text-sm text-red-500">{error}</p>}
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? "Sending..." : "Send reset email"}
-                </Button>
-              </div>
-              <div className="mt-4 text-center text-sm">
-                Already have an account?{" "}
-                <Link
-                  href="/auth/login"
-                  className="underline underline-offset-4"
-                >
-                  Login
-                </Link>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      )}
-    </div>
+    <AuthCard
+      title="Reset your password"
+      description="Enter the email you signed up with. We'll send you a link to set a new password."
+      footer={
+        <p>
+          Remembered it?{" "}
+          <Link href="/auth/login" className={AUTH_LINK}>
+            Sign in
+          </Link>
+        </p>
+      }
+    >
+      <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <div className="grid gap-2">
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            spellCheck={false}
+            placeholder="you@example.com"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
+            className={AUTH_FIELD}
+          />
+        </div>
+        <p id={errorId} aria-live="polite" className={authErrorClass(error)}>
+          {error}
+        </p>
+        <Button type="submit" className={AUTH_BUTTON} disabled={pending}>
+          {pending ? "Sending..." : "Send reset link"}
+        </Button>
+      </form>
+    </AuthCard>
   );
 }

@@ -1,110 +1,143 @@
-<a href="https://demo-nextjs-with-supabase.vercel.app/">
-  <img alt="Next.js and Supabase Starter Kit - the fastest way to build apps with Next.js and Supabase" src="https://demo-nextjs-with-supabase.vercel.app/opengraph-image.png">
-  <h1 align="center">Next.js and Supabase Starter Kit</h1>
-</a>
+# Stanford Startup Central
 
-<p align="center">
- The fastest way to build apps with Next.js and Supabase
-</p>
+A year-round home for startups from the Stanford Founders Club community. Founders list their startup and post progress updates; investors, and anyone curious, browse the startups and follow them to keep track of their progress.
 
-<p align="center">
-  <a href="#features"><strong>Features</strong></a> ·
-  <a href="#demo"><strong>Demo</strong></a> ·
-  <a href="#deploy-to-vercel"><strong>Deploy to Vercel</strong></a> ·
-  <a href="#clone-and-run-locally"><strong>Clone and run locally</strong></a> ·
-  <a href="#feedback-and-issues"><strong>Feedback and issues</strong></a>
-  <a href="#more-supabase-examples"><strong>More Examples</strong></a>
-</p>
-<br/>
+A student-led project of Stanford Founders Club. Not an official Stanford University website.
 
-## Features
+## Stack
 
-- Works across the entire [Next.js](https://nextjs.org) stack
-  - App Router
-  - Pages Router
-  - Proxy
-  - Client
-  - Server
-  - It just works!
-- supabase-ssr. A package to configure Supabase Auth to use cookies
-- Password-based authentication block installed via the [Supabase UI Library](https://supabase.com/ui/docs/nextjs/password-based-auth)
-- Styling with [Tailwind CSS](https://tailwindcss.com)
-- Components with [shadcn/ui](https://ui.shadcn.com/)
-- Optional deployment with [Supabase Vercel Integration and Vercel deploy](#deploy-your-own)
-  - Environment variables automatically assigned to Vercel project
+- **Next.js 16** (App Router) with `cacheComponents` and `partialPrefetching` on (`next.config.ts`). React 19, TypeScript.
+- **Supabase**: Postgres with row level security, Auth (email and password) and Storage (startup logos), through `@supabase/ssr` and `@supabase/supabase-js`.
+- **Tailwind CSS v3** with `tailwindcss-animate`, and **shadcn/ui** ("new-york" style, neutral base) in `components/ui/`. Icons from `lucide-react`; fonts are Geist Sans and Geist Mono through `next/font`.
+- Hosted on **Vercel**.
 
-## Demo
+`next`, `@supabase/ssr` and `@supabase/supabase-js` are set to `latest` in `package.json`, so `package-lock.json` decides the real versions. Next.js 16 differs from older versions in places (for example `proxy.ts` replaces `middleware.ts`); its docs ship in `node_modules/next/dist/docs/`.
 
-You can view a fully working demo at [demo-nextjs-with-supabase.vercel.app](https://demo-nextjs-with-supabase.vercel.app/).
+## Local setup
 
-## Deploy to Vercel
-
-Vercel deployment will guide you through creating a Supabase account and project.
-
-After installation of the Supabase integration, all relevant environment variables will be assigned to the project so the deployment is fully functioning.
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&project-name=nextjs-with-supabase&repository-name=nextjs-with-supabase&demo-title=nextjs-with-supabase&demo-description=This+starter+configures+Supabase+Auth+to+use+cookies%2C+making+the+user%27s+session+available+throughout+the+entire+Next.js+app+-+Client+Components%2C+Server+Components%2C+Route+Handlers%2C+Server+Actions+and+Middleware.&demo-url=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2F&external-id=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&demo-image=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2Fopengraph-image.png)
-
-The above will also clone the Starter kit to your GitHub, you can clone that locally and develop locally.
-
-If you wish to just develop locally and not deploy to Vercel, [follow the steps below](#clone-and-run-locally).
-
-## Clone and run locally
-
-1. You'll first need a Supabase project which can be made [via the Supabase dashboard](https://database.new)
-
-2. Create a Next.js app using the Supabase Starter template npx command
+1. Copy the environment file and fill it in from your Supabase project's API settings:
 
    ```bash
-   npx create-next-app --example with-supabase with-supabase-app
+   cp .env.example .env.local
    ```
 
-   ```bash
-   yarn create next-app --example with-supabase with-supabase-app
-   ```
+   | Variable | |
+   | --- | --- |
+   | `NEXT_PUBLIC_SUPABASE_URL` | The project URL. |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The publishable key (a legacy anon key also works). |
+   | `NEXT_PUBLIC_SITE_URL` | Optional. The site's public origin, used for metadata, the sitemap and robots.txt. Without it, Vercel's production or deployment URL is used, or `http://localhost:3000`. |
+
+   Never put a secret or service-role key in a `NEXT_PUBLIC_` variable: Next.js sends those to the browser. `.env.local` is git-ignored; keep it that way.
+
+2. Install and start:
 
    ```bash
-   pnpm create next-app --example with-supabase with-supabase-app
-   ```
-
-3. Use `cd` to change into the app's directory
-
-   ```bash
-   cd with-supabase-app
-   ```
-
-4. Rename `.env.example` to `.env.local` and update the following:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=[INSERT SUPABASE PROJECT URL]
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=[INSERT SUPABASE PROJECT API PUBLISHABLE OR ANON KEY]
-```
-
-> [!NOTE]
-> This example uses `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, which refers to Supabase's new **publishable** key format.
-> Both legacy **anon** keys and new **publishable** keys can be used with this variable name during the transition period. Supabase's dashboard may show `NEXT_PUBLIC_SUPABASE_ANON_KEY`; its value can be used in this example.
-> See the [full announcement](https://github.com/orgs/supabase/discussions/29260) for more information.
-
-Both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` can be found in [your Supabase project's API settings](https://supabase.com/dashboard/project/_?showConnect=true)
-
-5. You can now run the Next.js local development server:
-
-   ```bash
+   npm install
    npm run dev
    ```
 
-   The starter kit should now be running on [localhost:3000](http://localhost:3000/).
+   The site runs on http://localhost:3000.
 
-6. This template comes with the default shadcn/ui style initialized. If you instead want other ui.shadcn styles, delete `components.json` and [re-install shadcn/ui](https://ui.shadcn.com/docs/installation/next)
+## Scripts
 
-> Check out [the docs for Local Development](https://supabase.com/docs/guides/getting-started/local-development) to also run Supabase locally.
+```bash
+npm run dev       # dev server on http://localhost:3000
+npm run build     # production build (also catches cacheComponents and prerender errors)
+npm run start     # serve the production build
+npm run lint      # eslint . (next/core-web-vitals + next/typescript)
+npx tsc --noEmit  # type-check
+```
 
-## Feedback and issues
+There's no test framework. Check changes with the type-check, lint and a build. If a `cacheComponents` error appears only during `next build`, `next build --debug-prerender` names the failing component. Clock-read errors after `cookies()` show up only in `next dev` while signed in (see Conventions).
 
-Please file feedback and issues over on the [Supabase GitHub org](https://github.com/supabase/supabase/issues/new/choose).
+## Project structure
 
-## More Supabase examples
+```
+app/
+  page.tsx               landing page: the full-screen halftone hero
+  startups/              the catalogue (/startups) and each startup's dossier (/startups/<slug>)
+  auth/                  sign in, sign up, password reset, and confirm/ (the route every email link opens)
+  dashboard/             the signed-in app: home (by account type), Settings (account/), founder and investor pages
+  actions/               shared Server Actions (sign out, follow, account settings)
+  privacy/               the privacy page (a draft for the site owner to review)
+  not-found.tsx          the site's 404
+  error.tsx              the error screen for any page; global-error.tsx if the root layout fails
+  opengraph-image.tsx    the share image (twitter-image.tsx reuses it), icon.svg, apple-icon.tsx
+  sitemap.ts, robots.ts
+components/
+  app/                   the dashboard's graphite UI kit: fields, buttons, framed sections, tiles
+  dashboard/             founder and investor dashboard screens
+  startups/              catalogue folders, the dossier, the generated emblem, chips
+  catalogue/             the catalogue's background and styles
+  auth/                  helpers for the auth forms
+  skyline/               the landing hero's WebGL halftone scene, with a 2D and CSS fallback
+  page-sky/              the lighter sky behind the auth pages, privacy and 404
+  home/, nav/            the landing page's header and the mobile menu
+  ui/                    shadcn/ui primitives
+lib/
+  supabase/              clients (browser, server, proxy, public) and generated database types
+  auth.ts                getViewer(), requireViewer(), ownership checks (server only)
+  startups.ts, updates.ts, logos.ts, profiles.ts
+                         rules and labels mirrored from the database's check constraints
+  site.ts, seo.ts        site name and copy, absolute URLs, the share image's metadata
+  sky-time.ts            day or night, by the time at Stanford
+supabase/migrations/     every schema change, as applied
+proxy.ts                 session refresh and route protection (Next 16's middleware)
+DESIGN.md                the design systems
+```
 
-- [Next.js Subscription Payments Starter](https://github.com/vercel/nextjs-subscription-payments)
-- [Cookie-based Auth and the Next.js 13 App Router (free course)](https://youtube.com/playlist?list=PL5S4mPUpp4OtMhpnp93EFSo42iQ40XjbF)
-- [Supabase Auth and the Next.js App Router](https://github.com/supabase/supabase/tree/master/examples/auth/nextjs)
+### Routes and access
+
+`proxy.ts` (through `lib/supabase/proxy.ts`) refreshes the session on every request and sends signed-out visitors to `/auth/login?next=<path>` unless the path is public: `/`, `/privacy`, `/auth/*`, `/startups`, `/startups/<slug>`, and the metadata routes (sitemap, robots, icons, share images). Everything else, including all of `/dashboard`, needs an account, and each dashboard page checks the session again with `requireViewer()`. To make a new route public, add it to `isPublic()` in `lib/supabase/proxy.ts`.
+
+Redirects for retired pages are in `next.config.ts`: `/founders` to `/`, `/protected` to `/dashboard`, `/startups/new` to `/dashboard`, `/startups/<id>/edit` to `/dashboard/startup/edit`.
+
+## Data model
+
+All tables are in `public`, with row level security on and explicit column grants. Generated types are in `lib/supabase/database.types.ts`.
+
+| Table | What it holds | Who can do what |
+| --- | --- | --- |
+| `profiles` | One row per account: `role` (founder, investor, or null until chosen; the legacy `general` counts as unset) and an optional `display_name`. Created by a trigger from the sign-up metadata. | Each account reads and changes only its own row. The role picks the dashboard; it's never used for authorization. |
+| `startups` | One per founder account (unique `created_by`): name, one-liner, website, stage, sectors, location, founded year, team size, founders (JSON), raising, `logo_path`, `listed`. The `slug` is set by a trigger when the startup is added and never changes. | Anyone reads listed startups; owners also read their own unlisted one. Owners add, edit and delete their own. |
+| `startup_updates` | A startup's progress updates: title (up to 120 characters) and body (up to 2,000). Posting one bumps the startup's `updated_at`. | Readable when the startup is visible to the reader; only the startup's owner posts, edits and deletes. |
+| `follows` | Which account follows which startup. | Private: only the follower sees, adds or removes their own follows, and only listed startups can be followed. Founders never see who follows them. |
+| `milestones` | Dated milestones from the earlier journey timeline. | Same visibility as the startup; owners write. |
+
+- **View** `startup_latest_updates`: each visible startup's newest update, with `security_invoker` so the reader's RLS applies.
+- **Storage**: the public `startup-logos` bucket (PNG, JPEG or WebP, up to 1 MB). Files live at `<startup id>/<name>.(png|jpg|webp)`; only the startup's owner can upload, list or delete in that folder, and nothing is overwritten (a new logo is a new file, then the old one is removed).
+- **`private` schema**: trigger helpers the Data API must not reach (slug assignment, `updated_at` touches, the update bump), with execute revoked from `anon` and `authenticated`.
+- An event trigger (`public.rls_auto_enable()`) turns RLS on for every new table in `public`.
+
+The rules in `lib/startups.ts`, `lib/updates.ts`, `lib/logos.ts` and `lib/profiles.ts` mirror the check constraints. Keep them in step with the migrations.
+
+## Design
+
+Two visual systems, described in [DESIGN.md](DESIGN.md):
+
+- **Marketing** (halftone dot art): the landing page, catalogue, dossiers, auth pages, privacy and the error pages. Night or golden hour, following the time at Stanford.
+- **App** (graphite ASCII): everything under `/dashboard`. The same by day and night.
+
+## Conventions
+
+- **Schema changes** are migrations applied through the Supabase MCP server (`apply_migration`; the linked project is set in `.mcp.json`). Save the exact SQL to `supabase/migrations/<version>_<name>.sql` with the version `list_migrations` reports, then regenerate `lib/supabase/database.types.ts` (`generate_typescript_types`). Don't run DDL through `execute_sql` or change the schema in the dashboard.
+- **New tables**: the migration that creates a table also enables RLS, adds its policies and grants explicit access to `anon` and/or `authenticated`.
+- **Supabase clients**: `lib/supabase/client.ts` in client components, `lib/supabase/server.ts` in Server Components, Server Actions and Route Handlers, `lib/supabase/public.ts` for public reads without cookies. Create a client per request; never keep one in a module variable. Check auth with `getClaims()` (or `getViewer()` from `lib/auth.ts`), not `getUser()`.
+- **Suspense around cookie reads**: with `cacheComponents`, every component that reads cookies (anything using `lib/supabase/server.ts` or `lib/auth.ts`) needs a `<Suspense>` boundary above it. `params` and `searchParams` are promises.
+- **`io()` before clock reads**: both Supabase clients await `io()` from `next/cache`, because Supabase reads the clock. Add `await io()` before any other `Date.now()`, `new Date()` or `Math.random()` in server components that run after `cookies()`.
+- **Server-side validation**: every Server Action and Route Handler checks the session and ownership on the server, and validates its input (types, lengths, allowed values, UUIDs). RLS is the final guard. User content renders as text only; links from user data must be http or https.
+- **Secrets** never go in `NEXT_PUBLIC_` variables or in git.
+
+## Deployment
+
+Pushes to `main` deploy to production on Vercel. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the Vercel project (and `NEXT_PUBLIC_SITE_URL` if the production domain differs from Vercel's production URL).
+
+### Supabase Auth settings for the owner
+
+Set these in the Supabase dashboard under Authentication:
+
+- **Site URL**: the production URL, for example `https://<your-domain>`.
+- **Redirect URLs**: every email link goes to `/auth/confirm` with a `next` parameter, so allow that route on each origin, for example `https://<your-domain>/**`, `http://localhost:3000/**`, and your Vercel preview pattern if you test sign-up on previews.
+- **Custom SMTP**: Supabase's built-in email service is meant for testing: it sends only a few emails an hour, and only to your Supabase team's addresses. Set up a custom SMTP provider before real people sign up; confirmation and password reset emails depend on it.
+- **Leaked password protection**: turn it on so sign-up and password changes reject passwords found in known breaches (a Supabase Pro plan feature).
+- **Email templates** (optional): the default templates work. They only confirm in the browser that asked for the email; to make links work in any browser, point the templates at `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ .RedirectTo }}` (`type=recovery` for password reset). `app/auth/confirm/route.ts` accepts both.
