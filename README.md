@@ -98,7 +98,7 @@ All tables are in `public`, with row level security on and explicit column grant
 
 | Table | What it holds | Who can do what |
 | --- | --- | --- |
-| `profiles` | One row per account: `role` (founder, investor, or null until chosen; the legacy `general` counts as unset) and an optional `display_name`. Created by a trigger from the sign-up metadata. | Each account reads and changes only its own row. The role picks the dashboard; it's never used for authorization. |
+| `profiles` | One row per account: `role` (founder, investor, or null until chosen) and an optional `display_name`. Created by a trigger from the sign-up metadata. | Each account reads and changes only its own row. The role picks the dashboard; it's never used for authorization. |
 | `startups` | One per founder account (unique `created_by`): name, one-liner, website, stage, sectors, location, founded year, team size, founders (JSON), raising, `logo_path`, `listed`. The `slug` is set by a trigger when the startup is added and never changes. | Anyone reads listed startups; owners also read their own unlisted one. Owners add, edit and delete their own. |
 | `startup_updates` | A startup's progress updates: title (up to 120 characters) and body (up to 2,000). Posting one bumps the startup's `updated_at`. | Readable when the startup is visible to the reader; only the startup's owner posts, edits and deletes. |
 | `follows` | Which account follows which startup. | Private: only the follower sees, adds or removes their own follows, and only listed startups can be followed. Founders never see who follows them. |

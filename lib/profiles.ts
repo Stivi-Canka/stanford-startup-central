@@ -1,6 +1,6 @@
 // Account types (public.profiles.role): founder or investor, chosen at sign-up
-// and changeable on /dashboard/account. Older accounts may have none (null, or
-// the legacy "general"), and pick one on their first dashboard visit.
+// and changeable on /dashboard/account. Older accounts may have none (null),
+// and pick one on their first dashboard visit.
 //
 // The type only decides which dashboard someone sees. It is never used for
 // authorization: the database checks ownership (auth.uid()) for every write.
