@@ -3,7 +3,8 @@
 import { Search, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { CATALOGUE_SEARCH_ID, FocusIntentLink, focusCatalogueSearch, takeFocusIntent } from "@/components/catalogue/focus-intent";
 import { CAT_FOCUS } from "@/components/catalogue/styles";
 import {
   CATALOGUE_PATH,
@@ -39,6 +40,14 @@ export function CatalogueControlsFallback() {
 
 function ControlsLayout({ filters }: { filters: CatalogueFilters }) {
   const active = hasActiveFilters(filters);
+  const href = catalogueHref(filters);
+
+  // After "Clear filters" (here or in the no-results panel), the link that had
+  // focus is gone: continue from the search field instead of <body>.
+  useEffect(() => {
+    if (takeFocusIntent(href, "search")) focusCatalogueSearch();
+  }, [href]);
+
   return (
     <div className="mt-10">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -52,16 +61,16 @@ function ControlsLayout({ filters }: { filters: CatalogueFilters }) {
           <StageOptions filters={filters} />
           <RaisingToggle filters={filters} />
           {active && (
-            <Link
+            <FocusIntentLink
               href={catalogueHref({ sort: filters.sort })}
-              scroll={false}
+              focus="search"
               className={cn(
                 "inline-flex h-9 items-center rounded-sm text-sm text-zinc-300 underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-amber-200 [@media(pointer:coarse)]:h-11 sm:ml-auto",
                 CAT_FOCUS,
               )}
             >
               Clear filters
-            </Link>
+            </FocusIntentLink>
           )}
         </div>
       </div>
@@ -78,10 +87,35 @@ function SectorTabs({ filters, className }: { filters: CatalogueFilters; classNa
     { value: null, label: "All sectors" },
     ...SECTORS.map((s) => ({ value: s.value, label: s.label })),
   ];
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  /** More tabs past the right edge (the strip scrolls and its scrollbar is hidden). */
+  const [more, setMore] = useState(false);
+
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const update = () => setMore(scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1);
+    update();
+    scroller.addEventListener("scroll", update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(scroller);
+    if (scroller.firstElementChild) observer.observe(scroller.firstElementChild);
+    return () => {
+      scroller.removeEventListener("scroll", update);
+      observer.disconnect();
+    };
+  }, []);
+
   return (
-    <nav aria-label="Sector" className={className}>
-      {/* Scrolls sideways on small screens; everything fits from lg up. */}
-      <div className="-mx-5 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+    <div role="group" aria-label="Sector" className={className}>
+      {/* Scrolls sideways when the tabs don't fit: on phones and tablets, and in
+          the narrowest lg windows. Phones show the cut-off tab at the screen
+          edge; from sm, the right edge fades while more tabs are past it. */}
+      <div
+        ref={scrollerRef}
+        data-more={more || undefined}
+        className="-mx-5 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:px-0 sm:data-[more]:[mask-image:linear-gradient(to_right,#000_calc(100%_-_2.5rem),transparent)] [&::-webkit-scrollbar]:hidden"
+      >
         <ul className="relative flex w-max min-w-full items-end gap-1 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-white/10">
           {tabs.map((tab) => {
             const current = filters.sector === tab.value;
@@ -92,7 +126,7 @@ function SectorTabs({ filters, className }: { filters: CatalogueFilters; classNa
                   scroll={false}
                   aria-current={current ? "true" : undefined}
                   className={cn(
-                    "relative flex h-10 items-center whitespace-nowrap rounded-t-md border-x border-t px-3.5 text-sm transition-colors duration-200 [@media(pointer:coarse)]:h-11",
+                    "relative flex h-10 items-center whitespace-nowrap rounded-t-md border-x border-t px-3.5 text-sm transition-colors duration-200 lg:px-3 [@media(pointer:coarse)]:h-11",
                     INSET_FOCUS,
                     current
                       ? "z-[1] border-white/10 bg-[#11141b] font-medium text-white before:absolute before:inset-x-3 before:top-0 before:h-px before:bg-amber-200/70"
@@ -106,7 +140,7 @@ function SectorTabs({ filters, className }: { filters: CatalogueFilters; classNa
           })}
         </ul>
       </div>
-    </nav>
+    </div>
   );
 }
 
@@ -121,7 +155,7 @@ function StageOptions({ filters }: { filters: CatalogueFilters }) {
     ...STAGES.map((s) => ({ value: s.value, label: s.label })),
   ];
   return (
-    <nav aria-label="Stage" className="flex flex-wrap items-center gap-1">
+    <div role="group" aria-label="Stage" className="flex flex-wrap items-center gap-1">
       <span aria-hidden="true" className="mr-2 text-xs text-zinc-400">
         Stage
       </span>
@@ -139,14 +173,14 @@ function StageOptions({ filters }: { filters: CatalogueFilters }) {
           </Link>
         );
       })}
-    </nav>
+    </div>
   );
 }
 
 function RaisingToggle({ filters }: { filters: CatalogueFilters }) {
   const on = filters.raising;
   return (
-    <nav aria-label="Fundraising" className="flex items-center">
+    <div role="group" aria-label="Fundraising" className="flex items-center">
       <Link
         href={catalogueHref({ ...filters, raising: !on, page: 1 })}
         scroll={false}
@@ -163,13 +197,13 @@ function RaisingToggle({ filters }: { filters: CatalogueFilters }) {
         <span className="sr-only">Only startups that are </span>
         Raising
       </Link>
-    </nav>
+    </div>
   );
 }
 
 function SortControl({ filters }: { filters: CatalogueFilters }) {
   return (
-    <nav aria-label="Sort" className="flex shrink-0 items-center gap-2">
+    <div role="group" aria-label="Sort" className="flex shrink-0 items-center gap-2">
       <span aria-hidden="true" className="text-xs text-zinc-400">
         Sort
       </span>
@@ -183,7 +217,7 @@ function SortControl({ filters }: { filters: CatalogueFilters }) {
               scroll={false}
               aria-current={current ? "true" : undefined}
               className={cn(
-                "inline-flex h-9 items-center whitespace-nowrap rounded-[5px] px-3 text-sm transition-colors duration-200 [@media(pointer:coarse)]:h-10",
+                "inline-flex h-9 items-center whitespace-nowrap rounded-[5px] px-3 text-sm transition-colors duration-200 [@media(pointer:coarse)]:h-11",
                 CAT_FOCUS,
                 current ? "bg-white/[0.09] font-medium text-white" : "text-zinc-400 hover:text-zinc-100",
               )}
@@ -193,7 +227,7 @@ function SortControl({ filters }: { filters: CatalogueFilters }) {
           );
         })}
       </div>
-    </nav>
+    </div>
   );
 }
 
@@ -205,7 +239,7 @@ function SortControl({ filters }: { filters: CatalogueFilters }) {
  */
 function SearchBox({ filters }: { filters: CatalogueFilters }) {
   const router = useRouter();
-  const inputId = useId();
+  const inputId = CATALOGUE_SEARCH_ID;
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(filters.q);
   const [shownQ, setShownQ] = useState(filters.q);
@@ -274,7 +308,8 @@ function SearchBox({ filters }: { filters: CatalogueFilters }) {
             timer.current = window.setTimeout(() => apply(next, "replace"), 400);
           }}
           className={cn(
-            "h-10 w-full rounded-l-md border border-white/15 bg-black/40 pl-9 pr-10 text-sm text-white placeholder:text-zinc-400 transition-colors hover:border-white/25 [@media(pointer:coarse)]:h-11 [&::-webkit-search-cancel-button]:appearance-none",
+            // white/40: about 3.7:1 against the field and the page (WCAG 1.4.11 needs 3:1).
+            "h-10 w-full rounded-l-md border border-white/40 bg-black/40 pl-9 pr-10 text-sm text-white placeholder:text-zinc-400 transition-colors hover:border-white/55 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:pr-12 [&::-webkit-search-cancel-button]:appearance-none",
             "focus-visible:border-amber-200/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200",
           )}
         />
@@ -287,7 +322,7 @@ function SearchBox({ filters }: { filters: CatalogueFilters }) {
               inputRef.current?.focus();
             }}
             className={cn(
-              "absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-sm text-zinc-400 transition-colors hover:text-white [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10",
+              "absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-sm text-zinc-400 transition-colors hover:text-white [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11",
               CAT_FOCUS,
             )}
           >
@@ -303,7 +338,7 @@ function SearchBox({ filters }: { filters: CatalogueFilters }) {
       <button
         type="submit"
         className={cn(
-          "inline-flex h-10 shrink-0 items-center rounded-r-md border border-l-0 border-white/15 bg-white/[0.06] px-4 text-sm font-medium text-zinc-100 transition-colors hover:bg-white/[0.1] hover:text-white [@media(pointer:coarse)]:h-11",
+          "inline-flex h-10 shrink-0 items-center rounded-r-md border border-l-0 border-white/40 bg-white/[0.06] px-4 text-sm font-medium text-zinc-100 transition-colors hover:bg-white/[0.1] hover:text-white [@media(pointer:coarse)]:h-11",
           CAT_FOCUS,
         )}
       >

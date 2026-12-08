@@ -110,7 +110,7 @@ async function Feed({ searchParams }: { searchParams: SearchParams }) {
     <div className="flex flex-col gap-6">
       <AppSection
         id={SECTION_ID}
-        title={before ? "Older updates" : "From startups you follow"}
+        title={before ? "Older updates" : "Latest updates"}
         meta="Newest first"
         bodyClassName="px-0 pb-0 pt-2 sm:px-0 sm:pb-0"
       >

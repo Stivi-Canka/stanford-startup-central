@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Role } from "@/lib/profiles";
 import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
 
 /**
  * The sign-up form with ?role= and ?next= from the URL. useSearchParams needs a
@@ -120,7 +121,6 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
             setRoleError(null);
           }}
           error={roleError}
-          disabled={pending}
           firstInputRef={firstRoleRef}
         />
         <div className="grid gap-2">
@@ -161,9 +161,17 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
         <p id={errorId} aria-live="polite" className={authErrorClass(error?.message)}>
           {error?.message}
         </p>
-        <Button type="submit" className={AUTH_BUTTON} disabled={pending}>
-          {pending ? "Creating your account..." : "Create account"}
-        </Button>
+        <div className="flex flex-col gap-3">
+          <Button type="submit" className={AUTH_BUTTON} aria-disabled={pending || undefined}>
+            {pending ? "Creating your account..." : "Create account"}
+          </Button>
+          <p className={AUTH_HINT}>
+            We store your email and account type.{" "}
+            <Link href="/privacy" className={cn(AUTH_LINK, "text-xs")}>
+              Privacy
+            </Link>
+          </p>
+        </div>
       </form>
     </AuthCard>
   );

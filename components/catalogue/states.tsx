@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { AddStartup } from "@/components/catalogue/add-startup";
 import { DotPatch } from "@/components/catalogue/dot-patch";
+import { FocusIntentLink } from "@/components/catalogue/focus-intent";
 import { CAT_BUTTON_SECONDARY, FOLDER_FRONT } from "@/components/catalogue/styles";
 import { cn } from "@/lib/utils";
 
@@ -29,9 +29,10 @@ export function NoResults({ clearHref }: { clearHref: string }) {
       <DotPatch />
       <h2 className="mt-6 text-lg font-semibold tracking-tight text-white">No startups match</h2>
       <p className="mt-2 max-w-sm text-zinc-300">Try a different search, or fewer filters.</p>
-      <Link href={clearHref} scroll={false} className={cn(CAT_BUTTON_SECONDARY, "mt-6")}>
+      {/* This panel goes away once the filters are cleared: focus continues from the search field. */}
+      <FocusIntentLink href={clearHref} focus="search" className={cn(CAT_BUTTON_SECONDARY, "mt-6")}>
         Clear filters
-      </Link>
+      </FocusIntentLink>
     </div>
   );
 }

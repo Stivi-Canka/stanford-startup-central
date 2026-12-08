@@ -124,7 +124,13 @@ export function valuesFromStartup(
 }
 
 /** Single-line text: trimmed, with runs of whitespace (including pasted line breaks) as one space. */
-export const oneLine = (value: string) => value.replace(/\s+/g, " ").trim();
+/**
+ * One line of text: runs of whitespace become one space, other control
+ * characters are dropped (the database refuses them in names, one-liners and
+ * locations), and the ends are trimmed.
+ */
+export const oneLine = (value: string) =>
+  value.replace(/\s+/g, " ").replace(/[\u0000-\u001f\u007f-\u009f]/g, "").trim();
 
 const text = (formData: FormData, name: string) => {
   const value = formData.get(name);

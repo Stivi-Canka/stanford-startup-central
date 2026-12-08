@@ -1,26 +1,9 @@
 import Link from "next/link";
 import { APP_BUTTON, AppSection } from "@/components/app/ui";
 
-// Loading and error states for the founder pages (DESIGN.md §2.6: static
-// blocks, no shimmer; §2.5: an empty or error state is a framed section with
-// one sentence and one action).
-
-/** A static stand-in for a form or list while it loads. */
-export function FounderSkeleton({ rows = 3 }: { rows?: number }) {
-  return (
-    <div role="status" aria-label="Loading" className="mt-10">
-      <div aria-hidden="true" className="grid gap-8">
-        {Array.from({ length: rows }, (_, i) => (
-          <div key={i} className="rounded-sm border border-app-line p-5">
-            <div className="h-3 w-24 rounded-sm bg-app-raised" />
-            <div className="mt-5 h-10 w-full rounded-sm bg-app-surface" />
-            <div className="mt-4 h-10 w-2/3 rounded-sm bg-app-surface" />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+// Error states for the founder pages (DESIGN.md §2.5: an empty or error state
+// is a framed section with one sentence and one action). Their loading states
+// are in skeletons.tsx.
 
 /** A query failed: say so, and offer to load the page again. */
 export function LoadError({ what, retryHref }: { what: string; retryHref: string }) {

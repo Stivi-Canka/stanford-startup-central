@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Plus } from "lucide-react";
-import { APP_BUTTON, AppPageHeader, AppSection, StatusLine } from "@/components/app/ui";
+import { APP_BUTTON, APP_LINK, AppPageHeader, AppSection, StatusLine } from "@/components/app/ui";
 import { requireOwnStartup } from "@/components/dashboard/founder/data";
 import { DeleteUpdateForm } from "@/components/dashboard/founder/delete-update-form";
 import { Flash } from "@/components/dashboard/founder/flash";
-import { FounderSkeleton, LoadError } from "@/components/dashboard/founder/states";
+import { UpdatesListSkeleton } from "@/components/dashboard/founder/skeletons";
+import { LoadError } from "@/components/dashboard/founder/states";
 import { excerpt } from "@/components/dashboard/founder/update-model";
 import { formatDate } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
@@ -44,7 +45,7 @@ export default function UpdatesPage({ searchParams }: Props) {
           </Link>
         }
       />
-      <Suspense fallback={<FounderSkeleton rows={2} />}>
+      <Suspense fallback={<UpdatesListSkeleton />}>
         <UpdatesList searchParams={searchParams} />
       </Suspense>
     </>
@@ -81,7 +82,7 @@ async function UpdatesList({ searchParams }: Props) {
         <p>
           <StatusLine>
             Your startup is unlisted, so only you can see these updates.{" "}
-            <Link href="/dashboard/startup/visibility" className="underline underline-offset-4 hover:text-app-text">
+            <Link href="/dashboard/startup/visibility" className={APP_LINK}>
               Change visibility
             </Link>
           </StatusLine>
@@ -107,7 +108,7 @@ async function UpdatesList({ searchParams }: Props) {
                 <li key={u.id} className="grid gap-2 py-5 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-4">
                   <p className="pt-0.5 font-mono text-xs text-app-faint">
                     <time dateTime={u.created_at}>{formatDate(u.created_at)}</time>
-                    {wasEdited(u) && <span className="ml-2 sm:ml-0 sm:mt-1 sm:block">edited</span>}
+                    {wasEdited(u) && <span className="ml-2 sm:ml-0 sm:mt-1 sm:block">Edited</span>}
                   </p>
                   <div className="min-w-0">
                     <h3 className="break-words text-[15px] font-medium text-app-text">{u.title}</h3>

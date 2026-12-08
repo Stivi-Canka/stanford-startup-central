@@ -13,8 +13,7 @@ const MESSAGES: Record<string, string> = {
   over_email_send_rate_limit: "Too many emails were sent just now. Wait a few minutes, then try again.",
   over_request_rate_limit: "Too many attempts. Wait a few minutes, then try again.",
   email_address_invalid: "That email address doesn't look right. Check it and try again.",
-  email_address_not_authorized:
-    "We can't send email to this address yet, because the site's email delivery is still being set up. Try again later.",
+  email_address_not_authorized: "We can't send email to this address right now. Try again later.",
   signup_disabled: "New accounts can't be created right now. Try again later.",
   email_provider_disabled: "Signing in with email is turned off right now. Try again later.",
   user_banned: "This account can't sign in.",

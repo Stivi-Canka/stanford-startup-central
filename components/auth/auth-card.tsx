@@ -42,14 +42,15 @@ export function AuthCard({
 
 /**
  * The honest note under "Check your email": confirmation and reset emails come
- * from Supabase's built-in service until the site has its own email delivery.
+ * from Supabase's built-in email service, which only delivers to a small set
+ * of addresses. Change this note when the site sends its own email.
  */
 export function EmailDeliveryNote({ className }: { className?: string }) {
   return (
     <p className={cn("text-xs leading-relaxed text-zinc-400", className)}>
-      Nothing after a few minutes? Check your spam folder. For now, these emails come from Supabase&apos;s built-in
-      email service, which only delivers to a small set of addresses and sends a few emails an hour, so yours may not
-      arrive yet. We&apos;re setting up the site&apos;s own email delivery; until then, try again later.
+      Nothing after a few minutes? Check your spam folder. These emails come from Supabase&apos;s built-in email
+      service, which only delivers to a small set of addresses and sends a few emails an hour, so yours may not
+      arrive.
     </p>
   );
 }

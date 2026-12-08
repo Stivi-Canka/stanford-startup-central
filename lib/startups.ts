@@ -24,7 +24,7 @@ export const startupHref = (slug: string) => `/startups/${slug}`;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const isSlug = (value: unknown): value is string => typeof value === "string" && value.length <= 72 && SLUG.test(value);
 
-export const NAME_MAX = 80;               // app-only; the database just requires a name
+export const NAME_MAX = 80;               // startups_name_length
 export const ONE_LINER_MAX = 140;
 export const LOCATION_MAX = 80;
 export const MAX_SECTORS = 3;

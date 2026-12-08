@@ -8,7 +8,7 @@ import { authErrorMessage } from "@/components/auth/auth-errors";
 import { authHref, destinationAfterAuth } from "@/components/auth/landing";
 import { PasswordInput } from "@/components/auth/password-input";
 import { rememberSignUp } from "@/components/auth/pending-sign-up";
-import { AUTH_BUTTON, AUTH_FIELD, AUTH_LINK, authErrorClass } from "@/components/auth/styles";
+import { AUTH_BUTTON, AUTH_FIELD, AUTH_LINK, AUTH_LINK_BLOCK, authErrorClass } from "@/components/auth/styles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -106,7 +106,7 @@ export function LoginForm({ next = null }: { next?: string | null }) {
         <div className="grid gap-2">
           <div className="flex items-baseline justify-between gap-3">
             <Label htmlFor="password">Password</Label>
-            <Link href="/auth/forgot-password" className={AUTH_LINK}>
+            <Link href="/auth/forgot-password" className={AUTH_LINK_BLOCK}>
               Forgot your password?
             </Link>
           </div>
@@ -126,12 +126,12 @@ export function LoginForm({ next = null }: { next?: string | null }) {
             {error?.message}
           </p>
           {error?.unconfirmed && (
-            <button type="button" onClick={resendConfirmation} className={`${AUTH_LINK} mt-2`}>
+            <button type="button" onClick={resendConfirmation} className={`${AUTH_LINK_BLOCK} mt-2`}>
               Resend the confirmation email
             </button>
           )}
         </div>
-        <Button type="submit" className={AUTH_BUTTON} disabled={pending}>
+        <Button type="submit" className={AUTH_BUTTON} aria-disabled={pending || undefined}>
           {pending ? "Signing in..." : "Sign in"}
         </Button>
       </form>

@@ -36,6 +36,7 @@ export default {
           raised: "#171a1e",
           line: "#25282d",
           "line-strong": "#3a3e45",
+          field: "#666b73",
           text: "#e7e6e3",
           muted: "#a2a5ab",
           faint: "#7f838a",

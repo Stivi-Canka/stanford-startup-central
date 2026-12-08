@@ -10,10 +10,19 @@ import { cn } from "@/lib/utils";
 export const APP_FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-gold";
 
+/**
+ * The border of form controls (inputs, textareas, choice boxes): #666b73, the
+ * `app-field` colour. It's what shows where a field is, so it reaches 3:1
+ * (WCAG 1.4.11): 3.65:1 on app-bg, 3.47:1 on app-surface, 3.26:1 on
+ * app-raised. Frames and secondary buttons keep app-line-strong.
+ */
+export const APP_FIELD_BORDER = "border-app-field";
+
 /** Text inputs and textareas. Add `aria-invalid` for the error border. */
 export const APP_INPUT = cn(
-  "w-full rounded-sm border border-app-line-strong bg-app-surface px-3 text-sm text-app-text placeholder:text-app-faint",
-  "transition-colors hover:border-app-muted/60 focus-visible:border-app-gold",
+  "w-full rounded-sm border bg-app-surface px-3 text-sm text-app-text placeholder:text-app-faint",
+  APP_FIELD_BORDER,
+  "transition-colors hover:border-app-muted focus-visible:border-app-gold",
   "aria-[invalid=true]:border-app-danger disabled:cursor-not-allowed disabled:opacity-60",
   APP_FOCUS,
 );
@@ -26,8 +35,13 @@ export const APP_LABEL = "text-sm font-medium text-app-text";
 export const APP_HINT = "font-mono text-xs text-app-faint";
 export const APP_ERROR = "text-sm text-app-danger";
 
+/**
+ * 40px tall, 44px on touch screens (DESIGN.md §3.2). While a form saves, prefer
+ * `aria-disabled` to `disabled` (a disabled button drops keyboard focus) and
+ * ignore the click in the handler; both are styled the same.
+ */
 const BUTTON_BASE =
-  "inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-4 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
+  "inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-4 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [@media(pointer:coarse)]:h-11";
 export const APP_BUTTON = {
   primary: cn(BUTTON_BASE, "bg-app-gold text-app-gold-ink hover:bg-[#e3c171]", APP_FOCUS),
   secondary: cn(BUTTON_BASE, "border border-app-line-strong text-app-text hover:bg-app-raised", APP_FOCUS),
@@ -41,14 +55,25 @@ export const APP_LINK = cn(
   APP_FOCUS,
 );
 
-/** A character counter: "42 / 120", red past the limit. */
+/**
+ * A character counter: "42 / 120", red past the limit. Point the field's
+ * aria-describedby at `id`, so the count is read with the field. The count
+ * itself isn't a live region (that would read it after every keystroke); only
+ * going over the limit is announced.
+ */
 export function CharCount({ count, max, id, className }: { count: number; max: number; id?: string; className?: string }) {
   const over = count > max;
   return (
-    <span id={id} aria-live="polite" className={cn("font-mono text-xs tabular-nums", over ? "text-app-danger" : "text-app-faint", className)}>
-      {count} / {max}
-      {over && <span className="sr-only"> (too long)</span>}
-    </span>
+    <>
+      <span id={id} className={cn("font-mono text-xs tabular-nums", over ? "text-app-danger" : "text-app-faint", className)}>
+        {count} / {max}
+        {over && <span className="sr-only"> (too long)</span>}
+      </span>
+      {/* Its text changes only when the count crosses the limit. */}
+      <span aria-live="polite" className="sr-only">
+        {over ? `Over the ${max}-character limit.` : ""}
+      </span>
+    </>
   );
 }
 
@@ -126,14 +151,15 @@ export function AppSection({
   const headingId = id ? `${id}-title` : undefined;
   return (
     <Tag id={id} aria-labelledby={Tag === "section" ? headingId : undefined} className={cn("relative rounded-sm border border-app-line bg-app-bg/60", className)}>
-      <div className="absolute -top-2.5 left-3 right-3 flex items-center justify-between gap-3">
-        <h2 id={headingId} className="bg-app-bg px-1.5 font-mono text-xs text-app-muted">
+      {/* One line at any width: a long title is cut short rather than wrapping below the border. */}
+      <div className="absolute -top-2.5 left-3 right-3 flex items-center justify-between gap-1">
+        <h2 id={headingId} className="min-w-0 truncate bg-app-bg px-1.5 font-mono text-xs text-app-muted">
           <span aria-hidden="true" className="text-app-line-strong">
             ─{" "}
           </span>
           {title}
         </h2>
-        {meta && <div className="bg-app-bg px-1.5 font-mono text-xs text-app-faint">{meta}</div>}
+        {meta && <div className="shrink-0 whitespace-nowrap bg-app-bg px-1.5 font-mono text-xs text-app-faint">{meta}</div>}
       </div>
       <div className={cn("px-4 pb-4 pt-5 sm:px-5 sm:pb-5", bodyClassName)}>{children}</div>
     </Tag>
@@ -152,14 +178,17 @@ export function AppRule({ label, className }: { label?: string; className?: stri
   );
 }
 
-/** A mono status line with a leading ● (on, gold) or ○ (off). */
+/**
+ * A mono status line with a leading ● (on, gold) or ○ (off). The children stay
+ * in one text flow, so a sentence with a link wraps as a sentence.
+ */
 export function StatusLine({ on, children, className }: { on?: boolean; children: React.ReactNode; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 font-mono text-xs", on ? "text-app-muted" : "text-app-faint", className)}>
-      <span aria-hidden="true" className={on ? "text-app-gold" : "text-app-faint"}>
+    <span className={cn("inline-flex items-baseline gap-1.5 font-mono text-xs", on ? "text-app-muted" : "text-app-faint", className)}>
+      <span aria-hidden="true" className={cn("shrink-0", on ? "text-app-gold" : "text-app-faint")}>
         {on ? "●" : "○"}
       </span>
-      {children}
+      <span className="min-w-0">{children}</span>
     </span>
   );
 }

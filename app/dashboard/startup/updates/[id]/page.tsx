@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { AppPageHeader, AppRule } from "@/components/app/ui";
 import { requireOwnStartup } from "@/components/dashboard/founder/data";
 import { DeleteUpdateForm } from "@/components/dashboard/founder/delete-update-form";
-import { FounderSkeleton, LoadError, Missing } from "@/components/dashboard/founder/states";
+import { UpdateFormSkeleton } from "@/components/dashboard/founder/skeletons";
+import { LoadError, Missing } from "@/components/dashboard/founder/states";
 import { UpdateForm } from "@/components/dashboard/founder/update-form";
 import { formatDate, isUuid } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
@@ -28,7 +29,7 @@ export default function EditUpdatePage({ params }: Props) {
         title="Edit update"
         description="Changes show on your dossier and in followers' feeds as soon as you save."
       />
-      <Suspense fallback={<FounderSkeleton rows={1} />}>
+      <Suspense fallback={<UpdateFormSkeleton mode="edit" />}>
         <EditUpdate params={params} />
       </Suspense>
     </>

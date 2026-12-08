@@ -2,16 +2,18 @@ import { LogOut, Settings } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/actions/auth";
-import { getViewer, type Viewer } from "@/lib/auth";
+import { getOwnStartupId, getViewer, type Viewer } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./account-menu";
 import { NavLink, SignInLink } from "./nav-link";
 import { HEADER_BUTTON, HEADER_LINK, MENU_CAPTION, MENU_ITEM, MENU_ROW, type NavVariant } from "./styles";
 
 // The signed-in parts of the header and the phone menu. They read the session
-// (getViewer), so each sits in <Suspense> with the signed-out version as its
-// fallback: the static shell always shows Sign in, and a signed-in visitor's
-// items stream in.
+// (getViewer), so each sits in <Suspense>. On marketing pages the fallback is
+// the signed-out version: the static shell shows Sign in, and a signed-in
+// visitor's items stream in. The dashboards (variant "app") are only for
+// signed-in visitors (the proxy sends everyone else to sign in), so there the
+// fallback is a quiet placeholder that holds the space instead.
 
 /** What the header shows for a signed-in visitor: their display name, else their email. */
 function nameOf(viewer: Viewer) {
@@ -45,8 +47,14 @@ async function HeaderSignedIn({ variant }: { variant: NavVariant }) {
 
 /** The header row's account items (<li>s): Sign in, or Dashboard and the account menu. */
 export function HeaderAccount({ variant }: { variant: NavVariant }) {
+  const fallback =
+    variant === "app" ? (
+      <li aria-hidden="true" className="h-8 w-44 rounded-sm bg-app-surface" />
+    ) : (
+      <HeaderSignedOut variant={variant} />
+    );
   return (
-    <Suspense fallback={<HeaderSignedOut variant={variant} />}>
+    <Suspense fallback={fallback}>
       <HeaderSignedIn variant={variant} />
     </Suspense>
   );
@@ -97,8 +105,14 @@ async function MenuSignedIn({ variant }: { variant: NavVariant }) {
 
 /** The phone menu's account items (<li>s): Sign in, or Dashboard, Settings and Sign out. */
 export function MenuAccount({ variant }: { variant: NavVariant }) {
+  const fallback =
+    variant === "app" ? (
+      <li aria-hidden="true" className="h-14 rounded-sm bg-app-surface" />
+    ) : (
+      <MenuSignedOut variant={variant} />
+    );
   return (
-    <Suspense fallback={<MenuSignedOut variant={variant} />}>
+    <Suspense fallback={fallback}>
       <MenuSignedIn variant={variant} />
     </Suspense>
   );
@@ -106,30 +120,43 @@ export function MenuAccount({ variant }: { variant: NavVariant }) {
 
 const ADD_HREF_SIGNED_OUT = "/auth/sign-up?role=founder";
 
-async function AddStartupResolved({ className }: { className?: string }) {
+type AddStartupProps = {
+  className?: string;
+  /** Shown before "Add your startup" (not before "Manage your startup"). */
+  icon?: React.ReactNode;
+};
+
+async function AddStartupResolved({ className, icon }: AddStartupProps) {
   const viewer = await getViewer();
+  // Investors don't list startups, and their dashboard has nowhere to add one.
+  if (viewer?.role === "investor") return null;
+  const owns = viewer?.role === "founder" && (await getOwnStartupId(viewer.id)) !== null;
   return (
     <Link href={viewer ? "/dashboard" : ADD_HREF_SIGNED_OUT} className={className}>
-      Add your startup
+      {owns ? null : icon}
+      {owns ? "Manage your startup" : "Add your startup"}
     </Link>
   );
 }
 
 /**
  * "Add your startup": to the dashboard when signed in (where founders list
- * and edit theirs), else to sign-up as a founder. The sign-up link is the
- * fallback while the session is read.
+ * and edit theirs), else to sign-up as a founder. Founders who already have a
+ * startup see "Manage your startup"; investors see nothing. The sign-up link
+ * is the fallback while the session is read. Used by the hero, the About
+ * panel and the catalogue, each with its own className.
  */
-export function AddStartupLink({ className }: { className?: string }) {
+export function AddStartupLink({ className, icon }: AddStartupProps) {
   return (
     <Suspense
       fallback={
         <Link href={ADD_HREF_SIGNED_OUT} className={cn(className)}>
+          {icon}
           Add your startup
         </Link>
       }
     >
-      <AddStartupResolved className={className} />
+      <AddStartupResolved className={className} icon={icon} />
     </Suspense>
   );
 }

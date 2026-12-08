@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-Stanford Startup Central v1: a year-round home for startups from the Stanford Founders Club community. Founders list their startup and post progress updates; investors (and anyone curious) browse startups, follow them and read their updates. Built on Next.js **16.x** (App Router) and Supabase. `next`, `@supabase/ssr` and `@supabase/supabase-js` are set to `latest` in `package.json`, so `package-lock.json` decides the real versions. Check `node_modules/next/dist/docs/` before relying on Next.js APIs you remember.
+Stanford Startup Central v1: a year-round home for startups from the Stanford Founders Club community. Founders list their startup and post progress updates; investors (and anyone curious) browse startups, follow them and read their updates. Built on Next.js **16.x** (App Router) and Supabase. `next`, `@supabase/ssr` and `@supabase/supabase-js` are pinned to exact versions in `package.json`; upgrade them deliberately. Check `node_modules/next/dist/docs/` before relying on Next.js APIs you remember.
 
 **DESIGN.md is the design source of truth.** It defines two systems: Marketing (halftone dot art: landing, catalogue, auth, privacy, 404) and App (graphite ASCII: everything under `/dashboard`). Read it before any UI work.
 
@@ -19,8 +19,9 @@ The linked Supabase project is set in `.mcp.json` (Supabase MCP server). It is a
 - `startup_updates`: `startup_id`, `author_id` (auth.uid()), `title` ≤120, `body` ≤2000, timestamps. Readable when the startup is visible to the caller; only the startup's owner posts, edits and deletes. View `startup_latest_updates` (security_invoker) gives each visible startup's newest update. Rules in `lib/updates.ts`.
 - `follows`: `(follower_id, startup_id)` PK. Only the follower can see, add (listed startups only) or remove their own. Founders never see followers; there are no follower counts.
 - `milestones`: from before v1, no longer used by the app (0 rows). Reads follow the startup's visibility. Kept because dropping a table needs the owner's approval.
-- Storage: public bucket `startup-logos` (1 MB, PNG/JPEG/WebP). Paths `<startup id>/<file>.(png|jpg|webp)`; only the owner may insert/select/delete in their folder; no overwrites (upload a new file, point `logo_path` at it, remove the old one). `lib/logos.ts`.
-- Schema `private` (not exposed to the Data API): trigger functions `slugify`, `startups_assign_slug`, `touch_updated_at`, `startup_updates_bump_startup`.
+- Storage: public bucket `startup-logos` (1 MB, PNG/JPEG/WebP). Uploads must be named exactly `<startup id>/logo-<16 hex>.(png|jpg|webp)` (`newLogoPath`); only the owner may insert/select/delete in their folder, at most 5 files per account at once (`private.own_logo_file_count()`); no overwrites (upload a new file, point `logo_path` at it, remove the old one). In storage policies always write `objects.name`: an unqualified `name` inside a subquery on `startups` resolves to `startups.name` (the bug fixed in `*_v1_security_fixes.sql`). `lib/logos.ts`.
+- Schema `private` (not exposed to the Data API): trigger functions `slugify`, `startups_assign_slug`, `touch_updated_at`, `startup_updates_bump_startup`, and `own_logo_file_count` (the only one `authenticated` may execute, for the storage policy).
+- Database checks mirror the app's limits: startup names ≤80 and websites ≤2048 characters, no control characters in names, one-liners or locations.
 
 Generated database types are in `lib/supabase/database.types.ts`, and both Supabase clients are typed with them. Regenerate the file with the MCP's `generate_typescript_types` after every migration.
 
@@ -100,7 +101,7 @@ With `partialPrefetching`, `cookies()` can return during a runtime prerender. Su
 
 `next build` doesn't catch this error, and neither do signed-out page loads. To check for it, run `next dev` while signed in and open the pages.
 
-`next.config.ts` also allows Server Action bodies up to 1.2 MB (logo uploads) and `next/image` for the `startup-logos` bucket on this project's Supabase host only.
+`next.config.ts` also allows Server Action bodies up to 1.2 MB (logo uploads), `next/image` for the `startup-logos` bucket on this project's Supabase host only, and sends security headers on every response (nosniff, Referrer-Policy, no framing via X-Frame-Options and CSP `frame-ancestors 'none'`, `base-uri`/`object-src`/`form-action` limits, Permissions-Policy). The proxy forwards the no-store headers `@supabase/ssr` asks for whenever it refreshes session cookies, including on its redirects.
 
 ### UI
 

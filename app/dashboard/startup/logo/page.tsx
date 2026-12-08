@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { AppPageHeader, AppSection, StatusLine } from "@/components/app/ui";
 import { requireOwnStartup } from "@/components/dashboard/founder/data";
 import { LogoManager } from "@/components/dashboard/founder/logo-form";
-import { FounderSkeleton, LoadError } from "@/components/dashboard/founder/states";
+import { LogoSkeleton } from "@/components/dashboard/founder/skeletons";
+import { LoadError } from "@/components/dashboard/founder/states";
 import { StartupEmblem } from "@/components/startups/emblem";
 
 export const metadata: Metadata = {
@@ -21,7 +22,7 @@ export default function LogoPage() {
         title="Logo"
         description="Shown on your folder in the catalogue and on your dossier. Without one, your startup uses its generated emblem."
       />
-      <Suspense fallback={<FounderSkeleton rows={1} />}>
+      <Suspense fallback={<LogoSkeleton />}>
         <Logo />
       </Suspense>
     </>

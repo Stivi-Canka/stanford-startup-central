@@ -67,7 +67,7 @@ export function CopyLinkButton({ path, className }: { path: string; className?: 
             readOnly
             value={url}
             onFocus={(e) => e.currentTarget.select()}
-            className="h-10 w-72 max-w-full rounded-md border border-white/20 bg-black/30 px-3 font-mono text-xs text-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+            className="h-10 w-72 max-w-full rounded-md border border-white/40 bg-black/30 px-3 font-mono text-xs text-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
           />
         </span>
       )}

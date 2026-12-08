@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AppPageHeader, StatusLine } from "@/components/app/ui";
+import { APP_LINK, AppPageHeader, StatusLine } from "@/components/app/ui";
 import { requireOwnStartup } from "@/components/dashboard/founder/data";
-import { FounderSkeleton, LoadError } from "@/components/dashboard/founder/states";
+import { UpdateFormSkeleton } from "@/components/dashboard/founder/skeletons";
+import { LoadError } from "@/components/dashboard/founder/states";
 import { UpdateForm } from "@/components/dashboard/founder/update-form";
 
 export const metadata: Metadata = {
@@ -25,7 +26,7 @@ export default function NewUpdatePage() {
         title="Post an update"
         description="What changed since your last one: a launch, a hire, a lesson. It shows on your dossier and in followers' feeds."
       />
-      <Suspense fallback={<FounderSkeleton rows={1} />}>
+      <Suspense fallback={<UpdateFormSkeleton mode="new" />}>
         <NewUpdate />
       </Suspense>
     </>
@@ -42,7 +43,7 @@ async function NewUpdate() {
         <p>
           <StatusLine>
             Your startup is unlisted, so only you will see this update until you{" "}
-            <Link href="/dashboard/startup/visibility" className="underline underline-offset-4 hover:text-app-text">
+            <Link href="/dashboard/startup/visibility" className={APP_LINK}>
               list it
             </Link>
             .

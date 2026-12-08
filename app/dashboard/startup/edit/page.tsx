@@ -5,7 +5,8 @@ import { requireOwnStartup } from "@/components/dashboard/founder/data";
 import { DeleteStartupForm } from "@/components/dashboard/founder/delete-startup-form";
 import { StartupEditor } from "@/components/dashboard/founder/startup-editor";
 import { maxFoundedYear, valuesFromStartup } from "@/components/dashboard/founder/startup-model";
-import { FounderSkeleton, LoadError } from "@/components/dashboard/founder/states";
+import { StartupFormSkeleton } from "@/components/dashboard/founder/skeletons";
+import { LoadError } from "@/components/dashboard/founder/states";
 
 export const metadata: Metadata = {
   title: "Edit startup",
@@ -22,7 +23,7 @@ export default function EditStartupPage() {
         title="Edit startup"
         description="Saved changes show on your folder and your dossier right away."
       />
-      <Suspense fallback={<FounderSkeleton />}>
+      <Suspense fallback={<StartupFormSkeleton />}>
         <EditStartup />
       </Suspense>
     </>

@@ -28,6 +28,8 @@ export function UpdatePasswordForm() {
   // typed (a plain form action resets the fields). Without it, the form posts.
   function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
+    // The button stays focusable while saving (aria-disabled), so ignore repeats.
+    if (pending) return;
     const data = new FormData(e.currentTarget);
     startTransition(() => formAction(data));
   }
@@ -64,7 +66,7 @@ export function UpdatePasswordForm() {
       <p id={errorId} aria-live="polite" className={authErrorClass(error)}>
         {error}
       </p>
-      <Button type="submit" className={AUTH_BUTTON} disabled={pending}>
+      <Button type="submit" className={AUTH_BUTTON} aria-disabled={pending || undefined}>
         {pending ? "Saving..." : "Save new password"}
       </Button>
     </form>

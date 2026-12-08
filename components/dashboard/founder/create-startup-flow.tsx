@@ -172,7 +172,7 @@ export function CreateStartupFlow({ maxYear }: { maxYear: number }) {
         <AppSection
           as="div"
           title={CREATE_STEPS[0].title}
-          meta={`step 1 of ${CREATE_STEPS.length}`}
+          meta={`Step 1 of ${CREATE_STEPS.length}`}
           className={cn(stepped && step !== 0 && "hidden")}
           bodyClassName="grid gap-6 pt-7"
         >
@@ -191,7 +191,7 @@ export function CreateStartupFlow({ maxYear }: { maxYear: number }) {
         <AppSection
           as="div"
           title={CREATE_STEPS[1].title}
-          meta={`step 2 of ${CREATE_STEPS.length}`}
+          meta={`Step 2 of ${CREATE_STEPS.length}`}
           className={cn(stepped && step !== 1 && "hidden")}
           bodyClassName="pt-7"
         >
@@ -209,7 +209,7 @@ export function CreateStartupFlow({ maxYear }: { maxYear: number }) {
         <AppSection
           as="div"
           title={CREATE_STEPS[2].title}
-          meta={`step 3 of ${CREATE_STEPS.length}`}
+          meta={`Step 3 of ${CREATE_STEPS.length}`}
           className={cn(stepped && step !== 2 && "hidden")}
           bodyClassName="pt-7"
         >

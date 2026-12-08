@@ -26,6 +26,10 @@ export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
   });
+  // Cache-Control and friends that @supabase/ssr asks for whenever it writes
+  // refreshed session cookies, so no shared cache stores a response that
+  // carries someone's session. Merged, because setAll can run more than once.
+  const authHeaders: Record<string, string> = {};
 
   // With Fluid compute, don't put this client in a global environment
   // variable. Always create a new one on each request.
@@ -37,7 +41,7 @@ export async function updateSession(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value),
           );
@@ -47,6 +51,8 @@ export async function updateSession(request: NextRequest) {
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options),
           );
+          Object.assign(authHeaders, headers ?? {});
+          Object.entries(authHeaders).forEach(([key, value]) => supabaseResponse.headers.set(key, value));
         },
       },
     },
@@ -70,8 +76,9 @@ export async function updateSession(request: NextRequest) {
     url.search = "";
     url.searchParams.set("next", `${path}${request.nextUrl.search}`);
     const redirect = NextResponse.redirect(url);
-    // Keep any refreshed session cookies on the redirect.
+    // Keep any refreshed session cookies (and their no-store headers) on the redirect.
     supabaseResponse.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    Object.entries(authHeaders).forEach(([key, value]) => redirect.headers.set(key, value));
     return redirect;
   }
 
@@ -84,6 +91,7 @@ export async function updateSession(request: NextRequest) {
     if (startup && typeof startup.slug === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(startup.slug)) {
       const redirect = NextResponse.redirect(new URL(`/startups/${startup.slug}`, request.url), 308);
       supabaseResponse.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+      Object.entries(authHeaders).forEach(([key, value]) => redirect.headers.set(key, value));
       return redirect;
     }
   }

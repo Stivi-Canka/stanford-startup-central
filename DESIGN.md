@@ -100,7 +100,8 @@ Tailwind colours under `app.*`; CSS variables `--app-*` in `app/globals.css`. Al
 | `app-surface` | `#111316` | Panels, tiles, inputs | |
 | `app-raised` | `#171a1e` | Hover, selected rows, menus | |
 | `app-line` | `#25282d` | 1px borders and dividers | |
-| `app-line-strong` | `#3a3e45` | Input borders, emphasised frames | |
+| `app-line-strong` | `#3a3e45` | Emphasised frames, secondary button borders | |
+| `app-field` | `#666b73` | Input, textarea and choice-box borders (3:1 non-text contrast: 3.65 on app-bg, 3.47 on app-surface) | |
 | `app-text` | `#e7e6e3` | Primary text | 15.7:1 |
 | `app-muted` | `#a2a5ab` | Secondary text | 7.9:1 |
 | `app-faint` | `#7f838a` | Mono meta, placeholders (12px minimum) | 5.1:1 |
@@ -130,8 +131,8 @@ The dot grid: `radial-gradient(rgb(255 255 255 / 0.05) 0.8px, transparent 1.2px)
 - **TileGrid / Tile**: the dashboard home. One outer 1px frame divided into cells by 1px lines (a grid, not floating cards). Each tile: a 20px line icon, a label, and one mono status line ("Listed", "3 updates", "No logo yet"). Hover/focus: surface lifts to `app-raised`, icon turns gold, a `→`-free underline appears on the label. Whole tile is the link.
 - **AppSection**: a framed section with its title set into the top border (`┌─ Title ───`). Optional right-side mono meta.
 - **AppRule**: a 1px divider, optionally with a mono label.
-- **Fields**: label (sans 14 medium), input (`app-surface`, 1px `app-line-strong`, 2px radius, 40px tall, gold focus ring), hint (mono 12 faint), error (sans 14 `app-danger`, linked with `aria-describedby`). Character counters are mono 12 right-aligned and turn `app-danger` past the limit.
-- **Buttons**: `AppButton` primary (gold fill, `app-gold-ink` text), secondary (1px `app-line-strong`, `app-text`), danger (1px `app-danger`, `app-danger` text), ghost. 36-40px tall. Labels say exactly what happens ("Post update", "Save changes", "Delete update").
+- **Fields**: label (sans 14 medium), input (`app-surface`, 1px `app-field` border with `app-muted` on hover, 2px radius, 40px tall, gold focus ring), hint (mono 12 faint), error (sans 14 `app-danger`, linked with `aria-describedby`). Character counters are mono 12 right-aligned, referenced by the field's `aria-describedby` (not live regions), and turn `app-danger` past the limit.
+- **Buttons**: `AppButton` primary (gold fill, `app-gold-ink` text), secondary (1px `app-line-strong`, `app-text`), danger (1px `app-danger`, `app-danger` text), ghost. 40px tall, 44px on touch screens. Labels say exactly what happens ("Post update", "Save changes", "Delete update").
 - **Status lines**: mono 12, a leading glyph from `●` (gold, active) or `○` (faint, inactive).
 - **Lists** (updates, following): rows divided by 1px lines, date in mono on the left column at ≥640px.
 - **Empty states**: a framed section with one sentence and one action. No illustration in the app.

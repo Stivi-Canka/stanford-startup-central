@@ -5,7 +5,8 @@ import { AppPageHeader } from "@/components/app/ui";
 import { CreateStartupFlow } from "@/components/dashboard/founder/create-startup-flow";
 import { loadOwnStartup, requireFounder } from "@/components/dashboard/founder/data";
 import { maxFoundedYear } from "@/components/dashboard/founder/startup-model";
-import { FounderSkeleton, LoadError } from "@/components/dashboard/founder/states";
+import { CreateFlowSkeleton } from "@/components/dashboard/founder/skeletons";
+import { LoadError } from "@/components/dashboard/founder/states";
 
 export const metadata: Metadata = {
   title: "Create your startup",
@@ -22,7 +23,7 @@ export default function NewStartupPage() {
         title="Create your startup"
         description="Three short steps. Only the name and one-liner are required, and you can change everything later."
       />
-      <Suspense fallback={<FounderSkeleton />}>
+      <Suspense fallback={<CreateFlowSkeleton />}>
         <NewStartup />
       </Suspense>
     </>

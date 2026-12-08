@@ -7,7 +7,9 @@ import { ChoiceGroup, FormStatus, submitWithoutReset } from "@/components/dashbo
 import type { ActionState } from "@/components/dashboard/founder/startup-model";
 import { cn } from "@/lib/utils";
 
-// Listed or unlisted, with what each means for the people who'd see it.
+// Listed or unlisted, with what each means for the people who'd see it. One
+// option is always checked, so the action's errors are save failures (a lost
+// session, a database error): the status line shows and announces them.
 
 const initialState: ActionState = { status: "idle" };
 
@@ -35,14 +37,13 @@ export function VisibilityForm({ listed }: { listed: boolean }) {
         layout="stack"
         options={OPTIONS}
         defaultChecked={[listed ? "listed" : "unlisted"]}
-        error={state.status === "error" ? state.message : undefined}
         idPrefix="visibility"
       />
       <div className="flex flex-col gap-3 border-t border-app-line pt-6 sm:flex-row sm:items-center">
         <button type="submit" disabled={pending} className={cn(APP_BUTTON.primary, "shrink-0 [@media(pointer:coarse)]:h-11")}>
           {pending ? "Saving…" : "Save visibility"}
         </button>
-        <FormStatus pending={pending} pendingText="Saving…" state={state.status === "error" ? initialState : state} />
+        <FormStatus pending={pending} pendingText="Saving…" state={state} />
       </div>
     </form>
   );

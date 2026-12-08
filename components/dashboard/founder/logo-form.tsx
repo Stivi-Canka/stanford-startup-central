@@ -8,10 +8,10 @@ import type { ActionState } from "@/components/dashboard/founder/startup-model";
 import { LOGO_ACCEPT, LOGO_MAX_BYTES, LOGO_TYPES } from "@/lib/logos";
 import { cn } from "@/lib/utils";
 
-// Upload or replace the logo, or remove it. The browser checks the size and
-// type first, so a wrong file gets a clear message before it's sent; the
-// server checks again from the file's bytes. One status line reports the
-// latest result of either form.
+// Upload or replace the logo, or remove it (after a confirm step, since the
+// file is deleted). The browser checks the size and type first, so a wrong
+// file gets a clear message before it's sent; the server checks again from the
+// file's bytes. One status line reports the latest result of either form.
 
 const initialState: ActionState = { status: "idle" };
 
@@ -35,6 +35,9 @@ export function LogoManager({ hasLogo }: { hasLogo: boolean }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [chosen, setChosen] = useState<{ name: string; size: number; url: string } | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  // The same message, announced when a file is chosen: focus is already on the
+  // picker then, so its changed description isn't read.
+  const [liveFileError, setLiveFileError] = useState<string | null>(null);
 
   // Which form answered last, so the status line shows that one.
   const [last, setLast] = useState<"upload" | "remove" | null>(null);
@@ -105,11 +108,12 @@ export function LogoManager({ hasLogo }: { hasLogo: boolean }) {
               const file = e.target.files?.[0];
               const problem = file ? checkFile(file) : null;
               setFileError(problem);
+              setLiveFileError(problem);
               setChosen(file && !problem ? { name: file.name, size: file.size, url: URL.createObjectURL(file) } : null);
             }}
             className={cn(
               "block w-full max-w-md rounded-sm text-sm text-app-muted",
-              "file:mr-3 file:h-10 file:cursor-pointer file:rounded-sm file:border file:border-solid file:border-app-line-strong file:bg-app-surface file:px-4 file:text-sm file:font-medium file:text-app-text hover:file:bg-app-raised",
+              "file:mr-3 file:h-10 file:cursor-pointer file:rounded-sm file:border file:border-solid file:border-app-field file:bg-app-surface file:px-4 file:text-sm file:font-medium file:text-app-text hover:file:bg-app-raised",
               "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-gold",
             )}
           />
@@ -117,6 +121,9 @@ export function LogoManager({ hasLogo }: { hasLogo: boolean }) {
             PNG, JPEG or WebP, up to 1 MB. Square images look best.
           </p>
           <FieldError id={errorId}>{fieldError}</FieldError>
+          <p aria-live="polite" className="sr-only">
+            {liveFileError}
+          </p>
         </div>
 
         {chosen && (
@@ -140,16 +147,7 @@ export function LogoManager({ hasLogo }: { hasLogo: boolean }) {
         </div>
       </form>
 
-      {hasLogo && (
-        <form action={removeAction} className="grid gap-2 border-t border-app-line pt-6">
-          <p className="text-sm text-app-muted">Remove the logo to go back to your generated emblem.</p>
-          <div>
-            <button type="submit" disabled={pending} className={cn(APP_BUTTON.secondary, "shrink-0 [@media(pointer:coarse)]:h-11")}>
-              {removing ? "Removing…" : "Remove logo"}
-            </button>
-          </div>
-        </form>
-      )}
+      {hasLogo && <RemoveLogoForm action={removeAction} pending={pending} removing={removing} />}
 
       <FormStatus
         pending={pending}
@@ -157,5 +155,63 @@ export function LogoManager({ hasLogo }: { hasLogo: boolean }) {
         state={status}
       />
     </div>
+  );
+}
+
+/**
+ * "Remove logo" with a confirm step, like deleting an update: a disclosure
+ * that opens a small panel with the real button. Works without JavaScript
+ * (it's a <details>); with it, Esc closes the panel and returns focus to
+ * "Remove logo".
+ */
+function RemoveLogoForm({
+  action,
+  pending,
+  removing,
+}: {
+  action: (formData: FormData) => void;
+  /** Either form is saving. */
+  pending: boolean;
+  removing: boolean;
+}) {
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const summaryRef = useRef<HTMLElement>(null);
+
+  return (
+    <details
+      ref={detailsRef}
+      className="group border-t border-app-line pt-6"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && detailsRef.current?.open) {
+          e.preventDefault();
+          detailsRef.current.open = false;
+          summaryRef.current?.focus();
+        }
+      }}
+    >
+      <summary ref={summaryRef} className={cn(APP_BUTTON.ghost, "w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
+        <span className="group-open:hidden">Remove logo</span>
+        <span className="hidden group-open:inline">
+          Cancel<span className="sr-only">: keep the logo</span>
+        </span>
+      </summary>
+      <form
+        action={action}
+        onSubmit={(e) => {
+          // aria-disabled rather than disabled while saving, so focus stays on the button.
+          if (pending) e.preventDefault();
+        }}
+        className="mt-2 grid max-w-md gap-3 rounded-sm border border-app-line-strong bg-app-raised p-4"
+      >
+        <p className="text-sm text-app-muted">
+          Remove the logo? Your startup goes back to its generated emblem, and the uploaded file is deleted.
+        </p>
+        <div>
+          <button type="submit" aria-disabled={pending || undefined} className={APP_BUTTON.danger}>
+            {removing ? "Removing…" : "Remove logo"}
+          </button>
+        </div>
+      </form>
+    </details>
   );
 }

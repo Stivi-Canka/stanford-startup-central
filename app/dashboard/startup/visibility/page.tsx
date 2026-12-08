@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppPageHeader, AppSection, StatusLine } from "@/components/app/ui";
 import { requireOwnStartup } from "@/components/dashboard/founder/data";
-import { FounderSkeleton, LoadError } from "@/components/dashboard/founder/states";
+import { VisibilitySkeleton } from "@/components/dashboard/founder/skeletons";
+import { LoadError } from "@/components/dashboard/founder/states";
 import { VisibilityForm } from "@/components/dashboard/founder/visibility-form";
 
 export const metadata: Metadata = {
@@ -20,7 +21,7 @@ export default function VisibilityPage() {
         title="Visibility"
         description="Choose who can see your startup and its updates. You can switch at any time."
       />
-      <Suspense fallback={<FounderSkeleton rows={1} />}>
+      <Suspense fallback={<VisibilitySkeleton />}>
         <Visibility />
       </Suspense>
     </>

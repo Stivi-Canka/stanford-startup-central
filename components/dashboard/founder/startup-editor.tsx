@@ -62,7 +62,7 @@ export function StartupEditor({
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
       <aside aria-label="Catalogue preview" className="lg:sticky lg:top-8 lg:col-start-2 lg:row-start-1">
-        <AppSection as="div" title="Catalogue preview" meta="live" bodyClassName="grid gap-4 pt-6">
+        <AppSection as="div" title="Catalogue preview" meta="Live" bodyClassName="grid gap-4 pt-6">
           <div className="mx-auto w-full max-w-[300px]">
             <StartupFolder startup={folderDraft(draft, base)} href={null} />
           </div>
@@ -78,7 +78,9 @@ export function StartupEditor({
         onSubmit={submitWithoutReset(formAction)}
         noValidate
         aria-busy={pending || undefined}
-        className="grid min-w-0 gap-8 lg:col-start-1 lg:row-start-1"
+        // Fields scrolled into view (Tab, focus on an error) stop above the sticky
+        // save bar instead of behind it: about 110px tall on phones, 75px from sm.
+        className="grid min-w-0 gap-8 lg:col-start-1 lg:row-start-1 [&>section_*]:scroll-mb-40 sm:[&>section_*]:scroll-mb-24"
       >
         <AppSection id="edit-basics" title="Basics" bodyClassName="grid gap-6 pt-7">
           <NameField idPrefix={ID} defaultValue={values.name} onChange={set("name")} error={errors.name} />

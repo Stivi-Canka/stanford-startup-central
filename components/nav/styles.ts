@@ -14,11 +14,20 @@ export const SITE_FOCUS =
 
 export const FOCUS: Record<NavVariant, string> = { marketing: SITE_FOCUS, app: APP_FOCUS };
 
+/**
+ * On touch screens, stretches a 32px header item's hit area to 44px tall
+ * (DESIGN.md §3.2) without changing how it looks. Only vertically, so
+ * neighbouring items never overlap; mouse hover areas stay as they were.
+ */
+export const HIT_44 =
+  "relative [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:inset-x-0 [@media(pointer:coarse)]:after:-inset-y-1.5 [@media(pointer:coarse)]:after:content-['']";
+
 /** Text links in the header row (Browse startups, Dashboard), with the current one marked. */
 export const HEADER_LINK: Record<NavVariant, { base: string; current: string }> = {
   marketing: {
     base: cn(
       "inline-flex h-8 items-center whitespace-nowrap rounded-md px-2.5 text-sm text-zinc-200 underline-offset-[6px] transition-colors hover:bg-white/5 hover:text-white",
+      HIT_44,
       SITE_FOCUS,
     ),
     current: "text-white underline decoration-amber-200/80 decoration-2",
@@ -26,6 +35,7 @@ export const HEADER_LINK: Record<NavVariant, { base: string; current: string }> 
   app: {
     base: cn(
       "inline-flex h-8 items-center whitespace-nowrap rounded-sm px-2.5 font-mono text-[13px] text-app-muted underline-offset-[6px] transition-colors duration-[120ms] hover:bg-app-raised hover:text-app-text",
+      HIT_44,
       APP_FOCUS,
     ),
     current: "text-app-text underline decoration-app-gold",
@@ -34,9 +44,10 @@ export const HEADER_LINK: Record<NavVariant, { base: string; current: string }> 
 
 /** The header's bordered buttons: Sign in and the account menu's trigger. */
 export const HEADER_BUTTON: Record<NavVariant, string> = {
-  marketing: cn(buttonVariants({ variant: "outline", size: "sm" }), "text-sm text-zinc-100", SITE_FOCUS),
+  marketing: cn(buttonVariants({ variant: "outline", size: "sm" }), "text-sm text-zinc-100", HIT_44, SITE_FOCUS),
   app: cn(
     "inline-flex h-8 items-center justify-center gap-2 whitespace-nowrap rounded-sm border border-app-line-strong bg-app-surface px-3 font-mono text-[13px] text-app-text transition-colors duration-[120ms] hover:bg-app-raised [&_svg]:size-4 [&_svg]:shrink-0",
+    HIT_44,
     APP_FOCUS,
   ),
 };

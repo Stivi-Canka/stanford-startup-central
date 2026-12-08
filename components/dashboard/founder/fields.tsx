@@ -2,7 +2,7 @@
 
 import { startTransition, useEffect, useId, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { Plus, X } from "lucide-react";
-import { APP_BUTTON, APP_ERROR, APP_HINT, APP_INPUT_LINE, APP_LABEL } from "@/components/app/ui";
+import { APP_BUTTON, APP_ERROR, APP_FIELD_BORDER, APP_HINT, APP_INPUT_LINE, APP_LABEL } from "@/components/app/ui";
 import { MAX_FOUNDERS } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 import type { FounderRow, FounderRowErrors } from "@/components/dashboard/founder/startup-model";
@@ -82,7 +82,7 @@ export function Field({
       <div className="flex items-baseline justify-between gap-3">
         <label htmlFor={htmlFor} className={APP_LABEL}>
           {label}
-          {optional && <span className="ml-2 font-mono text-xs font-normal text-app-faint">optional</span>}
+          {optional && <span className="ml-2 font-mono text-xs font-normal text-app-faint">Optional</span>}
         </label>
         {counter}
       </div>
@@ -99,7 +99,8 @@ export function Field({
 
 /** One option of a ChoiceGroup: a bordered box with a mono mark, the real input hidden inside for keyboards and screen readers. */
 const CHOICE = cn(
-  "group relative inline-flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-sm border border-app-line-strong bg-app-surface px-3 text-sm text-app-muted transition-colors",
+  "group relative inline-flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-sm border bg-app-surface px-3 text-sm text-app-muted transition-colors",
+  APP_FIELD_BORDER,
   "hover:bg-app-raised hover:text-app-text [@media(pointer:coarse)]:min-h-11",
   "has-[:checked]:border-app-muted has-[:checked]:bg-app-raised has-[:checked]:text-app-text",
   "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-app-gold",
@@ -160,7 +161,7 @@ export function ChoiceGroup({
     <fieldset aria-describedby={describedBy(hintId, error && errorId)} className="grid min-w-0 gap-2">
       <legend className={cn(APP_LABEL, "mb-2")}>
         {legend}
-        {optional && <span className="ml-2 font-mono text-xs font-normal text-app-faint">optional</span>}
+        {optional && <span className="ml-2 font-mono text-xs font-normal text-app-faint">Optional</span>}
       </legend>
       {hint && (
         <p id={hintId} className={cn(APP_HINT, "-mt-1 mb-1")} aria-live={type === "checkbox" ? "polite" : undefined}>
@@ -372,7 +373,7 @@ export function FoundersEditor({
   return (
     <fieldset aria-describedby={describedBy(hintId, error && errorId)} className="grid min-w-0 gap-3">
       <legend className={cn(APP_LABEL, "mb-1")}>
-        Founders <span className="ml-2 font-mono text-xs font-normal text-app-faint">optional</span>
+        Founders <span className="ml-2 font-mono text-xs font-normal text-app-faint">Optional</span>
       </legend>
       <p id={hintId} className={cn(APP_HINT, "-mt-1")}>
         Up to {MAX_FOUNDERS}. Rows without a name are left out.

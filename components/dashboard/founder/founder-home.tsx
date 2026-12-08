@@ -134,7 +134,7 @@ async function StartupHome({ viewer, startup }: { viewer: Viewer; startup: OwnSt
           href="/dashboard/account"
           icon={UserRound}
           label="Settings"
-          status={<span className="min-w-0 truncate">{viewer.email ?? "Founder account"}</span>}
+          status={<span className="block truncate">{viewer.email ?? "Founder account"}</span>}
         />
         {/* Fill out the last row of the grid (7 tiles: one spare cell at 2 columns, two at 3). */}
         <li aria-hidden="true" className="hidden bg-app-surface min-[420px]:block" />

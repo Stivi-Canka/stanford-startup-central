@@ -5,7 +5,7 @@ import { useEffect, useId, useState } from "react";
 import { AuthCard, EmailDeliveryNote } from "@/components/auth/auth-card";
 import { authErrorMessage } from "@/components/auth/auth-errors";
 import { confirmUrl } from "@/components/auth/landing";
-import { AUTH_BUTTON, AUTH_FIELD, AUTH_LINK, authErrorClass } from "@/components/auth/styles";
+import { AUTH_BUTTON, AUTH_FIELD, AUTH_LINK, AUTH_LINK_BLOCK, authErrorClass } from "@/components/auth/styles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -80,7 +80,7 @@ export function ForgotPasswordForm() {
         footer={
           <>
             <p>
-              <Link href="/auth/login" className={AUTH_LINK}>
+              <Link href="/auth/login" className={AUTH_LINK_BLOCK}>
                 Back to sign in
               </Link>
             </p>
@@ -95,7 +95,7 @@ export function ForgotPasswordForm() {
                   // Back to the form: put focus in the email field once it's rendered.
                   requestAnimationFrame(() => document.getElementById("email")?.focus());
                 }}
-                className={AUTH_LINK}
+                className={AUTH_LINK_BLOCK}
               >
                 Use a different email
               </button>
@@ -104,7 +104,13 @@ export function ForgotPasswordForm() {
         }
       >
         <div className="flex flex-col gap-4">
-          <Button type="button" variant="outline" className={AUTH_BUTTON} disabled={pending} onClick={sendAgain}>
+          <Button
+            type="button"
+            variant="outline"
+            className={AUTH_BUTTON}
+            aria-disabled={pending || undefined}
+            onClick={sendAgain}
+          >
             {pending ? "Sending..." : "Send the link again"}
           </Button>
           <p id={statusId} aria-live="polite" className={error ? "text-sm text-red-300" : resent ? "text-sm text-zinc-200" : "sr-only"}>
@@ -151,7 +157,7 @@ export function ForgotPasswordForm() {
         <p id={errorId} aria-live="polite" className={authErrorClass(error)}>
           {error}
         </p>
-        <Button type="submit" className={AUTH_BUTTON} disabled={pending}>
+        <Button type="submit" className={AUTH_BUTTON} aria-disabled={pending || undefined}>
           {pending ? "Sending..." : "Send reset link"}
         </Button>
       </form>

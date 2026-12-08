@@ -17,8 +17,13 @@ export const FOLDER_BACK_PANEL = `${FOLDER_BACK} absolute inset-x-0 bottom-0 top
 /** A sheet inside, peeking 3px above the front. */
 export const FOLDER_SHEET_EDGE = "absolute inset-x-3 top-[30px] h-2 rounded-t-sm bg-[#20232c] shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]";
 
-/** The front cover: fixed aspect ratio, 1px top highlight instead of a shadow. */
-export const FOLDER_FRONT_PANEL = `${FOLDER_FRONT} relative z-10 mt-[5px] flex aspect-[3/2] flex-col rounded-md p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] sm:aspect-[4/3] md:aspect-[3/2] lg:aspect-[4/3]`;
+/**
+ * The front cover: fixed aspect ratio, 1px top highlight instead of a shadow.
+ * Below 360px it starts at 4/3, because 3/2 is shorter than the content (48px
+ * emblem, three lines of one-liner and the stage line need 204px with padding)
+ * and the folder would grow past its skeleton.
+ */
+export const FOLDER_FRONT_PANEL = `${FOLDER_FRONT} relative z-10 mt-[5px] flex aspect-[4/3] flex-col rounded-md p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] min-[360px]:aspect-[3/2] sm:aspect-[4/3] md:aspect-[3/2] lg:aspect-[4/3]`;
 
 /**
  * Where the tab sits along the top, as a share of the free space, by grid

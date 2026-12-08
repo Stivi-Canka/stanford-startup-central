@@ -67,6 +67,9 @@ const REASONS: Record<string, { title: string; body: Record<Flow, string>; actio
   },
 };
 
+/** The shape of the reasons /auth/confirm sends (letters, digits, underscores). */
+const REASON_SHAPE = /^[a-z0-9_]{1,64}$/;
+
 function first(value: string | string[] | undefined) {
   return typeof value === "string" ? value : Array.isArray(value) ? value[0] : undefined;
 }
@@ -89,9 +92,13 @@ function Actions({ actions }: { actions: [Action, Action?] }) {
 
 async function ErrorDetails({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const reason = first(params.error)?.slice(0, 200) ?? "";
+  // Only known reasons are explained. Anything else gets the general message,
+  // and nothing from the URL is shown, so a crafted link can't put its own
+  // words on this page. /auth/confirm logs the underlying error.
+  const raw = first(params.error) ?? "";
+  const reason = REASON_SHAPE.test(raw) ? raw : "";
   const flow: Flow = first(params.flow) === "recovery" ? "recovery" : "signup";
-  const known = Object.hasOwn(REASONS, reason) ? REASONS[reason] : undefined;
+  const known = reason && Object.hasOwn(REASONS, reason) ? REASONS[reason] : undefined;
 
   if (known) {
     return (
@@ -105,12 +112,6 @@ async function ErrorDetails({ searchParams }: { searchParams: SearchParams }) {
     <AuthCard
       title="Something went wrong"
       description="We couldn't finish that step. Open the link from the email again, or sign in."
-      footer={
-        reason ? (
-          // Shown as plain text, never as markup.
-          <p className="break-words font-mono text-xs text-zinc-400">Error: {reason}</p>
-        ) : undefined
-      }
     >
       <Actions actions={[SIGN_IN]} />
     </AuthCard>

@@ -104,7 +104,7 @@ export function CheckEmail() {
             type="button"
             variant="outline"
             className={AUTH_BUTTON}
-            disabled={sending}
+            aria-disabled={sending || undefined}
             aria-describedby={statusId}
             onClick={() => resend(pending.email, pending.next, true)}
           >
@@ -159,7 +159,7 @@ export function CheckEmail() {
           />
         </div>
         {statusLine}
-        <Button type="submit" className={AUTH_BUTTON} disabled={sending}>
+        <Button type="submit" className={AUTH_BUTTON} aria-disabled={sending || undefined}>
           {sending ? "Sending..." : "Resend the email"}
         </Button>
         <EmailDeliveryNote />

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { signOut } from "@/app/actions/auth";
 import { APP_BUTTON, APP_HINT, AppPageHeader, AppSection } from "@/components/app/ui";
+import { SkeletonButton, SkeletonField, SkeletonFrame, SkeletonLine } from "@/components/dashboard/skeleton";
 import { requireViewer } from "@/lib/auth";
 import { roleLabel } from "@/lib/profiles";
 import { AccountTypeForm, DisplayNameForm, PasswordForm } from "./settings-forms";
@@ -63,16 +64,70 @@ async function SettingsSections() {
   );
 }
 
-/** Static blocks in the sections' shape while the session loads (no shimmer, DESIGN.md §2.6). */
+/**
+ * Static blocks while the session loads (no shimmer, DESIGN.md §2.6): the five
+ * sections' frames with their fields, lines and buttons, so nothing moves
+ * when the forms arrive.
+ */
 function SettingsSkeleton() {
   return (
-    <div role="status" aria-label="Loading your settings" className="flex max-w-2xl flex-col gap-10">
-      {[132, 96, 64, 156].map((height, i) => (
-        <div key={i} aria-hidden="true" className="rounded-sm border border-app-line p-5" style={{ height }}>
-          <div className="h-3 w-28 rounded-sm bg-app-raised" />
-          <div className="mt-4 h-4 w-64 max-w-full rounded-sm bg-app-surface" />
-        </div>
-      ))}
+    <div role="status" aria-label="Loading your settings">
+      <div aria-hidden="true" className="flex max-w-2xl flex-col gap-10">
+        <SkeletonFrame>
+          <div className="flex flex-col gap-4">
+            <div className="mt-2.5 grid grid-cols-1 gap-px overflow-hidden rounded-sm border border-app-line bg-app-line sm:grid-cols-2">
+              {[0, 1].map((i) => (
+                <div key={i} className="flex flex-col gap-1 bg-app-surface p-4 pl-10">
+                  <SkeletonLine width="w-20" />
+                  <div>
+                    <SkeletonLine width="w-full" line="h-[19px]" soft />
+                    <SkeletonLine width="w-1/2" line="h-[19px]" soft />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div>
+              <SkeletonLine width="w-full" soft />
+              <SkeletonLine width="w-full" soft className="sm:hidden" />
+              <SkeletonLine width="w-full" soft className="sm:hidden" />
+              <SkeletonLine width="w-3/4" soft />
+            </div>
+            <SkeletonButton width="w-40" />
+          </div>
+        </SkeletonFrame>
+
+        <SkeletonFrame>
+          <div className="flex flex-col gap-4">
+            <SkeletonField label="w-24" counter hint="w-64" input="max-w-md" />
+            <SkeletonButton width="w-40" />
+          </div>
+        </SkeletonFrame>
+
+        <SkeletonFrame>
+          <SkeletonLine width="w-56" />
+          <SkeletonLine width="w-44" line="h-4" soft className="mt-2" />
+        </SkeletonFrame>
+
+        <SkeletonFrame>
+          <div className="flex flex-col gap-4">
+            <div className="grid max-w-md gap-4">
+              <SkeletonField label="w-28" hint="w-40" />
+              <SkeletonField label="w-40" />
+            </div>
+            <SkeletonButton width="w-36" />
+          </div>
+        </SkeletonFrame>
+
+        <SkeletonFrame>
+          <div className="flex flex-col items-start gap-4">
+            <div className="w-full">
+              <SkeletonLine width="w-96" soft />
+              <SkeletonLine width="w-24" soft className="sm:hidden" />
+            </div>
+            <SkeletonButton width="w-24" />
+          </div>
+        </SkeletonFrame>
+      </div>
     </div>
   );
 }

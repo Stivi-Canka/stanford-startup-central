@@ -11,7 +11,7 @@ A student-led project of Stanford Founders Club. Not an official Stanford Univer
 - **Tailwind CSS v3** with `tailwindcss-animate`, and **shadcn/ui** ("new-york" style, neutral base) in `components/ui/`. Icons from `lucide-react`; fonts are Geist Sans and Geist Mono through `next/font`.
 - Hosted on **Vercel**.
 
-`next`, `@supabase/ssr` and `@supabase/supabase-js` are set to `latest` in `package.json`, so `package-lock.json` decides the real versions. Next.js 16 differs from older versions in places (for example `proxy.ts` replaces `middleware.ts`); its docs ship in `node_modules/next/dist/docs/`.
+`next`, `@supabase/ssr` and `@supabase/supabase-js` are pinned to exact versions in `package.json`. Next.js 16 differs from older versions in places (for example `proxy.ts` replaces `middleware.ts`); its docs ship in `node_modules/next/dist/docs/`.
 
 ## Local setup
 
@@ -105,7 +105,7 @@ All tables are in `public`, with row level security on and explicit column grant
 | `milestones` | Dated milestones from the earlier journey timeline. | Same visibility as the startup; owners write. |
 
 - **View** `startup_latest_updates`: each visible startup's newest update, with `security_invoker` so the reader's RLS applies.
-- **Storage**: the public `startup-logos` bucket (PNG, JPEG or WebP, up to 1 MB). Files live at `<startup id>/<name>.(png|jpg|webp)`; only the startup's owner can upload, list or delete in that folder, and nothing is overwritten (a new logo is a new file, then the old one is removed).
+- **Storage**: the public `startup-logos` bucket (PNG, JPEG or WebP, up to 1 MB). Files live at `<startup id>/logo-<16 hex>.(png|jpg|webp)`; only the startup's owner can upload, list or delete in that folder, each account can hold at most 5 files at once, and nothing is overwritten (a new logo is a new file, then the old one is removed). The Server Action checks each file's real type from its bytes; files uploaded straight through the Storage API are checked only by their declared type, and the site shows logos only through `next/image`.
 - **`private` schema**: trigger helpers the Data API must not reach (slug assignment, `updated_at` touches, the update bump), with execute revoked from `anon` and `authenticated`.
 - An event trigger (`public.rls_auto_enable()`) turns RLS on for every new table in `public`.
 

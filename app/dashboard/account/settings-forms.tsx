@@ -29,11 +29,25 @@ function useSubmitInTransition(formAction: (data: FormData) => void) {
   };
 }
 
-/** "Saved." after a save, announced politely. Errors show next to their field instead. */
-function SavedNote({ state }: { state: AccountFormState }) {
-  const text = state.status === "ok" ? state.message : null;
+/**
+ * "Saving…" while the form saves, then "Saved." (or the action's message),
+ * announced politely. Replacing the result while saving makes the next one a
+ * new announcement, even when it reads the same. Errors show next to their
+ * field instead.
+ */
+function SavedNote({ state, pending }: { state: AccountFormState; pending: boolean }) {
+  const text = pending ? "Saving…" : state.status === "ok" ? state.message : null;
   return (
-    <p aria-live="polite" className={text ? "font-mono text-xs text-app-ok motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150" : "sr-only"}>
+    <p
+      aria-live="polite"
+      className={
+        !text
+          ? "sr-only"
+          : pending
+            ? "font-mono text-xs text-app-muted"
+            : "font-mono text-xs text-app-ok motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
+      }
+    >
       {text}
     </p>
   );
@@ -59,9 +73,9 @@ export function AccountTypeForm({ current }: { current: Role | null }) {
       </p>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <button type="submit" className={APP_BUTTON.secondary} disabled={pending}>
-          {pending ? "Saving..." : "Save account type"}
+          {pending ? "Saving…" : "Save account type"}
         </button>
-        <SavedNote state={state} />
+        <SavedNote state={state} pending={pending} />
       </div>
     </form>
   );
@@ -111,9 +125,9 @@ export function DisplayNameForm({ current }: { current: string | null }) {
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <button type="submit" className={APP_BUTTON.secondary} disabled={pending}>
-          {pending ? "Saving..." : "Save display name"}
+          {pending ? "Saving…" : "Save display name"}
         </button>
-        <SavedNote state={state} />
+        <SavedNote state={state} pending={pending} />
       </div>
     </form>
   );
@@ -137,7 +151,9 @@ export function PasswordForm() {
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} onSubmit={onSubmit} className="flex flex-col gap-4">
+    // noValidate: the server's messages show inline (linked to the field)
+    // instead of the browser's bubble; it checks the same rules.
+    <form ref={formRef} action={formAction} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <div className="grid max-w-md gap-4">
         <div className="flex flex-col gap-2">
           <label htmlFor={passwordId} className={APP_LABEL}>
@@ -178,9 +194,9 @@ export function PasswordForm() {
       </p>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <button type="submit" className={APP_BUTTON.secondary} disabled={pending}>
-          {pending ? "Saving..." : "Change password"}
+          {pending ? "Saving…" : "Change password"}
         </button>
-        <SavedNote state={state} />
+        <SavedNote state={state} pending={pending} />
       </div>
     </form>
   );

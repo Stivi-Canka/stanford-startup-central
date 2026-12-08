@@ -105,37 +105,6 @@ export function Hero({
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_75%_32%_at_0%_100%,#04060b_0%,rgba(4,6,11,0.82)_50%,transparent_100%)]"
       />
 
-      {sign && (
-        <button
-          type="button"
-          aria-label={aboutLabel}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          aria-controls={dialogId}
-          onClick={openFrom}
-          style={{
-            left: sign.x + sign.width / 2 - Math.max(MIN_HIT, sign.width) / 2,
-            top: sign.y + sign.height / 2 - Math.max(MIN_HIT, sign.height) / 2,
-            width: Math.max(MIN_HIT, sign.width),
-            height: Math.max(MIN_HIT, sign.height),
-          }}
-          className={cn(
-            "group absolute z-10 rounded-sm transition-colors duration-200",
-            "hover:bg-amber-200/[0.06] hover:outline hover:outline-1 hover:outline-offset-2 hover:outline-amber-200/40",
-            SITE_FOCUS,
-          )}
-        >
-          {drawsOwnSign && <SignMark variant="sign" className="h-full w-full" />}
-          {/* A small caption on hover and keyboard focus, so the sign reads as a control. */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-full left-1/2 mb-3 -translate-x-1/2 whitespace-nowrap rounded-md border border-white/10 bg-site-card/90 px-2 py-1 text-xs font-medium text-zinc-100 opacity-0 shadow-lg shadow-black/40 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
-          >
-            About this site
-          </span>
-        </button>
-      )}
-
       {/* Compact, so it fits in the dark strip below the buildings; the sign keeps clear of it. */}
       <div className="mt-auto px-5 pb-6 sm:px-10 sm:pb-7 lg:px-14">
         <div ref={textRef} className="w-fit max-w-full">
@@ -171,6 +140,39 @@ export function Hero({
           </div>
         </div>
       </div>
+
+      {/* After the text block, so Tab reaches the heading's actions first. Named
+          like its caption, so speech users can say what they see. */}
+      {sign && (
+        <button
+          type="button"
+          aria-label="About this site"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-controls={dialogId}
+          onClick={openFrom}
+          style={{
+            left: sign.x + sign.width / 2 - Math.max(MIN_HIT, sign.width) / 2,
+            top: sign.y + sign.height / 2 - Math.max(MIN_HIT, sign.height) / 2,
+            width: Math.max(MIN_HIT, sign.width),
+            height: Math.max(MIN_HIT, sign.height),
+          }}
+          className={cn(
+            "group absolute z-10 rounded-sm transition-colors duration-200",
+            "hover:bg-amber-200/[0.06] hover:outline hover:outline-1 hover:outline-offset-2 hover:outline-amber-200/40",
+            SITE_FOCUS,
+          )}
+        >
+          {drawsOwnSign && <SignMark variant="sign" className="h-full w-full" />}
+          {/* A small caption on hover and keyboard focus, so the sign reads as a control. */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-full left-1/2 mb-3 -translate-x-1/2 whitespace-nowrap rounded-md border border-white/10 bg-site-card/90 px-2 py-1 text-xs font-medium text-zinc-100 opacity-0 shadow-lg shadow-black/40 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+          >
+            About this site
+          </span>
+        </button>
+      )}
 
       <AboutDialog id={dialogId} open={open} onClose={() => setOpen(false)} anchor={openerRef} labelledBy={aboutHeadingId}>
         {about}

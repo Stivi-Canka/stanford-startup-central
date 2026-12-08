@@ -72,7 +72,7 @@ export async function setRole(_prev: AccountFormState, formData: FormData): Prom
   if (!viewer) redirect(signInPath("/dashboard"));
 
   const role = readRole(formData);
-  if (!role) return { status: "error", field: "role", message: "Choose Founder or Investor to continue." };
+  if (!role) return { status: "error", field: "role", message: "Choose Founder or Investor." };
 
   const error = await saveProfile(viewer.id, { role });
   if (error) {
