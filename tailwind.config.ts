@@ -11,7 +11,39 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ["var(--font-geist-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
+        mono: ["var(--font-geist-mono)", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+      },
       colors: {
+        // Marketing system (DESIGN.md §1): the halftone scenes' palette.
+        site: {
+          ink: "#04060b",
+          "ink-day": "#05060c",
+          navy: "#121729",
+          card: "#070a12",
+          stone: "#efe6d2",
+          sand: "#d9c3a0",
+          gold: "#fde68a",
+          mosaic: "#e8c062",
+          slate: "#8a93a6",
+          amber: "#f2a65a",
+        },
+        // App system (DESIGN.md §2): graphite ASCII, the same by day and night.
+        app: {
+          bg: "#0b0c0e",
+          surface: "#111316",
+          raised: "#171a1e",
+          line: "#25282d",
+          "line-strong": "#3a3e45",
+          text: "#e7e6e3",
+          muted: "#a2a5ab",
+          faint: "#7f838a",
+          gold: "#d9b45c",
+          "gold-ink": "#16130b",
+          danger: "#f0958a",
+          ok: "#a9c7a4",
+        },
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         card: {

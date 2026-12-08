@@ -6,6 +6,24 @@ import type { Json, Tables } from "@/lib/supabase/database.types";
 
 export type Startup = Tables<"startups">;
 
+/**
+ * Columns for anything that shows a startup publicly (folders, dossiers,
+ * feeds). Never select created_by for public views: it's an account id.
+ */
+export const STARTUP_PUBLIC_COLUMNS =
+  "id, slug, name, one_liner, website, stage, sectors, location, founded_year, team_size, founders, raising, logo_path, listed, created_at, updated_at";
+
+/** What a closed folder in the catalogue shows. */
+export const STARTUP_FOLDER_COLUMNS = "id, slug, name, one_liner, stage, sectors, raising, logo_path";
+export type FolderStartup = Pick<Startup, "id" | "slug" | "name" | "one_liner" | "stage" | "sectors" | "raising" | "logo_path">;
+
+/** The public dossier page of a startup. */
+export const startupHref = (slug: string) => `/startups/${slug}`;
+
+/** Slugs as the database makes them (startups_slug_format): lower case letters and digits in hyphenated words. */
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const isSlug = (value: unknown): value is string => typeof value === "string" && value.length <= 72 && SLUG.test(value);
+
 export const NAME_MAX = 80;               // app-only; the database just requires a name
 export const ONE_LINER_MAX = 140;
 export const LOCATION_MAX = 80;
@@ -83,6 +101,11 @@ export function displayHost(url: string) {
   } catch {
     return url;
   }
+}
+
+/** "Dec 7, 2026" for any timestamp (UTC, so server and browser agree). */
+export function formatDate(timestamp: string) {
+  return new Date(timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
 /** The date a startup was added, like "Dec 7, 2026" (UTC, so server and browser agree). */

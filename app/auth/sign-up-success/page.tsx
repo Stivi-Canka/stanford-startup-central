@@ -13,7 +13,6 @@ import { Suspense } from "react";
 type SearchParams = Promise<{ role?: string | string[] }>;
 
 const NEXT_STEP: Record<Role, string> = {
-  general: "Open the link in that email to confirm your account. You'll be signed in and taken to the homepage.",
   founder: "Open the link in that email to confirm your account. You'll be signed in and can add your startup.",
   investor: "Open the link in that email to confirm your account. You'll be signed in and taken to the startups.",
 };

@@ -16,6 +16,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      follows: {
+        Row: {
+          created_at: string
+          follower_id: string
+          startup_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          follower_id?: string
+          startup_id: string
+        }
+        Update: {
+          created_at?: string
+          follower_id?: string
+          startup_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "follows_startup_id_fkey"
+            columns: ["startup_id"]
+            isOneToOne: false
+            referencedRelation: "startups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       milestones: {
         Row: {
           created_at: string
@@ -61,24 +88,66 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string
+          display_name: string | null
           id: string
-          role: string
+          role: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          display_name?: string | null
           id: string
-          role?: string
+          role?: string | null
           updated_at?: string
         }
         Update: {
           created_at?: string
+          display_name?: string | null
           id?: string
-          role?: string
+          role?: string | null
           updated_at?: string
         }
         Relationships: []
+      }
+      startup_updates: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          startup_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string
+          body: string
+          created_at?: string
+          id?: string
+          startup_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          startup_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "startup_updates_startup_id_fkey"
+            columns: ["startup_id"]
+            isOneToOne: false
+            referencedRelation: "startups"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       startups: {
         Row: {
@@ -87,13 +156,17 @@ export type Database = {
           founded_year: number | null
           founders: NonNullable<Json>
           id: string
+          listed: boolean
           location: string | null
+          logo_path: string | null
           name: string
           one_liner: string
           raising: boolean | null
           sectors: string[]
+          slug: string
           stage: string | null
           team_size: number | null
+          updated_at: string
           website: string | null
         }
         ComputedFields: never
@@ -103,13 +176,17 @@ export type Database = {
           founded_year?: number | null
           founders?: NonNullable<Json>
           id?: string
+          listed?: boolean
           location?: string | null
+          logo_path?: string | null
           name: string
           one_liner: string
           raising?: boolean | null
           sectors?: string[]
+          slug: string
           stage?: string | null
           team_size?: number | null
+          updated_at?: string
           website?: string | null
         }
         Update: {
@@ -118,20 +195,42 @@ export type Database = {
           founded_year?: number | null
           founders?: NonNullable<Json>
           id?: string
+          listed?: boolean
           location?: string | null
+          logo_path?: string | null
           name?: string
           one_liner?: string
           raising?: boolean | null
           sectors?: string[]
+          slug?: string
           stage?: string | null
           team_size?: number | null
+          updated_at?: string
           website?: string | null
         }
         Relationships: []
       }
     }
     Views: {
-      [_ in never]: never
+      startup_latest_updates: {
+        Row: {
+          body: string | null
+          created_at: string | null
+          id: string | null
+          startup_id: string | null
+          title: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "startup_updates_startup_id_fkey"
+            columns: ["startup_id"]
+            isOneToOne: false
+            referencedRelation: "startups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       [_ in never]: never

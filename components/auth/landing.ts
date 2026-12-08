@@ -5,7 +5,7 @@ import { isRole, type Role } from "@/lib/profiles";
 
 /** The account type named by ?role=, or general. */
 export function roleFromParam(value: string | null | undefined): Role {
-  return isRole(value) ? value : "general";
+  return isRole(value) ? value : "investor";
 }
 
 /**
@@ -32,7 +32,7 @@ export function landingPath(role: Role, startupId?: string | null): string {
 /** An auth page's link that keeps the chosen type (general is the default, so it's left out) and a safe ?next=. */
 export function authHref(path: string, role: Role, next?: string | null): string {
   const params = new URLSearchParams();
-  if (role !== "general") params.set("role", role);
+  params.set("role", role);
   const safe = safeNextPath(next);
   if (safe) params.set("next", safe);
   const query = params.toString();
@@ -41,10 +41,6 @@ export function authHref(path: string, role: Role, next?: string | null): string
 
 /** The sign-in card's heading and line for each type. */
 export const SIGN_IN_COPY: Record<Role, { title: string; description: string }> = {
-  general: {
-    title: "Sign in",
-    description: "Welcome back. Enter your email and password.",
-  },
   founder: {
     title: "Sign in as a founder",
     description: "You'll go to your startup's page, or to adding it if it isn't listed yet.",

@@ -37,7 +37,7 @@ export function SignUpFormFromParams(props: { className?: string }) {
 }
 
 export function SignUpForm({
-  initialRole = "general",
+  initialRole = "investor",
   next = null,
   className,
 }: {

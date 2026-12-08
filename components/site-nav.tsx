@@ -42,7 +42,15 @@ export function HeaderActions({ showSkyToggle = true }: { showSkyToggle?: boolea
  * sun/moon button (unless `showSkyToggle` is false) and Sign in / Sign up.
  * On phones the links and Sign in / Sign up move into a menu.
  */
-export function SiteNav({ showSkyToggle = true }: { showSkyToggle?: boolean }) {
+export function SiteNav({
+  showSkyToggle = true,
+  variant = "marketing",
+}: {
+  showSkyToggle?: boolean;
+  /** "marketing": over the scenes (DESIGN.md §1). "app": the graphite dashboards (§2), no sky toggle. */
+  variant?: "marketing" | "app";
+}) {
+  void variant; // Styled per variant by workstream A.
   return (
     <header className="relative z-20">
       <nav aria-label="Main" className="mx-auto max-w-6xl px-5 text-sm sm:px-8">

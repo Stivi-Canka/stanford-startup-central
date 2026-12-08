@@ -66,3 +66,26 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Design tokens as CSS variables, for inline styles and canvas code (DESIGN.md). */
+:root {
+  --site-ink: #04060b;
+  --site-navy: #121729;
+  --site-stone: #efe6d2;
+  --site-sand: #d9c3a0;
+  --site-gold: #fde68a;
+  --site-mosaic: #e8c062;
+  --site-slate: #8a93a6;
+  --app-bg: #0b0c0e;
+  --app-surface: #111316;
+  --app-raised: #171a1e;
+  --app-line: #25282d;
+  --app-line-strong: #3a3e45;
+  --app-text: #e7e6e3;
+  --app-muted: #a2a5ab;
+  --app-faint: #7f838a;
+  --app-gold: #d9b45c;
+  --app-danger: #f0958a;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+}

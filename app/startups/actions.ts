@@ -227,7 +227,8 @@ export async function createStartup(
   // created_by defaults to auth.uid() in the database, and RLS checks it.
   const { data, error } = await supabase
     .from("startups")
-    .insert(result.fields)
+    // slug is assigned by a database trigger, so it isn't sent.
+    .insert(result.fields as TablesInsert<"startups">)
     .select("id")
     .single();
   if (error || !data) {
