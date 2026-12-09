@@ -21,7 +21,6 @@ export default function AccountPage() {
       <AppPageHeader
         trail={[{ label: "dashboard", href: "/dashboard" }, { label: "settings" }]}
         title="Settings"
-        description="Your account type, display name, email and password."
       />
       <Suspense fallback={<SettingsSkeleton />}>
         <SettingsSections />

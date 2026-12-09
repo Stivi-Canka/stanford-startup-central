@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
+import { PRESSBOARD } from "@/components/archive/tokens";
 import { cn } from "@/lib/utils";
 
-// The app system's building blocks (DESIGN.md §2): graphite ASCII for
-// everything under /dashboard. Shared by the founder and investor dashboards
+// The dashboards' building blocks, in the Archive system (pressboard panels,
+// stone and gold; the app-* colours are the Archive palette). Shared by the founder and investor dashboards
 // and the account page. Change them here, not per page.
 
 /** The app's focus ring: 2px gold, offset 2px. */
@@ -11,16 +12,15 @@ export const APP_FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-gold";
 
 /**
- * The border of form controls (inputs, textareas, choice boxes): #666b73, the
+ * The border of form controls (inputs, textareas, choice boxes): #7d869b, the
  * `app-field` colour. It's what shows where a field is, so it reaches 3:1
- * (WCAG 1.4.11): 3.65:1 on app-bg, 3.47:1 on app-surface, 3.26:1 on
- * app-raised. Frames and secondary buttons keep app-line-strong.
+ * (WCAG 1.4.11): 4.2:1 on app-surface, 4.9:1 on the #0e1322 well. Frames and secondary buttons keep app-line-strong.
  */
 export const APP_FIELD_BORDER = "border-app-field";
 
 /** Text inputs and textareas. Add `aria-invalid` for the error border. */
 export const APP_INPUT = cn(
-  "w-full rounded-sm border bg-app-surface px-3 text-sm text-app-text placeholder:text-app-faint",
+  "w-full rounded-[3px] border bg-[#0e1322] px-3 text-sm text-app-text placeholder:text-app-faint",
   APP_FIELD_BORDER,
   "transition-colors hover:border-app-muted focus-visible:border-app-gold",
   "aria-[invalid=true]:border-app-danger disabled:cursor-not-allowed disabled:opacity-60",
@@ -41,9 +41,9 @@ export const APP_ERROR = "text-sm text-app-danger";
  * ignore the click in the handler; both are styled the same.
  */
 const BUTTON_BASE =
-  "inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-4 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [@media(pointer:coarse)]:h-11";
+  "inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-[3px] px-4 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [@media(pointer:coarse)]:h-11";
 export const APP_BUTTON = {
-  primary: cn(BUTTON_BASE, "bg-app-gold text-app-gold-ink hover:bg-[#e3c171]", APP_FOCUS),
+  primary: cn(BUTTON_BASE, "bg-[#efe6d2] text-[#1a1c22] hover:bg-white", APP_FOCUS),
   secondary: cn(BUTTON_BASE, "border border-app-line-strong text-app-text hover:bg-app-raised", APP_FOCUS),
   danger: cn(BUTTON_BASE, "border border-app-danger/70 text-app-danger hover:bg-app-danger/10", APP_FOCUS),
   ghost: cn(BUTTON_BASE, "text-app-muted hover:bg-app-raised hover:text-app-text", APP_FOCUS),
@@ -99,17 +99,17 @@ export function AppPageHeader({
     <header className={cn("flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between", className)}>
       <div className="min-w-0">
         {trail && trail.length > 0 && (
-          <nav aria-label="Breadcrumb" className="mb-3 font-mono text-xs text-app-faint">
+          <nav aria-label="Breadcrumb" className="mb-3 font-mono text-xs text-[#b8bfcc]">
             <ol className="flex flex-wrap items-center gap-x-1.5">
               {trail.map((item, i) => (
                 <li key={`${item.label}-${i}`} className="flex items-center gap-x-1.5">
                   {i > 0 && <span aria-hidden="true">/</span>}
                   {item.href ? (
-                    <Link href={item.href} className={cn("rounded-sm hover:text-app-text", APP_FOCUS)}>
+                    <Link href={item.href} className={cn("rounded-sm hover:text-[#f3ecdc]", APP_FOCUS)}>
                       {item.label}
                     </Link>
                   ) : (
-                    <span aria-current="page" className="text-app-muted">
+                    <span aria-current="page" className="text-[#d9dde6]">
                       {item.label}
                     </span>
                   )}
@@ -118,8 +118,8 @@ export function AppPageHeader({
             </ol>
           </nav>
         )}
-        <h1 className="break-words text-[28px] font-semibold leading-tight tracking-tight text-app-text">{title}</h1>
-        {description && <p className="mt-2 max-w-prose text-sm text-app-muted">{description}</p>}
+        <h1 className="break-words text-[32px] font-semibold leading-tight tracking-tight text-[#f3ecdc]">{title}</h1>
+        {description && <div className="mt-2 max-w-prose font-mono text-xs text-[#b8bfcc]">{description}</div>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </header>
@@ -127,9 +127,8 @@ export function AppPageHeader({
 }
 
 /**
- * A framed section whose title sits in the top border, like
- * "┌─ Updates ─────────┐". `meta` is optional mono text on the right of the
- * border. Pass `as="div"` when it isn't a document section.
+ * A pressboard panel with a mono title row (and optional `meta` on the
+ * right). Pass `as="div"` when it isn't a document section.
  */
 export function AppSection({
   title,
@@ -150,18 +149,19 @@ export function AppSection({
 }) {
   const headingId = id ? `${id}-title` : undefined;
   return (
-    <Tag id={id} aria-labelledby={Tag === "section" ? headingId : undefined} className={cn("relative rounded-sm border border-app-line bg-app-bg/60", className)}>
-      {/* One line at any width: a long title is cut short rather than wrapping below the border. */}
-      <div className="absolute -top-2.5 left-3 right-3 flex items-center justify-between gap-1">
-        <h2 id={headingId} className="min-w-0 truncate bg-app-bg px-1.5 font-mono text-xs text-app-muted">
-          <span aria-hidden="true" className="text-app-line-strong">
-            ─{" "}
-          </span>
+    <Tag
+      id={id}
+      aria-labelledby={Tag === "section" ? headingId : undefined}
+      className={cn("rounded-[4px] bg-app-surface shadow-[inset_0_1px_0_rgb(255_255_255/0.09),0_2px_8px_rgb(0_0_0/0.22)]", className)}
+      style={PRESSBOARD}
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-app-line px-4 py-2.5 sm:px-5">
+        <h2 id={headingId} className="min-w-0 truncate font-mono text-xs font-medium text-app-muted">
           {title}
         </h2>
-        {meta && <div className="shrink-0 whitespace-nowrap bg-app-bg px-1.5 font-mono text-xs text-app-faint">{meta}</div>}
+        {meta && <div className="shrink-0 whitespace-nowrap font-mono text-xs text-app-faint">{meta}</div>}
       </div>
-      <div className={cn("px-4 pb-4 pt-5 sm:px-5 sm:pb-5", bodyClassName)}>{children}</div>
+      <div className={cn("px-4 pb-4 pt-4 sm:px-5 sm:pb-5", bodyClassName)}>{children}</div>
     </Tag>
   );
 }
@@ -202,7 +202,7 @@ export function TileGrid({ children, className, label }: { children: React.React
     <ul
       aria-label={label}
       className={cn(
-        "grid grid-cols-1 gap-px overflow-hidden rounded-sm border border-app-line bg-app-line min-[420px]:grid-cols-2 lg:grid-cols-3",
+        "grid grid-cols-1 gap-px overflow-hidden rounded-[4px] bg-app-line shadow-[0_2px_8px_rgb(0_0_0/0.22)] min-[420px]:grid-cols-2 lg:grid-cols-3",
         className,
       )}
     >
@@ -250,7 +250,7 @@ export function Tile({
       >
         <Icon aria-hidden="true" strokeWidth={1.5} className="h-5 w-5 text-app-muted transition-colors group-hover:text-app-gold group-focus-visible:text-app-gold" />
         <span className="flex flex-col gap-1.5">
-          <span className="text-[15px] font-medium text-app-text decoration-app-gold underline-offset-4 group-hover:underline">
+          <span className="text-[15px] font-medium text-app-text transition-colors group-hover:text-[#f3d99a]">
             {label}
             {external && <span className="sr-only"> (opens in a new tab)</span>}
           </span>

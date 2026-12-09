@@ -41,18 +41,18 @@ export function SkeletonFrame({
   bodyClassName?: string;
 }) {
   return (
-    <div className={cn("relative rounded-sm border border-app-line bg-app-bg/60", className)}>
-      <div className="absolute -top-1.5 left-3 bg-app-bg px-1.5">
+    <div className={cn("relative rounded-[4px] bg-app-surface shadow-[inset_0_1px_0_rgb(255_255_255/0.09)]", className)}>
+      <div className="border-b border-app-line px-4 py-3 sm:px-5">
         <div className={cn(SKELETON_BLOCK, "h-3 w-28")} />
       </div>
-      <div className={cn("px-4 pb-4 pt-5 sm:px-5 sm:pb-5", bodyClassName)}>{children}</div>
+      <div className={cn("px-4 pb-4 pt-4 sm:px-5 sm:pb-5", bodyClassName)}>{children}</div>
     </div>
   );
 }
 
 /** A 40px field box (an input), or `className` for another height. */
 export function SkeletonInput({ className }: { className?: string }) {
-  return <div className={cn("h-10 rounded-sm border border-app-line bg-app-surface", className)} />;
+  return <div className={cn("h-10 rounded-[3px] border border-app-line bg-[#0e1322]", className)} />;
 }
 
 /** A button: 40px, 44px on touch screens, like APP_BUTTON. */

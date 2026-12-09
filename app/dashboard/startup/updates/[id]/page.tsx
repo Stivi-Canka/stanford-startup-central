@@ -27,7 +27,6 @@ export default function EditUpdatePage({ params }: Props) {
           { label: "edit" },
         ]}
         title="Edit update"
-        description="Changes show on your dossier and in followers' feeds as soon as you save."
       />
       <Suspense fallback={<UpdateFormSkeleton mode="edit" />}>
         <EditUpdate params={params} />

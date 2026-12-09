@@ -21,7 +21,7 @@ export default function NewStartupPage() {
       <AppPageHeader
         trail={[{ label: "dashboard", href: "/dashboard" }, { label: "create startup" }]}
         title="Create your startup"
-        description="Three short steps. Only the name and one-liner are required, and you can change everything later."
+        description="Only name and one-liner required."
       />
       <Suspense fallback={<CreateFlowSkeleton />}>
         <NewStartup />

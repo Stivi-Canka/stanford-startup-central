@@ -59,7 +59,7 @@ export function FollowingList({ rows, latestFailed = false }: { rows: FollowingR
       <EmptyState
         id={SECTION_ID}
         title="Startups"
-        message="You aren't following any startups yet. Follow startups in the catalogue to track their progress here."
+        message="Not following any startups yet."
         action={{ href: "/startups", label: "Browse startups" }}
       />
     );

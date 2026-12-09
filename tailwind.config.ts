@@ -31,17 +31,20 @@ export default {
         },
         // App system (DESIGN.md §2): graphite ASCII, the same by day and night.
         app: {
-          bg: "#0b0c0e",
-          surface: "#111316",
-          raised: "#171a1e",
-          line: "#25282d",
-          "line-strong": "#3a3e45",
-          field: "#666b73",
-          text: "#e7e6e3",
-          muted: "#a2a5ab",
-          faint: "#7f838a",
-          gold: "#d9b45c",
-          "gold-ink": "#16130b",
+          // The Archive palette (components/archive/tokens.ts). Pressboard
+          // surfaces; muted and faint pass AA on the panels and on the
+          // background (faint #a7aebe: 6.9:1 on surface, 5.1:1 on the background).
+          bg: "#151b2b",
+          surface: "#1c2438",
+          raised: "#232c44",
+          line: "#2c3550",
+          "line-strong": "#4a5470",
+          field: "#7d869b",
+          text: "#efe6d2",
+          muted: "#c9c3b6",
+          faint: "#a7aebe",
+          gold: "#e8c062",
+          "gold-ink": "#1a1c22",
           danger: "#f0958a",
           ok: "#a9c7a4",
         },

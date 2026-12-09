@@ -8,8 +8,8 @@ const BLOCK = "rounded-sm bg-app-raised";
 
 function Frame({ rows, children, className }: { rows: number; children: (i: number) => React.ReactNode; className?: string }) {
   return (
-    <div className={cn("relative rounded-sm border border-app-line bg-app-bg/60", className)}>
-      <div className="absolute -top-1.5 left-3 bg-app-bg px-1.5">
+    <div className={cn("relative rounded-[4px] bg-app-surface shadow-[inset_0_1px_0_rgb(255_255_255/0.09)]", className)}>
+      <div className="border-b border-app-line px-4 py-3 sm:px-5">
         <div className={cn(BLOCK, "h-3 w-28")} />
       </div>
       <div className="divide-y divide-app-line pt-2">

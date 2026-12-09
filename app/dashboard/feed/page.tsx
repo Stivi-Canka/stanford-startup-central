@@ -31,7 +31,7 @@ export default function FeedPage({ searchParams }: { searchParams: SearchParams 
       <AppPageHeader
         trail={[{ label: "dashboard", href: "/dashboard" }, { label: "updates" }]}
         title="Updates"
-        description="Progress updates from the startups you follow, newest first."
+        description="Newest first."
       />
       <Suspense fallback={<FeedSkeleton />}>
         <Feed searchParams={searchParams} />
@@ -69,7 +69,7 @@ async function Feed({ searchParams }: { searchParams: SearchParams }) {
       <EmptyState
         id={SECTION_ID}
         title="Updates"
-        message="You aren't following any startups yet. Follow startups in the catalogue and their updates will appear here."
+        message="Not following any startups yet."
         action={{ href: "/startups", label: "Browse startups" }}
       />
     );
@@ -93,14 +93,14 @@ async function Feed({ searchParams }: { searchParams: SearchParams }) {
       <EmptyState
         id={SECTION_ID}
         title="Older updates"
-        message="There are no older updates from the startups you follow."
+        message="No older updates."
         action={{ href: PATH, label: "Back to newest updates" }}
       />
     ) : (
       <EmptyState
         id={SECTION_ID}
         title="Updates"
-        message="The startups you follow haven't posted any updates yet."
+        message="No updates yet."
         action={{ href: "/startups", label: "Browse startups" }}
       />
     );

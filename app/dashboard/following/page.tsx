@@ -25,7 +25,7 @@ export default function FollowingPage() {
       <AppPageHeader
         trail={[{ label: "dashboard", href: "/dashboard" }, { label: "following" }]}
         title="Following"
-        description="The startups you follow, newest first. Only you can see this list."
+        description="Only you see this list."
       />
       <Suspense fallback={<FollowingSkeleton />}>
         <Following />

@@ -20,7 +20,6 @@ export default function LogoPage() {
       <AppPageHeader
         trail={[{ label: "dashboard", href: "/dashboard" }, { label: "logo" }]}
         title="Logo"
-        description="Shown on your folder in the catalogue and on your dossier. Without one, your startup uses its generated emblem."
       />
       <Suspense fallback={<LogoSkeleton />}>
         <Logo />

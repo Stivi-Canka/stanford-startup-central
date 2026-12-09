@@ -23,7 +23,6 @@ export default function DashboardError({ error, retry }: { error: unknown; retry
       <AppPageHeader
         trail={[{ label: "dashboard", href: "/dashboard" }]}
         title="Something went wrong"
-        description="This page couldn't load. Try again, or go back to your dashboard."
       />
       <p role="alert" className="sr-only">
         Something went wrong. This page couldn&apos;t load.

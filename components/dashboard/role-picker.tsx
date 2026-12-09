@@ -12,7 +12,7 @@ export function RolePicker({ viewer }: { viewer: Viewer }) {
       <AppPageHeader
         trail={[{ label: "dashboard" }]}
         title="Choose your account type"
-        description="It decides what your dashboard shows. You can switch later in Settings."
+        description="You can switch later."
       />
       <RolePickerForm />
       {viewer.email && (

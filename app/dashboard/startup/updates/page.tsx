@@ -37,7 +37,7 @@ export default function UpdatesPage({ searchParams }: Props) {
       <AppPageHeader
         trail={[{ label: "dashboard", href: "/dashboard" }, { label: "updates" }]}
         title="Updates"
-        description="Newest first. They show on your dossier and in the feeds of people who follow you."
+        description="Newest first."
         action={
           <Link href="/dashboard/startup/updates/new" className={cn(APP_BUTTON.primary, "[@media(pointer:coarse)]:h-11")}>
             <Plus aria-hidden="true" strokeWidth={1.5} />
@@ -96,7 +96,7 @@ async function UpdatesList({ searchParams }: Props) {
       >
         {updates.length === 0 ? (
           <div className="grid justify-items-start gap-4">
-            <p className="text-sm text-app-muted">No updates yet. Post one to tell followers what you&apos;re working on.</p>
+            <p className="text-sm text-app-muted">No updates yet.</p>
             <Link href="/dashboard/startup/updates/new" className={APP_BUTTON.secondary}>
               Post your first update
             </Link>

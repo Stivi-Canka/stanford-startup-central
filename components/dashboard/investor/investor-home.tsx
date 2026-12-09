@@ -25,7 +25,7 @@ export function InvestorHome({ viewer }: { viewer: Viewer }) {
       <AppPageHeader
         trail={[{ label: "dashboard" }]}
         title="Your startups"
-        description="The startups you follow and their latest updates. Only you can see who you follow."
+        description="Only you see your follows."
       />
       <Suspense fallback={<InvestorHomeSkeleton />}>
         <InvestorHomeBody viewerId={viewer.id} />
@@ -91,14 +91,14 @@ async function InvestorHomeBody({ viewerId }: { viewerId: string }) {
           <EmptyState
             id={SECTION_ID}
             title="Latest updates"
-            message="Follow startups in the catalogue and their progress updates will appear here."
+            message="Not following any startups yet."
             action={{ href: "/startups", label: "Browse startups" }}
           />
         ) : items.length === 0 ? (
           <EmptyState
             id={SECTION_ID}
             title="Latest updates"
-            message="The startups you follow haven't posted any updates yet."
+            message="No updates yet."
             action={{ href: "/startups", label: "Browse startups" }}
           />
         ) : (

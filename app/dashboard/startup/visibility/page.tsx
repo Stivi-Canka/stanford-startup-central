@@ -19,7 +19,6 @@ export default function VisibilityPage() {
       <AppPageHeader
         trail={[{ label: "dashboard", href: "/dashboard" }, { label: "visibility" }]}
         title="Visibility"
-        description="Choose who can see your startup and its updates. You can switch at any time."
       />
       <Suspense fallback={<VisibilitySkeleton />}>
         <Visibility />

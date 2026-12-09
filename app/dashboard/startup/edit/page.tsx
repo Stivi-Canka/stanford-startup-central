@@ -21,7 +21,6 @@ export default function EditStartupPage() {
       <AppPageHeader
         trail={[{ label: "dashboard", href: "/dashboard" }, { label: "edit startup" }]}
         title="Edit startup"
-        description="Saved changes show on your folder and your dossier right away."
       />
       <Suspense fallback={<StartupFormSkeleton />}>
         <EditStartup />

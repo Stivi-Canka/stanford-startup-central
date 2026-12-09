@@ -24,7 +24,6 @@ export default function NewUpdatePage() {
           { label: "new" },
         ]}
         title="Post an update"
-        description="What changed since your last one: a launch, a hire, a lesson. It shows on your dossier and in followers' feeds."
       />
       <Suspense fallback={<UpdateFormSkeleton mode="new" />}>
         <NewUpdate />

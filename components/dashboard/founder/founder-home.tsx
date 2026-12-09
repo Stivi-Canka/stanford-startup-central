@@ -37,7 +37,7 @@ export async function FounderHome({ viewer }: { viewer: Viewer }) {
         <AppPageHeader
           trail={[{ label: "dashboard" }]}
           title="Create your startup"
-          description="Three short steps. Only the name and one-liner are required, and you can change everything later."
+          description="Only name and one-liner required."
         />
         <div className="mt-10">
           <CreateStartupFlow maxYear={maxYear} />
@@ -158,7 +158,7 @@ async function StartupHome({ viewer, startup }: { viewer: Viewer; startup: OwnSt
         ) : updates.length === 0 ? (
           <div className="grid justify-items-start gap-4">
             <p className="text-sm text-app-muted">
-              No updates yet. Your first one tells followers what you&apos;re working on.
+              No updates yet.
             </p>
             <Link href="/dashboard/startup/updates/new" className={APP_BUTTON.secondary}>
               Post your first update
