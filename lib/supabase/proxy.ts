@@ -12,9 +12,10 @@ function isPublic(path: string) {
   return (
     path === "/" ||
     path === "/privacy" ||
-    // TEMPORARY (design-pass): the sample-data preview. Remove with app/preview.
+    // TEMPORARY (design-v2): the sample-data previews (/preview/style, the style
+    // tile). Remove with app/preview.
     path === "/preview" ||
-    /^\/preview\/[abc]\/?$/.test(path) ||
+    /^\/preview\/[a-z0-9-]+\/?$/.test(path) ||
     /^\/startups(\/[^/]+)?\/?$/.test(path) ||
     path.startsWith("/auth") ||
     path === "/sitemap.xml" ||

@@ -1,0 +1,202 @@
+import { ArrowUpRight } from "lucide-react";
+import { displayHost, formatAdded, formatDate, isSector, sectorLabel, type Founder, type Startup } from "@/lib/startups";
+import { wasEdited, type PublicUpdate } from "@/lib/updates";
+import { cn } from "@/lib/utils";
+import { StartupMark } from "./mark";
+import { RaisingLabel, StageTrack } from "./marks";
+import { BODY, FOCUS, H1, H2, H3, LEDE, META } from "./tokens";
+
+// The dossier (DESIGN.md §6.10): a white record laid on the page. The head
+// (mark, name, one-liner, actions), the record (label/value rows, only the
+// fields filled in), the updates (newest first) and the date it was added.
+// Everything from the database renders as plain text.
+
+export type DossierStartup = Pick<
+  Startup,
+  | "id"
+  | "slug"
+  | "name"
+  | "one_liner"
+  | "website"
+  | "stage"
+  | "sectors"
+  | "location"
+  | "founded_year"
+  | "team_size"
+  | "raising"
+  | "logo_path"
+  | "created_at"
+> & { founders: Founder[] };
+
+export type DossierUpdate = Pick<PublicUpdate, "id" | "title" | "body" | "created_at" | "updated_at">;
+
+/** The mark's side in the dossier's head. */
+export const DOSSIER_MARK_SIZE = 88;
+
+/** The website as a safe link target: http(s) only, else null (never rendered). */
+export function safeWebsite(url: string | null): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+const people = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "person" : "people"}`;
+
+/** The white sheet itself: padding, radius, shadow. */
+export const DOSSIER_SHEET = "rounded-[2px] bg-paper-sheet px-6 pb-10 pt-8 text-ink shadow-sheet sm:px-12 sm:pb-12 sm:pt-12";
+
+/** One label/value row of the record. */
+export function RecordRow({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+  return (
+    <div className={cn("grid grid-cols-[104px_minmax(0,1fr)] gap-4 border-b border-rule py-3 sm:grid-cols-[120px_minmax(0,1fr)]", className)}>
+      <dt className={cn(META, "pt-[3px]")}>{label}</dt>
+      <dd className="min-w-0 text-[15px] leading-[22px] text-ink">{children}</dd>
+    </div>
+  );
+}
+
+/** The website link: the host, an up-right arrow, opened in a new tab. */
+export function WebsiteLink({ href, className }: { href: string; className?: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer nofollow ugc"
+      className={cn(
+        "inline-flex min-h-9 items-center gap-1 rounded-[2px] text-[15px] text-ink underline decoration-rule-strong underline-offset-[3px] transition-colors duration-120 ease-out hover:decoration-gold-ink",
+        FOCUS,
+        className,
+      )}
+    >
+      {displayHost(href)}
+      <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-2" strokeWidth={1.5} />
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
+}
+
+export function Dossier({
+  startup,
+  updates,
+  actions,
+  headingId,
+  headingLevel = "h1",
+  logoSrc,
+  className,
+}: {
+  startup: DossierStartup;
+  /** Newest first. */
+  updates: DossierUpdate[];
+  /** A logo URL to show instead of the stored one (the editor's preview of a new upload). */
+  logoSrc?: string | null;
+  /** Follow and Copy link, rendered by the caller (Follow reads the session). */
+  actions?: React.ReactNode;
+  /** For the dialog's aria-labelledby. */
+  headingId?: string;
+  /** "h2" inside a page that has its own h1. */
+  headingLevel?: "h1" | "h2";
+  className?: string;
+}) {
+  const name = startup.name.trim() || "Untitled startup";
+  const website = safeWebsite(startup.website);
+  const sectors = startup.sectors.filter(isSector).map(sectorLabel);
+  const Heading = headingLevel;
+  const updatesId = headingId ? `${headingId}-updates` : undefined;
+
+  return (
+    <article aria-labelledby={headingId} className={cn(DOSSIER_SHEET, className)}>
+      <header className="flex items-start gap-4 pr-10 sm:gap-6">
+        <StartupMark
+          id={startup.id}
+          name={name}
+          logoPath={startup.logo_path}
+          src={logoSrc}
+          size={DOSSIER_MARK_SIZE}
+          priority
+          className="max-sm:!h-16 max-sm:!w-16"
+        />
+        <div className="min-w-0 pt-1">
+          <Heading id={headingId} className={cn(H1, "break-words")}>
+            {name}
+          </Heading>
+          {startup.one_liner && <p className={cn(LEDE, "mt-2 max-w-[60ch] break-words")}>{startup.one_liner}</p>}
+        </div>
+      </header>
+
+      {(actions || website) && (
+        <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 sm:pl-[112px]">
+          {actions}
+          {website && <WebsiteLink href={website} className="sm:ml-2" />}
+        </div>
+      )}
+
+      <dl className="mt-10 grid border-t border-rule md:grid-cols-2 md:gap-x-10">
+        {startup.stage && (
+          <RecordRow label="Stage">
+            <StageTrack stage={startup.stage} size="lg" />
+          </RecordRow>
+        )}
+        {/* Left out when the founders don't say. */}
+        {startup.raising !== null && (
+          <RecordRow label="Raising">
+            {startup.raising ? <RaisingLabel /> : <span className="text-ink-2">Not raising</span>}
+          </RecordRow>
+        )}
+        {sectors.length > 0 && <RecordRow label="Sectors">{sectors.join(", ")}</RecordRow>}
+        {startup.location && <RecordRow label="Location">{startup.location}</RecordRow>}
+        {startup.founded_year !== null && (
+          <RecordRow label="Founded">
+            <span className="font-mono text-[13px] leading-[22px]">{startup.founded_year}</span>
+          </RecordRow>
+        )}
+        {startup.team_size !== null && (
+          <RecordRow label="Team">
+            <span className="font-mono text-[13px] leading-[22px]">{people(startup.team_size)}</span>
+          </RecordRow>
+        )}
+        {startup.founders.length > 0 && (
+          <RecordRow label={startup.founders.length === 1 ? "Founder" : "Founders"} className="md:col-span-2">
+            <ul className="space-y-1">
+              {startup.founders.map((founder, i) => (
+                <li key={`${founder.name}-${i}`} className="min-w-0 break-words">
+                  <span className="font-semibold">{founder.name}</span>
+                  {founder.program && <span className="text-ink-2">, {founder.program}</span>}
+                </li>
+              ))}
+            </ul>
+          </RecordRow>
+        )}
+      </dl>
+
+      <section aria-labelledby={updatesId} className="mt-12">
+        <h2 id={updatesId} className={H2}>
+          Updates
+        </h2>
+        {updates.length === 0 ? (
+          <p className="mt-4 border-t border-rule pt-4 text-[15px] text-ink-2">No updates yet.</p>
+        ) : (
+          <ol className="mt-4 border-t border-rule">
+            {updates.map((update) => (
+              <li key={update.id} className="grid gap-1.5 border-b border-rule py-5 sm:grid-cols-[120px_minmax(0,1fr)] sm:gap-4">
+                <p className={cn(META, "sm:pt-[5px]")}>
+                  <time dateTime={update.created_at}>{formatDate(update.created_at)}</time>
+                  {wasEdited(update) && <span className="ml-3 sm:ml-0 sm:mt-1 sm:block">Edited</span>}
+                </p>
+                <div className="min-w-0">
+                  <h3 className={cn(H3, "break-words")}>{update.title}</h3>
+                  <p className={cn(BODY, "mt-1.5 max-w-[66ch] whitespace-pre-line break-words")}>{update.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      <p className={cn(META, "mt-10")}>Added {formatAdded(startup.created_at)}</p>
+    </article>
+  );
+}

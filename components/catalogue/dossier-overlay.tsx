@@ -103,9 +103,13 @@ export function DossierOverlay({ children }: { children: React.ReactNode }) {
           event.preventDefault();
           close();
         }}
-        onClose={() => {
+        onClose={(event) => {
           // The browser closed it without a cancel event (repeated Esc): just leave.
-          if (closing.current) return;
+          // A close event queued by our own cleanup (dialog.close() when the route is
+          // hidden, or React's second effect pass in development) can arrive after the
+          // effect has opened the dialog again. It's stale: ignore it, or the overlay
+          // would leave the moment it opened.
+          if (closing.current || event.currentTarget.open) return;
           closing.current = true;
           leave();
         }}

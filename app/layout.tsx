@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { ARCHIVE_FONT_VARS } from "@/lib/fonts";
+import { PAPER_FONT_VARS } from "@/lib/fonts";
 import { SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -39,7 +39,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`dark ${geistSans.variable} ${geistMono.variable} ${ARCHIVE_FONT_VARS}`}>
+    <html lang="en" className={`dark ${geistSans.variable} ${geistMono.variable} ${PAPER_FONT_VARS}`}>
       <body className="bg-site-ink font-sans text-white antialiased [color-scheme:dark]">{children}</body>
     </html>
   );

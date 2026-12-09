@@ -89,4 +89,25 @@
   --app-danger: #f0958a;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  /* The Print (DESIGN.md §2). */
+  --paper: #e9e7e2;
+  --paper-board: #f3f1ec;
+  --paper-back: #e6e2da;
+  --paper-sheet: #ffffff;
+  --paper-wash: #f1efea;
+  --rule: #d3cfc7;
+  --rule-strong: #b7b2a9;
+  --field: #827d74;
+  --ink: #1c1b19;
+  --ink-2: #56524b;
+  --ink-3: #6b665e;
+  --gold: #d6af4d;
+  --gold-ink: #7a5a12;
+  --danger: #a3301e;
+  --ok: #3d6b3a;
+
+  /* The faces by role (DESIGN.md §3, tailwind font-sans / font-mono). */
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
 }

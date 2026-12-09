@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 // and every page checks again with requireViewer().
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative isolate flex min-h-svh flex-col text-app-text [color-scheme:dark] [--font-geist-mono:var(--font-plex-mono)]">
+    <div className="relative isolate flex min-h-svh flex-col text-app-text [color-scheme:dark] [--font-mono:var(--font-plex-mono)]">
       <ArchiveBackground />
       <SiteNav variant="app" showSkyToggle={false} />
       <main id="main" className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-5 pb-20 pt-8 sm:px-8 sm:pt-12">{children}</main>
