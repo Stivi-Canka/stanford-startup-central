@@ -15,9 +15,7 @@ function readTime(): "day" | "night" | null {
 // dividers between the parts of each page.
 
 export const VARIANTS = [
-  { key: "a", label: "A", name: "Observatory" },
   { key: "b", label: "B", name: "Archive" },
-  { key: "c", label: "C", name: "Editorial" },
 ] as const;
 export type VariantKey = (typeof VARIANTS)[number]["key"];
 

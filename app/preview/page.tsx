@@ -1,22 +1,12 @@
 import { PreviewBar } from "@/app/preview/_shared/chrome";
 
-// TEMPORARY (design-pass preview): the index of the three directions.
+// TEMPORARY (design-pass preview): the index. Direction B (Archive) was chosen and is live; A and C were removed.
 
 const DIRECTIONS = [
-  {
-    key: "a",
-    title: "A. Observatory",
-    body: "The Dish as the metaphor. Startups are channels in a console: a status light for Raising, a signal line of recent updates, readouts set in a dot-matrix face. Night palette, gold for what's live.",
-  },
   {
     key: "b",
     title: "B. Archive",
     body: "The folder made real. Navy pressboard folders, wider than tall, with the tab cut into their shape, a paper sheet peeking out, a label with the name and a gold Raising stamp. Opened, the dossier is a typed record on paper. The dashboard is your own dossier being edited.",
-  },
-  {
-    key: "c",
-    title: "C. Editorial",
-    body: "Type first. The catalogue is an index set in a serif, with rows of dots leading from each name to its stage, gold where a startup is raising. Generous space; dot art only as accents.",
   },
 ];
 
@@ -25,7 +15,7 @@ export default function PreviewIndex() {
     <main className="mx-auto max-w-3xl px-5 pb-32 pt-16 [font-family:ui-sans-serif,system-ui,sans-serif] sm:px-8">
       <h1 className="text-2xl font-semibold tracking-tight">Design preview</h1>
       <p className="mt-3 max-w-prose leading-relaxed text-neutral-300">
-        Three directions for the catalogue, the dossier and the dashboards. Each page shows the catalogue with six
+        The Archive direction for the catalogue, the dossier and the dashboards. It shows the catalogue with six
         sample startups (the filters work), an open dossier, the founder dashboard and the base components. All data is
         made up. Switch night and day at the bottom of the screen.
       </p>
