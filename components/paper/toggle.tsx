@@ -65,7 +65,7 @@ export function Switch({
         aria-label={label}
         onClick={() => onCheckedChange(!checked)}
         className={cn(
-          "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-120 ease-out [@media(pointer:coarse)]:my-3",
+          "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-120 ease-out after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']",
           checked ? "bg-ink" : "bg-field",
           FOCUS,
         )}

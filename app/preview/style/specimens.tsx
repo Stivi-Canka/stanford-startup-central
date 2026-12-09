@@ -12,7 +12,7 @@ import { Menu, MenuButton, MENU_ITEM, MENU_SHEET, MenuContent, MenuRadioGroup, M
 import { Tabs } from "@/components/paper/tabs";
 import { Tile, TileGrid } from "@/components/paper/tiles";
 import { RaisingToggle, Switch } from "@/components/paper/toggle";
-import { BODY, H1, H2, H3, LABEL, LEDE, LINK, META, PAGE, READOUT } from "@/components/paper/tokens";
+import { BODY, H1, H2, H3, LABEL, LEDE, LINK, META, PAGE, READOUT, TOUCH_LINK } from "@/components/paper/tokens";
 import { formatDate, SECTORS, STAGES, type Sector } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 import { SAMPLE_LOGO } from "./sample-logo";
@@ -322,7 +322,7 @@ export function DashboardSpecimen() {
             <li key={update.id} className="border-b border-rule py-5">
               <div className="flex items-center gap-3">
                 <StartupMark id={startup.id} name={startup.name} size={40} />
-                <a href="#top" className={cn(LINK, "text-[15px] font-semibold tracking-[-0.01em] no-underline hover:underline")}>
+                <a href="#top" className={cn(LINK, TOUCH_LINK, "text-[15px] font-semibold tracking-[-0.01em] no-underline hover:underline")}>
                   {startup.name}
                 </a>
                 <time dateTime={update.created_at} className={cn(META, "ml-auto")}>

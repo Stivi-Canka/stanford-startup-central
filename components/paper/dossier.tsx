@@ -67,7 +67,7 @@ export function WebsiteLink({ href, className }: { href: string; className?: str
       target="_blank"
       rel="noopener noreferrer nofollow ugc"
       className={cn(
-        "inline-flex min-h-9 items-center gap-1 rounded-[2px] text-[15px] text-ink underline decoration-rule-strong underline-offset-[3px] transition-colors duration-120 ease-out hover:decoration-gold-ink",
+        "inline-flex min-h-9 items-center gap-1 rounded-[2px] text-[15px] [@media(pointer:coarse)]:min-h-11 text-ink underline decoration-rule-strong underline-offset-[3px] transition-colors duration-120 ease-out hover:decoration-gold-ink",
         FOCUS,
         className,
       )}

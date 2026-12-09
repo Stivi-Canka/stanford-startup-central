@@ -2,7 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import { SAMPLE_STARTUPS } from "@/app/preview/_shared/sample";
 import { buttonClass } from "@/components/paper/button";
-import { LINK, PAGE } from "@/components/paper/tokens";
+import { LINK, PAGE, TOUCH_LINK } from "@/components/paper/tokens";
 import { DISCLAIMER } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { CatalogueDemo, SampleDossier } from "./catalogue-demo";
@@ -79,7 +79,7 @@ export default function StyleTile() {
       <footer className="border-t border-rule">
         <div className={cn(PAGE, "flex flex-wrap items-center justify-between gap-3 py-6 font-mono text-xs leading-4 text-ink-3")}>
           <p>{DISCLAIMER}</p>
-          <a href="#top" className={cn(LINK, "text-ink-3 hover:text-ink")}>
+          <a href="#top" className={cn(LINK, TOUCH_LINK, "text-ink-3 hover:text-ink")}>
             Privacy
           </a>
         </div>

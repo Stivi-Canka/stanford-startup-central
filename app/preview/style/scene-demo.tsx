@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button, buttonClass } from "@/components/paper/button";
 import { Field, Input } from "@/components/paper/field";
-import { LINK, META } from "@/components/paper/tokens";
+import { LINK, META, TOUCH_LINK } from "@/components/paper/tokens";
 import { cn } from "@/lib/utils";
 import { HeaderPreview } from "./catalogue-demo";
 
@@ -58,12 +58,12 @@ export function SceneDemo() {
             Sign in
           </Button>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm">
-            <a href="#scene" className={LINK}>
+            <a href="#scene" className={cn(LINK, TOUCH_LINK)}>
               Forgot password?
             </a>
             <p className="text-ink-2">
               New here?{" "}
-              <a href="#scene" className={LINK}>
+              <a href="#scene" className={cn(LINK, TOUCH_LINK)}>
                 Create an account
               </a>
             </p>

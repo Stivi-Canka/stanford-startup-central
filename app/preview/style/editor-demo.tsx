@@ -10,7 +10,7 @@ import { StartupFolder } from "@/components/paper/folder";
 import { StartupMark } from "@/components/paper/mark";
 import { Menu, MenuButton, MenuContent, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from "@/components/paper/menu";
 import { Switch } from "@/components/paper/toggle";
-import { BODY, FOCUS, H1, H2, H3, LABEL, LEDE, LINK, META } from "@/components/paper/tokens";
+import { BODY, FOCUS, H1, H2, H3, LABEL, LEDE, LINK, META, TOUCH_LINK } from "@/components/paper/tokens";
 import { formatDate, SECTORS, STAGES, type Founder, type Sector, type Stage } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 
 /** Inline fields: the text they become, over a dashed rule that says "editable". */
 const INLINE =
-  "block w-full min-w-0 rounded-[2px] border-0 border-b border-dashed border-rule-strong bg-transparent px-0 py-0.5 text-ink placeholder:text-ink-3 transition-colors duration-120 ease-out hover:border-field focus-visible:border-solid focus-visible:border-ink " +
+  "block w-full min-w-0 rounded-[2px] border-0 border-b border-dashed border-rule-strong bg-transparent px-0 py-0.5 text-ink placeholder:text-ink-3 [@media(pointer:coarse)]:py-3 transition-colors duration-120 ease-out hover:border-field focus-visible:border-solid focus-visible:border-ink " +
   FOCUS +
   " focus-visible:outline-offset-4";
 
@@ -116,7 +116,7 @@ export function EditorDemo() {
 
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 sm:pl-[112px]">
           <Switch checked={listed} onCheckedChange={setListed} label="Listed in the catalogue" onText="Listed" offText="Hidden" />
-          <a href="#dossier" className={cn(LINK, "text-[15px]")}>
+          <a href="#dossier" className={cn(LINK, TOUCH_LINK, "text-[15px]")}>
             View public dossier
           </a>
           <Button variant="quiet" size="xs" className="-ml-2.5 sm:hidden">

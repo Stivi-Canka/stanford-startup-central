@@ -19,6 +19,9 @@ export const EASE = "transition-colors duration-120 ease-out";
 /** 44px tap targets on touch screens. */
 export const TOUCH = "[@media(pointer:coarse)]:min-h-11";
 
+/** A standalone link (not inside a sentence): 44px tall on touch screens. */
+export const TOUCH_LINK = "[@media(pointer:coarse)]:inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center";
+
 /** Page width and gutters (20 / 32 / 48px). */
 export const PAGE = "mx-auto w-full max-w-6xl px-5 sm:px-8 lg:px-12";
 
