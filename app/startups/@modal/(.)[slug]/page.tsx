@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { dossierMetadata, loadDossier } from "@/app/startups/_lib/dossier";
-import { DossierFollow } from "@/components/catalogue/dossier-follow";
+import { DossierActions } from "@/components/catalogue/dossier-actions";
 import { DossierOverlay, OverlayTitle } from "@/components/catalogue/dossier-overlay";
 import { DossierLoadError, DossierMissing } from "@/components/catalogue/dossier-states";
-import { dossierTitleId } from "@/components/catalogue/styles";
-import { Dossier } from "@/components/startups/dossier";
-import { DossierSkeleton } from "@/components/startups/dossier-skeleton";
+import { dossierTitleId } from "@/components/catalogue/dossier-ids";
+import { Dossier } from "@/components/paper/dossier";
+import { DossierSkeleton } from "@/components/catalogue/dossier-skeleton";
 import { startupHref } from "@/lib/startups";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -23,12 +23,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 // streams in. A reload or a shared link renders app/startups/[slug] instead.
 
 /** Phones: the sheet fills the screen. */
-const SHEET = "max-sm:min-h-svh max-sm:rounded-none max-sm:ring-0";
+const SHEET = "max-sm:min-h-svh max-sm:rounded-none max-sm:shadow-none";
 
 export default function DossierOverlayPage({ params }: Props) {
   return (
     <DossierOverlay>
-      <Suspense fallback={<DossierSkeleton variant="overlay" className={SHEET} />}>
+      <Suspense fallback={<DossierSkeleton className={SHEET} />}>
         {params.then(({ slug }) => (
           <OverlayDossier slug={slug} />
         ))}
@@ -63,9 +63,8 @@ async function OverlayDossier({ slug }: { slug: string }) {
       <Dossier
         startup={startup}
         updates={updates}
-        variant="overlay"
         headingId={titleId}
-        followSlot={<DossierFollow startup={startup} />}
+        actions={<DossierActions startup={startup} />}
         className={SHEET}
       />
     </>

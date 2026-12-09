@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import type { ActionState } from "@/components/dashboard/founder/startup-model";
 import { readUpdateValues, validateUpdate, type UpdateFormState } from "@/components/dashboard/founder/update-model";
 import { getViewer } from "@/lib/auth";
@@ -11,10 +10,12 @@ import { createClient } from "@/lib/supabase/server";
 // Server Actions for progress updates: post, edit and delete. Each checks the
 // session, finds the viewer's own startup (created_by = viewer.id) and only
 // touches updates of that startup; RLS (owner-only writes) is the final guard.
+// They answer with a state rather than redirecting, so the founder's dashboard
+// (where the composer and the list sit next to the record) stays mounted and
+// keeps any unsaved edits.
 
 const SIGNED_OUT = "Your session has ended. Sign in again, then try once more.";
 const NOT_FOUND = "This update couldn't be found. It may have been deleted.";
-const LIST = "/dashboard/startup/updates";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -56,7 +57,7 @@ export async function postUpdate(_prev: UpdateFormState, formData: FormData): Pr
   }
 
   revalidateEverywhere();
-  redirect(`${LIST}?posted=1`);
+  return { status: "posted", message: "Update posted." };
 }
 
 export async function saveUpdate(_prev: UpdateFormState, formData: FormData): Promise<UpdateFormState> {
@@ -86,7 +87,7 @@ export async function saveUpdate(_prev: UpdateFormState, formData: FormData): Pr
   if (!data || data.length === 0) return { status: "error", message: NOT_FOUND, values };
 
   revalidateEverywhere();
-  redirect(`${LIST}?saved=1`);
+  return { status: "saved", message: "Update saved.", values };
 }
 
 export async function deleteUpdate(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -112,5 +113,5 @@ export async function deleteUpdate(_prev: ActionState, formData: FormData): Prom
   if (!data || data.length === 0) return { status: "error", message: NOT_FOUND };
 
   revalidateEverywhere();
-  redirect(`${LIST}?deleted=1`);
+  return { status: "success", message: "Update deleted." };
 }

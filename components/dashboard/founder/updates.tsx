@@ -1,0 +1,380 @@
+"use client";
+
+import { startTransition, useActionState, useCallback, useEffect, useId, useRef, useState } from "react";
+import { deleteUpdate, postUpdate, saveUpdate } from "@/app/dashboard/startup/updates/actions";
+import type { ActionState } from "@/components/dashboard/founder/startup-model";
+import { normalizeBody, type UpdateFormState } from "@/components/dashboard/founder/update-model";
+import { Button } from "@/components/paper/button";
+import { Field, Input, Textarea } from "@/components/paper/field";
+import { BODY, H2, H3, META } from "@/components/paper/tokens";
+import { charLength, formatDate } from "@/lib/startups";
+import { UPDATE_BODY_MAX, UPDATE_TITLE_MAX, wasEdited } from "@/lib/updates";
+import { cn } from "@/lib/utils";
+import { submitWithoutReset, useFocusFirstError } from "./fields";
+
+// The sheet's Updates (DESIGN.md §6.11): the composer on folder stock, then
+// the founder's updates as the dossier lists them, each with Edit (the row
+// turns into its form) and Delete (with an inline confirm). The actions answer
+// with a state, so nothing here reloads the page or drops unsaved record edits.
+
+export type EditorUpdate = { id: string; title: string; body: string; created_at: string; updated_at: string };
+
+const idleUpdate: UpdateFormState = { status: "idle" };
+const idle: ActionState = { status: "idle" };
+
+const titleLength = (value: string) => charLength(value.replace(/\s+/g, " ").trim());
+const bodyLength = (value: string) => charLength(normalizeBody(value));
+
+/** The date column of a row, as the dossier has it. From 560px of sheet the date takes its own column. */
+const ROW = "grid scroll-mt-24 gap-1.5 border-b border-rule py-5 [@container(min-width:560px)]:grid-cols-[120px_minmax(0,1fr)] [@container(min-width:560px)]:gap-4";
+
+export function UpdatesSection({
+  enabled,
+  updates,
+  total,
+  failed,
+}: {
+  /** False until the startup exists: the composer is shown, disabled. */
+  enabled: boolean;
+  updates: EditorUpdate[];
+  total: number;
+  failed?: boolean;
+}) {
+  const headingId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  return (
+    <section aria-labelledby={headingId} className="pt-12">
+      <h2 id={headingId} ref={headingRef} tabIndex={-1} className={cn(H2, "outline-none")}>
+        Updates
+      </h2>
+      <Composer disabled={!enabled} />
+      {enabled &&
+        (failed ? (
+          <p className="mt-6 border-t border-rule pt-4 text-[15px] text-ink-2">Couldn&apos;t load your updates. Reload the page to try again.</p>
+        ) : updates.length === 0 ? (
+          <p className="mt-6 border-t border-rule pt-4 text-[15px] text-ink-2">No updates yet.</p>
+        ) : (
+          <UpdatesList updates={updates} total={total} headingRef={headingRef} />
+        ))}
+    </section>
+  );
+}
+
+function Composer({ disabled }: { disabled: boolean }) {
+  const [state, formAction, pending] = useActionState(postUpdate, idleUpdate);
+  const ids = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [posted, setPosted] = useState(false);
+  useFocusFirstError(formRef, state);
+
+  // Posted: clear the composer and say so for 3 seconds.
+  const [seen, setSeen] = useState(state);
+  if (seen !== state) {
+    setSeen(state);
+    if (state.status === "posted") {
+      setTitle("");
+      setBody("");
+      setPosted(true);
+    }
+  }
+  useEffect(() => {
+    if (!posted) return;
+    const timer = window.setTimeout(() => setPosted(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [posted]);
+
+  const errors = state.status === "error" ? (state.errors ?? {}) : {};
+  const formError = state.status === "error" && !errors.title && !errors.body ? state.message : null;
+
+  return (
+    <form
+      ref={formRef}
+      action={formAction}
+      onSubmit={submitWithoutReset(formAction)}
+      noValidate
+      aria-busy={pending || undefined}
+      className="mt-5 rounded-[2px] border border-rule bg-paper-board p-5"
+    >
+      <fieldset disabled={disabled} className="min-w-0 space-y-4">
+        <legend className="sr-only">New update</legend>
+        {disabled && <p className="text-[15px] leading-[22px] text-ink-2">Create your startup first to add a logo and post updates.</p>}
+        <Field id={`${ids}-title`} label="New update" count={titleLength(title)} max={UPDATE_TITLE_MAX} error={errors.title}>
+          {(control) => (
+            <Input
+              {...control}
+              name="title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="What changed"
+              autoComplete="off"
+            />
+          )}
+        </Field>
+        <Field
+          id={`${ids}-body`}
+          label="Details"
+          count={bodyLength(body)}
+          max={UPDATE_BODY_MAX}
+          hint="Plain text. Line breaks are kept."
+          error={errors.body}
+        >
+          {(control) => (
+            <Textarea
+              {...control}
+              name="body"
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              className="min-h-28 disabled:cursor-not-allowed disabled:opacity-45"
+            />
+          )}
+        </Field>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Button type="submit" disabled={disabled || pending}>
+            {pending ? "Posting…" : "Post update"}
+          </Button>
+          <p aria-live="polite" className={cn("text-sm leading-5", formError ? "text-danger" : "text-ok")}>
+            {formError ?? (posted ? "Posted" : "")}
+          </p>
+        </div>
+      </fieldset>
+    </form>
+  );
+}
+
+function UpdatesList({
+  updates,
+  total,
+  headingRef,
+}: {
+  updates: EditorUpdate[];
+  total: number;
+  headingRef: React.RefObject<HTMLHeadingElement | null>;
+}) {
+  const [deleteState, deleteAction, deleting] = useActionState(deleteUpdate, idle);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const listRef = useRef<HTMLOListElement>(null);
+  /** After an edit closes or a confirm is cancelled: the row whose Edit or Delete button takes focus back. */
+  const refocus = useRef<{ id: string; button: "edit" | "delete" } | null>(null);
+  const [deleted, setDeleted] = useState(0);
+
+  const [seen, setSeen] = useState(deleteState);
+  if (seen !== deleteState) {
+    setSeen(deleteState);
+    setDeletingId(null);
+    if (deleteState.status === "success") {
+      setConfirmId(null);
+      setNotice({ tone: "ok", text: deleteState.message ?? "Update deleted." });
+      setDeleted((n) => n + 1);
+    } else if (deleteState.status === "error") {
+      setNotice({ tone: "error", text: deleteState.message ?? "Couldn't delete the update. Please try again." });
+    }
+  }
+
+  // The deleted row is gone: put focus on the section's heading.
+  useEffect(() => {
+    if (deleted > 0) headingRef.current?.focus();
+  }, [deleted, headingRef]);
+
+  useEffect(() => {
+    const target = refocus.current;
+    if (!target) return;
+    refocus.current = null;
+    listRef.current?.querySelector<HTMLElement>(`[data-row="${target.id}"][data-action="${target.button}"]`)?.focus();
+  }, [editingId, confirmId]);
+
+  // Older links (/dashboard/startup/updates/<id>) arrive as #update-<id>: open that update's form.
+  useEffect(() => {
+    const match = /^#update-([0-9a-f-]{36})$/i.exec(window.location.hash);
+    const id = match?.[1].toLowerCase();
+    if (id && updates.some((u) => u.id === id)) {
+      setEditingId(id);
+      document.getElementById(`update-${id}`)?.scrollIntoView({ block: "start" });
+    }
+    // Only on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const closeEdit = useCallback((id: string) => {
+    refocus.current = { id, button: "edit" };
+    setEditingId(null);
+  }, []);
+
+  function confirmDelete(id: string) {
+    setDeletingId(id);
+    setNotice(null);
+    const formData = new FormData();
+    formData.set("update_id", id);
+    startTransition(() => deleteAction(formData));
+  }
+
+  return (
+    <>
+      <p
+        aria-live="polite"
+        className={cn("text-sm leading-5", notice ? "mt-4" : "sr-only", notice?.tone === "error" ? "text-danger" : "text-ok")}
+      >
+        {notice?.text}
+      </p>
+      <ol ref={listRef} className="mt-6 border-t border-rule">
+        {updates.map((update) => {
+          const editing = editingId === update.id;
+          const confirming = confirmId === update.id;
+          const busy = deleting && deletingId === update.id;
+          return (
+            <li key={update.id} id={`update-${update.id}`} className={ROW}>
+              <p className={cn(META, "[@container(min-width:560px)]:pt-[5px]")}>
+                <time dateTime={update.created_at}>{formatDate(update.created_at)}</time>
+                {wasEdited(update) && <span className="ml-3 [@container(min-width:560px)]:ml-0 [@container(min-width:560px)]:mt-1 [@container(min-width:560px)]:block">Edited</span>}
+              </p>
+              <div className="min-w-0">
+                {editing ? (
+                  <EditUpdateForm update={update} onClose={closeEdit} />
+                ) : (
+                  <>
+                    <h3 className={cn(H3, "break-words")}>{update.title}</h3>
+                    <p className={cn(BODY, "mt-1.5 max-w-[66ch] whitespace-pre-line break-words")}>{update.body}</p>
+                    {confirming ? (
+                      <div
+                        role="group"
+                        aria-label={`Delete “${update.title}”`}
+                        className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[2px] border border-rule bg-paper-board px-4 py-3"
+                        onKeyDown={(event) => {
+                          if (event.key === "Escape" && !busy) {
+                            event.preventDefault();
+                            refocus.current = { id: update.id, button: "delete" };
+                            setConfirmId(null);
+                          }
+                        }}
+                      >
+                        <p className="mr-auto text-sm leading-5 text-ink">Delete this update? It can&apos;t be undone.</p>
+                        <span className="flex gap-2">
+                          <Button
+                            variant="quiet"
+                            size="xs"
+                            disabled={busy}
+                            onClick={() => {
+                              refocus.current = { id: update.id, button: "delete" };
+                              setConfirmId(null);
+                            }}
+                          >
+                            Cancel
+                          </Button>
+                          <ConfirmButton busy={busy} onClick={() => confirmDelete(update.id)} />
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="-ml-2.5 mt-2 flex gap-1">
+                        <Button
+                          variant="quiet"
+                          size="xs"
+                          data-row={update.id}
+                          data-action="edit"
+                          onClick={() => {
+                            setConfirmId(null);
+                            setEditingId(update.id);
+                          }}
+                        >
+                          Edit<span className="sr-only"> &ldquo;{update.title}&rdquo;</span>
+                        </Button>
+                        <Button
+                          variant="quiet"
+                          size="xs"
+                          data-row={update.id}
+                          data-action="delete"
+                          className="text-danger hover:text-danger"
+                          onClick={() => setConfirmId(update.id)}
+                        >
+                          Delete<span className="sr-only"> &ldquo;{update.title}&rdquo;</span>
+                        </Button>
+                      </span>
+                    )}
+                  </>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {total > updates.length && (
+        <p className={cn(META, "mt-4")}>
+          Showing the newest {updates.length} of {total.toLocaleString("en-US")}.
+        </p>
+      )}
+    </>
+  );
+}
+
+/** "Delete update", focused when the confirm opens. */
+function ConfirmButton({ busy, onClick }: { busy: boolean; onClick: () => void }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+  return (
+    <Button ref={ref} variant="danger" size="xs" aria-disabled={busy || undefined} onClick={() => !busy && onClick()}>
+      {busy ? "Deleting…" : "Delete update"}
+    </Button>
+  );
+}
+
+function EditUpdateForm({ update, onClose }: { update: EditorUpdate; onClose: (id: string) => void }) {
+  const [state, formAction, pending] = useActionState(saveUpdate, idleUpdate);
+  const ids = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+  const [title, setTitle] = useState(update.title);
+  const [body, setBody] = useState(update.body);
+  useFocusFirstError(formRef, state);
+
+  useEffect(() => titleRef.current?.focus(), []);
+  useEffect(() => {
+    if (state.status === "saved") onClose(update.id);
+  }, [state, onClose, update.id]);
+
+  const errors = state.status === "error" ? (state.errors ?? {}) : {};
+  const formError = state.status === "error" && !errors.title && !errors.body ? state.message : null;
+
+  return (
+    <form
+      ref={formRef}
+      action={formAction}
+      onSubmit={submitWithoutReset(formAction)}
+      noValidate
+      aria-busy={pending || undefined}
+      aria-label={`Edit “${update.title}”`}
+      className="space-y-4"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !pending) {
+          event.preventDefault();
+          onClose(update.id);
+        }
+      }}
+    >
+      <input type="hidden" name="update_id" value={update.id} />
+      <Field id={`${ids}-title`} label="Title" count={titleLength(title)} max={UPDATE_TITLE_MAX} error={errors.title}>
+        {(control) => (
+          <Input {...control} ref={titleRef} name="title" value={title} onChange={(e) => setTitle(e.target.value)} autoComplete="off" />
+        )}
+      </Field>
+      <Field id={`${ids}-body`} label="Details" count={bodyLength(body)} max={UPDATE_BODY_MAX} error={errors.body}>
+        {(control) => <Textarea {...control} name="body" value={body} onChange={(e) => setBody(e.target.value)} className="min-h-36" />}
+      </Field>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Button type="submit" size="sm" disabled={pending}>
+          {pending ? "Saving…" : "Save update"}
+        </Button>
+        <Button variant="quiet" size="sm" disabled={pending} onClick={() => onClose(update.id)}>
+          Cancel
+        </Button>
+        {formError && (
+          <p role="alert" className="text-sm leading-5 text-danger">
+            {formError}
+          </p>
+        )}
+      </div>
+    </form>
+  );
+}

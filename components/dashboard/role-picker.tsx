@@ -1,23 +1,23 @@
-import { AppPageHeader } from "@/components/app/ui";
 import { RolePickerForm } from "@/components/auth/role-picker-form";
+import { DOSSIER_SHEET } from "@/components/paper/dossier";
+import { H1, META } from "@/components/paper/tokens";
 import type { Viewer } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 
 /**
  * /dashboard for accounts without a type (older ones, or legacy "general"):
- * choose Founder or Investor, then continue to that dashboard.
+ * a paper sheet with Founder or Investor, then Continue to that dashboard.
  */
 export function RolePicker({ viewer }: { viewer: Viewer }) {
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
-      <AppPageHeader
-        trail={[{ label: "dashboard" }]}
-        title="Choose your account type"
-        description="You can switch later."
-      />
-      <RolePickerForm />
+    <div className={cn(DOSSIER_SHEET, "mx-auto w-full max-w-[720px]")}>
+      <h1 className={H1}>Choose your account type</h1>
+      <div className="mt-8">
+        <RolePickerForm />
+      </div>
       {viewer.email && (
-        <p className="font-mono text-xs text-app-faint">
-          Signed in as <span className="break-all text-app-muted">{viewer.email}</span>
+        <p className={cn(META, "mt-10 border-t border-rule pt-4")}>
+          Signed in as <span className="break-all text-ink-2">{viewer.email}</span>
         </p>
       )}
     </div>

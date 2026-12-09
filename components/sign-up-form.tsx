@@ -10,10 +10,9 @@ import { PasswordInput } from "@/components/auth/password-input";
 import { PASSWORD_HINT, PASSWORD_MIN, passwordProblem } from "@/components/auth/passwords";
 import { rememberSignUp } from "@/components/auth/pending-sign-up";
 import { RoleChoice } from "@/components/auth/role-choice";
-import { AUTH_BUTTON, AUTH_FIELD, AUTH_HINT, AUTH_LINK, authErrorClass } from "@/components/auth/styles";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { AUTH_HINT, AUTH_LINK, authButtonClass, authErrorClass } from "@/components/auth/styles";
+import { Input } from "@/components/paper/field";
+import { LABEL } from "@/components/paper/tokens";
 import type { Role } from "@/lib/profiles";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -102,7 +101,6 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
   return (
     <AuthCard
       title="Create an account"
-      description="You'll confirm your email address next."
       footer={
         <p>
           Already have an account?{" "}
@@ -123,8 +121,10 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
           error={roleError}
           firstInputRef={firstRoleRef}
         />
-        <div className="grid gap-2">
-          <Label htmlFor="email">Email</Label>
+        <div>
+          <label htmlFor="email" className={cn(LABEL, "mb-1.5 block")}>
+            Email
+          </label>
           <Input
             id="email"
             name="email"
@@ -138,11 +138,12 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
             onChange={(e) => setEmail(e.target.value)}
             aria-invalid={emailInvalid ? true : undefined}
             aria-describedby={emailInvalid ? errorId : undefined}
-            className={AUTH_FIELD}
           />
         </div>
-        <div className="grid gap-2">
-          <Label htmlFor="password">Password</Label>
+        <div>
+          <label htmlFor="password" className={cn(LABEL, "mb-1.5 block")}>
+            Password
+          </label>
           <PasswordInput
             id="password"
             name="password"
@@ -154,7 +155,7 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
             aria-invalid={passwordInvalid ? true : undefined}
             aria-describedby={passwordInvalid ? `${passwordHintId} ${errorId}` : passwordHintId}
           />
-          <p id={passwordHintId} className={AUTH_HINT}>
+          <p id={passwordHintId} className={cn(AUTH_HINT, "mt-1.5")}>
             {PASSWORD_HINT}
           </p>
         </div>
@@ -162,12 +163,12 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
           {error?.message}
         </p>
         <div className="flex flex-col gap-3">
-          <Button type="submit" className={AUTH_BUTTON} aria-disabled={pending || undefined}>
+          <button type="submit" className={authButtonClass()} aria-disabled={pending || undefined}>
             {pending ? "Creating your account..." : "Create account"}
-          </Button>
-          <p className={AUTH_HINT}>
+          </button>
+          <p className="text-[13px] leading-5 text-ink-3">
             We store your email and account type.{" "}
-            <Link href="/privacy" className={cn(AUTH_LINK, "text-xs")}>
+            <Link href="/privacy" className={AUTH_LINK}>
               Privacy
             </Link>
           </p>

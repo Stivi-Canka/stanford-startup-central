@@ -8,11 +8,11 @@ import { authErrorMessage } from "@/components/auth/auth-errors";
 import { authHref, destinationAfterAuth } from "@/components/auth/landing";
 import { PasswordInput } from "@/components/auth/password-input";
 import { rememberSignUp } from "@/components/auth/pending-sign-up";
-import { AUTH_BUTTON, AUTH_FIELD, AUTH_LINK, AUTH_LINK_BLOCK, authErrorClass } from "@/components/auth/styles";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { AUTH_LINK, AUTH_LINK_BLOCK, authButtonClass, authErrorClass } from "@/components/auth/styles";
+import { Input } from "@/components/paper/field";
+import { LABEL } from "@/components/paper/tokens";
 import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
 
 /**
  * The sign-in form with ?next= from the URL. useSearchParams needs a
@@ -73,7 +73,6 @@ export function LoginForm({ next = null }: { next?: string | null }) {
   return (
     <AuthCard
       title="Sign in"
-      description="Use the email and password for your account."
       footer={
         <p>
           New here?{" "}
@@ -85,8 +84,10 @@ export function LoginForm({ next = null }: { next?: string | null }) {
     >
       {/* method="post": if it's submitted before the page's script runs, nothing lands in the URL. */}
       <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-5">
-        <div className="grid gap-2">
-          <Label htmlFor="email">Email</Label>
+        <div>
+          <label htmlFor="email" className={cn(LABEL, "mb-1.5 block")}>
+            Email
+          </label>
           <Input
             id="email"
             name="email"
@@ -100,14 +101,15 @@ export function LoginForm({ next = null }: { next?: string | null }) {
             onChange={(e) => setEmail(e.target.value)}
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
-            className={AUTH_FIELD}
           />
         </div>
-        <div className="grid gap-2">
-          <div className="flex items-baseline justify-between gap-3">
-            <Label htmlFor="password">Password</Label>
-            <Link href="/auth/forgot-password" className={AUTH_LINK_BLOCK}>
-              Forgot your password?
+        <div>
+          <div className="mb-1.5 flex items-baseline justify-between gap-3">
+            <label htmlFor="password" className={LABEL}>
+              Password
+            </label>
+            <Link href="/auth/forgot-password" className={cn(AUTH_LINK_BLOCK, "text-sm")}>
+              Forgot password?
             </Link>
           </div>
           <PasswordInput
@@ -121,19 +123,20 @@ export function LoginForm({ next = null }: { next?: string | null }) {
             aria-describedby={describedBy}
           />
         </div>
-        <div aria-live="polite">
+        {/* Empty, it takes no room: the -mt cancels the gap it would add. */}
+        <div aria-live="polite" className={error ? undefined : "-mt-5"}>
           <p id={errorId} className={authErrorClass(error?.message)}>
             {error?.message}
           </p>
           {error?.unconfirmed && (
-            <button type="button" onClick={resendConfirmation} className={`${AUTH_LINK_BLOCK} mt-2`}>
+            <button type="button" onClick={resendConfirmation} className={cn(AUTH_LINK_BLOCK, "mt-2 text-sm")}>
               Resend the confirmation email
             </button>
           )}
         </div>
-        <Button type="submit" className={AUTH_BUTTON} aria-disabled={pending || undefined}>
+        <button type="submit" className={authButtonClass()} aria-disabled={pending || undefined}>
           {pending ? "Signing in..." : "Sign in"}
-        </Button>
+        </button>
       </form>
     </AuthCard>
   );

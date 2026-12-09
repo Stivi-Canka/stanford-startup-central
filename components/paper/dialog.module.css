@@ -1,0 +1,120 @@
+/*
+ * A paper sheet laid over the blurred page (DESIGN.md §5, §6.10): a native
+ * modal <dialog>. The backdrop blurs the page 8px under a paper wash. Opening:
+ * the backdrop fades in (240ms) and the sheet rises 24px while fading in
+ * (320ms). Closing: 180ms fade and 12px down. Reduced motion: opacity only.
+ * Phones: the sheet fills the screen.
+ */
+
+.dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.dialog::backdrop {
+  background: rgb(233 231 226 / 0.6);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+/* Centres the sheet; a click here, outside the sheet, closes. */
+.stage {
+  display: flex;
+  min-height: 100%;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.sheet {
+  position: relative;
+  width: 100%;
+  min-height: 100svh;
+}
+
+@media (min-width: 640px) {
+  .stage {
+    padding: max(2.5rem, 7vh) 1.5rem 10vh;
+  }
+  .sheet {
+    max-width: 55rem;
+    min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open]::backdrop {
+    animation: fade-in 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .dialog[open] .sheet {
+    animation: sheet-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .dialog[data-state="closing"]::backdrop {
+    animation: fade-out 180ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+  .dialog[data-state="closing"] .sheet {
+    animation: sheet-out 180ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open]::backdrop,
+  .dialog[open] .sheet {
+    animation: fade-in 150ms ease-out both;
+  }
+  .dialog[data-state="closing"]::backdrop,
+  .dialog[data-state="closing"] .sheet {
+    animation: fade-out 120ms ease-in both;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sheet-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}

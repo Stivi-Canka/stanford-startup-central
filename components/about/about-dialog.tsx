@@ -3,39 +3,18 @@
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { EASE_IN, EASE_OUT, prefersReducedMotion, useModalDialog } from "@/components/nav/dialog";
-import { FOCUS, type NavVariant } from "@/components/nav/styles";
+import { type NavVariant } from "@/components/nav/styles";
+import { buttonClass } from "@/components/paper/button";
 import { cn } from "@/lib/utils";
 
 const MARGIN = 16;   // CSS px kept clear at the viewport's edges
 const GAP = 12;      // between the trigger and the panel
 
-const PANEL: Record<NavVariant, string> = {
-  // A dark plaque over the scene (SKY_CARD's surface, more opaque so it reads
-  // over the golden-hour sky), with a sandstone highlight along its top edge.
-  marketing: cn(
-    "rounded-2xl border border-white/10 bg-site-card/90 text-white shadow-2xl shadow-black/50 backdrop-blur-md",
-    "before:pointer-events-none before:absolute before:inset-x-6 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-site-sand/45 before:to-transparent",
-  ),
-  app: "rounded-sm border border-app-line-strong bg-app-raised text-app-text",
-};
-
-const SCRIM: Record<NavVariant, string> = {
-  marketing: "bg-site-ink/45",
-  app: "bg-app-bg/70",
-};
-
-const CLOSE: Record<NavVariant, string> = {
-  marketing: cn(
-    "absolute right-3 top-3 inline-flex size-9 items-center justify-center rounded-md text-zinc-300 transition-colors hover:bg-white/10 hover:text-white",
-    "after:absolute after:-inset-1 after:content-['']",
-    FOCUS.marketing,
-  ),
-  app: cn(
-    "absolute right-3 top-3 inline-flex size-9 items-center justify-center rounded-sm text-app-muted transition-colors duration-[120ms] hover:bg-app-line hover:text-app-text",
-    "after:absolute after:-inset-1 after:content-['']",
-    FOCUS.app,
-  ),
-};
+// The plaque is a paper sheet in every context (DESIGN.md §6.17, §10): on the
+// scene it's the first paper a visitor touches.
+const PANEL = "rounded-[2px] bg-paper-sheet text-ink shadow-scene [color-scheme:light]";
+const SCRIM: Record<NavVariant, string> = { scene: "bg-[#04060b]/45", paper: "bg-ink/20" };
+const CLOSE = cn(buttonClass({ variant: "quiet", size: "icon" }), "absolute right-2 top-2");
 
 /**
  * Where the panel goes: above its trigger if it fits (the hero's sign, the
@@ -86,7 +65,7 @@ export function AboutDialog({
   onNavigate,
   anchor,
   labelledBy,
-  variant = "marketing",
+  variant = "scene",
   children,
 }: {
   id: string;
@@ -189,11 +168,11 @@ export function AboutDialog({
         }}
         className={cn(
           "absolute left-4 top-4 max-h-[calc(100dvh-2rem)] w-[min(26rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain p-6 focus:outline-none sm:p-7",
-          PANEL[variant],
+          PANEL,
         )}
       >
-        <button type="button" onClick={onClose} className={CLOSE[variant]}>
-          <X aria-hidden="true" strokeWidth={1.5} className="size-5" />
+        <button type="button" onClick={onClose} className={CLOSE}>
+          <X aria-hidden="true" strokeWidth={1.5} />
           <span className="sr-only">Close</span>
         </button>
         <div ref={contentRef}>{children}</div>

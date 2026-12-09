@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect } from "react";
-import { DotPatch } from "@/components/catalogue/dot-patch";
 import { DossierOverlay, OverlayTitle } from "@/components/catalogue/dossier-overlay";
-import { CAT_BUTTON_PRIMARY, DOSSIER_PAPER } from "@/components/catalogue/styles";
+import { buttonClass } from "@/components/paper/button";
+import { DOSSIER_SHEET } from "@/components/paper/dossier";
+import { DotPatch } from "@/components/paper/empty";
+import { H1 } from "@/components/paper/tokens";
 import { cn } from "@/lib/utils";
 
-// An unexpected error while rendering the overlay: still a dialog over the
-// catalogue (close it with Esc or the close button), with a way to retry.
+// An unexpected error while rendering the overlay: still a paper dialog over
+// the catalogue (close it with Esc or the close button), with a way to retry.
 export default function DossierOverlayError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     const digest = error && typeof error === "object" && "digest" in error ? String(error.digest) : null;
@@ -18,18 +20,12 @@ export default function DossierOverlayError({ error, retry }: { error: unknown; 
   return (
     <DossierOverlay>
       <OverlayTitle id={id} />
-      <div
-        role="alert"
-        className={cn(
-          DOSSIER_PAPER,
-          "rounded-md px-6 py-12 text-center shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] ring-1 ring-white/[0.06] max-sm:min-h-svh max-sm:rounded-none sm:mt-7 sm:px-10 sm:py-16",
-        )}
-      >
-        <DotPatch className="mx-auto opacity-60" />
-        <h2 id={id} className="mt-6 text-2xl font-semibold leading-[1.1] tracking-tight text-white">
+      <div role="alert" className={cn(DOSSIER_SHEET, "max-sm:min-h-svh max-sm:rounded-none max-sm:shadow-none")}>
+        <DotPatch />
+        <h2 id={id} className={cn(H1, "mt-6")}>
           Couldn&apos;t open this startup
         </h2>
-        <button type="button" onClick={() => retry()} className={cn(CAT_BUTTON_PRIMARY, "mt-8")}>
+        <button type="button" onClick={() => retry()} className={buttonClass({ className: "mt-6" })}>
           Try again
         </button>
       </div>

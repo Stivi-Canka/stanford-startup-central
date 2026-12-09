@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageShell } from "@/components/page-shell";
-import { SKY_CARD, SKY_LINK } from "@/components/page-sky/styles";
+import { BODY, H1, H2, LEDE, LINK, META, PAGE } from "@/components/paper/tokens";
 import { PRIVACY_LAST_UPDATED } from "@/lib/seo";
 import { DISCLAIMER } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-// A plain-language privacy page, written from what the code and the database
+// A plain-language privacy page, a document on the Print (DESIGN.md §1): one
+// white sheet on paper. Written from what the code and the database
 // actually do (supabase/migrations/, lib/sky-time.ts). It's a draft until the
 // site owner approves it: keep the draft note until then, and update it with
 // any change to what's stored or who can see it. PRIVACY_LAST_UPDATED (lib/seo.ts)
@@ -26,12 +27,10 @@ function longDate(iso: string) {
   return `${MONTHS[month - 1]} ${day}, ${year}`;
 }
 
-const LINK = cn(SKY_LINK, "rounded-sm underline-offset-4");
-
 /** A placeholder the site owner must fill in, marked so it can't be mistaken for real details. */
 function Placeholder({ children }: { children: React.ReactNode }) {
   return (
-    <span className="whitespace-nowrap rounded-sm bg-amber-200/10 px-1.5 py-0.5 font-mono text-[0.9em] text-amber-100">
+    <span className="whitespace-nowrap rounded-[2px] border border-dashed border-field bg-paper-wash px-1.5 py-0.5 font-mono text-[0.85em] text-ink">
       {children}
     </span>
   );
@@ -39,8 +38,8 @@ function Placeholder({ children }: { children: React.ReactNode }) {
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={id} className="mt-10">
-      <h2 id={id} className="text-xl font-semibold leading-[1.1] tracking-tight text-white">
+    <section aria-labelledby={id} className="mt-12">
+      <h2 id={id} className={H2}>
         {title}
       </h2>
       <div className="mt-4 space-y-4">{children}</div>
@@ -51,25 +50,33 @@ function Section({ id, title, children }: { id: string; title: string; children:
 function Item({ term, children }: { term: string; children: React.ReactNode }) {
   return (
     <li>
-      <strong className="font-medium text-white">{term}</strong> {children}
+      <strong className="font-semibold text-ink">{term}</strong> {children}
     </li>
   );
 }
 
-const LIST = "list-disc space-y-3 pl-5 marker:text-zinc-500";
+const LIST = "list-disc space-y-3 pl-5 marker:text-ink-3";
 
 export default function PrivacyPage() {
   return (
-    <PageShell>
-      <main className="flex flex-1 justify-center px-5 py-12 sm:px-8 sm:py-16">
-        <article className={cn(SKY_CARD, "w-full max-w-prose p-6 leading-relaxed text-zinc-300 sm:p-10")}>
-          <p role="note" className="rounded-md border border-dashed border-amber-200/50 bg-amber-200/[0.06] px-4 py-3 text-sm text-amber-100">
-            <strong className="font-semibold">Draft: under review by the site owner.</strong> This page describes how the
+    <PageShell edition="print">
+      <main className={cn(PAGE, "flex flex-1 justify-center py-10 sm:py-16")}>
+        <article
+          className={cn(
+            BODY,
+            "w-full max-w-[760px] rounded-[2px] bg-paper-sheet px-6 py-10 shadow-sheet sm:px-12 sm:py-14 lg:px-16 [&_p]:max-w-[66ch] [&_ul]:max-w-[66ch]",
+          )}
+        >
+          <p role="note" className="!max-w-none rounded-[2px] border border-dashed border-rule-strong bg-paper-board px-4 py-3 text-sm leading-5 text-ink-2">
+            <strong className="font-semibold text-ink">Draft: under review by the site owner.</strong> This page describes how the
             site works today and isn&apos;t final until the owner approves it.
           </p>
 
-          <h1 className="mt-8 text-4xl font-semibold leading-[1.1] tracking-tight text-white">Privacy</h1>
-          <p className="mt-4 text-lg">
+          <h1 className={cn(H1, "mt-10")}>Privacy</h1>
+          <p className={cn(META, "mt-3")}>
+            Last updated <time dateTime={PRIVACY_LAST_UPDATED}>{longDate(PRIVACY_LAST_UPDATED)}</time>
+          </p>
+          <p className={cn(LEDE, "mt-6")}>
             {DISCLAIMER} This page explains what the site stores about you, who can see it, and how to remove it.
           </p>
 
@@ -172,10 +179,6 @@ export default function PrivacyPage() {
               Questions about your data or this page: <Placeholder>[contact address to be added]</Placeholder>.
             </p>
           </Section>
-
-          <p className="mt-12 border-t border-white/10 pt-6 text-sm text-zinc-400">
-            Last updated <time dateTime={PRIVACY_LAST_UPDATED}>{longDate(PRIVACY_LAST_UPDATED)}</time>
-          </p>
         </article>
       </main>
     </PageShell>

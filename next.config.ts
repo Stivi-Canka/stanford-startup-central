@@ -49,7 +49,7 @@ const nextConfig: NextConfig = {
       { source: "/protected/:path*", destination: "/dashboard", permanent: false },
       // Adding and editing a startup moved to the founder dashboard.
       { source: "/startups/new", destination: "/dashboard", permanent: false },
-      { source: "/startups/:id/edit", destination: "/dashboard/startup/edit", permanent: false },
+      { source: "/startups/:id/edit", destination: "/dashboard", permanent: false },
     ];
   },
 };

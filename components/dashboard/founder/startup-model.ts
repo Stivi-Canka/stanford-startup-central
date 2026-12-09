@@ -64,7 +64,7 @@ export type StartupErrors = Partial<Record<StartupField, string>>;
 export type FounderRowErrors = Record<number, Partial<FounderRow>>;
 
 export type StartupFormState = {
-  /** "saved" only comes back from editing; creating redirects instead. */
+  /** "saved" only comes back from editing; creating redirects to /dashboard?created=1. */
   status: "idle" | "error" | "saved";
   message?: string;
   errors?: StartupErrors;
@@ -89,21 +89,11 @@ export const EMPTY_STARTUP_VALUES: StartupValues = {
   raising: "",
 };
 
-/** App-only limit on the website's length; the database only checks the format. */
+/** The website's longest length (startups_website_length). */
 export const WEBSITE_MAX = 2048;
 
 /** The latest founding year accepted: next year, for teams about to incorporate. */
 export const maxFoundedYear = (now: Date) => now.getUTCFullYear() + 1;
-
-/**
- * The guided create flow's steps, in order, with the fields each one holds.
- * The flow jumps to the first step with an error after a failed submit.
- */
-export const CREATE_STEPS: { title: string; fields: StartupField[] }[] = [
-  { title: "Name and one-liner", fields: ["name", "one_liner"] },
-  { title: "Stage and sectors", fields: ["stage", "sectors", "raising", "website"] },
-  { title: "Team", fields: ["location", "founded_year", "team_size", "founders"] },
-];
 
 /** A stored startup as form values, for the edit form. */
 export function valuesFromStartup(
@@ -123,7 +113,6 @@ export function valuesFromStartup(
   };
 }
 
-/** Single-line text: trimmed, with runs of whitespace (including pasted line breaks) as one space. */
 /**
  * One line of text: runs of whitespace become one space, other control
  * characters are dropped (the database refuses them in names, one-liners and
@@ -252,16 +241,6 @@ export function validateStartup(
   };
 }
 
-/** The first create step holding an error, or null. */
-export function firstStepWithError(state: Pick<StartupFormState, "errors" | "rowErrors">): number | null {
-  const errors = state.errors ?? {};
-  const hasRowErrors = Object.keys(state.rowErrors ?? {}).length > 0;
-  for (let i = 0; i < CREATE_STEPS.length; i++) {
-    if (CREATE_STEPS[i].fields.some((f) => errors[f] || (f === "founders" && hasRowErrors))) return i;
-  }
-  return null;
-}
-
 /**
  * What the catalogue folder would show for these values, for the live preview.
  * Invalid choices are left out, as the server would reject them.
@@ -282,7 +261,7 @@ export function folderDraft(
   };
 }
 
-/** How many of the eight optional details are filled in, for the dashboard tile. */
+/** How many of the eight optional details are filled in. */
 export function detailsFilled(
   startup: Pick<Startup, "website" | "stage" | "sectors" | "location" | "founded_year" | "team_size" | "founders" | "raising">,
 ): { filled: number; total: number } {

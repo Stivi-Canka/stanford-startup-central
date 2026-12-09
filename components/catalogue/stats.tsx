@@ -1,8 +1,6 @@
-import { META_BG } from "@/components/archive/tokens";
 import { createPublicClient } from "@/lib/supabase/public";
-import { cn } from "@/lib/utils";
 
-// The catalogue's quiet stats line under the heading: how many listed
+// The catalogue's quiet stats line (mono 13, ink-3, the gold Raising dot) under the heading: how many listed
 // startups are raising, and how many updates were posted in the last 30 days.
 // Read as anon, so it counts only what everyone can see.
 
@@ -10,9 +8,9 @@ const DAY_MS = 86_400_000;
 
 function Line({ raising, updates }: { raising: string; updates: string }) {
   return (
-    <p className={cn(META_BG, "flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px]")}>
+    <p className="flex flex-wrap items-center gap-x-6 gap-y-1 font-mono text-[13px] leading-5 text-ink-3">
       <span className="inline-flex items-center gap-2">
-        <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full bg-[#e8c062] shadow-[0_0_0_2px_rgb(232_192_98/0.14),0_0_9px_rgb(232_192_98/0.55)]" />
+        <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full bg-gold" />
         {raising} raising
       </span>
       <span>{updates} in the last 30 days</span>

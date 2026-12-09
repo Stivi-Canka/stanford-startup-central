@@ -2,24 +2,24 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { SKY_CARD, SKY_LINK } from "@/components/page-sky/styles";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Button, buttonClass } from "@/components/paper/button";
 
-// The error screen for any page that throws while rendering (marketing pages
-// and dashboards alike). It replaces everything inside the root layout, so it
-// brings its own background: a still field of faint dots on night ink, with
-// no canvas or WebGL that could fail again. It never shows the error itself;
-// server errors arrive with a digest that matches the server logs.
+// The error screen for any page that throws while rendering. It replaces
+// everything inside the root layout, so it brings its own background: the
+// Scene's night as a still field of faint dots in CSS, with no canvas or WebGL
+// that could fail again (DESIGN.md §1), and a paper card on it. It never shows
+// the error itself; server errors arrive with a digest that matches the server
+// logs.
 
-const DOTS: React.CSSProperties = {
-  backgroundImage: "radial-gradient(circle at 1px 1px, rgb(217 195 160 / 0.09) 0.9px, transparent 1.4px)",
-  backgroundSize: "8px 8px",
-  maskImage: "radial-gradient(ellipse 90% 70% at 50% 45%, #000 30%, transparent 100%)",
-  WebkitMaskImage: "radial-gradient(ellipse 90% 70% at 50% 45%, #000 30%, transparent 100%)",
+const NIGHT: React.CSSProperties = {
+  backgroundColor: "#04060b",
+  backgroundImage:
+    "radial-gradient(circle at 4px 4px, rgb(150 165 210 / 0.13) 1px, transparent 1.5px), linear-gradient(180deg, #0a0f24 0%, #0d1329 55%, #04060b 100%)",
+  backgroundSize: "8px 8px, 100% 100%",
 };
 
-const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 focus-visible:ring-0";
+/** The paper card on the Scene (SCENE_CARD in components/page-shell.tsx, which a client file can't import). */
+const CARD = "w-full max-w-[480px] rounded-[2px] bg-paper-sheet p-6 text-ink shadow-scene [color-scheme:light] sm:p-8";
 
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
@@ -28,21 +28,19 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
   }, [error]);
 
   return (
-    <main className="dark relative isolate flex min-h-svh flex-col items-center justify-center bg-[#04060b] px-5 py-16 text-white [color-scheme:dark] sm:px-8">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10" style={DOTS} />
-      <div className={cn(SKY_CARD, "w-full max-w-md p-8 sm:p-10")}>
+    <main
+      className="flex min-h-svh flex-col items-center justify-center px-5 py-16 [color-scheme:dark] sm:px-8"
+      style={NIGHT}
+    >
+      <div className={CARD}>
         <div role="alert">
-          <h1 className="text-3xl font-semibold leading-[1.1] tracking-tight">Something went wrong</h1>
-          <p className="mt-3 leading-relaxed text-zinc-300">
-            This page couldn&apos;t load. Try again, or go back to the home page.
-          </p>
+          <h1 className="text-2xl font-bold leading-[30px] tracking-[-0.02em] text-ink">Something went wrong</h1>
+          <p className="mt-3 text-[15px] leading-[22px] text-ink-2">This page couldn&apos;t load.</p>
         </div>
-        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <Button type="button" onClick={() => retry()} className={cn("h-11 px-5 text-sm", FOCUS)}>
-            Try again
-          </Button>
-          <Link href="/" className={cn(SKY_LINK, "inline-flex min-h-11 items-center rounded-sm text-sm")}>
-            Home
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Button onClick={() => retry()}>Try again</Button>
+          <Link href="/" className={buttonClass({ variant: "secondary" })}>
+            Go home
           </Link>
         </div>
       </div>

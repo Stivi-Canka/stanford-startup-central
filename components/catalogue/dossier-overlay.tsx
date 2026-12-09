@@ -1,20 +1,18 @@
 "use client";
 
-import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useId, useLayoutEffect, useRef, useState } from "react";
 import { openedFromCatalogue, restoreOpenerFocus } from "@/components/catalogue/opener";
-import { CAT_FOCUS } from "@/components/catalogue/styles";
+import { SheetCloseButton, dialogStyles as styles } from "@/components/paper/dialog";
 import { CATALOGUE_PATH } from "@/lib/catalogue";
-import { cn } from "@/lib/utils";
-import styles from "./dossier-overlay.module.css";
 
 // The dossier as an overlay over the catalogue (app/startups/@modal/(.)[slug]).
 // Only that intercepted route imports this, so the catalogue never loads it
 // up front.
 //
 // A native modal <dialog>: showModal() makes everything behind it inert,
-// keeps focus inside, and blurs the page through ::backdrop. Esc, the close
+// keeps focus inside, and blurs the page under a paper wash through ::backdrop
+// (the paper dialog's styles, components/paper/dialog.module.css). Esc, the close
 // button and a click outside the sheet all close it with a history step back
 // to the catalogue (or, if the catalogue isn't the previous entry, a push to
 // it); the browser's back button closes it too, because that changes the URL.
@@ -103,9 +101,13 @@ export function DossierOverlay({ children }: { children: React.ReactNode }) {
           event.preventDefault();
           close();
         }}
-        onClose={() => {
+        onClose={(event) => {
           // The browser closed it without a cancel event (repeated Esc): just leave.
-          if (closing.current) return;
+          // A close event queued by our own cleanup (dialog.close() when the route is
+          // hidden, or React's second effect pass in development) can arrive after the
+          // effect has opened the dialog again. It's stale: ignore it, or the overlay
+          // would leave the moment it opened.
+          if (closing.current || event.currentTarget.open) return;
           closing.current = true;
           leave();
         }}
@@ -123,20 +125,7 @@ export function DossierOverlay({ children }: { children: React.ReactNode }) {
         </span>
         <div ref={stageRef} className={styles.stage}>
           <div className={styles.sheet}>
-            <div className="sticky top-0 z-30 flex h-0 justify-end">
-              <button
-                type="button"
-                onClick={close}
-                className={cn(
-                  "mr-3 mt-3 inline-flex h-11 w-11 items-center justify-center rounded-md bg-[#0e1322]/85 text-[#efe6d2] ring-1 ring-inset ring-[#8a93a8]/60 backdrop-blur-sm transition-colors hover:bg-[#151b2b] hover:text-white sm:mr-4 sm:mt-[2.75rem]",
-                  CAT_FOCUS,
-                )}
-              >
-                <X aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
-                <span className="sr-only">Close</span>
-              </button>
-            </div>
-            <div aria-hidden="true" className={styles.cover} />
+            <SheetCloseButton onClick={close} />
             {children}
           </div>
         </div>

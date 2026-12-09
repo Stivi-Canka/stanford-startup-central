@@ -1,34 +1,29 @@
-import { ABOUT_ACTION, AboutPanel } from "@/components/about/about-panel";
+import { ViewTransition } from "react";
+import { AboutPanel } from "@/components/about/about-panel";
 import { AddStartupLink, HeaderAccount, MenuAccount } from "@/components/nav/account";
 import { MobileMenu } from "@/components/nav/mobile-menu";
 import { NavLink } from "@/components/nav/nav-link";
 import { SiteName } from "@/components/nav/site-name";
-import { HEADER_LINK, type NavVariant } from "@/components/nav/styles";
+import { HEADER_LINK, HEADER_ROW, type NavVariant } from "@/components/nav/styles";
+import { buttonClass } from "@/components/paper/button";
 import { SkyModeToggle } from "@/components/sky-mode-toggle";
 import { cn } from "@/lib/utils";
 
 const ABOUT_HEADING_ID = "about-title-menu";
 
 /**
- * The right side of a header row. From sm up: the sun/moon button (marketing
- * pages, unless `showSkyToggle` is false), Browse startups, then Sign in, or
- * Dashboard and the account menu once the session is read (signed-out items
- * until then). Below sm: the menu button and its full-screen menu, which also
- * holds About and the sun/moon switch. Also used by the landing page's header.
+ * The right side of the header row. From md up: the sun/moon button (Scene
+ * pages only), Browse startups, then Sign in, or Dashboard and the account
+ * menu once the session is read. Below md: the menu button and its paper menu,
+ * which also holds About and, on the Scene, the sun/moon switch.
  */
-export function HeaderActions({
-  variant = "marketing",
-  showSkyToggle = true,
-}: {
-  variant?: NavVariant;
-  showSkyToggle?: boolean;
-}) {
-  const sky = variant === "marketing" && showSkyToggle;
+function HeaderActions({ variant }: { variant: NavVariant }) {
+  const scene = variant === "scene";
   return (
     <div className="flex min-w-0 items-center">
-      <ul className="flex min-w-0 items-center gap-1.5 max-sm:hidden">
-        {sky && (
-          <li className="mr-1">
+      <ul className="flex min-w-0 items-center gap-1 max-md:hidden">
+        {scene && (
+          <li className="mr-1.5">
             <SkyModeToggle />
           </li>
         )}
@@ -40,47 +35,35 @@ export function HeaderActions({
         <HeaderAccount variant={variant} />
       </ul>
       <MobileMenu
-        className="sm:hidden"
+        className="md:hidden"
         variant={variant}
-        showSkyToggle={sky}
-        account={<MenuAccount variant={variant} />}
+        showSkyToggle={scene}
+        account={<MenuAccount />}
         aboutHeadingId={ABOUT_HEADING_ID}
-        about={
-          <AboutPanel
-            headingId={ABOUT_HEADING_ID}
-            variant={variant}
-            addStartup={<AddStartupLink className={ABOUT_ACTION[variant].secondary} />}
-          />
-        }
+        about={<AboutPanel headingId={ABOUT_HEADING_ID} addStartup={<AddStartupLink className={buttonClass({ variant: "secondary" })} />} />}
       />
     </div>
   );
 }
 
 /**
- * The site header: the site name on the left, HeaderActions on the right, in
- * one 64px row. `"marketing"` (default) sits over the scenes (DESIGN.md §1).
- * `"app"` is the dashboards' graphite header (§2): mono items, a 1px bottom
- * border, a solid surface and never the sun/moon button. The current section
- * (Browse startups, Dashboard) is marked with aria-current.
+ * The site header (DESIGN.md §6.1): the site name on the left, the actions on
+ * the right, in one 64px row inside the page width. The same component and the
+ * same box on every page; only the colours change: `"scene"` over the sky
+ * (fixed over the homepage's full-screen scene, `overlay`), `"paper"` on the
+ * Print pages. It is a named view transition, so it holds still while the
+ * homepage prints onto paper (DESIGN.md §10). The current section is marked
+ * with aria-current.
  */
-export function SiteNav({
-  showSkyToggle = true,
-  variant = "marketing",
-}: {
-  showSkyToggle?: boolean;
-  variant?: NavVariant;
-}) {
-  const app = variant === "app";
+export function SiteNav({ variant = "paper", overlay = false }: { variant?: NavVariant; overlay?: boolean }) {
   return (
-    <header className={cn("relative z-20", app && "border-b border-app-line bg-app-bg")}>
-      <nav
-        aria-label="Main"
-        className={cn("mx-auto flex h-16 items-center justify-between gap-3 px-5 sm:px-8", app ? "max-w-5xl" : "max-w-6xl")}
-      >
-        <SiteName variant={variant} />
-        <HeaderActions variant={variant} showSkyToggle={showSkyToggle && !app} />
-      </nav>
-    </header>
+    <ViewTransition name="site-header" share="site-header" default="none">
+      <header className={cn("z-30", overlay ? "fixed inset-x-0 top-0" : "relative")}>
+        <nav aria-label="Main" className={HEADER_ROW}>
+          <SiteName variant={variant} />
+          <HeaderActions variant={variant} />
+        </nav>
+      </header>
+    </ViewTransition>
   );
 }

@@ -1,10 +1,9 @@
 import "server-only";
 
-import { redirect } from "next/navigation";
 import { cache } from "react";
-import { requireViewer, type Viewer } from "@/lib/auth";
 import { STARTUP_PUBLIC_COLUMNS, type Startup } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
+import type { PublicUpdate } from "@/lib/updates";
 
 // Server-side reads for the founder dashboard. They read the session cookie,
 // so call them inside a <Suspense> boundary. Every query is scoped to the
@@ -33,18 +32,6 @@ export type OwnStartup = Pick<
 
 export type OwnStartupResult = { status: "ok"; startup: OwnStartup } | { status: "none" } | { status: "error" };
 
-/**
- * The signed-in founder, or a redirect: to sign in (then back to `next`) when
- * signed out, and to /dashboard for other account types. The account type is
- * only a preference (it picks the dashboard); ownership is checked on every
- * read and write.
- */
-export async function requireFounder(next: string): Promise<Viewer> {
-  const viewer = await requireViewer(next);
-  if (viewer.role !== "founder") redirect("/dashboard");
-  return viewer;
-}
-
 /** The startup this account owns (one per account), listed or not. One query per request. */
 export const loadOwnStartup = cache(async (userId: string): Promise<OwnStartupResult> => {
   const supabase = await createClient();
@@ -60,13 +47,26 @@ export const loadOwnStartup = cache(async (userId: string): Promise<OwnStartupRe
   return data ? { status: "ok", startup: data } : { status: "none" };
 });
 
-/**
- * For founder pages that need a startup: the founder and their startup. With
- * no startup yet, redirects to /dashboard, which opens the create flow.
- */
-export async function requireOwnStartup(next: string): Promise<{ viewer: Viewer; result: Exclude<OwnStartupResult, { status: "none" }> }> {
-  const viewer = await requireFounder(next);
-  const result = await loadOwnStartup(viewer.id);
-  if (result.status === "none") redirect("/dashboard");
-  return { viewer, result };
+/** How many of the founder's updates the dashboard lists, newest first. */
+export const OWN_UPDATES_LIMIT = 100;
+
+export type OwnUpdates =
+  | { status: "ok"; updates: Pick<PublicUpdate, "id" | "title" | "body" | "created_at" | "updated_at">[]; total: number }
+  | { status: "error" };
+
+/** The newest updates of the founder's own startup (scoped by its id, which came from created_by), with the total. */
+export async function loadOwnUpdates(startupId: string): Promise<OwnUpdates> {
+  const supabase = await createClient();
+  const { data, error, count } = await supabase
+    .from("startup_updates")
+    .select("id, title, body, created_at, updated_at", { count: "exact" })
+    .eq("startup_id", startupId)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(OWN_UPDATES_LIMIT);
+  if (error) {
+    console.error("Loading the founder's updates failed:", error.code, error.message);
+    return { status: "error" };
+  }
+  return { status: "ok", updates: data, total: count ?? data.length };
 }
