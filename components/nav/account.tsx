@@ -11,9 +11,7 @@ import { HEADER_BUTTON, HEADER_LINK, MENU_CAPTION, MENU_ITEM, MENU_ROW, type Nav
 // The signed-in parts of the header and the phone menu. They read the session
 // (getViewer), so each sits in <Suspense>. On marketing pages the fallback is
 // the signed-out version: the static shell shows Sign in, and a signed-in
-// visitor's items stream in. The dashboards (variant "app") are only for
-// signed-in visitors (the proxy sends everyone else to sign in), so there the
-// fallback is a quiet placeholder that holds the space instead.
+// visitor's items stream in. The phone menu is paper in both tones.
 
 /** What the header shows for a signed-in visitor: their display name, else their email. */
 function nameOf(viewer: Viewer) {
@@ -47,40 +45,34 @@ async function HeaderSignedIn({ variant }: { variant: NavVariant }) {
 
 /** The header row's account items (<li>s): Sign in, or Dashboard and the account menu. */
 export function HeaderAccount({ variant }: { variant: NavVariant }) {
-  const fallback =
-    variant === "app" ? (
-      <li aria-hidden="true" className="h-8 w-44 rounded-sm bg-app-surface" />
-    ) : (
-      <HeaderSignedOut variant={variant} />
-    );
   return (
-    <Suspense fallback={fallback}>
+    <Suspense fallback={<HeaderSignedOut variant={variant} />}>
       <HeaderSignedIn variant={variant} />
     </Suspense>
   );
 }
 
-function MenuSignedOut({ variant }: { variant: NavVariant }) {
+function MenuSignedOut() {
   return (
     <li>
-      <SignInLink className={MENU_ITEM[variant].base} />
+      <SignInLink className={MENU_ITEM.base} />
     </li>
   );
 }
 
-async function MenuSignedIn({ variant }: { variant: NavVariant }) {
+async function MenuSignedIn() {
   const viewer = await getViewer();
-  if (!viewer) return <MenuSignedOut variant={variant} />;
-  const row = MENU_ROW[variant];
+  if (!viewer) return <MenuSignedOut />;
+  const row = MENU_ROW;
   return (
     <>
       <li>
-        <NavLink href="/dashboard" section="dashboard" className={MENU_ITEM[variant].base} currentClassName={MENU_ITEM[variant].current}>
+        <NavLink href="/dashboard" section="dashboard" className={MENU_ITEM.base} currentClassName={MENU_ITEM.current}>
           Dashboard
         </NavLink>
       </li>
       <li className="mt-4">
-        <p className={MENU_CAPTION[variant]}>Signed in as {nameOf(viewer)}</p>
+        <p className={MENU_CAPTION}>Signed in as {nameOf(viewer)}</p>
         <ul className="mt-1">
           <li>
             <NavLink href="/dashboard/account" section="settings" className={row.base} currentClassName={row.current}>
@@ -104,16 +96,10 @@ async function MenuSignedIn({ variant }: { variant: NavVariant }) {
 }
 
 /** The phone menu's account items (<li>s): Sign in, or Dashboard, Settings and Sign out. */
-export function MenuAccount({ variant }: { variant: NavVariant }) {
-  const fallback =
-    variant === "app" ? (
-      <li aria-hidden="true" className="h-14 rounded-sm bg-app-surface" />
-    ) : (
-      <MenuSignedOut variant={variant} />
-    );
+export function MenuAccount() {
   return (
-    <Suspense fallback={fallback}>
-      <MenuSignedIn variant={variant} />
+    <Suspense fallback={<MenuSignedOut />}>
+      <MenuSignedIn />
     </Suspense>
   );
 }

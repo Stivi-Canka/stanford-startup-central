@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
-import { ABOUT_ACTION, AboutPanel } from "@/components/about/about-panel";
+import type { Metadata, Viewport } from "next";
+import { AboutPanel } from "@/components/about/about-panel";
 import { Hero } from "@/components/home/hero";
-import { SiteHeader } from "@/components/home/site-header";
 import { AddStartupLink } from "@/components/nav/account";
+import { buttonClass } from "@/components/paper/button";
+import { SiteNav } from "@/components/site-nav";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -10,26 +11,23 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
 };
 
+export const viewport: Viewport = { themeColor: "#04060b", colorScheme: "dark" };
+
 const ABOUT_HEADING_ID = "about-title-hero";
 
-// The landing page is the scene and nothing else: the full-screen hero with
-// its heading and actions, the About sign on the plaza, and the fixed header.
-// No sections below and no footer; the disclaimer is in the About panel.
+// The landing page is the Scene and nothing else: the full-screen hero with
+// its heading and actions, the About sign on the plaza, and the shared header
+// (fixed over the scene, in its scene tone). No sections below and no footer;
+// the disclaimer is in the About panel.
 export default function Home() {
   return (
-    // Always dark; `dark` pins the shadcn tokens (the buttons) to dark mode.
-    <div className="dark bg-site-ink text-white [color-scheme:dark]">
-      <SiteHeader />
+    <div className="bg-[#04060b] text-paper-board [color-scheme:dark]">
+      <SiteNav variant="scene" overlay />
       <main>
         <Hero
-          addStartup={<AddStartupLink className={ABOUT_ACTION.marketing.secondary} />}
+          addStartup={<AddStartupLink className={buttonClass({ variant: "secondary", scene: true })} />}
           aboutHeadingId={ABOUT_HEADING_ID}
-          about={
-            <AboutPanel
-              headingId={ABOUT_HEADING_ID}
-              addStartup={<AddStartupLink className={ABOUT_ACTION.marketing.secondary} />}
-            />
-          }
+          about={<AboutPanel headingId={ABOUT_HEADING_ID} addStartup={<AddStartupLink className={buttonClass({ variant: "secondary" })} />} />}
         />
       </main>
     </div>

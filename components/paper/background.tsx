@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, ViewTransition } from "react";
+import { layoutFor } from "@/components/skyline/renderer";
 
 // The print (DESIGN.md §4): the homepage's skyline printed once in light grey
 // ink across the first screen of every Print page. It scrolls away with the
@@ -13,9 +14,10 @@ import { useEffect, useRef } from "react";
 // with an empty sky), G is the mosaic's coverage (its tesserae vary in size).
 // It covers x -1.6..1.6 (from the church's centre line) and y -0.10..0.47 (up
 // from its foot). Here each dot of a 6px grid takes the mean ink area under
-// its footprint, the print is framed like the hero (church centred, its foot
-// 95.5% down the first screen, Hoover's lantern no higher than 52%), and it
-// fades out going up. A 2D canvas, drawn on load and again when the size
+// its footprint. On wide screens the print is framed exactly like the hero
+// (the same layoutFor scale and origin, in a box the hero's size), so the
+// homepage's skyline can turn into it in place (DESIGN.md §10); tall screens
+// crop around the church. It fades out going up. A 2D canvas, drawn on load and again when the size
 // changes. No animation, no WebGL; without JavaScript it's plain paper.
 
 const SRC = "/print/skyline.png";
@@ -24,11 +26,10 @@ const WINDOW = { x0: -1.6, x1: 1.6, y1: 0.47 };
 /** CSS px between dot centres (rounded to whole device pixels). */
 const PITCH = 6;
 /** The site's ink, very light. */
-const INK = "rgba(28, 27, 25, 0.1)";
+const INK = "rgba(28, 27, 25, 0.075)";
 /** Fade by height in the first screen (0 = top): nothing above FADE_TOP, full from FADE_FULL; the paving under the church's foot fades out by the bottom. */
-const FADE_TOP = 0.45;
-const FADE_FULL = 0.72;
-const FOOT = 0.955;
+const FADE_TOP = 0.2;
+const FADE_FULL = 0.56;
 /** Dots smaller than this share of the grid are dropped, as the hero does. */
 const MIN_DOT = 0.16;
 const MAX_DPR = 3;
@@ -110,12 +111,18 @@ function hash(c: number, j: number) {
  * which would cut Hoover's shaft.
  */
 function view(W: number, H: number) {
+  // Wide: the hero's own framing (components/skyline/renderer.ts), the church's foot 78% down.
+  if (W / H >= 0.9) {
+    const L = layoutFor(W, H);
+    return { scale: L.scale, ox: L.origin[0], oy: L.origin[1], foot: L.origin[1] / H };
+  }
+  const FOOT = 0.955;
   const scaleMax = ((FOOT - 0.52) * H) / 0.44;
   let halfW = W / 2 / scaleMax;
   if (halfW < 0.24) halfW = 0.24;
   else if (halfW > 0.25 && halfW < 0.43) halfW = 0.43;
   halfW = Math.min(halfW, WINDOW.x1);
-  return { scale: W / 2 / halfW, ox: W / 2, oy: FOOT * H };
+  return { scale: W / 2 / halfW, ox: W / 2, oy: FOOT * H, foot: FOOT };
 }
 
 function draw(canvas: HTMLCanvasElement, M: Master) {
@@ -140,7 +147,7 @@ function draw(canvas: HTMLCanvasElement, M: Master) {
   for (let j = 0; j < rows; j++) {
     const cy = (j + 0.5) * pitch;
     const t = cy / H;
-    const fade = smoothstep(FADE_TOP, FADE_FULL, t) * (1 - smoothstep(FOOT, 1, t));
+    const fade = smoothstep(FADE_TOP, FADE_FULL, t) * (1 - smoothstep(v.foot, 1, t));
     if (fade <= 0) continue;
     const v0 = (WINDOW.y1 - (v.oy - j * pitch) / v.scale) * TPU;
     const v1 = v0 + pitch * k;
@@ -223,10 +230,13 @@ export function PrintBackground() {
   }, []);
 
   return (
-    <canvas
-      ref={ref}
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-lvh w-full print:hidden"
-    />
+    // The hero's box (h-svh, at least 560px) and its transition name: the scene prints onto this.
+    <ViewTransition name="skyline" share="print-cut" default="none">
+      <canvas
+        ref={ref}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-svh min-h-[560px] w-full print:hidden"
+      />
+    </ViewTransition>
   );
 }

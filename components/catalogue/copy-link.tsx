@@ -2,7 +2,8 @@
 
 import { Check, Link2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { CAT_BUTTON_SECONDARY } from "@/components/catalogue/styles";
+import { buttonClass } from "@/components/paper/button";
+import { INPUT } from "@/components/paper/field";
 import { cn } from "@/lib/utils";
 
 /**
@@ -49,8 +50,8 @@ export function CopyLinkButton({ path, className }: { path: string; className?: 
 
   return (
     <span ref={wrapRef} className={cn("relative inline-flex flex-col items-start gap-2", className)}>
-      <button type="button" onClick={copy} className={cn(CAT_BUTTON_SECONDARY, "min-w-[8.75rem]")}>
-        {state === "copied" ? <Check aria-hidden="true" strokeWidth={1.75} /> : <Link2 aria-hidden="true" strokeWidth={1.75} />}
+      <button type="button" onClick={copy} className={buttonClass({ variant: "quiet", size: "sm", className: "min-w-[8.25rem] justify-start" })}>
+        {state === "copied" ? <Check aria-hidden="true" strokeWidth={1.5} /> : <Link2 aria-hidden="true" strokeWidth={1.5} />}
         {state === "copied" ? "Link copied" : "Copy link"}
       </button>
       <span role="status" className="sr-only">
@@ -58,7 +59,7 @@ export function CopyLinkButton({ path, className }: { path: string; className?: 
       </span>
       {state === "manual" && (
         <span className="flex flex-col gap-1.5">
-          <label htmlFor={fieldId} className="text-sm text-zinc-300">
+          <label htmlFor={fieldId} className="text-sm text-ink-2">
             Couldn&apos;t copy automatically. Copy this link:
           </label>
           <input
@@ -67,7 +68,7 @@ export function CopyLinkButton({ path, className }: { path: string; className?: 
             readOnly
             value={url}
             onFocus={(e) => e.currentTarget.select()}
-            className="h-10 w-72 max-w-full rounded-md border border-white/40 bg-black/30 px-3 font-mono text-xs text-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+            className={cn(INPUT, "w-72 max-w-full font-mono text-xs")}
           />
         </span>
       )}

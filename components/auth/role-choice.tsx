@@ -1,37 +1,24 @@
 "use client";
 
+import { BookOpen, Check, FolderPlus, type LucideIcon } from "lucide-react";
 import { useId, type Ref } from "react";
+import { LABEL } from "@/components/paper/tokens";
 import { ROLES, type Role } from "@/lib/profiles";
 import { cn } from "@/lib/utils";
 
 // Founder / Investor as a native radio group (arrow keys move between them),
-// each option with its one-line description. Used by sign-up (on the sky
-// cards), the dashboard's role picker and Settings (graphite app theme).
-// Works without JavaScript inside a plain <form>: the radios submit `name`.
+// drawn as two paper choice cards: a line icon, the title and one short line;
+// the chosen card is inked, with a check. Used by sign-up, the dashboard's
+// role picker and Settings. Works without JavaScript inside a plain <form>:
+// the radios submit `name`.
 
-const STYLES = {
-  // DESIGN.md §1: stacked rows on the dark card; the chosen one gets a gold dot.
-  sky: {
-    legend: "text-sm font-medium text-white",
-    error: "mt-1.5 text-sm text-red-300",
-    group: "mt-2.5 grid grid-cols-1 divide-y divide-white/10 overflow-hidden rounded-xl border border-white/15 bg-white/[0.02]",
-    groupInvalid: "border-red-300/70",
-    option:
-      "px-4 py-3.5 hover:bg-white/[0.04] has-[:checked]:bg-amber-200/[0.07] has-[:focus-visible]:outline-amber-200",
-    label: "text-sm font-medium text-white",
-    description: "text-sm leading-snug text-zinc-300",
-  },
-  // DESIGN.md §2: two cells in one 1px frame; ○ / ● marks the chosen one.
-  app: {
-    legend: "text-sm font-medium text-app-text",
-    error: "mt-1.5 text-sm text-app-danger",
-    group: "mt-2.5 grid grid-cols-1 gap-px overflow-hidden rounded-sm border border-app-line bg-app-line sm:grid-cols-2",
-    groupInvalid: "border-app-danger/70",
-    option: "bg-app-surface p-4 hover:bg-app-raised has-[:checked]:bg-app-raised has-[:focus-visible]:outline-app-gold",
-    label: "text-sm font-medium text-app-text",
-    description: "text-sm leading-snug text-app-muted",
-  },
-} as const;
+const ICONS: Record<Role, LucideIcon> = { founder: FolderPlus, investor: BookOpen };
+
+/** One short line per card (the longer descriptions in lib/profiles.ts wrap too far at this width). */
+const LINES: Record<Role, string> = {
+  founder: "List your startup and post updates.",
+  investor: "Follow startups and read their updates.",
+};
 
 export function RoleChoice({
   name = "role",
@@ -43,7 +30,6 @@ export function RoleChoice({
   error,
   disabled,
   firstInputRef,
-  variant = "sky",
   className,
 }: {
   name?: string;
@@ -60,32 +46,35 @@ export function RoleChoice({
   disabled?: boolean;
   /** The first radio, so a form can move focus to the group when it's missing. */
   firstInputRef?: Ref<HTMLInputElement>;
-  variant?: keyof typeof STYLES;
+  /** Kept for callers from before the Print: both values draw the same paper cards. */
+  variant?: "sky" | "app";
   className?: string;
 }) {
   const id = useId();
-  const s = STYLES[variant];
   const errorId = `${id}-error`;
   const controlled = value !== undefined;
 
   return (
     <fieldset className={cn("min-w-0", className)} disabled={disabled}>
-      <legend className={cn(s.legend, hideLegend && "sr-only")}>{legend}</legend>
-      <p id={errorId} aria-live="polite" className={error ? s.error : "sr-only"}>
+      <legend className={cn(LABEL, "mb-1.5", hideLegend && "sr-only")}>{legend}</legend>
+      <p id={errorId} aria-live="polite" className={error ? "mb-2 text-sm leading-5 text-danger" : "sr-only"}>
         {error}
       </p>
-      <div className={cn(s.group, error && s.groupInvalid)}>
+      <div className="grid grid-cols-2 gap-3">
         {ROLES.map((role, i) => {
           const labelId = `${id}-${role.value}-label`;
           const descriptionId = `${id}-${role.value}-description`;
+          const Icon = ICONS[role.value];
           return (
             <label
               key={role.value}
               className={cn(
-                "group relative flex cursor-pointer select-none items-start gap-3 transition-colors duration-150",
-                "has-[:focus-visible]:z-10 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2",
-                "has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60",
-                s.option,
+                "group relative flex min-w-0 cursor-pointer select-none flex-col gap-1 rounded-[2px] border bg-paper-board p-4 pb-3.5",
+                "transition-colors duration-120 ease-out hover:border-field",
+                "has-[:checked]:border-ink has-[:checked]:bg-paper-sheet has-[:checked]:shadow-[inset_0_0_0_1px_#1c1b19]",
+                "has-[:focus-visible]:[outline-style:solid] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold-ink",
+                "has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-45",
+                error ? "border-danger" : "border-rule-strong",
               )}
             >
               <input
@@ -101,29 +90,19 @@ export function RoleChoice({
                 aria-describedby={error ? `${descriptionId} ${errorId}` : descriptionId}
                 className="sr-only"
               />
-              {variant === "sky" ? (
-                <span
+              <span className="mb-2 flex items-start justify-between">
+                <Icon aria-hidden="true" className="h-5 w-5 text-ink-2 group-has-[:checked]:text-ink" strokeWidth={1.5} />
+                <Check
                   aria-hidden="true"
-                  className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border border-white/45 transition-colors duration-150 group-has-[:checked]:border-amber-200"
-                >
-                  <span className="h-2 w-2 rounded-full bg-amber-200 opacity-0 transition-opacity duration-150 group-has-[:checked]:opacity-100" />
-                </span>
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className="w-3 shrink-0 font-mono text-sm leading-5 text-app-faint group-has-[:checked]:text-app-gold"
-                >
-                  <span className="group-has-[:checked]:hidden">○</span>
-                  <span className="hidden group-has-[:checked]:inline">●</span>
-                </span>
-              )}
-              <span className="flex min-w-0 flex-col gap-1">
-                <span id={labelId} className={s.label}>
-                  {role.label}
-                </span>
-                <span id={descriptionId} className={s.description}>
-                  {role.description}
-                </span>
+                  className="h-4 w-4 text-ink opacity-0 transition-opacity duration-120 group-has-[:checked]:opacity-100"
+                  strokeWidth={2}
+                />
+              </span>
+              <span id={labelId} className="text-[15px] font-semibold leading-[22px] text-ink">
+                {role.label}
+              </span>
+              <span id={descriptionId} className="text-sm leading-5 text-ink-2">
+                {LINES[role.value]}
               </span>
             </label>
           );

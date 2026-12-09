@@ -45,7 +45,7 @@ export const MenuButton = forwardRef<
  * faces themselves (the font variables are defined on <html>).
  */
 export const MENU_SHEET =
-  "z-50 min-w-[200px] overflow-hidden rounded-md border border-rule-strong bg-paper-sheet p-1 text-ink shadow-menu [--font-mono:var(--font-plex-mono)] [--font-sans:var(--font-grotesk)] font-sans";
+  "z-50 min-w-[200px] overflow-hidden rounded-md border border-rule-strong bg-paper-sheet p-1 text-ink shadow-menu";
 
 export const MenuContent = forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef<typeof Dropdown.Content>>(
   function MenuContent({ className, sideOffset = 6, align = "start", ...props }, ref) {

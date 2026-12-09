@@ -5,11 +5,11 @@ import { useEffect, useId, useState } from "react";
 import { AuthCard, EmailDeliveryNote } from "@/components/auth/auth-card";
 import { authErrorMessage } from "@/components/auth/auth-errors";
 import { confirmUrl } from "@/components/auth/landing";
-import { AUTH_BUTTON, AUTH_FIELD, AUTH_LINK, AUTH_LINK_BLOCK, authErrorClass } from "@/components/auth/styles";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { AUTH_EMAIL, AUTH_LINK, AUTH_LINK_BLOCK, authButtonClass, authErrorClass, authStatusClass } from "@/components/auth/styles";
+import { Input } from "@/components/paper/field";
+import { LABEL } from "@/components/paper/tokens";
 import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
 
 /**
  * Asks for the account's email and sends a reset link. The link goes through
@@ -71,9 +71,10 @@ export function ForgotPasswordForm() {
       <AuthCard
         title="Check your email"
         titleId={titleId}
+        size="message"
         description={
           <p>
-            If an account uses <span className="break-all font-medium text-white">{sentTo}</span>, we&apos;ve sent it a
+            If an account uses <span className={AUTH_EMAIL}>{sentTo}</span>, we&apos;ve sent it a
             link to set a new password. Open the link in this browser.
           </p>
         }
@@ -104,16 +105,15 @@ export function ForgotPasswordForm() {
         }
       >
         <div className="flex flex-col gap-4">
-          <Button
+          <button
             type="button"
-            variant="outline"
-            className={AUTH_BUTTON}
+            className={authButtonClass("secondary")}
             aria-disabled={pending || undefined}
             onClick={sendAgain}
           >
             {pending ? "Sending..." : "Send the link again"}
-          </Button>
-          <p id={statusId} aria-live="polite" className={error ? "text-sm text-red-300" : resent ? "text-sm text-zinc-200" : "sr-only"}>
+          </button>
+          <p id={statusId} aria-live="polite" className={authStatusClass(error ? "error" : resent ? "ok" : null)}>
             {error ?? (resent ? "Sent again. It can take a few minutes to arrive." : null)}
           </p>
           <EmailDeliveryNote />
@@ -125,7 +125,7 @@ export function ForgotPasswordForm() {
   return (
     <AuthCard
       title="Reset your password"
-      description="Enter the email you signed up with. We'll send you a link to set a new password."
+      description="We'll email you a link to set a new one."
       footer={
         <p>
           Remembered it?{" "}
@@ -136,8 +136,10 @@ export function ForgotPasswordForm() {
       }
     >
       <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-5">
-        <div className="grid gap-2">
-          <Label htmlFor="email">Email</Label>
+        <div>
+          <label htmlFor="email" className={cn(LABEL, "mb-1.5 block")}>
+            Email
+          </label>
           <Input
             id="email"
             name="email"
@@ -151,15 +153,14 @@ export function ForgotPasswordForm() {
             onChange={(e) => setEmail(e.target.value)}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? errorId : undefined}
-            className={AUTH_FIELD}
           />
         </div>
         <p id={errorId} aria-live="polite" className={authErrorClass(error)}>
           {error}
         </p>
-        <Button type="submit" className={AUTH_BUTTON} aria-disabled={pending || undefined}>
+        <button type="submit" className={authButtonClass()} aria-disabled={pending || undefined}>
           {pending ? "Sending..." : "Send reset link"}
-        </Button>
+        </button>
       </form>
     </AuthCard>
   );

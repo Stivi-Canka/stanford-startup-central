@@ -3,111 +3,169 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
-  }
-  .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
-  }
-}
-
-@layer base {
   * {
-    @apply border-border;
+    border-color: var(--rule);
+  }
+  html {
+    /* Printing keeps the paper fills, the folder stock and the gold. */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   body {
-    @apply bg-background text-foreground;
+    background-color: var(--paper);
+    color: var(--ink);
   }
 }
 
 /* Design tokens as CSS variables, for inline styles and canvas code (DESIGN.md). */
 :root {
-  --site-ink: #04060b;
-  --site-navy: #121729;
-  --site-stone: #efe6d2;
-  --site-sand: #d9c3a0;
-  --site-gold: #fde68a;
-  --site-mosaic: #e8c062;
-  --site-slate: #8a93a6;
-  --app-bg: #151b2b;
-  --app-surface: #1c2438;
-  --app-raised: #232c44;
-  --app-line: #2c3550;
-  --app-line-strong: #4a5470;
-  --app-field: #7d869b;
-  --app-text: #efe6d2;
-  --app-muted: #c9c3b6;
-  --app-faint: #a7aebe;
-  --app-gold: #e8c062;
-  --app-danger: #f0958a;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
 
-  /* The Print (DESIGN.md §2). */
-  --paper: #e9e7e2;
-  --paper-board: #f3f1ec;
-  --paper-back: #e6e2da;
-  --paper-sheet: #ffffff;
-  --paper-wash: #f1efea;
+  /* The Print (DESIGN.md §2). Paper surfaces are channels so Tailwind can add
+     alpha, and they take a slight tint by time of day (html[data-sky], set
+     before paint by lib/paper-tint.ts): brighter by day, warmer and dimmer at
+     night, always clearly light. */
+  --c-paper: 236 235 231;
+  --c-paper-board: 246 245 242;
+  --c-paper-back: 232 228 220;
+  --c-paper-sheet: 255 255 255;
+  --c-paper-wash: 243 242 238;
+  --paper: rgb(var(--c-paper));
+  --paper-board: rgb(var(--c-paper-board));
+  --paper-back: rgb(var(--c-paper-back));
+  --paper-sheet: rgb(var(--c-paper-sheet));
+  --paper-wash: rgb(var(--c-paper-wash));
   --rule: #d3cfc7;
   --rule-strong: #b7b2a9;
-  --field: #827d74;
+  --field: #7a756c;
   --ink: #1c1b19;
   --ink-2: #56524b;
-  --ink-3: #6b665e;
+  --ink-3: #625d55;
   --gold: #d6af4d;
   --gold-ink: #7a5a12;
   --danger: #a3301e;
   --ok: #3d6b3a;
 
   /* The faces by role (DESIGN.md §3, tailwind font-sans / font-mono). */
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-grotesk);
+  --font-mono: var(--font-plex-mono);
+}
+
+html[data-sky="night"] {
+  --c-paper: 226 222 214;
+  --c-paper-board: 237 233 226;
+  --c-paper-back: 220 215 206;
+  --c-paper-sheet: 251 249 245;
+  --c-paper-wash: 240 236 229;
+}
+
+/*
+ * Transitions (DESIGN.md §10). Following "Browse startups" from the homepage
+ * (transition type "to-print"), the scene prints onto paper: the hero's
+ * canvas and the catalogue's skyline print share the view-transition name
+ * "skyline" and the same box, so the colours drain to ink-grey and fade while
+ * the faint print settles in exactly in place; the paper comes up quickly
+ * underneath (the scene inverts to grey as it drains, since the print is
+ * its negative in ink); the header (named "site-header", the same box on both pages)
+ * holds still while its colours cross-fade. 560ms, the site's out-easing.
+ * Phones: a plain cross-fade. Reduced motion: an instant switch.
+ */
+html:active-view-transition-type(to-print)::view-transition-old(root) {
+  animation: vt-fade-out 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+html:active-view-transition-type(to-print)::view-transition-new(root) {
+  animation: vt-fade-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+::view-transition-group(.print-cut) {
+  animation-duration: 560ms;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+::view-transition-image-pair(.print-cut) {
+  isolation: auto;
+}
+::view-transition-old(.print-cut) {
+  animation: vt-print-drain 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+::view-transition-new(.print-cut) {
+  animation: vt-print-settle 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+::view-transition-group(.site-header) {
+  animation-duration: 560ms;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+::view-transition-old(.site-header),
+::view-transition-new(.site-header) {
+  animation-duration: 400ms;
+  animation-timing-function: ease-out;
+}
+
+/* The night scene inverted is the print: lit stone becomes ink, the dark sky paper. */
+@keyframes vt-print-drain {
+  0% {
+    filter: none;
+    opacity: 1;
+  }
+  50% {
+    filter: grayscale(1) invert(0.92) contrast(0.55) brightness(1.15);
+    opacity: 0.75;
+  }
+  100% {
+    filter: grayscale(1) invert(1) contrast(0.25) brightness(1.35);
+    opacity: 0;
+  }
+}
+@keyframes vt-print-settle {
+  0%,
+  35% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  ::view-transition-group(.print-cut) {
+    animation: none;
+  }
+  ::view-transition-old(.print-cut) {
+    animation: vt-fade-out 300ms ease-out both;
+  }
+  ::view-transition-new(.print-cut) {
+    animation: vt-fade-in 300ms ease-out both;
+  }
+  html:active-view-transition-type(to-print)::view-transition-old(root) {
+    animation-duration: 300ms;
+  }
+  html:active-view-transition-type(to-print)::view-transition-new(root) {
+    animation-duration: 300ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Without the View Transitions API, Print pages arrive with a quick fade instead. */
+@supports not (view-transition-name: none) {
+  @media (prefers-reduced-motion: no-preference) {
+    .print-arrive {
+      animation: vt-fade-in 180ms ease-out both;
+    }
+  }
 }

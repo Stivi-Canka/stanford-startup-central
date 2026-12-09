@@ -15,8 +15,8 @@ import { LOGO_BUCKET } from "@/lib/logos";
 import type { TablesInsert } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 
-// Server Actions for the founder's startup profile: create (the guided flow),
-// edit, visibility and delete. Each one checks the session on the server,
+// Server Actions for the founder's startup profile: create, edit, visibility
+// and delete (all from the founder's dashboard, /dashboard). Each one checks the session on the server,
 // works only on the viewer's own startup (created_by = viewer.id), validates
 // its input, and writes with the session client so RLS is the final guard.
 // Updates and logos have their own actions next to their pages.
@@ -30,6 +30,12 @@ const revalidateEverywhere = () => revalidatePath("/", "layout");
 
 export async function createStartup(_prev: StartupFormState, formData: FormData): Promise<StartupFormState> {
   const values = readStartupValues(formData);
+  // The Listed switch: listed unless the founder turned it off.
+  const visibility = formData.get("listed");
+  if (visibility !== null && visibility !== "listed" && visibility !== "unlisted") {
+    return { status: "error", message: "Choose Listed or Hidden.", values };
+  }
+  const listed = visibility !== "unlisted";
   const viewer = await getViewer();
   if (!viewer) return { status: "error", message: SIGNED_OUT, values };
 
@@ -48,12 +54,12 @@ export async function createStartup(_prev: StartupFormState, formData: FormData)
   }
   if (existing) return { status: "error", message: ALREADY_HAVE_ONE, values };
 
-  // created_by defaults to auth.uid() and RLS checks it; listed defaults to true.
+  // created_by defaults to auth.uid() and RLS checks it.
   const { data, error } = await supabase
     .from("startups")
     // The slug is filled by a BEFORE INSERT trigger, so it's never sent; the
     // generated Insert type wrongly requires it.
-    .insert(result.fields as TablesInsert<"startups">)
+    .insert({ ...result.fields, listed } as TablesInsert<"startups">)
     .select("id")
     .single();
   if (error || !data) {
@@ -65,7 +71,8 @@ export async function createStartup(_prev: StartupFormState, formData: FormData)
   }
 
   revalidateEverywhere();
-  redirect("/dashboard");
+  // The dashboard opens on the new startup's record and says it was created.
+  redirect("/dashboard?created=1");
 }
 
 export async function updateStartup(_prev: StartupFormState, formData: FormData): Promise<StartupFormState> {
@@ -93,12 +100,12 @@ export async function updateStartup(_prev: StartupFormState, formData: FormData)
   }
 
   revalidateEverywhere();
-  return { status: "saved", message: "Changes saved. They show in the catalogue now.", values };
+  return { status: "saved", message: "Saved", values };
 }
 
 export async function setVisibility(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const choice = formData.get("visibility");
-  if (choice !== "listed" && choice !== "unlisted") return { status: "error", message: "Choose Listed or Unlisted." };
+  if (choice !== "listed" && choice !== "unlisted") return { status: "error", message: "Choose Listed or Hidden." };
   const viewer = await getViewer();
   if (!viewer) return { status: "error", message: SIGNED_OUT };
 
@@ -119,8 +126,8 @@ export async function setVisibility(_prev: ActionState, formData: FormData): Pro
   return {
     status: "success",
     message: listed
-      ? "Saved. Your startup is listed: it's in the catalogue and anyone with the link can open it."
-      : "Saved. Your startup is unlisted: only you can see it.",
+      ? "Listed. It's in the catalogue."
+      : "Hidden. Only you can see it.",
   };
 }
 

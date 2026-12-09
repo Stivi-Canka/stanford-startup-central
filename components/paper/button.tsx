@@ -9,7 +9,7 @@ export type ButtonVariant = "primary" | "secondary" | "quiet" | "danger";
 export type ButtonSize = "md" | "sm" | "xs" | "icon";
 
 const BASE =
-  "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-md font-semibold transition-colors duration-120 ease-out disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0";
+  "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-md font-semibold transition-colors duration-120 ease-out disabled:pointer-events-none aria-disabled:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0";
 
 const SIZES: Record<ButtonSize, string> = {
   md: "h-10 px-4 text-[15px] [@media(pointer:coarse)]:h-11",
@@ -33,13 +33,19 @@ const SCENE: Record<ButtonVariant, string> = {
   danger: "border border-[#f0958a] text-[#f0958a] hover:bg-[#f0958a]/10",
 };
 
+/** Disabled looks clearly off: no fill, a dashed hairline, faint type (DESIGN.md §6.2). */
+const DISABLED =
+  "disabled:border disabled:border-dashed disabled:border-rule-strong disabled:bg-transparent disabled:text-ink-3 aria-disabled:border aria-disabled:border-dashed aria-disabled:border-rule-strong aria-disabled:bg-transparent aria-disabled:text-ink-3";
+const DISABLED_SCENE =
+  "disabled:border disabled:border-dashed disabled:border-paper-board/40 disabled:bg-transparent disabled:text-paper-board/60";
+
 export function buttonClass({
   variant = "primary",
   size = "md",
   scene = false,
   className,
 }: { variant?: ButtonVariant; size?: ButtonSize; scene?: boolean; className?: string } = {}) {
-  return cn(BASE, SIZES[size], (scene ? SCENE : PAPER)[variant], scene ? FOCUS_SCENE : FOCUS, className);
+  return cn(BASE, SIZES[size], (scene ? SCENE : PAPER)[variant], scene ? DISABLED_SCENE : DISABLED, scene ? FOCUS_SCENE : FOCUS, className);
 }
 
 export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {

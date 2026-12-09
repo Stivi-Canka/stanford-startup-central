@@ -5,9 +5,9 @@ import { RolePicker } from "@/components/dashboard/role-picker";
 import { DashboardSkeleton } from "@/components/dashboard/skeleton";
 import { requireViewer } from "@/lib/auth";
 
-// /dashboard routes by account type: founders get their startup's tiles (or
-// the guided "Create your startup" flow), investors their follows and feed,
-// and accounts without a type (older ones) pick one first.
+// /dashboard routes by account type: founders get their own dossier to edit
+// in place (or the same sheet empty, to create it), investors their follows
+// and feed, and accounts without a type (older ones) pick one first.
 export default function DashboardPage() {
   return (
     <Suspense fallback={<DashboardSkeleton />}>

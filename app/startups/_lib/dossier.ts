@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Metadata } from "next";
 import { permanentRedirect } from "next/navigation";
 import { cache } from "react";
-import { DOSSIER_UPDATES_LIMIT, type DossierStartup } from "@/components/startups/dossier";
+import { DOSSIER_UPDATES_LIMIT, type DossierStartup } from "@/components/paper/dossier";
 import { getViewer } from "@/lib/auth";
 import { SITE_OG_IMAGE } from "@/lib/seo";
 import { SITE_NAME } from "@/lib/site";

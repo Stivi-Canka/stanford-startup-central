@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { emblemDots } from "@/components/startups/emblem";
+import { emblemDots } from "./emblem-dots";
 import { logoUrl } from "@/lib/logos";
 import { cn } from "@/lib/utils";
 

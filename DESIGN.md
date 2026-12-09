@@ -28,20 +28,25 @@ Tailwind colours (`tailwind.config.ts`) and CSS variables (`app/globals.css`, `-
 
 ### 2.1 Paper and ink (the Print)
 
+The paper surfaces take a slight tint by time of day (html[data-sky], set before the first paint by `lib/paper-tint.ts` and kept in step by `PaperTint`, following the same Stanford time and sun/moon switch as the Scene): brighter by day, warmer and dimmer at night, always clearly light, so arriving from the night scene never flashes. Ink and accents don't change. Ratios below are for the night paper, the darker of the two.
+
+| Token | Day | Night | Use |
+| --- | --- | --- | --- |
+| `paper` | `#ECEBE7` | `#E2DED6` | The page: a light warm grey. Never cream. |
+| `paper-board` | `#F6F5F2` | `#EDE9E2` | Folder covers, dashboard tiles, the composer box: the folder stock, a step lighter than the page. |
+| `paper-back` | `#E8E4DC` | `#DCD7CE` | A folder's back panel and tab: the same stock in shadow behind the cover. |
+| `paper-sheet` | `#FFFFFF` | `#FBF9F5` | Sheets: the dossier, the sheet peeking out of a folder, inputs, menus, cards on the Scene. |
+| `paper-wash` | `#F3F2EE` | `#F0ECE5` | Hover and selected rows on white (menus, lists). |
+
 | Token | Hex | Use |
 | --- | --- | --- |
-| `paper` | `#E9E7E2` | The page: a light warm grey. Never cream. |
-| `paper-board` | `#F3F1EC` | Folder covers, dashboard tiles, the composer box: the folder stock, a step lighter than the page. |
-| `paper-back` | `#E6E2DA` | A folder's back panel and tab: the same stock in shadow behind the cover. |
-| `paper-sheet` | `#FFFFFF` | Sheets: the dossier, the sheet peeking out of a folder, inputs, menus, cards on the Scene. |
-| `paper-wash` | `#F1EFEA` | Hover and selected rows on white (menus, lists). |
 | `rule` | `#D3CFC7` | Decorative hairlines: record rows, list dividers, empty stage segments. |
 | `rule-strong` | `#B7B2A9` | Frames that have to be seen: tile grids, menu borders, the empty-state folder. |
-| `field` | `#827D74` | Input, menu-button and choice borders. 3.31 on paper, 4.09 on sheet (3:1 needed). |
+| `field` | `#7A756C` | Input, menu-button and choice borders, the switch's off track. 3.41 on night paper, 4.35 on sheet (3:1 needed). |
 | `ink` | `#1C1B19` | Text and the folder's ink lines. 13.9 on paper, 17.2 on sheet. |
 | `ink-2` | `#56524B` | Secondary text: one-liners on folders, ledes, nav links. 6.3 on paper. |
-| `ink-3` | `#6B665E` | Meta in mono: dates, counts, field labels' hints, placeholders. 4.6 on paper, 5.7 on sheet. 12px minimum; never on `paper-wash`-darker surfaces. |
-| `print` | `#1C1B19` at 10% | The background halftone only (§4). |
+| `ink-3` | `#625D55` | Meta in mono: dates, counts, hints, placeholders, the stats line. 4.87 on night paper. 12px minimum. |
+| `print` | `#1C1B19` at 7.5% | The background halftone only (§4). |
 
 ### 2.2 The accent
 
@@ -100,8 +105,8 @@ Headings are sentence case and stand alone: no eyebrow above, no subtitle under.
 `components/paper/background.tsx` (`PrintBackground`), at the top of every Print page.
 
 - **What:** the homepage's own skyline (Hoover Tower, Memorial Church and its arcades, the palms, the Dish small on the foothills), rendered once from the hero's field shader at night and stored as ink density, `public/print/skyline.png` (1024 × 182, 31 KB; how to regenerate it: `scripts/print/README.md`). Building ink follows the night scene's light, so lit stone, glass and the mosaic get more ink and arches and doors less; palms and the Dish print as soft silhouettes; the sky is empty: no stars, moon, sun, sign, plane or beam.
-- **Where:** printed once across the first screen of the page (`100lvh`), framed like the hero: the church centred, its foot 95.5% down, Hoover's lantern no higher than 52% down. It scrolls away with the page, so nothing you read further down sits on it. Narrow screens crop around the church: the facade alone on phones, all of Hoover from about tablet width, never a cut through Hoover's shaft.
-- **How it's drawn:** a 2D canvas behind the content (`-z-10`, `aria-hidden`, `pointer-events: none`), drawn on load and again when the size changes, never animated, no WebGL. Dots sit on a 6px grid rounded to whole device pixels; each dot takes the mean ink under its footprint, its radius is density × half the pitch, and dots under 0.16 are dropped, as on the hero. The mosaic keeps the hero's tessera speckle. Ink is `print`. It fades in from nothing at 45% of the screen's height to full at 72%, and the paving under the church fades out by the bottom edge.
+- **Where:** printed once across the first screen of the page (the hero's box: `100svh`, at least 560px), framed exactly like the hero on wide screens (§10). It scrolls away with the page, so nothing you read further down sits on it. Narrow screens crop around the church: the facade alone on phones, all of Hoover from about tablet width, never a cut through Hoover's shaft.
+- **How it's drawn:** a 2D canvas behind the content (`-z-10`, `aria-hidden`, `pointer-events: none`), drawn on load and again when the size changes, never animated, no WebGL. Dots sit on a 6px grid rounded to whole device pixels; each dot takes the mean ink under its footprint, its radius is density × half the pitch, and dots under 0.16 are dropped, as on the hero. The mosaic keeps the hero's tessera speckle. Ink is `print`. It fades in from nothing at 20% of the first screen's height to full at 56%, and the paving under the church fades out by the bottom edge.
 - **Rules:** content never relies on it; anything you read sits on paper or a sheet. Without JavaScript, or if the canvas fails, it's plain paper.
 
 ---
@@ -131,11 +136,11 @@ Headings are sentence case and stand alone: no eyebrow above, no subtitle under.
 Built in `components/paper/`. Every interactive element has the focus ring: `outline: 2px solid gold-ink; outline-offset: 2px` (Scene: `#E8C062`). Touch targets are at least 44px (`pointer: coarse`).
 
 ### 6.1 Header (`SiteNav`)
-- 64px tall (56 on phones), inside the page width and gutters, transparent: it sits on the paper (or the scene). Not sticky.
-- Left: "Stanford Startup Central", Schibsted 17/24 650 ink, −0.01em, links to `/`.
-- Right, from 640px: "Browse startups" (UI 15, 500, `ink-2`, hover `ink`), then signed out "Sign in" (secondary button, small) or signed in "Dashboard" (a nav link) and the account button (36px, 6px radius, 1px `rule-strong` border, a 18px user icon; opens the account menu: Dashboard, Settings, Sign out).
+- One component on every page (`components/site-nav.tsx`), 64px tall, inside the page width and gutters (`HEADER_ROW`), transparent: the same box on the homepage, the Scene pages and the Print pages, so it holds still between them (it's the named view transition `site-header`, §10). Only its colours change. Fixed over the homepage's scene, in the flow elsewhere. Not sticky.
+- Left: "Stanford Startup Central", Schibsted 17/24 650 ink, −0.01em, links to `/`. One line; it never wraps.
+- Right, from 768px: "Browse startups" (UI 15, 500, `ink-2`, hover `ink`), then signed out "Sign in" (secondary button, small) or signed in "Dashboard" (a nav link) and the account button (36px, 6px radius, 1px `rule-strong` border, a 18px user icon; opens the account menu: Dashboard, Settings, Sign out).
 - The current page's link is `ink` with a 2px `gold-ink` underline 6px under the text (`aria-current="page"`).
-- Phones: the name and a 44px menu button; the menu is a full-screen `paper` sheet (focus-trapped, Esc closes) with 56px rows: Browse startups, Sign in or Dashboard/Settings/Sign out, About. The sun/moon switch is there only on Scene pages.
+- Below 768px (the links collapse before the name could wrap): the name and a 44px menu button; the menu is a full-screen `paper` sheet (focus-trapped, Esc closes) with 56px rows: Browse startups, Sign in or Dashboard/Settings/Sign out, About. It's paper on the Scene too. The sun/moon switch is there only on Scene pages. The account menu is a paper menu in both tones.
 - Scene variant: the same layout in `#F3F1EC`; the sun/moon toggle (36px, 1px border at 30%) comes before "Browse startups"; "Sign in" is the Scene secondary button.
 
 ### 6.2 Buttons (`Button`)
@@ -144,7 +149,7 @@ Built in `components/paper/`. Every interactive element has the focus ring: `out
 - **Secondary:** 1px `ink` border, `ink` text, transparent; hover `ink` at 5%.
 - **Quiet:** no border, `ink-2` text; hover `ink` text on `paper-wash`.
 - **Danger:** 1px `danger` border, `danger` text; hover `danger` at 6%.
-- Disabled: 45% opacity, no pointer events. Busy: the label changes ("Saving…"), the width doesn't jump.
+- Disabled looks clearly off, never like a faded primary: no fill, a 1px dashed `rule-strong` border, `ink-3` text, no pointer events. Forms don't disable their main action while empty; they validate on submit. Busy: the label changes ("Saving…"), the width doesn't jump.
 - Scene: primary is a `paper-sheet` fill with `ink` text; secondary is a 1px `#F3F1EC`/70% border with `#F3F1EC` text.
 - Icon-only buttons are 40px square (Quiet style) with a 20px glyph, and carry an `sr-only` label.
 
@@ -174,12 +179,13 @@ One quiet row, left to right: the search field (flexes, max 420px: a 16px search
 A row of 40px tabs over a 1px `rule` line. Tab: UI 15 500 `ink-2`; hover `ink`; current: `ink` 600 with a 2px `ink` bar covering the line. Used for Following / Feed and the founder's Record / Updates.
 
 ### 6.9 Folder (`StartupFolder`): the memorable thing
-A real letter folder lying closed, drawn in ink lines on folder stock.
-- **Proportions:** overall width : height = 1.24 (11¾ × 9½ in). The tab is 24px tall; the back panel's body starts under it; the sheet's top edge is 6px lower; the front cover starts 16px below the back's top edge, so about 10px of sheet shows.
-- **Back panel and tab:** `paper-back`, 1px `ink` outline. A cut tab with 10px angled shoulders, sized to the name (at least 46% of the width, at most 82%) and placed at one of five offsets along the free space by grid position, so a grid reads like a drawer of files. The name is printed on the tab: Schibsted 14/20 600 `ink`, one line, truncated only past 82%.
-- **Sheet:** `paper-sheet`, inset 12px each side, 1px `ink` at 40% outline. A fixed tiny tilt (±0.6°) per position.
-- **Front cover:** `paper-board`, 1px `ink` outline, 2px radius, 20px padding. Top: the mark (72px, §6.13) left, the Raising label right. Bottom: the one-liner (UI 15/22 `ink-2`, two lines, clamped), then the stage track with its bold name and the sectors (mono 12 `ink-3`, "Climate, Hardware").
-- **Hover and focus:** the sheet rises 5px (reduced motion: its outline turns solid `ink` instead). Focus ring around the whole folder, 4px offset. The whole folder is one link.
+A real letter folder lying closed, in paper stock: it reads as paper, not as a line drawing.
+- **Proportions:** overall width : height = 1.24 (11¾ × 9½ in); the cover grows if its content needs more. The tab is at least 24px tall (more if the name wraps); the back panel's body starts under it; the sheet's top edge is 6px lower; the front cover starts 16px below the back's top edge, so about 10px of sheet shows.
+- **Edges and shadow:** every edge is a 1px hairline in `rule-strong` (the sheet's in `rule`); the whole silhouette casts one soft paper shadow (`drop-shadow` 0 1px 1px and 0 10px 14px of ink at 7% and 9%). Ink lines appear only on hover and keyboard focus. Prints keep the fills (`print-color-adjust: exact`).
+- **Back panel and tab:** `paper-back`. A cut tab with 10px angled shoulders, sized to the name (at least 46% of the width, up to the full width) and placed at one of five offsets along the free space by grid position, so a grid reads like a drawer of files. The full name is printed on the tab: Schibsted 14/18 600 `ink`, balanced, wrapping to a second line rather than being cut off.
+- **Sheet:** `paper-sheet`, inset 12px each side. A fixed tiny tilt (±0.6°) per position.
+- **Front cover:** `paper-board`, 2px radius, 20px padding. Top: the mark (72px, §6.13) left, the Raising label right. Bottom: the one-liner in full (UI 15/22 `ink-2`, `text-wrap: pretty`, never an ellipsis), then the stage track with its bold name and the sectors (mono 12 `ink-3`, "Climate, Hardware").
+- **Hover and focus:** the edges turn `ink` and the sheet rises 5px (reduced motion: no movement). Focus ring around the whole folder, 4px offset. The whole folder is one link.
 - **Grid:** 3 columns from 1024px, 2 from 640px, 1 below; 32px between columns, 40px between rows (the tabs rise into the gap).
 - **Skeleton:** the same frame with `rule` bars in place of text. No shimmer.
 
@@ -188,7 +194,7 @@ A white record laid over the blurred page.
 - **Overlay:** a native modal `<dialog>`. The backdrop blurs the page 8px under a `paper` wash at 60%. The sheet: `paper-sheet`, max 880px, 2px radius, `shadow-sheet`, 40px (or 7vh) from the top, 48px padding (24 on phones). Phones: the sheet fills the screen, no radius. Esc, the close button, a click outside and Back all close it, back to the catalogue, and focus returns to the folder.
 - **Close:** a 40px Quiet icon button, top right (sticky on phones).
 - **Head:** the mark (88px) beside the name (H1) and the one-liner (Lede, `ink-2`, max 60ch). Then the actions: Follow (primary, small; "Following" with a check as secondary), Copy link (Quiet), and the website link.
-- **Record:** label/value rows divided by 1px `rule`; label column 120px, mono 12 `ink-3`; values UI 15 `ink`. Rows: Stage (the large stage track), Raising (the label, or "Not raising" in `ink-2`; left out when the founders don't say), Sectors, Location, Founded (mono 13), Team (mono 13, "5 people"), then Founders across the full width, one per line ("Maya Okafor" in 600, ", MS Civil Engineering '25" in `ink-2`). The website is a link in the head, not a row. Empty fields are left out. Two columns of rows from 768px.
+- **Record:** each fact in its own cell: label/value rows divided by 1px `rule`, label and value on one baseline; label column 112px (96 on phones), mono 12 `ink-3`; values UI 15 `ink`. Rows: Stage (the large stage track), Raising (the label, or "Not raising" in `ink-2`; left out when the founders don't say), Sectors, Location, Founded (mono 13), Team (mono 13, "5 people"), then Founders across the full width, one per line ("Maya Okafor" in 600, ", MS Civil Engineering '25" in `ink-2`). The website is a link in the head, not a row. Empty fields are left out. Two columns of rows from 1024px; values wrap inside their own cell and never run into the next.
 - **Updates:** H2 "Updates", newest first, each row divided by `rule`: the date (mono 12 `ink-3`, its own 120px column from 640px; "Edited" after it if edited), the title (H3), the body (Body 16/26 `ink`, plain text, max 66ch). None yet: "No updates yet." in `ink-2`.
 - **Foot:** "Added Dec 6, 2026", mono 12 `ink-3`.
 - **Full page** (`/startups/[slug]`): the same sheet in the page flow, centred, under a Quiet "All startups" link with a 16px left arrow icon.
@@ -202,7 +208,7 @@ The founder edits their own dossier in place, laid out exactly as the public she
 - Updates sit under the record on the same sheet: a composer on `paper-board` (a title with its counter, the text with its counter, Post update), then the founder's updates with Quiet Edit and Delete (`danger`) buttons.
 
 ### 6.12 Stage track (`StageTrack`)
-Four segments, Idea, Pre-seed, Seed, Series A+, filled in `ink` up to the current stage, empty ones `rule`; then the stage's name in bold `ink`. Small (folders, lists): 16 × 5px segments, 3px apart, 1px radius, name 13/16 600. Large (dossier): 40 × 8px, 4px apart, name 16 600. The segments are `aria-hidden`; the name carries the meaning ("Stage: Seed" for screen readers). Unknown stage: nothing.
+Four segments, Idea, Pre-seed, Seed, Series A+, filled in `ink` up to the current stage, empty ones `rule`; then the stage's name in bold `ink`. Small (folders, lists): 16 × 5px segments, 3px apart, 1px radius, name 13/16 600. Large (dossier): 36 × 8px (28 on phones), 4px apart, name 16 600. Empty segments are `rule-strong` at 60%, so the track always reads; the track wraps under its name rather than overflowing. The segments are `aria-hidden`; the name carries the meaning ("Stage: Seed" for screen readers). Unknown stage: nothing.
 
 ### 6.13 Marks: logo frame and emblem (`StartupMark`)
 - **Logo frame:** a square (72px folders, 88 dossier, 40 lists): `paper-sheet`, a 1px inset `rule` border, 2px radius. Behind the logo, the same image at 160% scale, blurred 16px, 55% opacity; on top, the logo contained with 14% padding. Alt text "<name> logo".
@@ -247,7 +253,18 @@ The disclaimer, verbatim where needed: "A student-led project of Stanford Founde
 
 Dark or slate backgrounds on Print pages. A second accent colour. Cream paper. Gradient blobs, glassmorphism, emoji. ALL-CAPS labels, eyebrows over headings, middle-dot meta strings, arrows appended to links and buttons. Identical rounded cards with soft grey shadows. Numbered markers on things that aren't sequences. Any style from the retired systems (graphite ASCII, Observatory, Archive, the shadcn defaults).
 
-## 10. Files
+## 10. Transitions: the Scene prints onto paper
+
+The homepage is the Scene; the Print pages are its print edition. Going from one to the other should feel like the same picture being printed, not a different site.
+
+- **Match cut.** On wide screens (width : height at least 0.9) the Print pages' skyline print is framed exactly like the hero: the same `layoutFor` scale and origin (the church centred, its foot 78% down), in a box the hero's size (`100svh`, at least 560px), from the same shader. Hoover, the church, the arcades and the baseline sit in the same place on both pages. Tall screens (phones) keep the print's own crop around the church.
+- **The cut.** Following "Browse startups" on the homepage (`<Link transitionTypes={["to-print"]}>`) runs a React `<ViewTransition>` (the browser's View Transitions API, built into Next 16 and React 19.3). The hero canvas and the print share the name `skyline`: the scene's colours drain to grey and invert (lit stone becomes ink, the dark sky becomes paper: the night scene's negative is the print) while it fades, and the faint print settles in exactly in place; the paper comes up underneath within 320ms. 560ms in all, the site's out-easing (`cubic-bezier(0.2, 0.7, 0.2, 1)`). Styles in `app/globals.css`.
+- **Shared anchors.** The header is one component with the same box on every page (`site-header`), so it holds still while only its colours cross-fade. The homepage title "Stanford Startup Central" is set in the same Doto readout as the catalogue's "Startups".
+- **Paper on the Scene.** Everything you touch on a Scene page is paper and ink: the About plaque, the sign-in and sign-up cards, the 404 card, the phone menu and the account menu. Visitors meet the paper before they reach the Print.
+- **Time of day.** The Print stays light, but its paper is tinted by the same clock as the sky (§2.1), so arriving from the night scene lands on a warmer, dimmer paper instead of a flash of white.
+- **Phones:** a plain 300ms cross-fade. **Reduced motion:** an instant switch. **No View Transitions support:** Print pages arrive with a 180ms fade.
+
+## 11. Files
 
 - Tokens: `tailwind.config.ts` (`paper`, `ink`, `rule`, `field`, `gold`, `danger`, `ok`; `font-sans`, `font-mono`, `font-dots`; `shadow-sheet`, `shadow-menu`, `shadow-scene`), `app/globals.css` (the same as variables), `lib/fonts.ts`.
 - Components: `components/paper/` (background, button, field, menu, tabs, toggle, folder, dossier, editor, marks, mark, empty, tiles, dialog, header).

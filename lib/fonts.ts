@@ -27,13 +27,6 @@ export const plexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
-export const ARCHIVE_FONT_VARS = `${doto.variable} ${plexMono.variable}`;
-
-/** The Print's faces as the roles font-sans and font-mono (set on a wrapper until the root switches). */
+/** The faces as CSS variables, set on <html> (app/layout.tsx). */
 export const PAPER_FONT_VARS = `${grotesk.variable} ${doto.variable} ${plexMono.variable}`;
-export const PAPER_FONT_ROLES = "[--font-sans:var(--font-grotesk)] [--font-mono:var(--font-plex-mono)] font-sans";
 
-/** Doto with round dots. Add a weight class to size the dots. */
-export const DOTO = "[font-family:var(--font-doto)] [font-variation-settings:'ROND'_100]";
-/** IBM Plex Mono. */
-export const PLEX_MONO = "[font-family:var(--font-plex-mono)]";

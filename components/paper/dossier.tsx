@@ -1,10 +1,11 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, EyeOff } from "lucide-react";
+import Link from "next/link";
 import { displayHost, formatAdded, formatDate, isSector, sectorLabel, type Founder, type Startup } from "@/lib/startups";
 import { wasEdited, type PublicUpdate } from "@/lib/updates";
 import { cn } from "@/lib/utils";
 import { StartupMark } from "./mark";
 import { RaisingLabel, StageTrack } from "./marks";
-import { BODY, FOCUS, H1, H2, H3, LEDE, META } from "./tokens";
+import { BODY, FOCUS, H1, H2, H3, LEDE, LINK, META } from "./tokens";
 
 // The dossier (DESIGN.md §6.10): a white record laid on the page. The head
 // (mark, name, one-liner, actions), the record (label/value rows, only the
@@ -25,8 +26,13 @@ export type DossierStartup = Pick<
   | "team_size"
   | "raising"
   | "logo_path"
+  | "listed"
   | "created_at"
+  | "updated_at"
 > & { founders: Founder[] };
+
+/** How many updates a dossier shows (the newest). Callers fetch at most this many. */
+export const DOSSIER_UPDATES_LIMIT = 50;
 
 export type DossierUpdate = Pick<PublicUpdate, "id" | "title" | "body" | "created_at" | "updated_at">;
 
@@ -52,8 +58,8 @@ export const DOSSIER_SHEET = "rounded-[2px] bg-paper-sheet px-6 pb-10 pt-8 text-
 /** One label/value row of the record. */
 export function RecordRow({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("grid grid-cols-[104px_minmax(0,1fr)] gap-4 border-b border-rule py-3 sm:grid-cols-[120px_minmax(0,1fr)]", className)}>
-      <dt className={cn(META, "pt-[3px]")}>{label}</dt>
+    <div className={cn("grid grid-cols-[96px_minmax(0,1fr)] items-baseline gap-x-4 border-b border-rule py-3 sm:grid-cols-[112px_minmax(0,1fr)]", className)}>
+      <dt className={META}>{label}</dt>
       <dd className="min-w-0 text-[15px] leading-[22px] text-ink">{children}</dd>
     </div>
   );
@@ -109,6 +115,17 @@ export function Dossier({
 
   return (
     <article aria-labelledby={headingId} className={cn(DOSSIER_SHEET, className)}>
+      {startup.listed === false && (
+        // Only the owner can open an unlisted dossier.
+        <p className="-mt-2 mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[2px] border border-dashed border-rule-strong bg-paper-wash px-3 py-2 text-sm text-ink">
+          <EyeOff aria-hidden="true" className="h-4 w-4 text-ink-2" strokeWidth={1.5} />
+          <span className="font-semibold">Hidden from the catalogue.</span>
+          <span className="text-ink-2">Only you can see it.</span>
+          <Link href="/dashboard" className={cn(LINK, "ml-auto")}>
+            Change
+          </Link>
+        </p>
+      )}
       <header className="flex items-start gap-4 pr-10 sm:gap-6">
         <StartupMark
           id={startup.id}
@@ -134,7 +151,7 @@ export function Dossier({
         </div>
       )}
 
-      <dl className="mt-10 grid border-t border-rule md:grid-cols-2 md:gap-x-10">
+      <dl className="mt-10 grid border-t border-rule lg:grid-cols-2 lg:gap-x-10">
         {startup.stage && (
           <RecordRow label="Stage">
             <StageTrack stage={startup.stage} size="lg" />
@@ -159,7 +176,7 @@ export function Dossier({
           </RecordRow>
         )}
         {startup.founders.length > 0 && (
-          <RecordRow label={startup.founders.length === 1 ? "Founder" : "Founders"} className="md:col-span-2">
+          <RecordRow label={startup.founders.length === 1 ? "Founder" : "Founders"} className="lg:col-span-2">
             <ul className="space-y-1">
               {startup.founders.map((founder, i) => (
                 <li key={`${founder.name}-${i}`} className="min-w-0 break-words">

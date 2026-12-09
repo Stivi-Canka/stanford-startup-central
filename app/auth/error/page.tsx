@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
-import { AUTH_BUTTON, AUTH_LINK } from "@/components/auth/styles";
-import { Button } from "@/components/ui/button";
+import { AUTH_LINK, authButtonClass } from "@/components/auth/styles";
 
 export const metadata: Metadata = {
   title: "Something went wrong",
@@ -78,13 +77,13 @@ function Actions({ actions }: { actions: [Action, Action?] }) {
   const [primary, secondary] = actions;
   return (
     <div className="flex flex-col gap-3">
-      <Button asChild className={AUTH_BUTTON}>
-        <Link href={primary.href}>{primary.label}</Link>
-      </Button>
+      <Link href={primary.href} className={authButtonClass()}>
+        {primary.label}
+      </Link>
       {secondary && (
-        <Button asChild variant="outline" className={AUTH_BUTTON}>
-          <Link href={secondary.href}>{secondary.label}</Link>
-        </Button>
+        <Link href={secondary.href} className={authButtonClass("secondary")}>
+          {secondary.label}
+        </Link>
       )}
     </div>
   );
@@ -102,7 +101,7 @@ async function ErrorDetails({ searchParams }: { searchParams: SearchParams }) {
 
   if (known) {
     return (
-      <AuthCard title={known.title} description={known.body[flow]}>
+      <AuthCard title={known.title} description={known.body[flow]} size="message">
         <Actions actions={known.actions[flow]} />
       </AuthCard>
     );
@@ -112,6 +111,7 @@ async function ErrorDetails({ searchParams }: { searchParams: SearchParams }) {
     <AuthCard
       title="Something went wrong"
       description="We couldn't finish that step. Open the link from the email again, or sign in."
+      size="message"
     >
       <Actions actions={[SIGN_IN]} />
     </AuthCard>
@@ -122,8 +122,8 @@ export default function Page({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Suspense
       fallback={
-        <AuthCard title="Something went wrong" description="Loading the details...">
-          <p className="text-sm">
+        <AuthCard title="Something went wrong" description="Loading the details..." size="message">
+          <p className="text-sm leading-5">
             <Link href="/auth/login" className={AUTH_LINK}>
               Sign in
             </Link>

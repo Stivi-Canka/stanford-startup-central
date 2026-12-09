@@ -1,24 +1,28 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { changePassword, updateAccountType, updateDisplayName, type AccountFormState } from "@/app/actions/account";
-import { APP_BUTTON, APP_ERROR, APP_HINT, APP_INPUT_LINE, APP_LABEL, CharCount } from "@/components/app/ui";
-import { PasswordInput } from "@/components/auth/password-input";
+import { PaperRoleChoice } from "@/components/auth/role-picker-form";
 import { PASSWORD_HINT, PASSWORD_MIN } from "@/components/auth/passwords";
-import { RoleChoice } from "@/components/auth/role-choice";
+import { buttonClass } from "@/components/paper/button";
+import { Field, Input } from "@/components/paper/field";
+import { FOCUS, META } from "@/components/paper/tokens";
 import { DISPLAY_NAME_MAX, type Role } from "@/lib/profiles";
 import { charLength } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 
-// The Settings forms (DESIGN.md §2). Each one posts to a Server Action in
+// The Settings forms. Each one posts to a Server Action in
 // app/actions/account.ts, so they work before JavaScript loads. With
 // JavaScript, they submit in a transition instead of as a form action, so a
 // failed save keeps what was typed (form actions reset the fields).
 
 const INITIAL: AccountFormState = { status: "idle" };
 
-/** Joins element ids for aria-describedby, skipping empty ones. */
-const ids = (...values: (string | false | null | undefined)[]) => values.filter(Boolean).join(" ") || undefined;
+/** While saving: the secondary look, faded, not the dashed disabled look (busy isn't unavailable). */
+const SAVE_BUTTON = buttonClass({
+  variant: "secondary",
+  className: "disabled:border-solid disabled:border-ink disabled:text-ink disabled:opacity-60",
+});
 
 function useSubmitInTransition(formAction: (data: FormData) => void) {
   const [, startTransition] = useTransition();
@@ -40,16 +44,24 @@ function SavedNote({ state, pending }: { state: AccountFormState; pending: boole
   return (
     <p
       aria-live="polite"
-      className={
-        !text
-          ? "sr-only"
-          : pending
-            ? "font-mono text-xs text-app-muted"
-            : "font-mono text-xs text-app-ok motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
-      }
+      className={cn(
+        !text ? "sr-only" : "font-mono text-xs leading-4",
+        text && (pending ? "text-ink-3" : "text-ok motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"),
+      )}
     >
       {text}
     </p>
+  );
+}
+
+function SaveRow({ label, state, pending }: { label: string; state: AccountFormState; pending: boolean }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <button type="submit" className={SAVE_BUTTON} disabled={pending}>
+        {pending ? "Saving…" : label}
+      </button>
+      <SavedNote state={state} pending={pending} />
+    </div>
   );
 }
 
@@ -58,25 +70,18 @@ export function AccountTypeForm({ current }: { current: Role | null }) {
   const onSubmit = useSubmitInTransition(formAction);
 
   return (
-    <form action={formAction} onSubmit={onSubmit} className="flex flex-col gap-4">
-      <RoleChoice
-        variant="app"
-        legend="Account type"
-        hideLegend
-        defaultValue={current}
-        error={state.status === "error" ? state.message : null}
-        disabled={pending}
-      />
-      <p className="max-w-prose text-sm text-app-muted">
-        Switching only changes which dashboard you see. Your startup, its updates and the startups you follow all stay
-        as they are. Nothing is deleted.
-      </p>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <button type="submit" className={APP_BUTTON.secondary} disabled={pending}>
-          {pending ? "Saving…" : "Save account type"}
-        </button>
-        <SavedNote state={state} pending={pending} />
+    <form action={formAction} onSubmit={onSubmit} className="flex flex-col gap-5">
+      <div>
+        <PaperRoleChoice
+          legend="Account type"
+          hideLegend
+          defaultValue={current}
+          error={state.status === "error" ? state.message : null}
+          disabled={pending}
+        />
+        <p className={cn(META, "mt-2")}>Only changes which dashboard you see. Nothing is deleted.</p>
       </div>
+      <SaveRow label="Save account type" state={state} pending={pending} />
     </form>
   );
 }
@@ -85,10 +90,6 @@ export function DisplayNameForm({ current }: { current: string | null }) {
   const [state, formAction, pending] = useActionState(updateDisplayName, INITIAL);
   const onSubmit = useSubmitInTransition(formAction);
   const [value, setValue] = useState(current ?? "");
-  const inputId = useId();
-  const hintId = useId();
-  const countId = useId();
-  const errorId = useId();
   const error = state.status === "error" ? state.message : null;
 
   // Show the name as saved (trimmed, spaces collapsed).
@@ -97,39 +98,52 @@ export function DisplayNameForm({ current }: { current: string | null }) {
   }, [state]);
 
   return (
-    <form action={formAction} onSubmit={onSubmit} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <div className="flex items-baseline justify-between gap-3">
-          <label htmlFor={inputId} className={APP_LABEL}>
-            Display name
-          </label>
-          <CharCount id={countId} count={charLength(value)} max={DISPLAY_NAME_MAX} />
-        </div>
-        <input
-          id={inputId}
-          name="displayName"
-          type="text"
-          autoComplete="name"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={ids(hintId, countId, error && errorId)}
-          className={cn(APP_INPUT_LINE, "max-w-md")}
-        />
-        <p id={hintId} className={APP_HINT}>
-          Optional. Leave it empty to remove it.
-        </p>
-        <p id={errorId} aria-live="polite" className={error ? APP_ERROR : "sr-only"}>
-          {error}
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <button type="submit" className={APP_BUTTON.secondary} disabled={pending}>
-          {pending ? "Saving…" : "Save display name"}
-        </button>
-        <SavedNote state={state} pending={pending} />
-      </div>
+    <form action={formAction} onSubmit={onSubmit} className="flex flex-col gap-5">
+      <Field
+        id="settings-display-name"
+        label="Display name"
+        hint="Optional. Leave it empty to remove it."
+        error={error}
+        count={charLength(value)}
+        max={DISPLAY_NAME_MAX}
+        className="max-w-md"
+      >
+        {(control) => (
+          <Input
+            {...control}
+            name="displayName"
+            type="text"
+            autoComplete="name"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+          />
+        )}
+      </Field>
+      <SaveRow label="Save display name" state={state} pending={pending} />
     </form>
+  );
+}
+
+/** A password input with a Show / Hide button inside its right edge. */
+function PasswordInput({ id, ...props }: Omit<React.ComponentProps<"input">, "type"> & { id: string }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative">
+      <Input {...props} id={id} type={visible ? "text" : "password"} className="pr-16" />
+      <button
+        type="button"
+        onClick={() => setVisible((v) => !v)}
+        aria-controls={id}
+        className={cn(
+          "absolute inset-y-px right-px flex min-w-14 items-center justify-center rounded-r-[5px] px-3 font-mono text-xs font-medium text-ink-2 transition-colors duration-120 ease-out hover:bg-paper-wash hover:text-ink",
+          FOCUS,
+          "focus-visible:outline-offset-0",
+        )}
+      >
+        {visible ? "Hide" : "Show"}
+        <span className="sr-only"> password</span>
+      </button>
+    </div>
   );
 }
 
@@ -137,13 +151,11 @@ export function PasswordForm() {
   const [state, formAction, pending] = useActionState(changePassword, INITIAL);
   const onSubmit = useSubmitInTransition(formAction);
   const formRef = useRef<HTMLFormElement>(null);
-  const passwordId = useId();
-  const confirmId = useId();
-  const hintId = useId();
-  const errorId = useId();
   const error = state.status === "error" ? state.message : null;
-  const passwordInvalid = error && state.field !== "confirm";
-  const confirmInvalid = error && state.field !== "password";
+  // An error without a field belongs to both: it shows under the first and marks both.
+  const passwordError = error && state.field !== "confirm" ? error : null;
+  const confirmError = error && state.field === "confirm" ? error : null;
+  const confirmInvalid = Boolean(error && state.field !== "password");
 
   // Clear both fields once the new password is saved.
   useEffect(() => {
@@ -153,51 +165,28 @@ export function PasswordForm() {
   return (
     // noValidate: the server's messages show inline (linked to the field)
     // instead of the browser's bubble; it checks the same rules.
-    <form ref={formRef} action={formAction} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-      <div className="grid max-w-md gap-4">
-        <div className="flex flex-col gap-2">
-          <label htmlFor={passwordId} className={APP_LABEL}>
-            New password
-          </label>
+    <form ref={formRef} action={formAction} onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+      <Field id="settings-password" label="New password" hint={PASSWORD_HINT} error={passwordError} className="max-w-md">
+        {(control) => (
+          <PasswordInput {...control} name="password" autoComplete="new-password" required minLength={PASSWORD_MIN} />
+        )}
+      </Field>
+      <Field id="settings-confirm" label="Confirm new password" error={confirmError} className="max-w-md">
+        {(control) => (
           <PasswordInput
-            id={passwordId}
-            variant="app"
-            name="password"
-            autoComplete="new-password"
-            required
-            minLength={PASSWORD_MIN}
-            aria-invalid={passwordInvalid ? true : undefined}
-            aria-describedby={ids(hintId, passwordInvalid && errorId)}
-          />
-          <p id={hintId} className={APP_HINT}>
-            {PASSWORD_HINT}
-          </p>
-        </div>
-        <div className="flex flex-col gap-2">
-          <label htmlFor={confirmId} className={APP_LABEL}>
-            Confirm new password
-          </label>
-          <PasswordInput
-            id={confirmId}
-            variant="app"
+            {...control}
+            aria-invalid={confirmInvalid || undefined}
+            aria-describedby={
+              confirmError ? control["aria-describedby"] : confirmInvalid ? "settings-password-error" : undefined
+            }
             name="confirm"
             autoComplete="new-password"
             required
             minLength={PASSWORD_MIN}
-            aria-invalid={confirmInvalid ? true : undefined}
-            aria-describedby={confirmInvalid ? errorId : undefined}
           />
-        </div>
-      </div>
-      <p id={errorId} aria-live="polite" className={error ? APP_ERROR : "sr-only"}>
-        {error}
-      </p>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <button type="submit" className={APP_BUTTON.secondary} disabled={pending}>
-          {pending ? "Saving…" : "Change password"}
-        </button>
-        <SavedNote state={state} pending={pending} />
-      </div>
+        )}
+      </Field>
+      <SaveRow label="Change password" state={state} pending={pending} />
     </form>
   );
 }

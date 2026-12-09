@@ -1,18 +1,48 @@
 /*
- * The folder (DESIGN.md §6.9). Hover and keyboard focus slide the sheet
- * inside up 5px (200ms, the site's out-easing). Reduced motion: no movement,
- * the sheet's outline turns solid ink instead.
+ * The folder (DESIGN.md §6.9): paper stock with hairline edges in the rule
+ * colour and a soft paper shadow. On hover and keyboard focus the edges turn
+ * ink and the sheet inside slides up 5px (200ms, the site's out-easing).
+ * Reduced motion: the edges still ink, the sheet doesn't move.
  */
 
+.folder {
+  /* The whole silhouette (tab, back, cover) casts one soft shadow. */
+  filter: drop-shadow(0 1px 1px rgb(28 27 25 / 0.07)) drop-shadow(0 10px 14px rgb(28 27 25 / 0.09));
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.edge {
+  border-color: var(--rule-strong);
+  transition: border-color 120ms ease-out;
+}
+
+.shoulder {
+  color: var(--rule-strong);
+  transition: color 120ms ease-out;
+}
+
 .sheet {
+  border-color: var(--rule);
   transform: rotate(var(--tilt, 0deg));
   transition:
     transform 200ms cubic-bezier(0.2, 0.7, 0.2, 1),
     border-color 120ms ease-out;
 }
 
-.folder:hover .sheet,
-.folder:focus-visible .sheet {
+.live:hover .edge,
+.live:focus-visible .edge {
+  border-color: var(--ink);
+}
+
+.live:hover .shoulder,
+.live:focus-visible .shoulder {
+  color: var(--ink);
+}
+
+.live:hover .sheet,
+.live:focus-visible .sheet {
+  border-color: rgb(28 27 25 / 0.45);
   transform: translateY(-5px) rotate(var(--tilt, 0deg));
 }
 
@@ -20,9 +50,8 @@
   .sheet {
     transition: border-color 120ms ease-out;
   }
-  .folder:hover .sheet,
-  .folder:focus-visible .sheet {
+  .live:hover .sheet,
+  .live:focus-visible .sheet {
     transform: rotate(var(--tilt, 0deg));
-    border-color: var(--ink);
   }
 }

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { READOUT } from "@/components/archive/tokens";
 import { AddStartup } from "@/components/catalogue/add-startup";
 import { CatalogueControls, CatalogueControlsFallback } from "@/components/catalogue/controls";
 import { CatalogueGridFallback } from "@/components/catalogue/grid-fallback";
@@ -10,6 +9,7 @@ import { CatalogueStats, CatalogueStatsFallback } from "@/components/catalogue/s
 import { CATALOGUE_PATH, type CatalogueSearchParams } from "@/lib/catalogue";
 import { SITE_OG_IMAGE } from "@/lib/seo";
 import { SITE_NAME } from "@/lib/site";
+import { PAGE, READOUT } from "@/components/paper/tokens";
 import { cn } from "@/lib/utils";
 
 const DESCRIPTION =
@@ -37,11 +37,11 @@ export const metadata: Metadata = {
 // the dossier overlay (app/startups/@modal).
 export default function StartupsPage({ searchParams }: { searchParams: Promise<CatalogueSearchParams> }) {
   return (
-    <main className="mx-auto w-full max-w-6xl px-5 pb-24 pt-8 sm:px-8 sm:pt-12 lg:px-14">
+    <main className={cn(PAGE, "pb-24 pt-6 sm:pt-10")}>
       <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className={cn(READOUT, "text-[56px] text-[#f3ecdc] sm:text-[84px]")}>Startups</h1>
-          <div className="mt-5 min-h-5">
+          <h1 className={READOUT}>Startups</h1>
+          <div className="mt-4 min-h-5">
             <Suspense fallback={<CatalogueStatsFallback />}>
               <CatalogueStats />
             </Suspense>
@@ -54,12 +54,12 @@ export default function StartupsPage({ searchParams }: { searchParams: Promise<C
         fallback={
           <>
             <CatalogueControlsFallback />
-            <CatalogueGridSkeleton className="mt-6" />
+            <CatalogueGridSkeleton className="mt-3" />
           </>
         }
       >
         <CatalogueControls />
-        <div className="mt-6">
+        <div className="mt-3">
           <Suspense fallback={<CatalogueGridFallback />}>
             <CatalogueResults searchParams={searchParams} />
           </Suspense>

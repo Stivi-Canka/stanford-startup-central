@@ -1,45 +1,53 @@
-import { DotBackground } from "@/components/dot-background";
 import { LazyPageSky } from "@/components/page-sky/lazy-page-sky";
-import { SKY_PAGE } from "@/components/page-sky/styles";
+import { PrintBackground } from "@/components/paper/background";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteNav } from "@/components/site-nav";
 import { cn } from "@/lib/utils";
 
 /**
- * A marketing page (DESIGN.md §1) with the site header and, unless
- * `footer={false}`, the footer, on one of these backgrounds:
- * - `"sky"` (default): the hero's sky (night or golden hour). Pass `palms` for
- *   the swaying palms at the edges; add SKY_AVOID to content the sky's gulls
- *   shouldn't pass behind.
- * - `"dots"`: a static near-black dot grid (DotBackground), the same by day and
- *   night, with no WebGL and no sun/moon toggle in the header. `palms` is ignored.
- * - `"none"`: the page draws its own fixed background (e.g. the catalogue's
- *   quiet sky). The sun/moon toggle shows unless `showSkyToggle` is false.
- * Children bring their own <main>.
+ * A page in one of the two editions (DESIGN.md §1), with the site header and,
+ * unless `footer={false}`, the footer. Children bring their own <main>.
+ * - `"print"` (default): paper, with the homepage's skyline printed faintly
+ *   across the first screen (PrintBackground). The catalogue, the dossiers,
+ *   the dashboards, the privacy page.
+ * - `"scene"`: the hero's sky (night or golden hour) on near-black; `palms`
+ *   adds the swaying palms at the edges. Everything you touch on it is paper
+ *   (SCENE_CARD, the paper menus). The auth pages and the 404.
  */
 export function PageShell({
   children,
-  background = "sky",
+  edition = "print",
   palms = false,
   footer = true,
-  showSkyToggle,
   className,
 }: {
   children: React.ReactNode;
-  background?: "sky" | "dots" | "none";
+  edition?: "print" | "scene";
   palms?: boolean;
   footer?: boolean;
-  showSkyToggle?: boolean;
   className?: string;
 }) {
-  const dots = background === "dots";
+  const scene = edition === "scene";
   return (
-    <div className={cn(SKY_PAGE, dots && "bg-[#060607]", "flex flex-col", className)}>
-      {dots && <DotBackground />}
-      {background === "sky" && <LazyPageSky palms={palms} className="fixed inset-0 -z-10 h-full w-full" />}
-      <SiteNav showSkyToggle={showSkyToggle ?? !dots} />
+    <div
+      className={cn(
+        "relative isolate flex min-h-svh flex-col",
+        !scene && "print-arrive",
+        scene ? "bg-[#04060b] text-paper-board [color-scheme:dark]" : "bg-paper text-ink",
+        className,
+      )}
+    >
+      {scene ? <LazyPageSky palms={palms} className="fixed inset-0 -z-10 h-full w-full" /> : <PrintBackground />}
+      <SiteNav variant={scene ? "scene" : "paper"} />
       <div className="flex flex-1 flex-col">{children}</div>
-      {footer && <SiteFooter />}
+      {footer && <SiteFooter variant={scene ? "scene" : "paper"} />}
     </div>
   );
 }
+
+/**
+ * A paper card laid on the Scene (DESIGN.md §6.17): the auth forms and the 404.
+ * `sky-avoid` keeps the sky's gulls clear of it.
+ */
+export const SCENE_CARD =
+  "sky-avoid w-full rounded-[2px] bg-paper-sheet p-6 text-ink shadow-scene [color-scheme:light] sm:p-8";

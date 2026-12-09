@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, ViewTransition } from "react";
 import { AboutDialog } from "@/components/about/about-dialog";
-import { ABOUT_ACTION } from "@/components/about/about-panel";
 import { SignMark } from "@/components/about/sign-mark";
-import { SITE_FOCUS } from "@/components/nav/styles";
+import { buttonClass } from "@/components/paper/button";
+import { FOCUS_SCENE } from "@/components/paper/tokens";
 import { aboutSignRect, cellCssFor, type SignAvoid, type SignRect } from "@/components/skyline/renderer";
 import type { SceneMode } from "@/components/skyline/scene-mode";
 import { Skyline } from "@/components/skyline/skyline";
@@ -98,7 +98,11 @@ export function Hero({
 
   return (
     <div ref={rootRef} className="relative isolate flex h-svh min-h-[560px] flex-col overflow-hidden">
-      <Skyline className="absolute inset-0 -z-10" onModeChange={setMode} onCell={setCell} signAvoid={box?.avoid} />
+      {/* Named like the Print pages' skyline print (PrintBackground): following
+          Browse startups, the scene prints onto paper in place (DESIGN.md §10). */}
+      <ViewTransition name="skyline" share="print-cut" default="none">
+        <Skyline className="absolute inset-0 -z-10" onModeChange={setMode} onCell={setCell} signAvoid={box?.avoid} />
+      </ViewTransition>
       {/* A dark fade behind the text only. */}
       <div
         aria-hidden="true"
@@ -108,16 +112,18 @@ export function Hero({
       {/* Compact, so it fits in the dark strip below the buildings; the sign keeps clear of it. */}
       <div className="mt-auto px-5 pb-6 sm:px-10 sm:pb-7 lg:px-14">
         <div ref={textRef} className="w-fit max-w-full">
-          <h1 className="text-5xl font-semibold leading-none tracking-tight text-white sm:text-6xl">{SITE_NAME}</h1>
-          <p className="mt-3 max-w-xl text-lg leading-snug text-zinc-300">{SITE_TAGLINE}</p>
+          <h1 className="font-dots text-[40px] font-bold leading-[0.95] text-paper-board [font-variation-settings:'ROND'_100] sm:text-[56px] lg:text-[64px]">
+            {SITE_NAME}
+          </h1>
+          <p className="mt-4 max-w-xl text-lg leading-7 text-paper-board/[0.72]">{SITE_TAGLINE}</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link href="/startups" className={ABOUT_ACTION.marketing.primary}>
+            <Link href="/startups" transitionTypes={["to-print"]} className={buttonClass({ scene: true })}>
               Browse startups
             </Link>
             {addStartup}
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="text-xs text-zinc-400">{STUDENT_LED}</p>
+            <p className="font-mono text-xs leading-4 text-paper-board/60">{STUDENT_LED}</p>
             {/* Where the framing has no sign. Hidden (but in place) until the hero is measured. */}
             {sign === undefined || sign === null ? (
               <button
@@ -128,8 +134,8 @@ export function Hero({
                 aria-controls={dialogId}
                 onClick={openFrom}
                 className={cn(
-                  "-mx-2 -my-3.5 inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-xs font-medium text-zinc-200 underline-offset-4 transition-colors hover:text-white hover:underline hover:decoration-amber-200",
-                  SITE_FOCUS,
+                  "-mx-2 -my-3.5 inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-xs font-medium text-paper-board/80 underline-offset-4 transition-colors duration-120 ease-out hover:text-paper-board hover:underline hover:decoration-[#e8c062]",
+                  FOCUS_SCENE,
                   sign === undefined && "invisible",
                 )}
               >
@@ -159,15 +165,15 @@ export function Hero({
           }}
           className={cn(
             "group absolute z-10 rounded-sm transition-colors duration-200",
-            "hover:bg-amber-200/[0.06] hover:outline hover:outline-1 hover:outline-offset-2 hover:outline-amber-200/40",
-            SITE_FOCUS,
+            "hover:bg-[#e8c062]/[0.06] hover:[outline-style:solid] hover:outline-1 hover:outline-offset-2 hover:outline-[#e8c062]/40",
+            FOCUS_SCENE,
           )}
         >
           {drawsOwnSign && <SignMark variant="sign" className="h-full w-full" />}
           {/* A small caption on hover and keyboard focus, so the sign reads as a control. */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-full left-1/2 mb-3 -translate-x-1/2 whitespace-nowrap rounded-md border border-white/10 bg-site-card/90 px-2 py-1 text-xs font-medium text-zinc-100 opacity-0 shadow-lg shadow-black/40 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+            className="pointer-events-none absolute bottom-full left-1/2 mb-3 -translate-x-1/2 whitespace-nowrap rounded-[2px] bg-paper-sheet px-2 py-1 text-xs font-semibold text-ink opacity-0 shadow-scene transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
           >
             About this site
           </span>

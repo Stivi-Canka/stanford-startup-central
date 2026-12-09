@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { APP_BUTTON, AppPageHeader } from "@/components/app/ui";
+import { Button, buttonClass } from "@/components/paper/button";
+import { DotPatch } from "@/components/paper/empty";
+import { H1 } from "@/components/paper/tokens";
 
 // Unexpected errors on any dashboard page (founder, investor, Settings), in
-// the app system (DESIGN.md §2). It sits inside the dashboard layout, so the
-// header and background stay and only the page area is replaced. It never
-// shows the error itself; server errors arrive with a digest that matches the
-// server logs.
+// the Print. It sits inside the dashboard layout, so the header and the paper
+// stay and only the page area is replaced. It never shows the error itself;
+// server errors arrive with a digest that matches the server logs.
 export default function DashboardError({ error, retry }: { error: unknown; retry: () => void }) {
   const pathname = usePathname();
 
@@ -19,25 +20,23 @@ export default function DashboardError({ error, retry }: { error: unknown; retry
   }, [error]);
 
   return (
-    <>
-      <AppPageHeader
-        trail={[{ label: "dashboard", href: "/dashboard" }]}
-        title="Something went wrong"
-      />
-      <p role="alert" className="sr-only">
-        Something went wrong. This page couldn&apos;t load.
+    <div className="flex flex-col items-start">
+      <h1 className={H1}>Something went wrong</h1>
+      <DotPatch className="mb-5 mt-10" />
+      <p role="alert" className="text-base leading-6 text-ink">
+        This page couldn&apos;t load.
       </p>
-      <div className="mt-8 flex flex-wrap gap-3">
-        <button type="button" onClick={() => retry()} className={APP_BUTTON.primary}>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Button variant="secondary" onClick={() => retry()}>
           Try again
-        </button>
+        </Button>
         {/* On /dashboard itself, going "back" is the same page: Try again covers it. */}
         {pathname !== "/dashboard" && (
-          <Link href="/dashboard" className={APP_BUTTON.secondary}>
+          <Link href="/dashboard" className={buttonClass({ variant: "quiet" })}>
             Back to dashboard
           </Link>
         )}
       </div>
-    </>
+    </div>
   );
 }

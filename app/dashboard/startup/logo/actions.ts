@@ -81,7 +81,7 @@ export async function uploadLogo(_prev: ActionState, formData: FormData): Promis
   revalidateEverywhere();
   return {
     status: "success",
-    message: startup.logo_path ? "Logo replaced. It shows everywhere your startup appears." : "Logo uploaded. It shows everywhere your startup appears.",
+    message: startup.logo_path ? "Logo replaced." : "Logo uploaded.",
   };
 }
 
@@ -101,7 +101,7 @@ export async function removeLogo(_prev: ActionState, formData: FormData): Promis
     return { status: "error", message: "Couldn't remove your logo. Please try again." };
   }
   if (!startup) return { status: "error", message: "There's no startup on this account." };
-  if (!startup.logo_path) return { status: "success", message: "Your startup already uses its generated emblem." };
+  if (!startup.logo_path) return { status: "success", message: "Logo removed." };
 
   // Point the row away first, so the page never shows a missing file.
   const { data: updated, error: updateError } = await supabase
@@ -119,5 +119,5 @@ export async function removeLogo(_prev: ActionState, formData: FormData): Promis
   if (removeError) console.error("removeLogo: removing the file failed:", removeError.message);
 
   revalidateEverywhere();
-  return { status: "success", message: "Logo removed. Your startup shows its generated emblem again." };
+  return { status: "success", message: "Logo removed." };
 }

@@ -1,10 +1,13 @@
-import { META_BG } from "@/components/archive/tokens";
+import { Suspense } from "react";
 import { Announce } from "@/components/catalogue/announcer";
+import { SortMenu } from "@/components/catalogue/controls";
 import { FocusIntentLink } from "@/components/catalogue/focus-intent";
+import { FOLDER_GRID } from "@/components/catalogue/grid";
 import { FolderGrid } from "@/components/catalogue/folder-grid";
 import { CatalogueError, EmptyCatalogue, NoResults } from "@/components/catalogue/states";
-import { CAT_BUTTON_SECONDARY, FOLDER_GRID } from "@/components/catalogue/styles";
-import { StartupFolder } from "@/components/startups/folder";
+import { buttonClass } from "@/components/paper/button";
+import { StartupFolder } from "@/components/paper/folder";
+import { META } from "@/components/paper/tokens";
 import {
   CATALOGUE_MAX_PAGE,
   CATALOGUE_PAGE_SIZE,
@@ -18,6 +21,25 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { cn } from "@/lib/utils";
 
 const plural = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "startup" : "startups"}`;
+
+/** The results line: the count (and Clear filters) on the left, the sort on the right. */
+function ResultsLine({ line, clearHref }: { line: string; clearHref: string | null }) {
+  return (
+    <div className="flex min-h-10 items-center gap-3">
+      <p className={META}>{line}</p>
+      {clearHref && (
+        <FocusIntentLink href={clearHref} focus="search" className={buttonClass({ variant: "quiet", size: "xs" })}>
+          Clear filters
+        </FocusIntentLink>
+      )}
+      <div className="-mr-2.5 ml-auto">
+        <Suspense fallback={null}>
+          <SortMenu />
+        </Suspense>
+      </div>
+    </div>
+  );
+}
 
 /**
  * The folders for the URL's filters, read as anon (no cookies): only listed
@@ -34,12 +56,14 @@ export async function CatalogueResults({ searchParams }: { searchParams: Promise
   const { startups, limit } = result;
   const total = result.total ?? startups.length;
   const filtered = hasActiveFilters(filters);
+  const clearHref = filtered ? catalogueHref({ sort: filters.sort }) : null;
 
   if (startups.length === 0) {
     return (
-      <div className="pt-3">
+      <div>
         <Announce key={catalogueHref(filters)} message={filtered ? "No startups match." : "No startups are listed yet."} />
-        {filtered ? <NoResults clearHref={catalogueHref({ sort: filters.sort })} /> : <EmptyCatalogue />}
+        {filtered && <ResultsLine line="0 startups match" clearHref={clearHref} />}
+        <div className="mt-4">{filtered ? <NoResults clearHref={catalogueHref({ sort: filters.sort })} /> : <EmptyCatalogue />}</div>
       </div>
     );
   }
@@ -51,14 +75,14 @@ export async function CatalogueResults({ searchParams }: { searchParams: Promise
   const line = !more
     ? summary
     : filtered
-      ? `Showing ${shown} of ${total.toLocaleString("en-US")} matching startups`
-      : `Showing ${shown} of ${plural(total)}`;
+      ? `${shown} of ${total.toLocaleString("en-US")} matching startups`
+      : `${shown} of ${plural(total)}`;
 
   return (
     <div>
       <Announce key={catalogueHref(filters)} message={`${line}.`} />
-      <p className={cn(META_BG, "flex h-11 items-center")}>{line}</p>
-      <FolderGrid href={catalogueHref(filters)} className="mt-3">
+      <ResultsLine line={line} clearHref={clearHref} />
+      <FolderGrid href={catalogueHref(filters)} className="mt-4">
         <ul className={FOLDER_GRID}>
           {startups.map((startup, index) => (
             <li key={startup.id}>
@@ -76,14 +100,12 @@ export async function CatalogueResults({ searchParams }: { searchParams: Promise
               href={catalogueHref({ ...filters, page: filters.page + 1 })}
               focus="folder"
               folderIndex={startups.length}
-              className={cn(CAT_BUTTON_SECONDARY, "px-6")}
+              className={buttonClass({ variant: "secondary" })}
             >
               Show {Math.min(CATALOGUE_PAGE_SIZE, total - startups.length).toLocaleString("en-US")} more
             </FocusIntentLink>
           ) : (
-            <p className="max-w-sm text-sm text-zinc-300">
-              First {limit.toLocaleString("en-US")} shown. Search for more.
-            </p>
+            <p className={cn(META, "max-w-sm")}>First {limit.toLocaleString("en-US")} shown. Search for more.</p>
           )}
         </div>
       )}

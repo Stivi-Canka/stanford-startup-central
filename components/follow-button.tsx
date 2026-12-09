@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId, useState, useTransition } from "react";
 import { Check, Plus } from "lucide-react";
 import { setFollowing } from "@/app/actions/follows";
+import { buttonClass } from "@/components/paper/button";
 import { cn } from "@/lib/utils";
 
 /** Who is looking, as far as following goes. */
@@ -22,22 +23,15 @@ export type FollowButtonProps = {
   className?: string;
 };
 
-const STYLES = {
-  marketing: {
-    base: "inline-flex h-10 items-center gap-2 rounded-md px-4 [@media(pointer:coarse)]:h-11 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-60 aria-disabled:opacity-60",
-    off: "bg-white text-[#04060b] hover:bg-white/90",
-    on: "border border-amber-200/50 bg-amber-200/10 text-amber-50 hover:bg-amber-200/15",
-    note: "text-sm text-zinc-400",
-    error: "text-sm text-red-300",
-  },
-  app: {
-    base: "inline-flex h-9 items-center gap-2 rounded-sm px-3 [@media(pointer:coarse)]:h-11 font-mono text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-gold disabled:opacity-60 aria-disabled:opacity-60",
-    off: "bg-app-gold text-app-gold-ink hover:bg-app-gold/90",
-    on: "border border-app-line-strong text-app-text hover:border-app-danger hover:text-app-danger",
-    note: "font-mono text-xs text-app-faint",
-    error: "text-sm text-app-danger",
-  },
-} as const;
+// Paper buttons (DESIGN.md §6.2, §6.10): Follow is the primary action (ink
+// fill); Following is secondary with a check. The same in the dossier and the
+// dashboards (`variant` is kept for callers and no longer changes the look).
+const STYLE = {
+  off: buttonClass({ size: "sm" }),
+  on: buttonClass({ variant: "secondary", size: "sm" }),
+  note: "font-mono text-xs leading-4 text-ink-3",
+  error: "text-sm leading-5 text-danger",
+};
 
 /**
  * Follow / Following for a startup. Investors toggle it in place (optimistic,
@@ -54,7 +48,8 @@ export function FollowButton({
   variant = "marketing",
   className,
 }: FollowButtonProps) {
-  const s = STYLES[variant];
+  void variant;
+  const s = STYLE;
   const [following, setFollowingState] = useState(initialFollowing);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -65,8 +60,8 @@ export function FollowButton({
   if (viewer === "signed-out" || viewer === "no-role") {
     const href = viewer === "signed-out" ? `/auth/login?next=${encodeURIComponent(returnTo)}` : "/dashboard";
     return (
-      <Link href={href} className={cn(s.base, s.off, className)}>
-        <Plus aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
+      <Link href={href} className={cn(s.off, className)}>
+        <Plus aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
         Follow
         <span className="sr-only">
           {viewer === "signed-out" ? ` ${startupName}: sign in first` : ` ${startupName}: choose an account type first`}
@@ -99,12 +94,12 @@ export function FollowButton({
         aria-disabled={pending || undefined}
         aria-pressed={following}
         aria-describedby={error ? messageId : undefined}
-        className={cn(s.base, following ? s.on : s.off)}
+        className={following ? s.on : s.off}
       >
         {following ? (
-          <Check aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
+          <Check aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
         ) : (
-          <Plus aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
+          <Plus aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
         )}
         {following ? "Following" : "Follow"}
         <span className="sr-only"> {startupName}</span>

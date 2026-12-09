@@ -4,9 +4,9 @@ import { useActionState, useId, useTransition } from "react";
 import { setNewPassword, type AccountFormState } from "@/app/actions/account";
 import { PasswordInput } from "@/components/auth/password-input";
 import { PASSWORD_HINT, PASSWORD_MIN } from "@/components/auth/passwords";
-import { AUTH_BUTTON, AUTH_HINT, authErrorClass } from "@/components/auth/styles";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { AUTH_HINT, authButtonClass, authErrorClass } from "@/components/auth/styles";
+import { LABEL } from "@/components/paper/tokens";
+import { cn } from "@/lib/utils";
 
 const INITIAL: AccountFormState = { status: "idle" };
 
@@ -36,8 +36,10 @@ export function UpdatePasswordForm() {
 
   return (
     <form action={formAction} onSubmit={handleSubmit} className="flex flex-col gap-5">
-      <div className="grid gap-2">
-        <Label htmlFor="password">New password</Label>
+      <div>
+        <label htmlFor="password" className={cn(LABEL, "mb-1.5 block")}>
+          New password
+        </label>
         <PasswordInput
           id="password"
           name="password"
@@ -47,12 +49,14 @@ export function UpdatePasswordForm() {
           aria-invalid={passwordInvalid ? true : undefined}
           aria-describedby={passwordInvalid ? `${hintId} ${errorId}` : hintId}
         />
-        <p id={hintId} className={AUTH_HINT}>
+        <p id={hintId} className={cn(AUTH_HINT, "mt-1.5")}>
           {PASSWORD_HINT}
         </p>
       </div>
-      <div className="grid gap-2">
-        <Label htmlFor="confirm">Confirm new password</Label>
+      <div>
+        <label htmlFor="confirm" className={cn(LABEL, "mb-1.5 block")}>
+          Confirm new password
+        </label>
         <PasswordInput
           id="confirm"
           name="confirm"
@@ -66,9 +70,9 @@ export function UpdatePasswordForm() {
       <p id={errorId} aria-live="polite" className={authErrorClass(error)}>
         {error}
       </p>
-      <Button type="submit" className={AUTH_BUTTON} aria-disabled={pending || undefined}>
+      <button type="submit" className={authButtonClass()} aria-disabled={pending || undefined}>
         {pending ? "Saving..." : "Save new password"}
-      </Button>
+      </button>
     </form>
   );
 }

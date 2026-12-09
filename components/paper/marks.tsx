@@ -28,12 +28,12 @@ export function StageTrack({
   const level = STAGES.findIndex((s) => s.value === stage);
   const large = size === "lg";
   return (
-    <span className={cn("inline-flex items-center", large ? "gap-3" : "gap-2", className)}>
-      <span aria-hidden="true" className={cn("flex items-center", large ? "gap-1" : "gap-[3px]")}>
+    <span className={cn("inline-flex flex-wrap items-center", large ? "gap-x-3 gap-y-1" : "gap-x-2 gap-y-1", className)}>
+      <span aria-hidden="true" className={cn("flex shrink-0 items-center", large ? "gap-1" : "gap-[3px]")}>
         {STAGES.map((s, i) => (
           <span
             key={s.value}
-            className={cn(large ? "h-2 w-7 rounded-[1px] sm:w-10" : "h-[5px] w-4 rounded-[1px]", i <= level ? "bg-ink" : "bg-rule")}
+            className={cn("block shrink-0 rounded-[1px]", large ? "h-2 w-7 sm:w-9" : "h-[5px] w-4", i <= level ? "bg-ink" : "bg-rule-strong/60")}
           />
         ))}
       </span>

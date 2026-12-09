@@ -8,7 +8,8 @@ export type UpdateField = "title" | "body";
 export type UpdateValues = { title: string; body: string };
 
 export type UpdateFormState = {
-  status: "idle" | "error";
+  /** "posted" after a new update, "saved" after an edit. */
+  status: "idle" | "error" | "posted" | "saved";
   message?: string;
   errors?: Partial<Record<UpdateField, string>>;
   /** Echoed back so the form keeps what was typed. */

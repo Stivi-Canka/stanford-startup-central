@@ -1,32 +1,32 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import { Check, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CATALOGUE_SEARCH_ID, FocusIntentLink, focusCatalogueSearch, takeFocusIntent } from "@/components/catalogue/focus-intent";
-import { MONO } from "@/components/archive/tokens";
-import { CAT_FOCUS } from "@/components/catalogue/styles";
+import { CATALOGUE_SEARCH_ID, focusCatalogueSearch, takeFocusIntent } from "@/components/catalogue/focus-intent";
+import { buttonClass } from "@/components/paper/button";
+import { INPUT } from "@/components/paper/field";
+import { Menu, MenuButton, MenuContent, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from "@/components/paper/menu";
+import { FOCUS } from "@/components/paper/tokens";
 import {
   CATALOGUE_PATH,
   DEFAULT_FILTERS,
   SEARCH_MAX,
   SORTS,
   catalogueHref,
-  hasActiveFilters,
   normalizeQuery,
   parseCatalogueSearch,
   type CatalogueFilters,
 } from "@/lib/catalogue";
-import { SECTORS, STAGES } from "@/lib/startups";
+import { SECTORS, STAGES, sectorLabel, stageLabel, type Sector, type Stage } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 
-// The catalogue's search, sort and filters. Every control is a link or a GET
-// form, so it all works without JavaScript and every view has a shareable URL
-// (lib/catalogue.ts parses and builds them). Sectors are divider tabs standing
-// on the drawer's edge; the active one joins the panel below, which holds the
-// stage and Raising filters. With JavaScript, the search updates the list
-// shortly after typing stops.
+// The catalogue's one quiet filter row (DESIGN.md §6.6): the search, which
+// filters as you type, the Sector and Stage menus and the Raising toggle. The
+// sort sits on the results line (SortMenu). Every view has a shareable URL
+// (lib/catalogue.ts); without JavaScript the search is a GET form and Raising
+// is a link, and the menus need the script.
 
 /** The controls for the current URL. Reads search params, so render it inside <Suspense>. */
 export function CatalogueControls() {
@@ -40,203 +40,124 @@ export function CatalogueControlsFallback() {
 }
 
 function ControlsLayout({ filters }: { filters: CatalogueFilters }) {
-  const active = hasActiveFilters(filters);
   const href = catalogueHref(filters);
-
-  // After "Clear filters" (here or in the no-results panel), the link that had
-  // focus is gone: continue from the search field instead of <body>.
+  // After "Clear filters", the link that had focus may be gone: continue from the search field.
   useEffect(() => {
     if (takeFocusIntent(href, "search")) focusCatalogueSearch();
   }, [href]);
 
   return (
-    <div className="mt-10">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <SearchBox filters={filters} />
-        <SortControl filters={filters} />
-      </div>
-
-      <SectorTabs filters={filters} className="mt-8" />
-      <div className="rounded-b-[4px] bg-[#1c2438] px-3 py-3 shadow-[0_2px_8px_rgb(0_0_0/0.2)] sm:px-4">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <StageOptions filters={filters} />
-          <RaisingToggle filters={filters} />
-          {active && (
-            <FocusIntentLink
-              href={catalogueHref({ sort: filters.sort })}
-              focus="search"
-              className={cn(
-                "inline-flex h-9 items-center rounded-sm text-sm text-[#c9c3b6] underline decoration-[#8a93a8] underline-offset-4 transition-colors hover:text-white hover:decoration-[#e8c062] [@media(pointer:coarse)]:h-11 sm:ml-auto",
-                CAT_FOCUS,
-              )}
-            >
-              Clear filters
-            </FocusIntentLink>
-          )}
-        </div>
+    <div className="mt-10 flex flex-col gap-3 lg:flex-row lg:items-center">
+      <SearchBox filters={filters} />
+      <div className="-mx-5 flex items-center gap-2 overflow-x-auto px-5 pb-1 sm:-mx-8 sm:px-8 lg:mx-0 lg:overflow-visible lg:px-0 lg:pb-0">
+        <FilterMenu
+          name="Sector"
+          value={filters.sector ? sectorLabel(filters.sector) : "All"}
+          options={[{ value: null, label: "All sectors" }, ...SECTORS.map((s) => ({ value: s.value as Sector, label: s.label }))]}
+          current={filters.sector}
+          hrefFor={(sector) => catalogueHref({ ...filters, sector, page: 1 })}
+        />
+        <FilterMenu
+          name="Stage"
+          value={filters.stage ? (stageLabel(filters.stage) ?? "Any") : "Any"}
+          options={[{ value: null, label: "Any stage" }, ...STAGES.map((s) => ({ value: s.value as Stage, label: s.label }))]}
+          current={filters.stage}
+          hrefFor={(stage) => catalogueHref({ ...filters, stage, page: 1 })}
+        />
+        <RaisingLink filters={filters} />
       </div>
     </div>
   );
 }
 
-// An inset focus ring, because the tab strip scrolls (and so clips) on small screens.
-const INSET_FOCUS =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:[outline-offset:-2px] focus-visible:outline-amber-200";
-
-function SectorTabs({ filters, className }: { filters: CatalogueFilters; className?: string }) {
-  const tabs: { value: CatalogueFilters["sector"]; label: string }[] = [
-    { value: null, label: "All sectors" },
-    ...SECTORS.map((s) => ({ value: s.value, label: s.label })),
-  ];
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  /** More tabs past the right edge (the strip scrolls and its scrollbar is hidden). */
-  const [more, setMore] = useState(false);
-
-  useEffect(() => {
-    const scroller = scrollerRef.current;
-    if (!scroller) return;
-    const update = () => setMore(scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1);
-    update();
-    scroller.addEventListener("scroll", update, { passive: true });
-    const observer = new ResizeObserver(update);
-    observer.observe(scroller);
-    if (scroller.firstElementChild) observer.observe(scroller.firstElementChild);
-    return () => {
-      scroller.removeEventListener("scroll", update);
-      observer.disconnect();
-    };
-  }, []);
-
+function FilterMenu<T extends string>({
+  name,
+  value,
+  options,
+  current,
+  hrefFor,
+}: {
+  name: string;
+  value: string;
+  options: { value: T | null; label: string }[];
+  current: T | null;
+  hrefFor: (value: T | null) => string;
+}) {
+  const router = useRouter();
   return (
-    <div role="group" aria-label="Sector" className={className}>
-      {/* Scrolls sideways when the tabs don't fit: on phones and tablets, and in
-          the narrowest lg windows. Phones show the cut-off tab at the screen
-          edge; from sm, the right edge fades while more tabs are past it. */}
-      <div
-        ref={scrollerRef}
-        data-more={more || undefined}
-        className="-mx-5 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:px-0 sm:data-[more]:[mask-image:linear-gradient(to_right,#000_calc(100%_-_2.5rem),transparent)] [&::-webkit-scrollbar]:hidden"
-      >
-        <ul className="relative flex w-max min-w-full items-end gap-1 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-[#1c2438]">
-          {tabs.map((tab) => {
-            const current = filters.sector === tab.value;
-            return (
-              <li key={tab.value ?? "all"} className="shrink-0">
-                <Link
-                  href={catalogueHref({ ...filters, sector: tab.value, page: 1 })}
-                  scroll={false}
-                  aria-current={current ? "true" : undefined}
-                  className={cn(
-                    "relative flex h-10 items-center whitespace-nowrap rounded-t-[4px] px-3.5 text-sm transition-colors duration-200 lg:px-3 [@media(pointer:coarse)]:h-11",
-                    INSET_FOCUS,
-                    current
-                      ? "z-[1] bg-[#1c2438] font-medium text-[#f3d99a]"
-                      : "bg-[#151b2b]/70 text-[#c9c3b6] hover:bg-[#151b2b] hover:text-[#efe6d2]",
-                  )}
-                >
-                  {tab.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </div>
+    <Menu>
+      <MenuTrigger asChild>
+        <MenuButton name={name} value={value} />
+      </MenuTrigger>
+      <MenuContent>
+        <MenuRadioGroup
+          value={current ?? ""}
+          onValueChange={(next) => router.push(hrefFor((next || null) as T | null), { scroll: false })}
+        >
+          {options.map((option, i) => (
+            <div key={option.value ?? "all"}>
+              <MenuRadioItem value={option.value ?? ""}>{option.label}</MenuRadioItem>
+              {i === 0 && <MenuSeparator />}
+            </div>
+          ))}
+        </MenuRadioGroup>
+      </MenuContent>
+    </Menu>
   );
 }
 
-const OPTION =
-  "relative inline-flex h-9 items-center whitespace-nowrap rounded-md px-3 text-sm transition-colors duration-200 [@media(pointer:coarse)]:h-11";
-const OPTION_ON = "bg-white/[0.08] font-medium text-[#f3d99a]";
-const OPTION_OFF = "text-[#c9c3b6] hover:bg-white/[0.05] hover:text-[#efe6d2]";
-
-function StageOptions({ filters }: { filters: CatalogueFilters }) {
-  const options: { value: CatalogueFilters["stage"]; label: string }[] = [
-    { value: null, label: "Any stage" },
-    ...STAGES.map((s) => ({ value: s.value, label: s.label })),
-  ];
-  return (
-    <div role="group" aria-label="Stage" className="flex flex-wrap items-center gap-1">
-      <span aria-hidden="true" className={cn(MONO, "mr-2 text-xs text-[#9aa1b2]")}>
-        Stage
-      </span>
-      {options.map((option) => {
-        const current = filters.stage === option.value;
-        return (
-          <Link
-            key={option.value ?? "any"}
-            href={catalogueHref({ ...filters, stage: option.value, page: 1 })}
-            scroll={false}
-            aria-current={current ? "true" : undefined}
-            className={cn(OPTION, CAT_FOCUS, current ? OPTION_ON : OPTION_OFF)}
-          >
-            {option.label}
-          </Link>
-        );
-      })}
-    </div>
-  );
-}
-
-function RaisingToggle({ filters }: { filters: CatalogueFilters }) {
+/** Raising: outlined when off, the gold Raising label when on. A link, so it works without JavaScript. */
+function RaisingLink({ filters }: { filters: CatalogueFilters }) {
   const on = filters.raising;
   return (
-    <div role="group" aria-label="Fundraising" className="flex items-center">
-      <Link
-        href={catalogueHref({ ...filters, raising: !on, page: 1 })}
-        scroll={false}
-        aria-current={on ? "true" : undefined}
-        className={cn(OPTION, "gap-2", CAT_FOCUS, on ? OPTION_ON : OPTION_OFF)}
-      >
-        <span
-          aria-hidden="true"
-          className={cn(
-            "h-1.5 w-1.5 rounded-full transition-colors",
-            on ? "bg-[#e8c062]" : "ring-1 ring-inset ring-[#e8c062]/70",
-          )}
-        />
-        <span className="sr-only">Only startups that are </span>
-        Raising
-      </Link>
-    </div>
+    <Link
+      href={catalogueHref({ ...filters, raising: !on, page: 1 })}
+      scroll={false}
+      aria-current={on ? "true" : undefined}
+      className={cn(
+        "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border px-3 text-[15px] font-semibold transition-colors duration-120 ease-out [@media(pointer:coarse)]:h-11",
+        on ? "border-gold bg-gold text-ink hover:border-gold-ink" : "border-field bg-paper-sheet text-ink-2 hover:border-ink-2 hover:text-ink",
+        FOCUS,
+      )}
+    >
+      {on && <Check aria-hidden="true" className="-ml-0.5 h-3.5 w-3.5" strokeWidth={2} />}
+      <span className="sr-only">Only startups that are </span>
+      Raising
+    </Link>
   );
 }
 
-function SortControl({ filters }: { filters: CatalogueFilters }) {
+/** The sort on the results line: a quiet menu ("Sort: Newest"). Reads search params. */
+export function SortMenu() {
+  const filters = parseCatalogueSearch(useSearchParams());
+  const router = useRouter();
+  const label = SORTS.find((s) => s.value === filters.sort)?.label ?? "Newest";
   return (
-    <div role="group" aria-label="Sort" className="flex shrink-0 items-center gap-2">
-      <span aria-hidden="true" className={cn(MONO, "text-xs text-[#b8bfcc]")}>
-        Sort
-      </span>
-      <div className="flex rounded-[4px] bg-[#151b2b]/80 p-0.5">
-        {SORTS.map((sort) => {
-          const current = filters.sort === sort.value;
-          return (
-            <Link
-              key={sort.value}
-              href={catalogueHref({ ...filters, sort: sort.value, page: 1 })}
-              scroll={false}
-              aria-current={current ? "true" : undefined}
-              className={cn(
-                "inline-flex h-9 items-center whitespace-nowrap rounded-[3px] px-3 text-sm transition-colors duration-200 [@media(pointer:coarse)]:h-11",
-                CAT_FOCUS,
-                current ? "bg-[#1c2438] font-medium text-[#f3d99a]" : "text-[#c9c3b6] hover:text-[#efe6d2]",
-              )}
-            >
+    <Menu>
+      <MenuTrigger asChild>
+        <MenuButton quiet name="Sort" value={label} className="text-sm" />
+      </MenuTrigger>
+      <MenuContent align="end">
+        <MenuRadioGroup
+          value={filters.sort}
+          onValueChange={(sort) => router.push(catalogueHref({ ...filters, sort: sort as CatalogueFilters["sort"], page: 1 }), { scroll: false })}
+        >
+          {SORTS.map((sort) => (
+            <MenuRadioItem key={sort.value} value={sort.value}>
               {sort.label}
-            </Link>
-          );
-        })}
-      </div>
-    </div>
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+      </MenuContent>
+    </Menu>
   );
 }
 
 /**
- * Search by name and one-liner. Without JavaScript it's a GET form (the
- * other filters ride along as hidden fields). With it, the list updates 400ms
- * after typing stops, replacing the history entry, and Enter or the button
- * applies the search at once.
+ * Search by name and one-liner. Without JavaScript it's a GET form (the other
+ * filters ride along as hidden fields; Enter submits). With it, the list
+ * updates 250ms after typing stops, replacing the history entry; Esc or the
+ * clear button empties it.
  */
 function SearchBox({ filters }: { filters: CatalogueFilters }) {
   const router = useRouter();
@@ -271,6 +192,12 @@ function SearchBox({ filters }: { filters: CatalogueFilters }) {
     else router.replace(href, { scroll: false });
   };
 
+  const clear = () => {
+    setValue("");
+    apply("", "push");
+    inputRef.current?.focus();
+  };
+
   return (
     <form
       role="search"
@@ -280,71 +207,51 @@ function SearchBox({ filters }: { filters: CatalogueFilters }) {
         event.preventDefault();
         apply(value, "push");
       }}
-      className="flex w-full sm:max-w-md"
+      className="relative w-full lg:max-w-[420px]"
     >
       <label htmlFor={inputId} className="sr-only">
-        Search startups by name or one-liner
+        Search startups
       </label>
-      <div className="relative min-w-0 flex-1">
-        <Search
-          aria-hidden="true"
-          strokeWidth={1.75}
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9aa1b2]"
-        />
-        <input
-          ref={inputRef}
-          id={inputId}
-          type="search"
-          name="q"
-          value={value}
-          maxLength={SEARCH_MAX}
-          autoComplete="off"
-          spellCheck={false}
-          enterKeyHint="search"
-          placeholder="Search names and one-liners"
-          onChange={(event) => {
-            const next = event.target.value;
-            setValue(next);
-            window.clearTimeout(timer.current);
-            timer.current = window.setTimeout(() => apply(next, "replace"), 400);
-          }}
-          className={cn(
-            // #8a93a8: 3.1:1 against the background and 5:1 against the field (WCAG 1.4.11 needs 3:1).
-            "h-10 w-full rounded-l-[3px] border border-[#8a93a8] bg-[#0e1322] pl-9 pr-10 text-sm text-[#efe6d2] placeholder:text-[#9aa1b2] transition-colors hover:border-[#b8bfcc] [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:pr-12 [&::-webkit-search-cancel-button]:appearance-none",
-            "focus-visible:border-amber-200/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200",
-          )}
-        />
-        {value && (
-          <button
-            type="button"
-            onClick={() => {
-              setValue("");
-              apply("", "push");
-              inputRef.current?.focus();
-            }}
-            className={cn(
-              "absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-sm text-[#9aa1b2] transition-colors hover:text-white [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11",
-              CAT_FOCUS,
-            )}
-          >
-            <X aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
-            <span className="sr-only">Clear search</span>
-          </button>
-        )}
-      </div>
+      <Search aria-hidden="true" strokeWidth={1.5} className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
+      <input
+        ref={inputRef}
+        id={inputId}
+        type="search"
+        name="q"
+        value={value}
+        maxLength={SEARCH_MAX}
+        autoComplete="off"
+        spellCheck={false}
+        enterKeyHint="search"
+        placeholder="Search startups"
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && value) {
+            event.preventDefault();
+            clear();
+          }
+        }}
+        onChange={(event) => {
+          const next = event.target.value;
+          setValue(next);
+          window.clearTimeout(timer.current);
+          timer.current = window.setTimeout(() => apply(next, "replace"), 250);
+        }}
+        className={cn(INPUT, "pl-9 pr-11 [&::-webkit-search-cancel-button]:appearance-none")}
+      />
+      {value && (
+        <button
+          type="button"
+          onClick={clear}
+          className={buttonClass({ variant: "quiet", size: "icon", className: "absolute right-0.5 top-1/2 h-9 w-9 -translate-y-1/2 [&_svg]:size-4" })}
+        >
+          <X aria-hidden="true" strokeWidth={1.5} />
+          <span className="sr-only">Clear search</span>
+        </button>
+      )}
       {filters.sector && <input type="hidden" name="sector" value={filters.sector} />}
       {filters.stage && <input type="hidden" name="stage" value={filters.stage} />}
       {filters.raising && <input type="hidden" name="raising" value="1" />}
       {filters.sort !== "newest" && <input type="hidden" name="sort" value={filters.sort} />}
-      <button
-        type="submit"
-        className={cn(
-          "inline-flex h-10 shrink-0 items-center rounded-r-[3px] border border-l-0 border-[#8a93a8] bg-[#1c2438] px-4 text-sm font-medium text-[#efe6d2] transition-colors hover:bg-[#232c44] hover:text-white [@media(pointer:coarse)]:h-11",
-          CAT_FOCUS,
-        )}
-      >
-        Search
-      </button>
     </form>
   );
 }
