@@ -87,7 +87,6 @@ function Composer({ disabled }: { disabled: boolean }) {
 
   const errors = state.status === "error" ? (state.errors ?? {}) : {};
   const formError = state.status === "error" && !errors.title && !errors.body ? state.message : null;
-  const empty = !title.trim() || !body.trim();
 
   return (
     <form
@@ -132,7 +131,7 @@ function Composer({ disabled }: { disabled: boolean }) {
           )}
         </Field>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Button type="submit" disabled={disabled || empty || pending}>
+          <Button type="submit" disabled={disabled || pending}>
             {pending ? "Posting…" : "Post update"}
           </Button>
           <p aria-live="polite" className={cn("text-sm leading-5", formError ? "text-danger" : "text-ok")}>

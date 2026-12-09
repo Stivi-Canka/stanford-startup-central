@@ -204,7 +204,7 @@ The founder edits their own dossier in place, laid out exactly as the public she
 - The name, one-liner and record values are inputs styled as the text they become (H1, Lede, UI 15, mono 13 for numbers). At rest each shows a 1px dashed `rule-strong` underline so it reads as editable; hover darkens it to `field`; focus turns it solid `ink` plus the ring. The one-liner wraps and grows like the text it becomes; Enter adds no line break. Its counter sits under it.
 - Stage and Raising ("Raising", "Not raising", "Not saying") are Quiet menu buttons in the value column; sectors are the chips (up to 3); founders are rows of name and program you can add (up to 8) and remove. The mark has a Quiet "Change logo" button under it. Under the head: the Listed switch ("Listed" / "Hidden") and a "View public dossier" link.
 - A save bar sticks to the bottom of the sheet only while there are unsaved changes: "Unsaved changes" (mono 12 `ink-2`), Discard (Quiet), Save changes (primary). After saving it says "Saved" in `ok` for 3 seconds, then goes.
-- The live folder, exactly as the catalogue shows it, in a 320px column beside the sheet from 1280px, and after the sheet on smaller screens.
+- Two columns from 1024px: the sheet (up to 880px) and a 300 to 340px side column with the live folder, exactly as the catalogue shows it, and links to the catalogue and Settings. One full-width column below 1024px, the folder after the sheet. Delete startup sits under the sheet, behind a typed-name confirm.
 - Updates sit under the record on the same sheet: a composer on `paper-board` (a title with its counter, the text with its counter, Post update), then the founder's updates with Quiet Edit and Delete (`danger`) buttons.
 
 ### 6.12 Stage track (`StageTrack`)
