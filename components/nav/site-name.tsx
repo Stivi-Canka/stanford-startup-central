@@ -14,13 +14,16 @@ const NAME: Record<NavVariant, string> = {
 
 /**
  * The site name at the left of the header and the phone menu, linking home.
- * "Startup Central" until there's room for the full name (lg).
+ * Always the full name: it fits beside the phone menu button at 320px and
+ * beside the signed-in links from sm up.
  */
 export function SiteName({ variant, className }: { variant: NavVariant; className?: string }) {
   return (
-    <Link href="/" className={cn("shrink-0 rounded-sm text-sm", HIT_44, NAME[variant], FOCUS[variant], className)}>
-      <span className="lg:hidden">Startup Central</span>
-      <span className="hidden lg:inline">{SITE_NAME}</span>
+    <Link
+      href="/"
+      className={cn("shrink-0 whitespace-nowrap rounded-sm text-sm", HIT_44, NAME[variant], FOCUS[variant], className)}
+    >
+      {SITE_NAME}
     </Link>
   );
 }
