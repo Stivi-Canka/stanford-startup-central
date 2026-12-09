@@ -23,7 +23,6 @@ export default function StartupsError({ error, retry }: { error: unknown; retry:
       >
         <DotPatch className="mx-auto opacity-60" />
         <h1 className="mt-6 text-2xl font-semibold leading-[1.1] tracking-tight text-white">This page didn&apos;t load</h1>
-        <p className="mx-auto mt-3 max-w-sm text-zinc-300">Try again, or go back to all startups.</p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
           <button type="button" onClick={() => retry()} className={CAT_BUTTON_PRIMARY}>
             Try again

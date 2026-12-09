@@ -128,7 +128,7 @@ export function DossierOverlay({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={close}
                 className={cn(
-                  "mr-3 mt-3 inline-flex h-11 w-11 items-center justify-center rounded-md bg-[#0c0e13]/85 text-zinc-300 ring-1 ring-inset ring-white/10 backdrop-blur-sm transition-colors hover:bg-white/[0.08] hover:text-white sm:mr-4 sm:mt-[2.75rem]",
+                  "mr-3 mt-3 inline-flex h-11 w-11 items-center justify-center rounded-md bg-[#0e1322]/85 text-[#efe6d2] ring-1 ring-inset ring-[#8a93a8]/60 backdrop-blur-sm transition-colors hover:bg-[#151b2b] hover:text-white sm:mr-4 sm:mt-[2.75rem]",
                   CAT_FOCUS,
                 )}
               >

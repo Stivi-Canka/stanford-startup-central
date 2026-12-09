@@ -28,7 +28,7 @@ export function absoluteUrl(path = "/"): string {
  * Paths crawlers should skip: the signed-in dashboards and the auth pages
  * (forms and one-time email links, nothing worth indexing).
  */
-export const CRAWL_DISALLOW = ["/dashboard", "/auth"];
+export const CRAWL_DISALLOW = ["/dashboard", "/auth", "/preview"];
 
 /** When /privacy last changed (ISO date): shown on the page and used as its sitemap lastModified. */
 export const PRIVACY_LAST_UPDATED = "2026-12-08";

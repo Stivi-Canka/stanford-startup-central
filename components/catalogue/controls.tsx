@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CATALOGUE_SEARCH_ID, FocusIntentLink, focusCatalogueSearch, takeFocusIntent } from "@/components/catalogue/focus-intent";
+import { MONO } from "@/components/archive/tokens";
 import { CAT_FOCUS } from "@/components/catalogue/styles";
 import {
   CATALOGUE_PATH,
@@ -56,7 +57,7 @@ function ControlsLayout({ filters }: { filters: CatalogueFilters }) {
       </div>
 
       <SectorTabs filters={filters} className="mt-8" />
-      <div className="rounded-b-md border-x border-b border-white/10 bg-[#11141b] px-3 py-3 sm:px-4">
+      <div className="rounded-b-[4px] bg-[#1c2438] px-3 py-3 shadow-[0_2px_8px_rgb(0_0_0/0.2)] sm:px-4">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <StageOptions filters={filters} />
           <RaisingToggle filters={filters} />
@@ -65,7 +66,7 @@ function ControlsLayout({ filters }: { filters: CatalogueFilters }) {
               href={catalogueHref({ sort: filters.sort })}
               focus="search"
               className={cn(
-                "inline-flex h-9 items-center rounded-sm text-sm text-zinc-300 underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-amber-200 [@media(pointer:coarse)]:h-11 sm:ml-auto",
+                "inline-flex h-9 items-center rounded-sm text-sm text-[#c9c3b6] underline decoration-[#8a93a8] underline-offset-4 transition-colors hover:text-white hover:decoration-[#e8c062] [@media(pointer:coarse)]:h-11 sm:ml-auto",
                 CAT_FOCUS,
               )}
             >
@@ -116,7 +117,7 @@ function SectorTabs({ filters, className }: { filters: CatalogueFilters; classNa
         data-more={more || undefined}
         className="-mx-5 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:px-0 sm:data-[more]:[mask-image:linear-gradient(to_right,#000_calc(100%_-_2.5rem),transparent)] [&::-webkit-scrollbar]:hidden"
       >
-        <ul className="relative flex w-max min-w-full items-end gap-1 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-white/10">
+        <ul className="relative flex w-max min-w-full items-end gap-1 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-[#1c2438]">
           {tabs.map((tab) => {
             const current = filters.sector === tab.value;
             return (
@@ -126,11 +127,11 @@ function SectorTabs({ filters, className }: { filters: CatalogueFilters; classNa
                   scroll={false}
                   aria-current={current ? "true" : undefined}
                   className={cn(
-                    "relative flex h-10 items-center whitespace-nowrap rounded-t-md border-x border-t px-3.5 text-sm transition-colors duration-200 lg:px-3 [@media(pointer:coarse)]:h-11",
+                    "relative flex h-10 items-center whitespace-nowrap rounded-t-[4px] px-3.5 text-sm transition-colors duration-200 lg:px-3 [@media(pointer:coarse)]:h-11",
                     INSET_FOCUS,
                     current
-                      ? "z-[1] border-white/10 bg-[#11141b] font-medium text-white before:absolute before:inset-x-3 before:top-0 before:h-px before:bg-amber-200/70"
-                      : "border-transparent bg-white/[0.035] text-zinc-400 hover:bg-white/[0.07] hover:text-zinc-100",
+                      ? "z-[1] bg-[#1c2438] font-medium text-[#f3d99a]"
+                      : "bg-[#151b2b]/70 text-[#c9c3b6] hover:bg-[#151b2b] hover:text-[#efe6d2]",
                   )}
                 >
                   {tab.label}
@@ -146,8 +147,8 @@ function SectorTabs({ filters, className }: { filters: CatalogueFilters; classNa
 
 const OPTION =
   "relative inline-flex h-9 items-center whitespace-nowrap rounded-md px-3 text-sm transition-colors duration-200 [@media(pointer:coarse)]:h-11";
-const OPTION_ON = "bg-white/[0.08] font-medium text-white shadow-[inset_0_-2px_0_rgb(253_230_138/0.7)]";
-const OPTION_OFF = "text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-100";
+const OPTION_ON = "bg-white/[0.08] font-medium text-[#f3d99a]";
+const OPTION_OFF = "text-[#c9c3b6] hover:bg-white/[0.05] hover:text-[#efe6d2]";
 
 function StageOptions({ filters }: { filters: CatalogueFilters }) {
   const options: { value: CatalogueFilters["stage"]; label: string }[] = [
@@ -156,7 +157,7 @@ function StageOptions({ filters }: { filters: CatalogueFilters }) {
   ];
   return (
     <div role="group" aria-label="Stage" className="flex flex-wrap items-center gap-1">
-      <span aria-hidden="true" className="mr-2 text-xs text-zinc-400">
+      <span aria-hidden="true" className={cn(MONO, "mr-2 text-xs text-[#9aa1b2]")}>
         Stage
       </span>
       {options.map((option) => {
@@ -191,7 +192,7 @@ function RaisingToggle({ filters }: { filters: CatalogueFilters }) {
           aria-hidden="true"
           className={cn(
             "h-1.5 w-1.5 rounded-full transition-colors",
-            on ? "bg-[#e8c062] shadow-[0_0_6px_rgb(232_192_98/0.6)]" : "ring-1 ring-inset ring-[#e8c062]/70",
+            on ? "bg-[#e8c062]" : "ring-1 ring-inset ring-[#e8c062]/70",
           )}
         />
         <span className="sr-only">Only startups that are </span>
@@ -204,10 +205,10 @@ function RaisingToggle({ filters }: { filters: CatalogueFilters }) {
 function SortControl({ filters }: { filters: CatalogueFilters }) {
   return (
     <div role="group" aria-label="Sort" className="flex shrink-0 items-center gap-2">
-      <span aria-hidden="true" className="text-xs text-zinc-400">
+      <span aria-hidden="true" className={cn(MONO, "text-xs text-[#b8bfcc]")}>
         Sort
       </span>
-      <div className="flex rounded-md border border-white/10 bg-black/30 p-0.5">
+      <div className="flex rounded-[4px] bg-[#151b2b]/80 p-0.5">
         {SORTS.map((sort) => {
           const current = filters.sort === sort.value;
           return (
@@ -217,9 +218,9 @@ function SortControl({ filters }: { filters: CatalogueFilters }) {
               scroll={false}
               aria-current={current ? "true" : undefined}
               className={cn(
-                "inline-flex h-9 items-center whitespace-nowrap rounded-[5px] px-3 text-sm transition-colors duration-200 [@media(pointer:coarse)]:h-11",
+                "inline-flex h-9 items-center whitespace-nowrap rounded-[3px] px-3 text-sm transition-colors duration-200 [@media(pointer:coarse)]:h-11",
                 CAT_FOCUS,
-                current ? "bg-white/[0.09] font-medium text-white" : "text-zinc-400 hover:text-zinc-100",
+                current ? "bg-[#1c2438] font-medium text-[#f3d99a]" : "text-[#c9c3b6] hover:text-[#efe6d2]",
               )}
             >
               {sort.label}
@@ -288,7 +289,7 @@ function SearchBox({ filters }: { filters: CatalogueFilters }) {
         <Search
           aria-hidden="true"
           strokeWidth={1.75}
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400"
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9aa1b2]"
         />
         <input
           ref={inputRef}
@@ -308,8 +309,8 @@ function SearchBox({ filters }: { filters: CatalogueFilters }) {
             timer.current = window.setTimeout(() => apply(next, "replace"), 400);
           }}
           className={cn(
-            // white/40: about 3.7:1 against the field and the page (WCAG 1.4.11 needs 3:1).
-            "h-10 w-full rounded-l-md border border-white/40 bg-black/40 pl-9 pr-10 text-sm text-white placeholder:text-zinc-400 transition-colors hover:border-white/55 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:pr-12 [&::-webkit-search-cancel-button]:appearance-none",
+            // #8a93a8: 3.1:1 against the background and 5:1 against the field (WCAG 1.4.11 needs 3:1).
+            "h-10 w-full rounded-l-[3px] border border-[#8a93a8] bg-[#0e1322] pl-9 pr-10 text-sm text-[#efe6d2] placeholder:text-[#9aa1b2] transition-colors hover:border-[#b8bfcc] [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:pr-12 [&::-webkit-search-cancel-button]:appearance-none",
             "focus-visible:border-amber-200/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200",
           )}
         />
@@ -322,7 +323,7 @@ function SearchBox({ filters }: { filters: CatalogueFilters }) {
               inputRef.current?.focus();
             }}
             className={cn(
-              "absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-sm text-zinc-400 transition-colors hover:text-white [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11",
+              "absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-sm text-[#9aa1b2] transition-colors hover:text-white [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11",
               CAT_FOCUS,
             )}
           >
@@ -338,7 +339,7 @@ function SearchBox({ filters }: { filters: CatalogueFilters }) {
       <button
         type="submit"
         className={cn(
-          "inline-flex h-10 shrink-0 items-center rounded-r-md border border-l-0 border-white/40 bg-white/[0.06] px-4 text-sm font-medium text-zinc-100 transition-colors hover:bg-white/[0.1] hover:text-white [@media(pointer:coarse)]:h-11",
+          "inline-flex h-10 shrink-0 items-center rounded-r-[3px] border border-l-0 border-[#8a93a8] bg-[#1c2438] px-4 text-sm font-medium text-[#efe6d2] transition-colors hover:bg-[#232c44] hover:text-white [@media(pointer:coarse)]:h-11",
           CAT_FOCUS,
         )}
       >

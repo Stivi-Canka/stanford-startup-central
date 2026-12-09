@@ -1,8 +1,9 @@
+import { META_BG } from "@/components/archive/tokens";
 import { Announce } from "@/components/catalogue/announcer";
 import { FocusIntentLink } from "@/components/catalogue/focus-intent";
 import { FolderGrid } from "@/components/catalogue/folder-grid";
 import { CatalogueError, EmptyCatalogue, NoResults } from "@/components/catalogue/states";
-import { CAT_BUTTON_SECONDARY, CAT_META, FOLDER_GRID } from "@/components/catalogue/styles";
+import { CAT_BUTTON_SECONDARY, FOLDER_GRID } from "@/components/catalogue/styles";
 import { StartupFolder } from "@/components/startups/folder";
 import {
   CATALOGUE_MAX_PAGE,
@@ -56,7 +57,7 @@ export async function CatalogueResults({ searchParams }: { searchParams: Promise
   return (
     <div>
       <Announce key={catalogueHref(filters)} message={`${line}.`} />
-      <p className={cn(CAT_META, "flex h-11 items-center")}>{line}</p>
+      <p className={cn(META_BG, "flex h-11 items-center")}>{line}</p>
       <FolderGrid href={catalogueHref(filters)} className="mt-3">
         <ul className={FOLDER_GRID}>
           {startups.map((startup, index) => (
@@ -81,7 +82,7 @@ export async function CatalogueResults({ searchParams }: { searchParams: Promise
             </FocusIntentLink>
           ) : (
             <p className="max-w-sm text-sm text-zinc-300">
-              That&apos;s the first {limit.toLocaleString("en-US")}. Search or filter to find the rest.
+              First {limit.toLocaleString("en-US")} shown. Search for more.
             </p>
           )}
         </div>

@@ -103,7 +103,7 @@ export type StartupEmblemProps = {
 };
 
 /**
- * The startup's logo on a stone tile, or its generated halftone emblem on a
+ * The startup's logo in a square frame (over a blurred copy of itself), or its generated halftone emblem on a
  * dark tile. Square, `size` px. The emblem is decorative (aria-hidden): always
  * show the name next to it. A logo has alt text "<name> logo".
  */
@@ -111,18 +111,31 @@ export function StartupEmblem({ id, name, logoPath, size = 48, priority, classNa
   const url = logoUrl(logoPath);
   const radius = size >= 96 ? "rounded-lg" : "rounded-md";
   if (url) {
+    // A fixed square frame: a soft, blurred, enlarged copy of the logo fills
+    // it, and the logo itself sits on top, contained with padding, so any
+    // shape or background of logo looks settled.
     return (
       <span
-        className={cn("relative inline-block shrink-0 overflow-hidden bg-[#ece6da] ring-1 ring-inset ring-black/10", radius, className)}
+        className={cn("relative inline-block shrink-0 overflow-hidden bg-[#151b2b] ring-1 ring-inset ring-white/10", radius, className)}
         style={{ width: size, height: size }}
       >
+        <Image
+          src={url}
+          alt=""
+          aria-hidden="true"
+          fill
+          sizes={`${size}px`}
+          priority={priority}
+          className="scale-[1.6] object-cover opacity-70 blur-xl saturate-[1.15]"
+        />
+        <span aria-hidden="true" className="absolute inset-0 bg-[#0e1322]/25" />
         <Image
           src={url}
           alt={`${name} logo`}
           fill
           sizes={`${size}px`}
           priority={priority}
-          className="object-contain p-[12%]"
+          className="object-contain p-[16%] drop-shadow-[0_1px_2px_rgb(0_0_0/0.35)]"
         />
       </span>
     );

@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { READOUT } from "@/components/archive/tokens";
 import { AddStartup } from "@/components/catalogue/add-startup";
 import { CatalogueControls, CatalogueControlsFallback } from "@/components/catalogue/controls";
 import { CatalogueGridFallback } from "@/components/catalogue/grid-fallback";
 import { CatalogueGridSkeleton } from "@/components/catalogue/grid-skeleton";
 import { CatalogueResults } from "@/components/catalogue/results";
+import { CatalogueStats, CatalogueStatsFallback } from "@/components/catalogue/stats";
 import { CATALOGUE_PATH, type CatalogueSearchParams } from "@/lib/catalogue";
 import { SITE_OG_IMAGE } from "@/lib/seo";
 import { SITE_NAME } from "@/lib/site";
+import { cn } from "@/lib/utils";
 
 const DESCRIPTION =
   "Browse startups from the Stanford Founders Club community by sector, stage and fundraising, and open one to read its progress updates.";
@@ -27,8 +30,8 @@ export const metadata: Metadata = {
   },
 };
 
-// The catalogue (DESIGN.md §1.5): a drawer of closed folders, one per listed
-// startup. The heading is static. Everything that depends on the URL streams
+// The catalogue: a drawer of closed folders, one per listed startup. The
+// dot-matrix heading is static; its stats line streams in. Everything that depends on the URL streams
 // in: the controls read it in the browser (instantly on client navigations),
 // the folders are queried on the server. Opening a folder is intercepted into
 // the dossier overlay (app/startups/@modal).
@@ -36,11 +39,13 @@ export default function StartupsPage({ searchParams }: { searchParams: Promise<C
   return (
     <main className="mx-auto w-full max-w-6xl px-5 pb-24 pt-8 sm:px-8 sm:pt-12 lg:px-14">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">Startups</h1>
-          <p className="mt-3 max-w-xl leading-relaxed text-zinc-300">
-            What Stanford founders are building. Open a folder for a startup&apos;s record and its progress updates.
-          </p>
+        <div className="min-w-0">
+          <h1 className={cn(READOUT, "text-[56px] text-[#f3ecdc] sm:text-[84px]")}>Startups</h1>
+          <div className="mt-5 min-h-5">
+            <Suspense fallback={<CatalogueStatsFallback />}>
+              <CatalogueStats />
+            </Suspense>
+          </div>
         </div>
         <AddStartup className="self-start sm:self-auto" />
       </div>

@@ -29,7 +29,6 @@ export default function DossierOverlayError({ error, retry }: { error: unknown; 
         <h2 id={id} className="mt-6 text-2xl font-semibold leading-[1.1] tracking-tight text-white">
           Couldn&apos;t open this startup
         </h2>
-        <p className="mx-auto mt-3 max-w-sm text-zinc-300">Try again, or close this and pick another folder.</p>
         <button type="button" onClick={() => retry()} className={cn(CAT_BUTTON_PRIMARY, "mt-8")}>
           Try again
         </button>

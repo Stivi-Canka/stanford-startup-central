@@ -20,9 +20,7 @@ export function DossierMissing({ as: Heading = "h1", id, className }: { as?: "h1
       <Heading id={id} className="mt-6 text-2xl font-semibold leading-[1.1] tracking-tight text-white">
         Startup not found
       </Heading>
-      <p className="mx-auto mt-3 max-w-sm text-zinc-300">
-        There&apos;s no listed startup at this address. It may have been unlisted or removed, or the link may be mistyped.
-      </p>
+      <p className="mx-auto mt-3 max-w-sm text-[#c9c3b6]">Unlisted, removed or mistyped.</p>
       <Link href={CATALOGUE_PATH} className={cn(CAT_BUTTON_SECONDARY, "mt-8")}>
         Browse startups
       </Link>
@@ -38,8 +36,7 @@ export function DossierLoadError({ as: Heading = "h1", id, retryHref, className 
       <Heading id={id} className="mt-6 text-2xl font-semibold leading-[1.1] tracking-tight text-white">
         Couldn&apos;t load this startup
       </Heading>
-      <p className="mx-auto mt-3 max-w-sm text-zinc-300">Its record didn&apos;t load. Try again in a moment.</p>
-      {retryHref && (
+            {retryHref && (
         <a href={retryHref} className={cn(CAT_BUTTON_SECONDARY, "mt-8")}>
           Try again
         </a>

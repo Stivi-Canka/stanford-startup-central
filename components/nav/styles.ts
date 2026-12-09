@@ -30,7 +30,7 @@ export const HEADER_LINK: Record<NavVariant, { base: string; current: string }> 
       HIT_44,
       SITE_FOCUS,
     ),
-    current: "text-white underline decoration-amber-200/80 decoration-2",
+    current: "font-medium text-[#f3d99a]",
   },
   app: {
     base: cn(
@@ -38,7 +38,7 @@ export const HEADER_LINK: Record<NavVariant, { base: string; current: string }> 
       HIT_44,
       APP_FOCUS,
     ),
-    current: "text-app-text underline decoration-app-gold",
+    current: "text-app-gold",
   },
 };
 
