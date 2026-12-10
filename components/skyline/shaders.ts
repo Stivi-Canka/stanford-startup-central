@@ -8,7 +8,7 @@
 //    the dot's area follows the brightness, its ink follows the colour.
 //
 // The dot grid never moves: animation only changes the size and colour of dots.
-// Things that fly (the shooting star, the banner plane, the page sky's gulls) light dots as
+// Things that fly (the shooting star, the banner plane) light dots as
 // they pass, with soft edges.
 //
 // uDay blends two scenes on the same dark paper. Night: warm white and pale
@@ -36,7 +36,7 @@ precision mediump float;
 #endif
 `;
 
-/** Shapes and noise shared by the hero and the page sky. */
+/** Shapes and noise shared by the hero and the backdrop. */
 export const SHARED_GLSL = /* glsl */ `
 float hash12(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -61,22 +61,7 @@ float sdSegment(vec2 p, vec2 a, vec2 b) {
 }
 float sdEllipse(vec2 p, vec2 ab) { return (length(p / ab) - 1.0) * min(ab.x, ab.y); }
 
-// A gull gliding, seen as an "M" of two bent wings. Dot units, y up; s is the
-// wingspan and f the wing position, -1 (down) to 1 (up).
-float sdGull(vec2 q, float s, float f) {
-  float h = 0.5 * s;
-  q.x = abs(q.x);
-  vec2 shoulder = vec2(0.06, 0.04) * h;
-  vec2 wrist = vec2(0.45 * h, (0.2 + 0.2 * f) * h);
-  vec2 tip = vec2(h, (0.02 + 0.5 * f) * h);
-  float inner = sdSegment(q, shoulder, wrist) - max(0.11 * h, 0.75);
-  float outer = sdSegment(q, wrist, tip) - max(0.05 * h, 0.45);
-  float body = sdEllipse(q, vec2(max(0.2 * h, 1.4), max(0.1 * h, 0.8)));
-  return min(min(inner, outer), body);
-}
-const vec3 GULL = vec3(0.025, 0.022, 0.045);   // a dark silhouette against the warm sky
-
-// Golden-hour sky colours, shared with the page sky.
+// Golden-hour sky colours, shared with the backdrop.
 const vec3 G_TOP = vec3(0.03, 0.06, 0.19);
 const vec3 G_MID = vec3(0.19, 0.16, 0.3);
 const vec3 G_LOW = vec3(0.62, 0.36, 0.15);
@@ -89,7 +74,7 @@ const vec3 G_RIM = vec3(1.0, 0.62, 0.28);
 `;
 
 /**
- * The swaying palm, shared by the hero and the page sky. Needs, in the
+ * The swaying palm, shared by the hero and the backdrop. Needs, in the
  * including shader: uScale (CSS px per scene unit), uCell, uGust (age, start x,
  * speed), a pick(night, goldenHour, depth) function and a gMos float. Scene
  * units, y up. moonAt and sunAt are where the light comes from.

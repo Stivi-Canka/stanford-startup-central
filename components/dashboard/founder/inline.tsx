@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 // an error turns it solid danger.
 
 export const INLINE =
-  "block w-full min-w-0 rounded-[2px] border-0 border-b border-dashed border-rule-strong bg-transparent px-0 py-0.5 text-ink placeholder:text-ink-3 transition-colors duration-120 ease-out hover:border-field focus-visible:border-solid focus-visible:border-ink aria-[invalid=true]:border-solid aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-45 [@media(pointer:coarse)]:py-2.5 " +
+  "block w-full min-w-0 rounded-[2px] border-0 border-b border-dashed border-rule-strong bg-transparent px-0 py-0.5 text-ink placeholder:text-ink-3 transition-colors duration-120 ease-out hover:border-field focus-visible:border-solid focus-visible:border-ink aria-[invalid=true]:border-solid aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-45 [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:py-2.5 " +
   FOCUS +
   " focus-visible:outline-offset-4";
 

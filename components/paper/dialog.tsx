@@ -87,7 +87,7 @@ export function PaperDialog({
     dialog.dataset.state = "closing";
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(onClose, reduced ? 120 : 180);
+    timer.current = window.setTimeout(onClose, reduced ? 120 : 160);
   }, [onClose]);
 
   return (

@@ -21,7 +21,7 @@ function currentFor(section: NavSection, path: string | null): "page" | "true" |
 
 type Props = {
   href: string;
-  /** View transition types for this navigation (e.g. ["to-paper"] from the Scene). */
+  /** View transition types for this navigation (["to-sheet"] from the homepage). */
   transitionTypes?: string[];
   section: NavSection;
   className?: string;
@@ -58,28 +58,36 @@ export function NavLink(props: Props) {
   );
 }
 
-function CurrentSignInLink({ className, children }: { className?: string; children: React.ReactNode }) {
+type SignInProps = { className?: string; transitionTypes?: string[]; children?: React.ReactNode };
+
+function CurrentSignInLink({ className, transitionTypes, children }: SignInProps) {
   const path = usePathname();
   // Come back here after signing in, except from the landing page and the auth pages.
   const back = path && path !== "/" && !path.startsWith("/auth") && path.startsWith("/") && !path.startsWith("//");
   return (
-    <Link href={back ? `/auth/login?next=${encodeURIComponent(path)}` : "/auth/login"} className={className}>
+    <Link
+      href={back ? `/auth/login?next=${encodeURIComponent(path)}` : "/auth/login"}
+      transitionTypes={transitionTypes}
+      className={className}
+    >
       {children}
     </Link>
   );
 }
 
 /** "Sign in", returning to the current page afterwards (a same-site ?next=). */
-export function SignInLink({ className, children = "Sign in" }: { className?: string; children?: React.ReactNode }) {
+export function SignInLink({ className, transitionTypes, children = "Sign in" }: SignInProps) {
   return (
     <Suspense
       fallback={
-        <Link href="/auth/login" className={className}>
+        <Link href="/auth/login" transitionTypes={transitionTypes} className={className}>
           {children}
         </Link>
       }
     >
-      <CurrentSignInLink className={className}>{children}</CurrentSignInLink>
+      <CurrentSignInLink className={className} transitionTypes={transitionTypes}>
+        {children}
+      </CurrentSignInLink>
     </Suspense>
   );
 }

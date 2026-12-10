@@ -1,41 +1,42 @@
 # DESIGN.md
 
-Stanford Startup Central has **one** visual system: the campus drawn in round dots, in two editions.
+Stanford Startup Central is **one world**: the campus drawn in round dots, under a sky that follows the time at Stanford, with paper laid on it wherever people read or work.
 
-- **The Scene** is the homepage picture: Memorial Church, Hoover Tower and the palms in lit dots, at night or in golden hour. It's for arriving: the landing page, the sign-in pages and the 404.
-- **The Print** is the same picture printed in light grey ink on paper: the quiet edition for reading and working. It's every page where people do something: the catalogue, the dossiers, the dashboards and the privacy page.
+- **The scene** is the homepage: Memorial Church, Hoover Tower, the Dish and the palms in lit dots, at night or in golden hour, filling the screen. It's for arriving.
+- **The sheet** is every other page: the same sky, muted to a distant atmosphere, with the page's content on one paper sheet laid over it, and dim palms framing it in the side gutters. The catalogue, the dossiers, the dashboards, Settings, privacy, sign-in and the 404.
 
-Everything a person touches is paper and ink in both editions. In the Print it's paper on paper. On the Scene it's a paper card laid on the night. Gold, the colour of the church mosaic, is the only colour.
+Moving between them never changes the place: the sky stays, only the foreground changes (§10). Everything a person touches is paper and ink. Gold, the colour of the church mosaic, is the only colour.
 
 The product loop sets the hierarchy on every screen: founders post, investors follow and read. If an element doesn't help someone browse, follow, post or read, it goes.
 
 ---
 
-## 1. Editions
+## 1. One world
 
-| Edition | Pages | Background | Day/night toggle |
-| --- | --- | --- | --- |
-| Scene | `/` (unchanged WebGL scene), `/auth/*`, `app/not-found.tsx`; `app/error.tsx` and `global-error` | `Skyline` on `/`; `PageSky` (palms on auth) on the auth pages and the 404; the error pages keep a static night background with no canvas, so an error never depends on WebGL | Shown: the scene follows Stanford time and the toggle |
-| Print | `/startups`, `/startups/[slug]` and its overlay, `/dashboard/**`, `/privacy` (a document, so it reads best on paper) | `PrintBackground`: the hero's skyline as a faint static halftone (§4) | Hidden: the Print doesn't change by day or night |
+| Layer | Where | What |
+| --- | --- | --- |
+| The scene | `/` | `Skyline` (WebGL, unchanged): the full picture, fixed under the header. |
+| The backdrop | everywhere (root layout) | `Backdrop` (§4): the same sky, muted, fixed behind every page. Mounted once in `app/layout.tsx`, so it never remounts or cuts between pages. Under the homepage's scene it waits, paused (`BackdropHome`). |
+| The sheet | every page but `/` | `PageShell`: the header on the sky, then one paper sheet holding the page (§5). `app/error.tsx` brings its own header row and sheet; `global-error` (which replaces the root layout) has a still CSS sky. |
 
-The Print is always light, whatever the toggle says. The `sky-override` value is kept for the Scene pages, but no Print page shows the sun/moon button (header or phone menu).
+Day and night follow Stanford time on every page (lib/sky-time.ts), and the sun/moon button in the header switches them for the rest of the visit. The paper stays light at all times; it only takes a tint (§2.1).
 
 ---
 
-## 2. Colour
+## 2. Colour## 2. Colour
 
 Tailwind colours (`tailwind.config.ts`) and CSS variables (`app/globals.css`, `--paper` and so on). Contrast ratios are WCAG 2.x against the surface named.
 
-### 2.1 Paper and ink (the Print)
+### 2.1 Paper and ink
 
-The paper surfaces take a slight tint by time of day (html[data-sky], set before the first paint by `lib/paper-tint.ts` and kept in step by `PaperTint`, following the same Stanford time and sun/moon switch as the Scene): brighter by day, warmer and dimmer at night, always clearly light, so arriving from the night scene never flashes. Ink and accents don't change. Ratios below are for the night paper, the darker of the two.
+The paper surfaces take a slight tint by time of day (html[data-sky], set before the first paint by `lib/paper-tint.ts` and kept in step by `PaperTint`, following the same Stanford time and sun/moon switch as the sky): brighter by day, warmer and dimmer at night, always clearly light, so the sheet never glares against the night sky. Ink and accents don't change. Ratios below are for the night paper, the darker of the two.
 
 | Token | Day | Night | Use |
 | --- | --- | --- | --- |
 | `paper` | `#ECEBE7` | `#E2DED6` | The page: a light warm grey. Never cream. |
 | `paper-board` | `#F6F5F2` | `#EDE9E2` | Folder covers, dashboard tiles, the composer box: the folder stock, a step lighter than the page. |
 | `paper-back` | `#E8E4DC` | `#DCD7CE` | A folder's back panel and tab: the same stock in shadow behind the cover. |
-| `paper-sheet` | `#FFFFFF` | `#FBF9F5` | Sheets: the dossier, the sheet peeking out of a folder, inputs, menus, cards on the Scene. |
+| `paper-sheet` | `#FFFFFF` | `#FBF9F5` | White sheets: the dossier record, the sheet peeking out of a folder, inputs, menus, dialogs. (The page's own sheet is `paper`.) |
 | `paper-wash` | `#F3F2EE` | `#F0ECE5` | Hover and selected rows on white (menus, lists). |
 
 | Token | Hex | Use |
@@ -46,7 +47,6 @@ The paper surfaces take a slight tint by time of day (html[data-sky], set before
 | `ink` | `#1C1B19` | Text and the folder's ink lines. 13.9 on paper, 17.2 on sheet. |
 | `ink-2` | `#56524B` | Secondary text: one-liners on folders, ledes, nav links. 6.3 on paper. |
 | `ink-3` | `#625D55` | Meta in mono: dates, counts, hints, placeholders, the stats line. 4.87 on night paper. 12px minimum. |
-| `print` | `#1C1B19` at 7.5% | The background halftone only (§4). |
 
 ### 2.2 The accent
 
@@ -64,9 +64,11 @@ One hue, gold, in two values, and only in these places: Raising (the label, the 
 | `danger` | `#A3301E` | Errors, destructive actions. 5.7 on paper, 7.0 on sheet. |
 | `ok` | `#3D6B3A` | A saved/confirmed state, sparingly. 5.1 on paper. |
 
-### 2.4 The Scene
+### 2.4 The sky
 
-The scene's own palette lives in the shaders (`components/skyline/`, `components/page-sky/`) and doesn't change. UI on the Scene: text `paper-board` (`#F3F1EC`, 18.0 on the night); secondary text `#F3F1EC` at 72%; focus ring `mosaic` `#E8C062` (11.7 on the night). Cards, inputs and buttons on the Scene are Print components on a `paper-sheet` card (§6.17).
+The scene's palette lives in the shaders (`components/skyline/`) and doesn't change. The backdrop is the same sky with its colour turned down (§4); its CSS stand-in (`--sky-base`, `--sky-gradient` in `app/globals.css`, by day and night) is what shows before it draws and if it can't.
+
+UI on the sky (the header, the homepage): text `#F3F1EC` (`paper-board`); secondary links `#F3F1EC` at 62%; the focus ring `#E8C062` (the mosaic). Against the backdrop under the header (the average of the top 80px, measured at 390 to 1920px wide): 16.3–16.7:1 for the full text and 6.8–6.9:1 for the links, by day and at night (the lightest row in the band still gives 16.1 and 6.7). Everything else is paper and ink on the sheet.
 
 ---
 
@@ -100,48 +102,79 @@ Headings are sentence case and stand alone: no eyebrow above, no subtitle under.
 
 ---
 
-## 4. Background: the print
+## 4. The backdrop
 
-`components/paper/background.tsx` (`PrintBackground`), at the top of every Print page.
+`components/backdrop/` (`Backdrop`, `BackdropHome`), mounted once in the root layout: `fixed`, the large viewport's height (so phone toolbars don't resize it), behind everything (`-z-10`), `aria-hidden`, no pointer events.
 
-- **What:** the homepage's own skyline (Hoover Tower, Memorial Church and its arcades, the palms, the Dish small on the foothills), rendered once from the hero's field shader at night and stored as ink density, `public/print/skyline.png` (1024 × 182, 31 KB; how to regenerate it: `scripts/print/README.md`). Building ink follows the night scene's light, so lit stone, glass and the mosaic get more ink and arches and doors less; palms and the Dish print as soft silhouettes; the sky is empty: no stars, moon, sun, sign, plane or beam.
-- **Where:** printed once across the first screen of the page (the hero's box: `100svh`, at least 560px), framed exactly like the hero on wide screens (the same `layoutFor` scale and origin), so it fades in where the scene stood. It scrolls away with the page, so nothing you read further down sits on it. Narrow screens crop around the church: the facade alone on phones, all of Hoover from about tablet width, never a cut through Hoover's shaft.
-- **How it's drawn:** a 2D canvas behind the content (`-z-10`, `aria-hidden`, `pointer-events: none`), drawn on load and again when the size changes, never animated, no WebGL. Dots sit on a 6px grid rounded to whole device pixels; each dot takes the mean ink under its footprint, its radius is density × half the pitch, and dots under 0.16 are dropped, as on the hero. The mosaic keeps the hero's tessera speckle. Ink is `print`. It fades in from nothing at 20% of the first screen's height to full at 56%, and the paving under the church fades out by the bottom edge.
-- **Rules:** content never relies on it; anything you read sits on paper or a sheet. Without JavaScript, or if the canvas fails, it's plain paper.
+- **What:** the homepage's sky without its foreground: no buildings, moon, Dish, sign, plane, gulls or shooting stars. Night: deep navy, darkest at the top, with stars as still dots (the same dots as the homepage's, so they don't jump in the transition). Golden hour: deep blue at the top to a warm amber band low down, the sun low in the right-hand gutter. It blends at dawn and dusk like the scene.
+- **Muted:** much lower saturation and contrast than the scene, so it reads as distant atmosphere and never competes with the sheet. In the dot pass: 45% of the colour kept; tone = (lum + 0.002) / (1 + 1.6 × lum), so the brightest dots are pulled well down; dot ink from 45% to 74% bright (the scene goes to 100%); the sun's glow and warmth at half; the paper between the dots lifted from the scene's `#04060B` to `#0A0D17` at night and `#0B0D1A` by day. Values in `components/backdrop/palette.ts` (`MUTE`); `?mute=` and `?paper=` override them for tuning.
+- **Same grid:** the dots sit on exactly the homepage's grid (5 CSS px apart, 4 on phones, in whole device pixels, from the top left), so the homepage's sky and the backdrop line up dot for dot.
+- **Palms:** dim silhouettes (the homepage's palm, shared GLSL, drawn at 93% in the gutters and the far ones at 72%) standing in the side gutters only: one each side when the gutter is 150 to 270px wide, two (the second smaller and farther) when it's wider; none when it's narrower, on tablets and on phones. Safe zone: every frond, at the far end of its sway, stays at least 28px clear of the sheet's edge and below 120px from the top (clear of the header); the outer side may run off the screen. They sway gently and slowly (the homepage's sway at 0.7× speed, no gusts). Nothing else moves.
+- **Cheap:** the sky is drawn once (and again on resize or a day/night change); only the palms animate, at 15 frames a second (about 0.3ms of main-thread work a frame). It draws nothing while the tab is hidden, while a dialog or menu covers the page, under the homepage's scene, with reduced motion (one still frame, no sway) or when there are no palms to move. Frames that keep arriving late step it down (lower resolution, then a still frame). It never listens to scroll.
+- **Never blank:** without WebGL, if it fails, or if the context is lost for 2s, a 2D canvas draws a still of the same muted sky and palms in the same dots (a JavaScript copy of the palm shader; `?backdrop=still` forces it), and failing that the CSS gradient on `html` shows. That gradient is also what shows before the first frame.
+- **Rules:** nothing you read sits on it except the header. `?debug=sky` shows what's running.
 
----
+## 5. Layout, space, shape, depth, motion
 
-## 5. Space, shape, depth, motion
+### 5.1 The grid
 
-- **Grid:** 4px. Scale 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 96.
-- **Page:** content max 1152px (`max-w-6xl`), gutters 20px phone, 32px from 640px, 48px from 1024px. Dossier sheet max 880px. Forms max 640px. Prose max 66ch.
-- **Radii by material, not one for all:** paper is 2px (sheets, folder panels, tiles, labels, logo frames); controls are 6px (buttons, inputs, menus, toggles); only dots are round (status dots, the stats dot). Folder tabs have cut, angled shoulders, not radii.
+| | Phone (< 640) | Tablet (640–1023) | Desktop (≥ 1024) |
+| --- | --- | --- | --- |
+| Sheet width | the full width | the width less 16px each side | at most 1120px, at least 24px of sky each side |
+| Sheet top | 8px under the 64px header | the same | the same |
+| Sheet bottom | to the foot of the page | 32px of sky under it | 32px of sky under it |
+| Inner padding (the content edge) | 20px | 32px | 48px |
+| Corners | square | 2px | 2px |
+| Palms | none | none | in the side gutters, when they're 150px or wider (§4) |
+
+- The sheet is always at least as tall as the window (less the header and the bottom margin), so its frame is the same on every page: a short page doesn't make it jump. Its content area is at most 1024px wide; inside it pages use their own measure (forms 400px, messages 480px, the dossier 880px, prose 66ch) and stay left-aligned with the content edge, except sign-in forms and page messages, which are centred single columns. The footer sits at the sheet's foot.
+- The header row uses the same frame and padding, so its name and links line up with the sheet's content edges, on every page including the homepage. Numbers in `lib/sheet.ts` (for code) and `FRAME` / `SHEET_PAD` (`components/paper/tokens.ts`).
+- **Spacing:** a 4px grid. Scale 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 96. Inside the sheet: 32 / 40 / 48px above the first line (phone / tablet / desktop), 32px from a page title to what it introduces, 48px between sections, 64px above the footer.
+
+### 5.2 Layers, bottom to top
+
+1. The backdrop's sky (`-z-10`, fixed).
+2. Its palms (drawn in the same canvas, in the gutters only).
+3. The sheet (in the page's flow, scrolling over the sky).
+4. The header (in the flow above the sheet on every page but the homepage, where it's fixed over the scene; it never overlaps the sheet).
+5. Overlays: menus (portals) and modal dialogs (the dossier, the phone menu, About, confirmations) in the browser's top layer, over everything, the header included.
+
+During a page transition the header is drawn above every moving layer, so it never flickers (§10).
+
+### 5.3 Shape and depth
+
+- **Radii by material, not one for all:** paper is 2px (the sheet, folder panels, tiles, labels, logo frames); controls are 6px (buttons, inputs, menus, toggles); only dots are round (status dots, the stats dot). Folder tabs have cut, angled shoulders, not radii.
 - **Lines:** 1px. Folders and the dossier's record are ink line drawings; dividers are `rule`; frames that must be found are `rule-strong`.
 - **Depth:** paper lifts with shadow only when it's laid on top of something.
-  - `shadow-sheet` (the dossier, dialogs): `0 1px 2px rgb(28 27 25 / 0.06), 0 24px 56px -24px rgb(28 27 25 / 0.35)`
+  - `shadow-page` (the sheet on the sky): a soft contact edge and a long, low falloff, `0 1px 1px rgb(2 3 8 / 0.28), 0 2px 6px -2px rgb(2 3 8 / 0.3), 0 24px 56px -24px rgb(2 3 8 / 0.7)`. On the night sky it's barely there; what reads is the light paper against the dark.
+  - `shadow-sheet` (the dossier record, dialogs on the sheet): `0 1px 2px rgb(28 27 25 / 0.06), 0 24px 56px -24px rgb(28 27 25 / 0.35)`
   - `shadow-menu` (menus, popovers): `0 1px 2px rgb(28 27 25 / 0.08), 0 12px 28px -12px rgb(28 27 25 / 0.30)`
-  - `shadow-scene` (a sheet card on the Scene): `0 24px 64px -24px rgb(0 0 0 / 0.6)`
+  - `shadow-scene` (paper on the homepage's scene: the About panel, the sign's caption): `0 24px 64px -24px rgb(0 0 0 / 0.6)`
   - Folders, tiles, inputs and buttons have no shadow.
-- **Motion** answers an action; nothing moves on its own on the Print.
-  - Colour and border changes: 120ms `ease-out`.
-  - Folder hover or focus: the sheet inside rises 5px, 200ms, `--ease-out` (`cubic-bezier(0.2, 0.7, 0.2, 1)`).
-  - Dossier open: the backdrop fades in over 240ms; the sheet rises 24px while it fades in, 320ms `--ease-out`. Close: 180ms fade and 12px down, `--ease-in` (`cubic-bezier(0.4, 0, 1, 1)`).
-  - Menus: 120ms fade and 4px.
-  - `prefers-reduced-motion: reduce`: no movement; opacity changes of 150ms or less only.
+
+### 5.4 Motion
+
+Motion answers an action; on the sheet nothing moves on its own except the palms in the gutters.
+
+- Colour and border changes: 120ms `ease-out`.
+- Folder hover or focus: the sheet inside rises 5px, 200ms, `--ease-out` (`cubic-bezier(0.2, 0.7, 0.2, 1)`).
+- Dossier open: the dim fades in over 180ms; the record rises 12px while it fades in, 220ms `--ease-out`. Close: 160ms fade and 8px down, `--ease-in` (`cubic-bezier(0.4, 0, 1, 1)`).
+- Menus: 120ms fade and 4px.
+- Page transitions: §10.
+- `prefers-reduced-motion: reduce`: no movement; opacity changes of 150ms or less only; page changes are instant; the backdrop is one still frame.
 
 ---
 
 ## 6. Components
 
-Built in `components/paper/`. Every interactive element has the focus ring: `outline: 2px solid gold-ink; outline-offset: 2px` (Scene: `#E8C062`). Touch targets are at least 44px (`pointer: coarse`).
+Built in `components/paper/`. Every interactive element has the focus ring: `outline: 2px solid gold-ink; outline-offset: 2px` (on the sky: `#E8C062`). Touch targets are at least 44px (`pointer: coarse`).
 
 ### 6.1 Header (`SiteNav`)
-- One component on every page (`components/site-nav.tsx`), 64px tall, inside the page width and gutters (`HEADER_ROW`), transparent: the same box on the homepage, the Scene pages and the Print pages, so it holds still between them (it's the named view transition `site-header`, §10). Only its colours change. Fixed over the homepage's scene, in the flow elsewhere. Not sticky.
-- Left: "Stanford Startup Central", Schibsted 17/24 650 ink, −0.01em, links to `/`. One line; it never wraps.
-- Right, from 768px: "Browse startups" (UI 15, 500, `ink-3`, hover `ink`), then signed out "Sign in" (secondary button, small) or signed in "Dashboard" (a nav link) and the account button (36px, 6px radius, 1px `rule-strong` border, a 18px user icon; opens the account menu: Dashboard, Settings, Sign out).
-- The current page is marked by colour only (`aria-current="page"`): its link is `ink` while the others are `ink-3` (Scene: `#F3F1EC` against the others at 62%). No underline, no bar, the same in the phone menu.
-- Below 768px (the links collapse before the name could wrap): the name and a 44px menu button; the menu is a full-screen `paper` sheet (focus-trapped, Esc closes) with 56px rows: Browse startups, Sign in or Dashboard/Settings/Sign out, About. It's paper on the Scene too. The sun/moon switch is there only on Scene pages. The account menu is a paper menu in both tones.
-- Scene variant: the same layout in `#F3F1EC`; the sun/moon toggle (36px, 1px border at 30%) comes before "Browse startups"; "Sign in" is the Scene secondary button.
+- One component on every page (`components/site-nav.tsx`), 64px tall, in the sheet's frame (§5.1), on the sky, in one tone: light on the sky. The same box, fonts and colours on every page, the homepage included, so it never changes when you navigate (it's the named view transition `site-header`, §10). Fixed over the homepage's scene, in the flow above the sheet elsewhere. Not sticky: it scrolls away with the page, so the sheet never slides under it.
+- Left: "Stanford Startup Central", Schibsted 17/24 650 `#F3F1EC`, −0.01em, links home. One line; it never wraps.
+- Right, from 768px: the sun/moon button (36px, 1px border at 30%), "Browse startups" (UI 15, 500, `#F3F1EC` at 62%, hover full), then signed out "Sign in" (the sky's secondary button, small) or signed in "Dashboard" (a nav link) and the account button (36px, 6px radius, 1px border at 30%, a 18px user icon; opens the paper account menu: Dashboard, Settings, Sign out).
+- The current page is marked by colour only (`aria-current="page"`): its link is full `#F3F1EC` while the others are at 62%. No underline, no bar, the same in the phone menu (`ink` against `ink-3` there).
+- Below 768px (the links collapse before the name could wrap): the name and a 44px menu button; the menu is a full-screen `paper` sheet (focus-trapped, Esc closes) with 56px rows: Browse startups, Sign in or Dashboard/Settings/Sign out, About, and the sun/moon switch.
 
 ### 6.2 Buttons (`Button`)
 - Height 40 (`md`), 36 (`sm`) or 32 (`xs`, for compact controls inside a record or a list row: Edit, Delete, Clear filters, Change logo), always 44 on touch. Padding 16 (`md`) / 14 (`sm`) / 10 (`xs`). Schibsted 15 (`sm` and `xs` 14), 600. 6px radius. Icons 16px, gap 8. Every icon is a lucide line icon at stroke 1.5 (checks at 14px use 2). No arrows appended.
@@ -150,7 +183,7 @@ Built in `components/paper/`. Every interactive element has the focus ring: `out
 - **Quiet:** no border, `ink-2` text; hover `ink` text on `paper-wash`.
 - **Danger:** 1px `danger` border, `danger` text; hover `danger` at 6%.
 - Disabled looks clearly off, never like a faded primary: no fill, a 1px dashed `rule-strong` border, `ink-3` text, no pointer events. Forms don't disable their main action while empty; they validate on submit. Busy: the label changes ("Saving…"), the width doesn't jump.
-- Scene: primary is a `paper-sheet` fill with `ink` text; secondary is a 1px `#F3F1EC`/70% border with `#F3F1EC` text.
+- On the sky (the header, the homepage): primary is a `paper-sheet` fill with `ink` text; secondary is a 1px `#F3F1EC`/70% border with `#F3F1EC` text.
 - Icon-only buttons are 40px square (Quiet style) with a 20px glyph, and carry an `sr-only` label.
 
 ### 6.3 Links
@@ -190,14 +223,14 @@ A real letter folder lying closed, in paper stock: it reads as paper, not as a l
 - **Skeleton:** the same frame with `rule` bars in place of text. No shimmer.
 
 ### 6.10 Dossier (`Dossier`)
-A white record laid over the blurred page.
-- **Overlay:** a native modal `<dialog>`. The backdrop blurs the page 8px under a `paper` wash at 60%. The sheet: `paper-sheet`, max 880px, 2px radius, `shadow-sheet`, 40px (or 7vh) from the top, 48px padding (24 on phones). Phones: the sheet fills the screen, no radius. Esc, the close button, a click outside and Back all close it, back to the catalogue, and focus returns to the folder.
+A white record laid over the page.
+- **Overlay:** a native modal `<dialog>`. Behind it the page and the sky are softly blurred (6px) and dimmed (`rgb(10 12 20 / 0.42)`). The record: `paper-sheet`, max 880px, 2px radius, `shadow-sheet`, 40px (or 7vh) from the top, 48px padding (24 on phones). Phones: the record fills the screen, no radius. Opening and closing are quick (§5.4). Esc, the close button, a click outside and Back all close it, back to the catalogue, and focus returns to the folder.
 - **Close:** a 40px Quiet icon button, top right (sticky on phones).
 - **Head:** the mark (88px) beside the name (H1) and the one-liner (Lede, `ink-2`, max 60ch). Then the actions: Follow (primary, small; "Following" with a check as secondary), Copy link (Quiet), and the website link.
 - **Record:** each fact in its own cell: label/value rows divided by 1px `rule`, label and value on one baseline; label column 112px (96 on phones), mono 12 `ink-3`; values UI 15 `ink`. Rows: Stage (the large stage track), Raising (the label, or "Not raising" in `ink-2`; left out when the founders don't say), Sectors, Location, Founded (mono 13), Team (mono 13, "5 people"), then Founders across the full width, one per line ("Maya Okafor" in 600, ", MS Civil Engineering '25" in `ink-2`). The website is a link in the head, not a row. Empty fields are left out. Two columns of rows from 1024px; values wrap inside their own cell and never run into the next.
 - **Updates:** H2 "Updates", newest first, each row divided by `rule`: the date (mono 12 `ink-3`, its own 120px column from 640px; "Edited" after it if edited), the title (H3), the body (Body 16/26 `ink`, plain text, max 66ch). None yet: "No updates yet." in `ink-2`.
 - **Foot:** "Added Dec 6, 2026", mono 12 `ink-3`.
-- **Full page** (`/startups/[slug]`): the same sheet in the page flow, centred, under a Quiet "All startups" link with a 16px left arrow icon.
+- **Full page** (`/startups/[slug]`): the same white record on the page's sheet, at the content edge, under a Quiet "All startups" link with a 16px left arrow icon.
 
 ### 6.11 Dossier editor (the founder dashboard)
 The founder edits their own dossier in place, laid out exactly as the public sheet:
@@ -218,20 +251,20 @@ Four segments, Idea, Pre-seed, Seed, Series A+, filled in `ink` up to the curren
 Solid `gold` fill, `ink` text "Raising", Plex Mono 11/16 600, 2px 6px padding, 2px radius. No icon, never outlined. It appears once per folder, once per dossier.
 
 ### 6.15 Empty states (`EmptyState`)
-One sentence (UI 16 `ink`), one action (secondary button), and one small piece of print. Catalogue: an empty folder drawn in 1px dashed `rule-strong` lines with the folder's proportions, the sentence and the action printed on its opaque `paper` cover, so they never sit on the print. Dashboards: a 5 × 3 patch of `ink-3` dots. Left-aligned with the content. No illustration beyond that, no mascots, no emoji.
+One sentence (UI 16 `ink`), one action (secondary button), and one small piece of print. Catalogue: an empty folder drawn in 1px dashed `rule-strong` lines with the folder's proportions, the sentence and the action printed on its cover. Dashboards: a 5 × 3 patch of `ink-3` dots, left-aligned with the content. Page messages (`Notice`: not found, didn't load): the dot patch, an H1, one sentence and the actions, in a centred 480px column. No illustration beyond that, no mascots, no emoji.
 - "No startups listed yet." / "Add your startup" · "No startups match." / "Clear filters" · "You're not following any startups yet." / "Browse startups" · "No updates yet." / "Post an update".
 
 ### 6.16 Dashboard tiles (`TileGrid`, `Tile`)
 One frame (1px `rule-strong`, 2px radius, `paper-board`) divided into cells by 1px `rule-strong` lines, like a printed form. Each tile is a link: a 20px line icon (`ink-2`), the title (H3 17/24 600), and one mono 12 status line (`ink-2`) led by a 6px dot (`gold` when active, `rule-strong` ring when not). Hover: the cell turns `paper-sheet` and the title underlines. 3 columns from 1024px, 2 from 640px, 1 below.
 
-### 6.17 Card on the Scene (auth forms, 404)
-A `paper-sheet` card, max 400px (forms) or 480px (messages), 2px radius, 32px padding (24 on phones), `shadow-scene`, with `sky-avoid` so gulls fly clear. Inside it's all Print: H1 at 24/30, inputs, a full-width primary button, links.
+### 6.17 Sign-in pages (`AuthCard`)
+On the sheet like every page: one centred column, 400px for forms and 480px for messages, 6vh below the sheet's top padding from 640px. The heading (30/34, 32/38 from 640px, 700), an optional line of context, the form with a full-width primary button, then a hairline and the links (Create an account, Forgot password?). No card: the sheet is the paper.
 
 ### 6.18 Lists (updates feed, following)
 Rows divided by 1px `rule`. A feed row: the startup's mark (40px) and name (H3 15 600) on one line with the date (mono 12 `ink-3`) at the right; then the update title (H3) and body (Body). The startup name links to its dossier.
 
 ### 6.19 Footer
-On the Print: a 1px `rule` line, then mono 12 `ink-3`: the disclaimer and a "Privacy" link. On the Scene: the same in `#F3F1EC` at 60%.
+At the foot of the sheet, 64px under the content: a 1px `rule` line, then mono 12 `ink-3`: the disclaimer and a "Privacy" link. The homepage has none (the disclaimer is in its About panel).
 
 ---
 
@@ -240,33 +273,39 @@ On the Print: a 1px `rule` line, then mono 12 `ink-3`: the disclaimer and a "Pri
 - WCAG AA for all text (the ratios are in §2); non-text UI boundaries 3:1 (`field`, the focus ring).
 - Visible focus everywhere (§6). Overlays (the dossier, menus, the phone menu, the About panel) trap focus, close on Esc, return focus to their trigger, and are labelled dialogs.
 - Every input has a label; hints, counters and errors are linked with `aria-describedby`; errors are announced.
-- Decorative art (`PrintBackground`, `Skyline`, `PageSky`, emblems, dot patches, stage segments) is `aria-hidden`.
+- Decorative art (`Skyline`, `Backdrop`, emblems, dot patches, stage segments) is `aria-hidden`.
+- The header's text on the sky meets AA by day and at night (§2.4 has the measured ratios); everything else sits on paper.
 - Tap targets 44px on touch. Text resizes to 200% without loss.
 
 ## 8. Copy
 
-Short, plain and specific. Sentence case, active voice. Buttons say what happens ("Post update", "Save changes", "Follow"). No taglines or explanatory subtitles on Print pages: a heading stands alone, or with five plain words at most. Errors say what happened and what to do. Describe only what exists.
+Short, plain and specific. Sentence case, active voice. Buttons say what happens ("Post update", "Save changes", "Follow"). No taglines or explanatory subtitles on the sheet: a heading stands alone, or with five plain words at most. Errors say what happened and what to do. Describe only what exists.
 
 The disclaimer, verbatim where needed: "A student-led project of Stanford Founders Club. Not an official Stanford University website."
 
 ## 9. Never
 
-Dark or slate backgrounds on Print pages. A second accent colour. Cream paper. Gradient blobs, glassmorphism, emoji. ALL-CAPS labels, eyebrows over headings, middle-dot meta strings, arrows appended to links and buttons. Identical rounded cards with soft grey shadows. Numbered markers on things that aren't sequences. Any style from the retired systems (graphite ASCII, Observatory, Archive, the shadcn defaults).
+Dark or slate backgrounds on the sheet; content placed on the sky (only the header sits there); anything moving in the backdrop but the palms. A second accent colour. Cream paper. Gradient blobs, glassmorphism, emoji. ALL-CAPS labels, eyebrows over headings, middle-dot meta strings, arrows appended to links and buttons. Identical rounded cards with soft grey shadows. Numbered markers on things that aren't sequences. Any style from the retired systems (graphite ASCII, Observatory, Archive, the shadcn defaults).
 
-## 10. Transitions: paper laid over the scene
+## 10. Transitions: one continuous place
 
-The homepage is the Scene; the Print pages are paper. Going from one to the other is a sheet of paper laid over the picture and lifted off again, not a different site loading.
+The principle: the sky never moves or cuts during navigation. Only the foreground changes. The backdrop is a single element in the root layout, so it isn't captured, faded or remounted by any transition; the header is the named view transition `site-header`, drawn above everything that moves and never animated. Built on React's `<ViewTransition>` (the browser's View Transitions API, built into Next 16 and React 19.3) with `<Link transitionTypes>`; CSS in `app/globals.css`.
 
-- **Scene → paper.** Following "Browse startups", "Dashboard" or (signed in) "Add your startup" from the homepage (`<Link transitionTypes={["to-paper"]}>`) runs a React `<ViewTransition>` (the browser's View Transitions API, built into Next 16 and React 19.3). The whole Print page is the entering view transition `paper-sheet` (`components/page-shell.tsx`): a sheet in the page's paper colour rises from the bottom edge and covers the scene in 420ms, `cubic-bezier(0.22, 0.8, 0.2, 1)`, with a soft shadow along its leading top edge. The scene behind dims to 78% brightness as it's covered. The page's content (`.vt-page-body`) fades in over the last third of the motion, and the faint skyline print (`.vt-print`) fades in just after the sheet lands (220ms from 400ms).
-- **Paper → Scene.** The site name, or the browser's Back, slides the sheet down off the screen in 380ms (`cubic-bezier(0.4, 0, 0.2, 1)`) and reveals the scene. Browser history navigation skips React's view transitions, so this is an overlay on the homepage (`components/paper/sheet-reveal.tsx`) that plays whenever the homepage is reached client-side from a Print page.
-- **Paper → paper.** No sheet: a quick 120ms cross-fade, or an instant change.
-- **The header holds still.** It is one component with the same box on every page (`site-header`), drawn above the sheet; only its colours cross-fade as the sheet passes under it. The homepage title "Stanford Startup Central" is set in the same Doto readout as the catalogue's "Startups".
-- **Paper on the Scene.** Everything you touch on a Scene page is paper and ink: the About plaque, the sign-in and sign-up cards, the 404 card, the phone menu and the account menu. Visitors meet the paper before they reach the Print.
-- **Time of day.** The Print stays light, but its paper is tinted by the same clock as the sky (§2.1), so the sheet laid over the night scene is a warmer, dimmer paper instead of a flash of white.
-- **Phones:** the same sheet. **Reduced motion:** an instant switch. **No View Transitions support:** an instant change. Styles in `app/globals.css`.
+- **Homepage → any page** (type `to-sheet`, on every link of the homepage's header and hero). About 560ms:
+  - 0–200ms: the hero's text eases down 12px and fades out.
+  - 0–400ms: the scene sinks away: a soft edge sweeps down the picture from the top, so the sky, then the towers, then the church and the ground give way to the muted sky beneath (a mask, so no dot slides and the stars stay put), fading as it goes. The sky is thereby muted to the backdrop's level in place.
+  - 0–480ms: the backdrop's palms settle into the side gutters: each starts exactly where the scene's big edge palm stood and glides and shrinks into its gutter place (the far palms fade in).
+  - 200–560ms: the sheet (its paper and its content, together) rises 24px and fades in (fully opaque by 420ms), `--ease-out`.
+- **Back to the homepage** (type `to-home`, on the site name and "Go home"): the reverse. The sheet sinks 16px and fades (0–220ms, `--ease-in`); the palms glide back out to the scene's edge palms (0–480ms); the scene rises in from the ground up (a sweep up the picture, 120–540ms) and the text rises 12px and fades in (280–560ms).
+- **Between two sheet pages** (no type): the backdrop, the header and the sheet's paper stay exactly where they are; only the sheet's content cross-fades: out in 120ms, in over 160ms from 40ms. Pages in the same layout cross-fade too (route `template.tsx` files, and a content layer in the catalogue and the full-page dossier).
+- **The dossier overlay:** a paper record over the sheet, with a soft blur and dim behind it, opening and closing quickly (§5.4, §6.10). It isn't a page transition: the catalogue stays put behind it.
+- **Browser Back and Forward** skip view transitions (Next.js restores the page through `popstate`, and React doesn't animate those). The page changes at once over the same sky, so even then nothing cuts behind it: the palms still settle or glide out, and the homepage's scene and text still rise in (or the sheet rises in) by a plain CSS animation (`HomeArrival`, `html[data-arrive]`).
+- **No support:** instant changes. **Reduced motion:** instant changes, a still backdrop, no palm sway or settle.
+- No morphs, inversions or colour flashes; every move is short, eases out, and keeps one direction: things leave downward and arrive upward.
 
 ## 11. Files
 
-- Tokens: `tailwind.config.ts` (`paper`, `ink`, `rule`, `field`, `gold`, `danger`, `ok`; `font-sans`, `font-mono`, `font-dots`; `shadow-sheet`, `shadow-menu`, `shadow-scene`), `app/globals.css` (the same as variables), `lib/fonts.ts`.
-- Components: `components/paper/` (background, button, field, menu, tabs, toggle, folder, dossier, editor, marks, mark, empty, tiles, dialog, header).
-- The Scene: `components/skyline/`, `components/page-sky/`, `components/home/` (unchanged art).
+- Tokens: `tailwind.config.ts` (`paper`, `ink`, `rule`, `field`, `gold`, `danger`, `ok`; `font-sans`, `font-mono`, `font-dots`; `shadow-page`, `shadow-sheet`, `shadow-menu`, `shadow-scene`), `app/globals.css` (the same as variables, the sky's CSS stand-in, the transitions), `lib/fonts.ts`, `lib/sheet.ts` (the sheet's geometry).
+- The sheet: `components/page-shell.tsx`, `components/paper/sheet.tsx` (`Sheet`, `SheetContent`), route `template.tsx` files.
+- Components: `components/paper/` (button, field, menu, tabs, toggle, folder, dossier, marks, mark, empty, notice, tiles, dialog, sheet, header).
+- The sky: `components/backdrop/` (the muted backdrop), `components/skyline/` and `components/home/` (the homepage's scene; unchanged art).

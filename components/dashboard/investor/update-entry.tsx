@@ -23,7 +23,7 @@ export function UpdateEntry({ item }: { item: FeedItem }) {
         <Link
           href={startupHref(item.startup.slug)}
           className={cn(
-            "block min-w-0 truncate rounded-[2px] [@media(pointer:coarse)]:py-3 text-[15px] font-semibold leading-5 tracking-[-0.01em] text-ink decoration-1 underline-offset-[3px] hover:underline hover:decoration-gold-ink",
+            "block min-w-0 break-words rounded-[2px] [overflow-wrap:anywhere] [@media(pointer:coarse)]:py-3 text-[15px] font-semibold leading-5 tracking-[-0.01em] text-ink decoration-1 underline-offset-[3px] hover:underline hover:decoration-gold-ink",
             EASE,
             FOCUS,
           )}

@@ -99,9 +99,10 @@ export function DisplayNameForm({ current }: { current: string | null }) {
 
   return (
     <form action={formAction} onSubmit={onSubmit} className="flex flex-col gap-5">
+      {/* The section's heading already says "Display name"; the field keeps it for screen readers. */}
       <Field
         id="settings-display-name"
-        label="Display name"
+        label={<span className="sr-only">Display name</span>}
         hint="Optional. Leave it empty to remove it."
         error={error}
         count={charLength(value)}

@@ -1,19 +1,23 @@
 import { buttonClass } from "@/components/paper/button";
-import { FOCUS as PAPER_FOCUS, FOCUS_SCENE } from "@/components/paper/tokens";
+import { FOCUS as PAPER_FOCUS, FOCUS_SCENE, FRAME, SHEET_PAD } from "@/components/paper/tokens";
 import { cn } from "@/lib/utils";
 
-// The header's classes (DESIGN.md §6.1) in its two tones: "scene" over the
-// night or golden-hour sky (the homepage, the auth pages, the 404) and "paper"
-// on the Print pages. One layout for both; only the colours change. The phone
-// menu and the account menu are paper in both tones (DESIGN.md §10: visitors
-// meet the paper on the scene). Plain strings, so server and client code share them.
+// The header's classes (DESIGN.md §6.1). The header sits on the sky on every
+// page, so it has one tone: light on the sky. The phone menu and the account
+// menu are paper; the site name and the icon button also come in a "paper"
+// tone for the phone menu's own header row. Plain strings, so server and
+// client code share them.
 
 export type NavVariant = "scene" | "paper";
 
 export const FOCUS: Record<NavVariant, string> = { scene: FOCUS_SCENE, paper: PAPER_FOCUS };
 
-/** One row inside the page width, 64px tall: the same box on every page, so it holds still between them. */
-export const HEADER_ROW = "mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-12";
+/**
+ * One 64px row in the sheet's frame, padded like the sheet: the same box on
+ * every page (the homepage too), so the header never moves and its edges line
+ * up with the sheet's content.
+ */
+export const HEADER_ROW = cn(FRAME, SHEET_PAD, "flex h-16 items-center justify-between gap-4");
 
 /** The site name: one line, never wrapping. */
 export const SITE_NAME_CLASS: Record<NavVariant, string> = {
@@ -22,28 +26,16 @@ export const SITE_NAME_CLASS: Record<NavVariant, string> = {
 };
 
 /** Text links in the header row (Browse startups, Dashboard); the current page is marked with colour only. */
-export const HEADER_LINK: Record<NavVariant, { base: string; current: string }> = {
-  scene: {
-    base: cn(
-      "relative inline-flex h-10 items-center whitespace-nowrap rounded-[2px] px-2.5 text-[15px] font-medium text-paper-board/[0.62] transition-colors duration-120 ease-out hover:text-paper-board",
-      FOCUS_SCENE,
-    ),
-    current: "text-paper-board",
-  },
-  paper: {
-    base: cn(
-      "relative inline-flex h-10 items-center whitespace-nowrap rounded-[2px] px-2.5 text-[15px] font-medium text-ink-3 transition-colors duration-120 ease-out hover:text-ink",
-      PAPER_FOCUS,
-    ),
-    current: "text-ink",
-  },
+export const HEADER_LINK = {
+  base: cn(
+    "relative inline-flex h-10 items-center whitespace-nowrap rounded-[2px] px-2.5 text-[15px] font-medium text-paper-board/[0.62] transition-colors duration-120 ease-out hover:text-paper-board",
+    FOCUS_SCENE,
+  ),
+  current: "text-paper-board",
 };
 
-/** Sign in: the small secondary button. */
-export const HEADER_BUTTON: Record<NavVariant, string> = {
-  scene: buttonClass({ variant: "secondary", size: "sm", scene: true }),
-  paper: buttonClass({ variant: "secondary", size: "sm" }),
-};
+/** Sign in: the small secondary button, in the sky's tone. */
+export const HEADER_BUTTON = buttonClass({ variant: "secondary", size: "sm", scene: true });
 
 /** The 36px square icon buttons (the account menu, sun/moon, the phone menu), 44px on touch. */
 export const ICON_BUTTON: Record<NavVariant, string> = {
@@ -79,3 +71,7 @@ export const MENU_ROW = {
 
 /** A caption in the phone menu ("Signed in as …"). */
 export const MENU_CAPTION = "truncate font-mono text-xs leading-4 text-ink-3";
+
+/** View transition types: links on the homepage to any other page, and links back to it (DESIGN.md §10). */
+export const TO_SHEET = ["to-sheet"];
+export const TO_HOME = ["to-home"];

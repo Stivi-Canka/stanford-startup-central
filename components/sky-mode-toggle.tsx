@@ -7,9 +7,9 @@ import { getSkyView, subscribeSkyView, toggleSky, type SkyView } from "@/lib/sky
 import { cn } from "@/lib/utils";
 
 /**
- * The sky's sun/moon button, on Scene pages only (DESIGN.md §1). It shows what
- * the sky shows (Stanford time by default) and switches between day and night
- * for the rest of the visit (lib/sky-time.ts); the paper's tint follows.
+ * The sky's sun/moon button, in the header on every page (DESIGN.md §6.1). It
+ * shows what the sky shows (Stanford time by default) and switches between day
+ * and night for the rest of the visit (lib/sky-time.ts); the paper's tint follows.
  * `"icon"` (default) is the 36px header button; `"menu"` is a row for the
  * phone menu, with its label.
  */

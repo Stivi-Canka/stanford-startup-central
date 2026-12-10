@@ -1,15 +1,12 @@
 import { PageShell } from "@/components/page-shell";
 
-// Sign in, sign up, password and confirmation pages are on the Scene (DESIGN.md
-// §1): the hero's sky (night or golden hour) with palms swaying at the edges
-// and, by day, gulls, without the buildings. Each page lays one paper card on
-// it (components/auth/auth-card.tsx). No footer on these pages.
+// Sign in, sign up, password and confirmation pages: one centred column on the
+// sheet, like every page but the homepage (DESIGN.md §6.17). Each page brings
+// its heading and form (components/auth/auth-card.tsx).
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <PageShell edition="scene" palms footer={false}>
-      <main className="flex flex-1 items-start justify-center px-5 pb-24 pt-6 sm:items-center sm:px-8 sm:py-12">
-        {children}
-      </main>
+    <PageShell>
+      <main className="flex flex-1 flex-col sm:pt-[6vh]">{children}</main>
     </PageShell>
   );
 }

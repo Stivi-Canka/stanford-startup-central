@@ -5,22 +5,24 @@ import Link from "next/link";
 import { useRef } from "react";
 import { signOut } from "@/app/actions/auth";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/paper/menu";
-import { ICON_BUTTON, type NavVariant } from "./styles";
+import { ICON_BUTTON, TO_SHEET } from "./styles";
 
 /**
- * The signed-in visitor's menu in the header: a 36px account button opening a
- * paper menu (in both tones) with who's signed in, Dashboard, Settings and Sign
- * out. Radix handles focus (into the menu, Esc closes and returns focus to the
+ * The signed-in visitor's menu in the header: a 36px account button (in the
+ * sky's tone) opening a paper menu with who's signed in, Dashboard, Settings
+ * and Sign out. On the homepage (`home`) its links carry the "to-sheet"
+ * transition. Radix handles focus (into the menu, Esc closes and returns focus to the
  * button). Sign out submits the signOut Server Action through a form outside
  * the menu, which stays mounted after the menu closes.
  */
-export function AccountMenu({ name, email, variant }: { name: string; email: string | null; variant: NavVariant }) {
+export function AccountMenu({ name, email, home }: { name: string; email: string | null; home: boolean }) {
+  const types = home ? TO_SHEET : undefined;
   const form = useRef<HTMLFormElement>(null);
   return (
     <>
       <form ref={form} action={signOut} hidden />
       <Menu>
-        <MenuTrigger className={ICON_BUTTON[variant]}>
+        <MenuTrigger className={ICON_BUTTON.scene}>
           <UserRound aria-hidden="true" strokeWidth={1.5} />
           <span className="sr-only">Account menu, signed in as {name}</span>
         </MenuTrigger>
@@ -32,10 +34,14 @@ export function AccountMenu({ name, email, variant }: { name: string; email: str
           </div>
           <MenuSeparator />
           <MenuItem asChild>
-            <Link href="/dashboard">Dashboard</Link>
+            <Link href="/dashboard" transitionTypes={types}>
+              Dashboard
+            </Link>
           </MenuItem>
           <MenuItem asChild>
-            <Link href="/dashboard/account">Settings</Link>
+            <Link href="/dashboard/account" transitionTypes={types}>
+              Settings
+            </Link>
           </MenuItem>
           <MenuSeparator />
           <MenuItem onSelect={() => form.current?.requestSubmit()}>Sign out</MenuItem>

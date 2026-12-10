@@ -23,7 +23,10 @@ export default {
         // Paper lifts only when it's laid on something (DESIGN.md §5).
         sheet: "0 1px 2px rgb(28 27 25 / 0.06), 0 24px 56px -24px rgb(28 27 25 / 0.35)",
         menu: "0 1px 2px rgb(28 27 25 / 0.08), 0 12px 28px -12px rgb(28 27 25 / 0.30)",
+        // Paper on the homepage's scene (the About panel, the sign's caption).
         scene: "0 24px 64px -24px rgb(0 0 0 / 0.6)",
+        // The page's sheet on the sky (DESIGN.md §5): a soft contact edge and a long, low falloff.
+        page: "0 1px 1px rgb(2 3 8 / 0.28), 0 2px 6px -2px rgb(2 3 8 / 0.3), 0 24px 56px -24px rgb(2 3 8 / 0.7)",
       },
       transitionTimingFunction: {
         paper: "cubic-bezier(0.2, 0.7, 0.2, 1)",

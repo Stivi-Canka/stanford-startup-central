@@ -5,16 +5,16 @@ import { PAPER_FONT_VARS } from "@/lib/fonts";
 
 // The last-resort error page, shown when the root layout itself fails. It
 // replaces the whole document, so it brings everything it needs: the faces
-// (next/font, as CSS variables on <html>) and its own inline styles, the
-// Scene's night as a still CSS dot field (no canvas) with a paper card on it
-// (DESIGN.md §1, §6.17). It never shows the error itself.
+// (next/font, as CSS variables on <html>) and its own inline styles: the
+// backdrop's muted night as a still CSS dot field (no canvas) with a paper
+// sheet on it (DESIGN.md §1, §4). It never shows the error itself.
 
 const CSS = `
   .ge-body { margin: 0; min-height: 100svh; display: flex; align-items: center; justify-content: center;
     padding: 64px 20px; box-sizing: border-box; color: #1c1b19; color-scheme: dark;
-    background-color: #04060b;
-    background-image: radial-gradient(circle at 4px 4px, rgb(150 165 210 / 0.13) 1px, transparent 1.5px),
-      linear-gradient(180deg, #0a0f24 0%, #0d1329 55%, #04060b 100%);
+    background-color: #0e111e;
+    background-image: radial-gradient(circle at 4px 4px, rgb(150 165 210 / 0.1) 1px, transparent 1.5px),
+      linear-gradient(180deg, #0e111e 0%, #101320 40%, #121623 72%, #131724 100%);
     background-size: 8px 8px, 100% 100%;
     font: 15px/22px var(--font-grotesk), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }

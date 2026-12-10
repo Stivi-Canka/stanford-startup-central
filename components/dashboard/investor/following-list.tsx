@@ -113,13 +113,13 @@ function FollowedFolder({
         href={startupHref(startup.slug)}
         className={cn(
           folderStyles.live,
-          "block rounded-[3px] transition-opacity duration-120 ease-out",
+          "flex flex-1 flex-col rounded-[3px] transition-opacity duration-120 ease-out",
           !following && "opacity-55",
           FOCUS,
           "focus-visible:outline-offset-4",
         )}
       >
-        <StartupFolder startup={startup} href={null} index={index} priority={index < 3} />
+        <StartupFolder startup={startup} href={null} index={index} priority={index < 3} className="flex-1" />
       </Link>
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
         <button

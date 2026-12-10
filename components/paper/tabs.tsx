@@ -10,7 +10,7 @@ export type Tab = { href: string; label: string; current?: boolean; count?: numb
 export function Tabs({ tabs, label, className }: { tabs: Tab[]; label: string; className?: string }) {
   return (
     <nav aria-label={label} className={cn("border-b border-rule", className)}>
-      <ul className="-mb-px flex gap-5 overflow-x-auto">
+      <ul className="-mb-px -ml-1 flex gap-5 overflow-x-auto">
         {tabs.map((tab) => (
           <li key={tab.href} className="shrink-0">
             <Link

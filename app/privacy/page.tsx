@@ -59,14 +59,9 @@ const LIST = "list-disc space-y-3 pl-5 marker:text-ink-3";
 
 export default function PrivacyPage() {
   return (
-    <PageShell edition="print">
-      <main className={cn(PAGE, "flex flex-1 justify-center py-10 sm:py-16")}>
-        <article
-          className={cn(
-            BODY,
-            "w-full max-w-[760px] rounded-[2px] bg-paper-sheet px-6 py-10 shadow-sheet sm:px-12 sm:py-14 lg:px-16 [&_p]:max-w-[66ch] [&_ul]:max-w-[66ch]",
-          )}
-        >
+    <PageShell>
+      <main className={PAGE}>
+        <article className={cn(BODY, "w-full max-w-[66ch]")}>
           <p role="note" className="!max-w-none rounded-[2px] border border-dashed border-rule-strong bg-paper-board px-4 py-3 text-sm leading-5 text-ink-2">
             <strong className="font-semibold text-ink">Draft: under review by the site owner.</strong> This page describes how the
             site works today and isn&apos;t final until the owner approves it.

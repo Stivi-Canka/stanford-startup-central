@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, Check, Newspaper } from "lucide-react";
+import { BookOpen, Check, FolderPlus, type LucideIcon } from "lucide-react";
 import { startTransition, useActionState, useId } from "react";
 import { setRole, type AccountFormState } from "@/app/actions/account";
 import { buttonClass } from "@/components/paper/button";
@@ -13,7 +13,8 @@ const INITIAL: AccountFormState = { status: "idle" };
 /** While saving: the primary look, faded, not the dashed disabled look (busy isn't unavailable). */
 const PRIMARY_BUSY = "disabled:border-solid disabled:border-transparent disabled:bg-ink disabled:text-paper-board disabled:opacity-70";
 
-const ICONS: Record<Role, typeof Building2> = { founder: Building2, investor: Newspaper };
+/** The same icons as sign-up's choice (role-choice.tsx). */
+const ICONS: Record<Role, LucideIcon> = { founder: FolderPlus, investor: BookOpen };
 
 /**
  * Submit in a transition instead of as a form action, so a failed save keeps
@@ -29,7 +30,7 @@ export function submitWithoutReset(formAction: (payload: FormData) => void) {
 }
 
 /**
- * Founder or Investor as two large cards on the Print: paper-board with a
+ * Founder or Investor as two large cards on the sheet: paper-board with a
  * rule-strong hairline, an ink border and a filled check when chosen. A native
  * radio group (arrow keys move between them) that submits `name` in a plain
  * form. Used by the dashboard's first-visit picker and Settings.

@@ -86,9 +86,13 @@ const tidy = (values: StartupValues): StartupValues => ({ ...values, founders: v
 const snapshot = (v: StartupValues) =>
   JSON.stringify([v.name, v.one_liner, v.website, v.stage, [...v.sectors].sort(), v.location, v.founded_year, v.team_size, v.founders.map((f) => [f.name, f.program]), v.raising]);
 
-/** The sheet's padding, and the same as negative margins for the save bar to reach its edges. */
-const SHEET_PAD = "px-6 sm:px-12 lg:px-9 xl:px-12";
-const BLEED = "-mx-6 px-6 sm:-mx-12 sm:px-12 lg:-mx-9 lg:px-9 xl:-mx-12 xl:px-12";
+/**
+ * The record's padding from 640px, where it's a white sheet on the page's
+ * sheet; on phones it's the page's sheet itself (no card, no extra padding).
+ * BLEED is the same as negative margins, for the save bar to reach its edges.
+ */
+const SHEET_PAD = "sm:px-12 lg:px-9 xl:px-12";
+const BLEED = "-mx-5 px-5 sm:-mx-12 sm:px-12 lg:-mx-9 lg:px-9 xl:-mx-12 xl:px-12";
 
 export function FounderEditor({
   startup,
@@ -228,7 +232,7 @@ export function FounderEditor({
       <article
         aria-labelledby={`${ids}-title`}
         className={cn(
-          "w-full min-w-0 max-w-[880px] rounded-[2px] bg-paper-sheet pb-10 pt-8 text-ink shadow-sheet [container-type:inline-size] sm:pb-12 sm:pt-12 lg:col-start-1 lg:row-start-1",
+          "w-full min-w-0 max-w-[880px] text-ink [container-type:inline-size] sm:rounded-[2px] sm:bg-paper-sheet sm:pb-12 sm:pt-12 sm:shadow-sheet lg:col-start-1 lg:row-start-1",
           SHEET_PAD,
         )}
       >
@@ -249,7 +253,7 @@ export function FounderEditor({
         >
           {/* The head: mark, name, one-liner. */}
           <div className="flex items-start gap-4 sm:gap-6">
-            <div className="flex w-16 shrink-0 flex-col items-center gap-2 sm:w-[88px]">
+            <div className="flex w-16 shrink-0 flex-col items-center gap-2 max-sm:items-start sm:w-[88px]">
               <StartupMark
                 id={startup?.id ?? NEW_ID}
                 name={markName}
@@ -259,7 +263,7 @@ export function FounderEditor({
                 priority
                 className="max-sm:!h-16 max-sm:!w-16"
               />
-              <LogoButton logo={logo} hasLogo={hasLogo} disabled={creating} className="max-sm:hidden" />
+              <LogoButton logo={logo} hasLogo={hasLogo} disabled={creating} className="max-sm:-ml-2.5" />
             </div>
             <div className="min-w-0 flex-1 pt-1">
               <GrowingLine
@@ -294,7 +298,7 @@ export function FounderEditor({
             </div>
           </div>
 
-          {/* Under the head: Listed, the public dossier, and (phones) the logo. */}
+          {/* Under the head: Listed and the public dossier. */}
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 sm:pl-[112px]">
             <Switch checked={listed} onCheckedChange={toggleListed} label="Listed in the catalogue" onText="Listed" offText="Hidden" />
             {startup && (
@@ -302,7 +306,6 @@ export function FounderEditor({
                 View public dossier
               </Link>
             )}
-            <LogoButton logo={logo} hasLogo={hasLogo} disabled={creating} className="-ml-2.5 sm:hidden" />
           </div>
           {creating && <input type="hidden" name="listed" value={listed ? "listed" : "unlisted"} />}
           <LogoStatus logo={logo} />
@@ -403,7 +406,7 @@ export function FounderEditor({
                 inputMode="numeric"
                 value={draft.founded_year}
                 onChange={(e) => set("founded_year", e.target.value)}
-                placeholder={String(maxYear - 1)}
+                placeholder={`e.g. ${maxYear - 1}`}
                 autoComplete="off"
                 aria-invalid={invalid("founded_year")}
                 aria-describedby={err("founded_year")}
@@ -418,7 +421,7 @@ export function FounderEditor({
                   inputMode="numeric"
                   value={draft.team_size}
                   onChange={(e) => set("team_size", e.target.value)}
-                  placeholder="1"
+                  placeholder="e.g. 4"
                   autoComplete="off"
                   aria-invalid={invalid("team_size")}
                   aria-describedby={err("team_size")}
@@ -457,14 +460,14 @@ export function FounderEditor({
           {/* The save bar: sticks to the bottom of the sheet while there's something to save. */}
           <div
             className={cn(
-              "sticky bottom-0 z-10 mt-6 min-h-16 flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-rule bg-paper-sheet py-3",
+              "sticky bottom-0 z-10 -mt-px min-h-16 flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-rule bg-paper py-3 max-sm:flex-nowrap sm:bg-paper-sheet",
               BLEED,
               barShown ? "flex" : "hidden",
             )}
           >
             <p
               className={cn(
-                "mr-auto min-w-0 font-mono text-xs leading-4",
+                "mr-auto min-w-0 truncate font-mono text-xs leading-4",
                 formError ? "text-danger" : dirty || pending ? "text-ink-2" : note ? "text-ok" : "text-ink-3",
               )}
             >
@@ -473,11 +476,11 @@ export function FounderEditor({
             {(creating || dirty || pending) && (
               <span className="flex shrink-0 gap-3">
                 {!creating && (
-                  <Button variant="quiet" onClick={discard} disabled={pending}>
+                  <Button variant="quiet" size="sm" onClick={discard} disabled={pending}>
                     Discard
                   </Button>
                 )}
-                <Button type="submit" disabled={pending}>
+                <Button type="submit" size="sm" disabled={pending}>
                   {pending ? (creating ? "Creating…" : "Saving…") : creating ? "Create startup" : "Save changes"}
                 </Button>
               </span>

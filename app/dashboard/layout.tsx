@@ -8,13 +8,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-// Everything under /dashboard, in the Print edition (DESIGN.md): paper, the
-// faint skyline print, the paper header and footer. Signed-out visitors never
-// get here (proxy.ts), and every page checks again with requireViewer().
+// Everything under /dashboard, on the sheet (DESIGN.md §5). Signed-out
+// visitors never get here (proxy.ts), and every page checks again with
+// requireViewer(). template.tsx files cross-fade the content between pages.
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <PageShell>
-      <main id="main" className={cn(PAGE, "flex flex-1 flex-col pb-20 pt-6 sm:pt-10")}>
+      <main id="main" className={cn(PAGE, "flex flex-1 flex-col")}>
         {children}
       </main>
     </PageShell>

@@ -14,6 +14,8 @@ export function PaperTint() {
       document.documentElement.dataset.sky = getSkyView();
     };
     apply();
+    // From now on, pages mount through client navigations (components/home/arrival.tsx).
+    window.__sfcBooted = true;
     return subscribeSkyView(apply);
   }, []);
   return null;

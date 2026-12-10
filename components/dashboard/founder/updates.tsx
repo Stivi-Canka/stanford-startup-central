@@ -131,7 +131,7 @@ function Composer({ disabled }: { disabled: boolean }) {
           )}
         </Field>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Button type="submit" disabled={disabled || pending}>
+          <Button type="submit" variant="secondary" disabled={disabled || pending}>
             {pending ? "Posting…" : "Post update"}
           </Button>
           <p aria-live="polite" className={cn("text-sm leading-5", formError ? "text-danger" : "text-ok")}>

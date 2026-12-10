@@ -1,0 +1,223 @@
+// The backdrop's WebGL renderer: the field pass (one texel per dot) into a
+// texture, then the muted dot pass to the canvas (shaders.ts). Sizes follow
+// the homepage's renderer exactly (components/skyline/renderer.ts), so the
+// dots fall on the same grid.
+
+import { createContext, maxCanvasSide, type GL } from "@/components/skyline/renderer";
+import { VERT } from "@/components/skyline/shaders";
+import { cappedDpr } from "@/components/skyline/still";
+import type { PlacedPalm, Vec4 } from "./layout";
+import { GAIN, paperAt, type Mute } from "./palette";
+import { BACKDROP_DRAW_FRAG, backdropFieldFrag, MAX_BACKDROP_PALMS } from "./shaders";
+
+type Program = { program: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
+
+/** What one frame shows. */
+export type BackdropFrame = {
+  /** 0 = night .. 1 = golden hour. */
+  day: number;
+  /** The palms' sway clock, s (already slowed). */
+  time: number;
+  palms: PlacedPalm[];
+  /** Moon x, y and sun x, y (CSS px), for the palms' rims. */
+  lights: Vec4;
+  /** Golden hour's sun: x, y, radius (CSS px). */
+  sun: [number, number, number];
+  mute: Mute;
+};
+
+export type BackdropSize = { w: number; h: number; dpr: number; cellPx: number; cell: number; cols: number; rows: number };
+
+const FIELD_UNIFORMS = ["uCell", "uSize", "uDay", "uSun", "uGlow", "uTime", "uPalmId", "uPalmAt", "uPalmCount", "uLights"];
+const DRAW_UNIFORMS = ["uField", "uGrid", "uCellPx", "uHeight", "uBg", "uGain", "uMute", "uInk"];
+
+export class BackdropRenderer {
+  readonly gl: GL;
+  /** Only a software context was available (see createContext): good for still frames, not animation. */
+  readonly software: boolean;
+  size: BackdropSize = { w: 1, h: 1, dpr: 1, cellPx: 5, cell: 5, cols: 1, rows: 1 };
+
+  private light: boolean;
+  private field: Program;
+  private draw: Program;
+  private buffer: WebGLBuffer;
+  private tex: WebGLTexture;
+  private fbo: WebGLFramebuffer;
+  private maxSide: number;
+  private attached = false;
+  private palmId = new Float32Array(MAX_BACKDROP_PALMS * 4);
+  private palmAt = new Float32Array(MAX_BACKDROP_PALMS * 4);
+
+  /** A renderer, or null without WebGL or if setup fails. `light`: one sample per dot instead of four. */
+  static create(canvas: HTMLCanvasElement, light: boolean): BackdropRenderer | null {
+    const context = createContext(canvas);
+    if (!context) return null;
+    try {
+      return new BackdropRenderer(context.gl, context.software, light || context.software);
+    } catch (error) {
+      console.warn("Backdrop: WebGL setup failed", error);
+      return null;
+    }
+  }
+
+  private constructor(gl: GL, software: boolean, light: boolean) {
+    this.gl = gl;
+    this.software = software;
+    this.light = light;
+    this.maxSide = maxCanvasSide(gl);
+    this.field = this.link(backdropFieldFrag(!light), FIELD_UNIFORMS);
+    this.draw = this.link(BACKDROP_DRAW_FRAG, DRAW_UNIFORMS);
+    // One triangle that covers the viewport.
+    this.buffer = gl.createBuffer()!;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    this.tex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    this.fbo = gl.createFramebuffer()!;
+  }
+
+  get isLight() {
+    return this.light;
+  }
+
+  /** Switch to one sample per dot (light) or back to four. */
+  setLight(light: boolean) {
+    if (light === this.light) return;
+    const next = this.link(backdropFieldFrag(!light), FIELD_UNIFORMS);
+    this.gl.deleteProgram(this.field.program);
+    this.field = next;
+    this.light = light;
+  }
+
+  /**
+   * Size in CSS px and the device pixel ratio wanted: the homepage's rules
+   * (cappedDpr; dots 5 CSS px apart, 4 under 640px, in whole device pixels).
+   */
+  resize(cssW: number, cssH: number, wantDpr: number) {
+    const { gl } = this;
+    const w = Math.max(1, cssW), h = Math.max(1, cssH);
+    const dpr = cappedDpr(w, h, wantDpr, this.maxSide);
+    const canvas = gl.canvas as HTMLCanvasElement;
+    const W = Math.max(1, Math.round(w * dpr)), H = Math.max(1, Math.round(h * dpr));
+    if (canvas.width !== W || canvas.height !== H) {
+      canvas.width = W;
+      canvas.height = H;
+    }
+    const cellPx = Math.max(2, Math.round((w < 640 ? 4 : 5) * dpr));
+    const cols = Math.ceil(gl.drawingBufferWidth / cellPx), rows = Math.ceil(gl.drawingBufferHeight / cellPx);
+    if (!this.attached || cols !== this.size.cols || rows !== this.size.rows) {
+      this.attached = true;
+      gl.bindTexture(gl.TEXTURE_2D, this.tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cols, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tex, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    this.size = { w, h, dpr, cellPx, cell: cellPx / dpr, cols, rows };
+  }
+
+  render(frame: BackdropFrame) {
+    const { gl, size } = this;
+    if (gl.isContextLost()) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
+
+    // Pass 1: the sky and the palms, one texel per dot.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+    gl.viewport(0, 0, size.cols, size.rows);
+    this.use(this.field);
+    const f = this.field.u;
+    gl.uniform1f(f.uCell, size.cell);
+    gl.uniform2f(f.uSize, size.w, size.h);
+    gl.uniform1f(f.uDay, Math.min(1, Math.max(0, frame.day)));
+    gl.uniform3f(f.uSun, frame.sun[0], frame.sun[1], frame.sun[2]);
+    gl.uniform1f(f.uGlow, frame.mute.glow);
+    gl.uniform1f(f.uTime, frame.time % 3600);
+    const palms = frame.palms.slice(0, MAX_BACKDROP_PALMS);
+    this.palmId.fill(0);
+    this.palmAt.fill(0);
+    palms.forEach((p, i) => {
+      this.palmId.set(p.id, i * 4);
+      this.palmAt.set(p.at, i * 4);
+    });
+    gl.uniform4fv(f.uPalmId, this.palmId);
+    gl.uniform4fv(f.uPalmAt, this.palmAt);
+    gl.uniform1f(f.uPalmCount, palms.length);
+    gl.uniform4f(f.uLights, frame.lights[0], frame.lights[1], frame.lights[2], frame.lights[3]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // Pass 2: the muted dots, at full resolution. The drawing buffer can be
+    // smaller than the canvas if the browser had to cap it.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    this.use(this.draw);
+    const d = this.draw.u;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    gl.uniform1i(d.uField, 0);
+    gl.uniform2f(d.uGrid, size.cols, size.rows);
+    gl.uniform1f(d.uCellPx, size.cellPx);
+    gl.uniform1f(d.uHeight, gl.drawingBufferHeight);
+    gl.uniform3f(d.uBg, ...paperAt(frame.mute, frame.day));
+    gl.uniform1f(d.uGain, GAIN);
+    gl.uniform3f(d.uMute, frame.mute.sat, frame.mute.lift, frame.mute.knee);
+    gl.uniform2f(d.uInk, frame.mute.inkLo, frame.mute.inkHi);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  /** Waits for the GPU to finish (one pixel read back): for the ?debug=sky timing only. */
+  finish() {
+    const { gl } = this;
+    if (gl.isContextLost()) return;
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  }
+
+  dispose() {
+    const { gl } = this;
+    if (gl.isContextLost()) return;
+    gl.deleteProgram(this.field.program);
+    gl.deleteProgram(this.draw.program);
+    gl.deleteBuffer(this.buffer);
+    gl.deleteTexture(this.tex);
+    gl.deleteFramebuffer(this.fbo);
+  }
+
+  private use(p: Program) {
+    const { gl } = this;
+    gl.useProgram(p.program);
+    const loc = gl.getAttribLocation(p.program, "aPos");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  }
+
+  private link(fragSource: string, uniforms: string[]): Program {
+    const { gl } = this;
+    const compile = (type: number, source: string) => {
+      const shader = gl.createShader(type)!;
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) {
+        throw new Error(gl.getShaderInfoLog(shader) ?? "shader compile failed");
+      }
+      return shader;
+    };
+    const program = gl.createProgram()!;
+    const vs = compile(gl.VERTEX_SHADER, VERT);
+    const fs = compile(gl.FRAGMENT_SHADER, fragSource);
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) {
+      throw new Error(gl.getProgramInfoLog(program) ?? "program link failed");
+    }
+    const u: Program["u"] = {};
+    for (const name of uniforms) u[name] = gl.getUniformLocation(program, name);
+    return { program, u };
+  }
+}

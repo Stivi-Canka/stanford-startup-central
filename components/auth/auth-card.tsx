@@ -1,18 +1,10 @@
 import { cn } from "@/lib/utils";
 
 /**
- * SCENE_CARD from components/page-shell.tsx, repeated here because that module
- * pulls in the header's server-only code and the forms are client components.
- * Keep the two in step.
- */
-const CARD =
-  "sky-avoid w-full rounded-[2px] bg-paper-sheet p-6 text-ink shadow-scene [color-scheme:light] sm:p-8";
-
-/**
- * The paper card every auth page sits in (DESIGN.md §6.17): the page's
- * heading, an optional line of context, the form, and a footer row of links.
- * Forms are 400px wide, messages 480. No server-only imports, so client forms
- * can render it too.
+ * The column every auth page sits in, centred on the sheet (DESIGN.md §6.17):
+ * the page's heading, an optional line of context, the form, and a footer row
+ * of links. Forms are 400px wide, messages 480. No server-only imports, so
+ * client forms can render it too.
  */
 export function AuthCard({
   title,
@@ -34,11 +26,11 @@ export function AuthCard({
   className?: string;
 }) {
   return (
-    <div className={cn(CARD, size === "form" ? "max-w-[400px]" : "max-w-[480px]", className)}>
+    <div className={cn("mx-auto w-full text-ink", size === "form" ? "max-w-[400px]" : "max-w-[480px]", className)}>
       <h1
         id={titleId}
         tabIndex={titleId ? -1 : undefined}
-        className="text-2xl font-bold leading-[30px] tracking-[-0.02em] text-ink focus:outline-none"
+        className="text-[30px] font-bold leading-[34px] tracking-[-0.02em] text-ink focus:outline-none sm:text-[32px] sm:leading-[38px]"
       >
         {title}
       </h1>

@@ -11,8 +11,13 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+  html {
+    /* The sky, until the backdrop draws (and if it can't): the backdrop's muted colours (DESIGN.md §4). */
+    background-color: var(--sky-base);
+    background-image: var(--sky-gradient);
+    background-attachment: fixed;
+  }
   body {
-    background-color: var(--paper);
     color: var(--ink);
   }
 }
@@ -47,6 +52,10 @@
   --danger: #a3301e;
   --ok: #3d6b3a;
 
+  /* The sky behind every page (golden hour; night below), muted like the backdrop. */
+  --sky-base: #0f1225;
+  --sky-gradient: linear-gradient(to bottom, #0f1225 0%, #131628 20%, #1b1c2f 40%, #222234 68%, #2d2937 80%, #362d32 88%, #3d3130 100%);
+
   /* The faces by role (DESIGN.md §3, tailwind font-sans / font-mono). */
   --font-sans: var(--font-grotesk);
   --font-mono: var(--font-plex-mono);
@@ -58,90 +67,172 @@ html[data-sky="night"] {
   --c-paper-back: 220 215 206;
   --c-paper-sheet: 251 249 245;
   --c-paper-wash: 240 236 229;
+  --sky-base: #0e111e;
+  --sky-gradient: linear-gradient(to bottom, #0e111e 0%, #101320 40%, #121623 72%, #131724 100%);
 }
 
+
 /*
- * Transitions (DESIGN.md §10): paper laid over the scene.
- * Scene to Print (transition type "to-paper": Browse startups, Dashboard, Add
- * your startup when signed in): the new page's paper rises from the bottom
- * edge as one sheet (the Print page, named "paper-sheet") with a soft shadow on its leading edge, 420ms, gently
- * easing out, while the scene behind dims a little. The page body
- * (.vt-page-body) fades in over the last third of the rise; the skyline print
- * (.vt-print) fades in just after the sheet lands; the header
- * ("site-header", the same box everywhere) holds still and changes colour as
- * the sheet passes under it. Print to Scene: SheetReveal slides the sheet
- * down on the homepage (380ms). Print to Print: a 120ms fade. Without the
- * View Transitions API, or with reduced motion: an instant switch.
+ * Page transitions (DESIGN.md §10). The sky never moves or cuts: the backdrop
+ * is one persistent element under everything (never captured, never
+ * remounted), and the header is the named group "site-header", drawn above
+ * everything that moves and never animated. Only the foreground changes.
+ * React sets the classes from each <ViewTransition>'s enter/exit props:
+ * - "to-sheet" (a link on the homepage): the homepage's text eases down and
+ *   fades, its scene sinks away from the top down (a mask sweep, so no dot
+ *   moves), leaving the muted sky; then the paper rises 24px and fades in with
+ *   its content. About 560ms.
+ * - "to-home" (a link back to the homepage): the reverse.
+ * - no type (between two sheet pages): the sheet's content cross-fades in
+ *   about 180ms; the paper, the sky and the header stay exactly where they are.
+ *   Across layouts the two sheets pair ("sheet-swap"); inside one layout the
+ *   sheet stays and its content layer swaps ("content-out", "content-in").
+ * Browser history navigation (Back, Forward) skips view transitions: the page
+ * changes at once, over the same sky. Without the API, or with reduced
+ * motion, every change is instant.
  */
 ::view-transition {
   pointer-events: none;
 }
-::view-transition-group(*),
-::view-transition-old(*),
-::view-transition-new(*) {
-  animation-duration: 120ms;
-  animation-timing-function: ease-out;
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Anything else that is captured (the page as a whole, when it is): a quick, plain fade. */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 180ms;
+    animation-timing-function: var(--ease-out);
+  }
+
+  /* The header holds still, on top. */
+  ::view-transition-group(site-header) {
+    animation: none;
+    z-index: 10;
+  }
+  ::view-transition-old(site-header) {
+    display: none;
+  }
+  ::view-transition-new(site-header) {
+    animation: none;
+  }
+
+  /* Between sheet pages: the content cross-fades over the paper. */
+  ::view-transition-old(.content-out) {
+    animation: vt-fade-out 120ms var(--ease-in) both;
+  }
+  ::view-transition-new(.content-in) {
+    animation: vt-fade-in 160ms var(--ease-out) 40ms both;
+  }
+
+  /* The homepage's foreground, leaving (to-sheet) and returning (to-home). */
+  ::view-transition-group(.home-scene-out),
+  ::view-transition-group(.home-copy-out),
+  ::view-transition-group(.home-scene-in),
+  ::view-transition-group(.home-copy-in) {
+    z-index: 1;
+  }
+  ::view-transition-old(.home-scene-out),
+  ::view-transition-new(.home-scene-in) {
+    /* A window onto a mask three bands tall: hidden, a soft edge, shown. Sliding
+       it sweeps the edge down the scene (leaving) or up it (returning). */
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, transparent 41.67%, #000 58.33%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, transparent 41.67%, #000 58.33%, #000 100%);
+    -webkit-mask-size: 100% 240%;
+    mask-size: 100% 240%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+  }
+  ::view-transition-old(.home-scene-out) {
+    animation:
+      vt-scene-sink 400ms cubic-bezier(0.4, 0, 0.2, 1) both,
+      vt-fade-out 400ms var(--ease-in) both;
+  }
+  ::view-transition-new(.home-scene-in) {
+    animation:
+      vt-scene-rise 420ms var(--ease-out) 120ms both,
+      vt-fade-in 300ms var(--ease-out) 120ms both;
+  }
+  ::view-transition-old(.home-copy-out) {
+    animation:
+      vt-fade-out 180ms var(--ease-in) both,
+      vt-down-12 200ms var(--ease-in) both;
+  }
+  ::view-transition-new(.home-copy-in) {
+    animation:
+      vt-fade-in 220ms var(--ease-out) 280ms both,
+      vt-up-12 280ms var(--ease-out) 280ms both;
+  }
+
+  /* The sheet ("sheet"): between two sheet pages the old and new sheets pair
+     and cross-fade with one curve, so the identical paper doesn't change and
+     only the content fades; the frame doesn't move (no group animation). */
+  ::view-transition-group(.sheet-swap),
+  ::view-transition-group(.sheet-rise),
+  ::view-transition-group(.sheet-sink) {
+    z-index: 2;
+  }
+  ::view-transition-group(.sheet-swap) {
+    animation: none;
+  }
+  ::view-transition-old(.sheet-swap) {
+    animation: vt-fade-out 180ms var(--ease-out) both;
+  }
+  ::view-transition-new(.sheet-swap) {
+    animation: vt-fade-in 180ms var(--ease-out) both;
+  }
+  /* Chrome adds this blend with its own fade, which the fades above replace.
+     Adding the two images keeps what they share (the paper) fully opaque. */
+  ::view-transition-old(.sheet-swap),
+  ::view-transition-new(.sheet-swap) {
+    mix-blend-mode: plus-lighter;
+  }
+  /* From the homepage it rises in with its content; back to it, it sinks away. */
+  ::view-transition-new(.sheet-rise) {
+    animation:
+      vt-fade-in 220ms var(--ease-out) 200ms both,
+      vt-up-24 360ms var(--ease-out) 200ms both;
+  }
+  ::view-transition-old(.sheet-sink) {
+    animation:
+      vt-fade-out 200ms var(--ease-in) both,
+      vt-down-16 220ms var(--ease-in) both;
+  }
 }
 
-/* The dim holds after the sheet lands, so the transition lasts until the print has faded in. */
-html:active-view-transition-type(to-paper)::view-transition-old(root) {
-  animation: vt-dim 640ms linear both;
-}
-html:active-view-transition-type(to-paper)::view-transition-group(.sheet-rise) {
-  animation: none;
-}
-html:active-view-transition-type(to-paper)::view-transition-new(.sheet-rise) {
-  animation: vt-sheet-up 420ms cubic-bezier(0.22, 0.8, 0.2, 1) both;
-  box-shadow: 0 -14px 32px -10px rgb(4 6 11 / 0.45), 0 -1px 0 rgb(4 6 11 / 0.12);
-}
-/* The new side of a view transition is live, so these fades on the page itself show through the rising sheet. */
-html:active-view-transition-type(to-paper) .vt-page-body {
-  animation: vt-fade-in 140ms ease-out 280ms both;
-}
-html:active-view-transition-type(to-paper) .vt-print {
-  animation: vt-fade-in 220ms ease-out 400ms both;
-}
-/* The header pairs with the homepage's, so its group would sit under the new sheet: keep it on top. */
-::view-transition-group(.site-header) {
-  z-index: 10;
-}
-html:active-view-transition-type(to-paper)::view-transition-group(.site-header) {
-  animation-duration: 420ms;
-}
-html:active-view-transition-type(to-paper)::view-transition-old(.site-header) {
-  animation: vt-fade-out 140ms ease-out 260ms both;
-}
-html:active-view-transition-type(to-paper)::view-transition-new(.site-header) {
-  animation: vt-fade-in 140ms ease-out 260ms both;
+/* Browser Back and Forward (no view transition): the same arrivals as plain
+   CSS animations, while html[data-arrive] is set (components/home/arrival.tsx). */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-arrive="home"] .home-scene {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, transparent 41.67%, #000 58.33%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, transparent 41.67%, #000 58.33%, #000 100%);
+    -webkit-mask-size: 100% 240%;
+    mask-size: 100% 240%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    animation:
+      vt-scene-rise 420ms var(--ease-out) both,
+      vt-fade-in 300ms var(--ease-out) both;
+  }
+  html[data-arrive="home"] .home-copy {
+    animation:
+      vt-fade-in 220ms var(--ease-out) 160ms both,
+      vt-up-12 280ms var(--ease-out) 160ms both;
+  }
+  html[data-arrive="sheet"] .sheet-frame {
+    animation:
+      vt-fade-in 220ms var(--ease-out) both,
+      vt-up-24 360ms var(--ease-out) both;
+  }
 }
 
-.sheet-reveal {
-  box-shadow: 0 -14px 32px -10px rgb(4 6 11 / 0.45), 0 -1px 0 rgb(4 6 11 / 0.12);
-  animation: vt-sheet-down 380ms cubic-bezier(0.4, 0, 0.2, 1) both;
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
-@keyframes vt-sheet-up {
-  from {
-    transform: translateY(100vh);
-  }
-  to {
-    transform: none;
-  }
-}
-@keyframes vt-sheet-down {
-  from {
-    transform: none;
-  }
-  to {
-    transform: translateY(100%);
-  }
-}
-@keyframes vt-dim {
-  65%,
-  to {
-    filter: brightness(0.78);
-  }
-}
 @keyframes vt-fade-in {
   from {
     opacity: 0;
@@ -152,14 +243,43 @@ html:active-view-transition-type(to-paper)::view-transition-new(.site-header) {
     opacity: 0;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
+@keyframes vt-up-24 {
+  from {
+    transform: translateY(24px);
   }
-  .sheet-reveal {
-    display: none;
+}
+@keyframes vt-up-12 {
+  from {
+    transform: translateY(12px);
+  }
+}
+@keyframes vt-down-16 {
+  to {
+    transform: translateY(16px);
+  }
+}
+@keyframes vt-down-12 {
+  to {
+    transform: translateY(12px);
+  }
+}
+@keyframes vt-scene-sink {
+  from {
+    -webkit-mask-position: 0 100%;
+    mask-position: 0 100%;
+  }
+  to {
+    -webkit-mask-position: 0 0%;
+    mask-position: 0 0%;
+  }
+}
+@keyframes vt-scene-rise {
+  from {
+    -webkit-mask-position: 0 0%;
+    mask-position: 0 0%;
+  }
+  to {
+    -webkit-mask-position: 0 100%;
+    mask-position: 0 100%;
   }
 }

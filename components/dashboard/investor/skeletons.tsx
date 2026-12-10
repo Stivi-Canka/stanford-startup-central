@@ -27,7 +27,7 @@ export function FollowingSkeleton() {
 export function FeedSkeleton() {
   return (
     <div role="status" aria-label="Loading updates">
-      <ol aria-hidden="true" className="max-w-[880px] divide-y divide-rule border-y border-rule">
+      <ol aria-hidden="true" className="max-w-[880px] divide-y divide-rule border-b border-rule">
         {[0, 1, 2].map((i) => (
           <li key={i} className="py-6">
             <div className="flex items-center gap-3">

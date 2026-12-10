@@ -69,7 +69,7 @@ async function FeedBody({ viewerId, before, here }: { viewerId: string; before: 
 
   return (
     <div className="max-w-[880px]">
-      <ol className="divide-y divide-rule border-y border-rule">
+      <ol className="divide-y divide-rule border-b border-rule">
         {items.map((item) => (
           <li key={item.id}>
             <UpdateEntry item={item} />

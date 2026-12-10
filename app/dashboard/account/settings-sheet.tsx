@@ -1,6 +1,5 @@
 import { signOut } from "@/app/actions/auth";
 import { buttonClass } from "@/components/paper/button";
-import { DOSSIER_SHEET } from "@/components/paper/dossier";
 import { H1, META } from "@/components/paper/tokens";
 import type { Viewer } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -8,10 +7,10 @@ import { AccountTypeForm, DisplayNameForm, PasswordForm } from "./settings-forms
 
 // The Settings sheet's pieces. No session reads here: the page passes the viewer.
 
-/** One paper sheet, max 720px, centred, with the page title. */
+/** The page title and its sections in one column at the sheet's content edge, a form's measure (640px). */
 export function SettingsSheet({ children }: { children: React.ReactNode }) {
   return (
-    <div className={cn(DOSSIER_SHEET, "mx-auto w-full max-w-[720px]")}>
+    <div className="w-full max-w-[640px]">
       <h1 className={H1}>Settings</h1>
       {children}
     </div>

@@ -22,8 +22,19 @@ export const TOUCH = "[@media(pointer:coarse)]:min-h-11";
 /** A standalone link (not inside a sentence): 44px tall on touch screens. */
 export const TOUCH_LINK = "[@media(pointer:coarse)]:inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center";
 
-/** Page width and gutters (20 / 32 / 48px). */
-export const PAGE = "mx-auto w-full max-w-6xl px-5 sm:px-8 lg:px-12";
+/**
+ * The sheet's frame (DESIGN.md §5, lib/sheet.ts): full width on phones, 16px
+ * of sky each side on tablets, at most 1120px from 1024px (24px of sky at the
+ * least). The header row uses the same frame, so its edges line up with the
+ * sheet's content.
+ */
+export const FRAME = "mx-auto w-full sm:w-[calc(100%-2rem)] lg:w-[min(calc(100%-3rem),70rem)]";
+
+/** The sheet's inner padding (20 / 32 / 48px): the page's content edge. */
+export const SHEET_PAD = "px-5 sm:px-8 lg:px-12";
+
+/** A page's content inside the sheet: full width (the sheet already pads it). */
+export const PAGE = "w-full";
 
 /** A record label or field label: Plex Mono 12/16 500. */
 export const LABEL = "font-mono text-xs font-medium leading-4 text-ink-2";

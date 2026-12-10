@@ -6,54 +6,55 @@ import { getOwnStartupId, getViewer, type Viewer } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./account-menu";
 import { NavLink, SignInLink } from "./nav-link";
-import { HEADER_BUTTON, HEADER_LINK, MENU_CAPTION, MENU_ITEM, MENU_ROW, type NavVariant } from "./styles";
+import { HEADER_BUTTON, HEADER_LINK, MENU_CAPTION, MENU_ITEM, MENU_ROW, TO_SHEET } from "./styles";
 
 // The signed-in parts of the header and the phone menu. They read the session
-// (getViewer), so each sits in <Suspense>. On marketing pages the fallback is
-// the signed-out version: the static shell shows Sign in, and a signed-in
-// visitor's items stream in. The phone menu is paper in both tones.
+// (getViewer), so each sits in <Suspense>. The fallback is the signed-out
+// version: the static shell shows Sign in, and a signed-in visitor's items
+// stream in. On the homepage (`home`) the header's links carry the "to-sheet"
+// transition (DESIGN.md §10). The phone menu is paper.
 
 /** What the header shows for a signed-in visitor: their display name, else their email. */
 function nameOf(viewer: Viewer) {
   return viewer.displayName?.trim() || viewer.email || "Your account";
 }
 
-function HeaderSignedOut({ variant }: { variant: NavVariant }) {
+function HeaderSignedOut({ home }: { home: boolean }) {
   return (
     <li>
-      <SignInLink className={HEADER_BUTTON[variant]} />
+      <SignInLink className={HEADER_BUTTON} transitionTypes={home ? TO_SHEET : undefined} />
     </li>
   );
 }
 
-async function HeaderSignedIn({ variant }: { variant: NavVariant }) {
+async function HeaderSignedIn({ home }: { home: boolean }) {
   const viewer = await getViewer();
-  if (!viewer) return <HeaderSignedOut variant={variant} />;
+  if (!viewer) return <HeaderSignedOut home={home} />;
   return (
     <>
       <li>
         <NavLink
           href="/dashboard"
           section="dashboard"
-          transitionTypes={variant === "scene" ? ["to-paper"] : undefined}
-          className={HEADER_LINK[variant].base}
-          currentClassName={HEADER_LINK[variant].current}
+          transitionTypes={home ? TO_SHEET : undefined}
+          className={HEADER_LINK.base}
+          currentClassName={HEADER_LINK.current}
         >
           Dashboard
         </NavLink>
       </li>
       <li>
-        <AccountMenu name={nameOf(viewer)} email={viewer.email} variant={variant} />
+        <AccountMenu name={nameOf(viewer)} email={viewer.email} home={home} />
       </li>
     </>
   );
 }
 
 /** The header row's account items (<li>s): Sign in, or Dashboard and the account menu. */
-export function HeaderAccount({ variant }: { variant: NavVariant }) {
+export function HeaderAccount({ home }: { home: boolean }) {
   return (
-    <Suspense fallback={<HeaderSignedOut variant={variant} />}>
-      <HeaderSignedIn variant={variant} />
+    <Suspense fallback={<HeaderSignedOut home={home} />}>
+      <HeaderSignedIn home={home} />
     </Suspense>
   );
 }
@@ -114,13 +115,13 @@ const ADD_HREF_SIGNED_OUT = "/auth/sign-up?role=founder";
 
 type AddStartupProps = {
   className?: string;
-  /** On the Scene: the signed-in link to the dashboard lays the paper over the scene (DESIGN.md §10). */
-  fromScene?: boolean;
+  /** On the homepage: the link carries the "to-sheet" transition (DESIGN.md §10). */
+  fromHome?: boolean;
   /** Shown before "Add your startup" (not before "Manage your startup"). */
   icon?: React.ReactNode;
 };
 
-async function AddStartupResolved({ className, icon, fromScene }: AddStartupProps) {
+async function AddStartupResolved({ className, icon, fromHome }: AddStartupProps) {
   const viewer = await getViewer();
   // Investors don't list startups, and their dashboard has nowhere to add one.
   if (viewer?.role === "investor") return null;
@@ -128,7 +129,7 @@ async function AddStartupResolved({ className, icon, fromScene }: AddStartupProp
   return (
     <Link
       href={viewer ? "/dashboard" : ADD_HREF_SIGNED_OUT}
-      transitionTypes={viewer && fromScene ? ["to-paper"] : undefined}
+      transitionTypes={fromHome ? TO_SHEET : undefined}
       className={className}
     >
       {owns ? null : icon}
@@ -144,17 +145,17 @@ async function AddStartupResolved({ className, icon, fromScene }: AddStartupProp
  * is the fallback while the session is read. Used by the hero, the About
  * panel and the catalogue, each with its own className.
  */
-export function AddStartupLink({ className, icon, fromScene }: AddStartupProps) {
+export function AddStartupLink({ className, icon, fromHome }: AddStartupProps) {
   return (
     <Suspense
       fallback={
-        <Link href={ADD_HREF_SIGNED_OUT} className={cn(className)}>
+        <Link href={ADD_HREF_SIGNED_OUT} transitionTypes={fromHome ? TO_SHEET : undefined} className={cn(className)}>
           {icon}
           Add your startup
         </Link>
       }
     >
-      <AddStartupResolved className={className} icon={icon} fromScene={fromScene} />
+      <AddStartupResolved className={className} icon={icon} fromHome={fromHome} />
     </Suspense>
   );
 }
