@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, ViewTransition } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { AboutDialog } from "@/components/about/about-dialog";
 import { SignMark } from "@/components/about/sign-mark";
 import { buttonClass } from "@/components/paper/button";
@@ -98,11 +98,7 @@ export function Hero({
 
   return (
     <div ref={rootRef} className="relative isolate flex h-svh min-h-[560px] flex-col overflow-hidden">
-      {/* Named like the Print pages' skyline print (PrintBackground): following
-          Browse startups, the scene prints onto paper in place (DESIGN.md §10). */}
-      <ViewTransition name="skyline" share="print-cut" default="none">
-        <Skyline className="absolute inset-0 -z-10" onModeChange={setMode} onCell={setCell} signAvoid={box?.avoid} />
-      </ViewTransition>
+      <Skyline className="absolute inset-0 -z-10" onModeChange={setMode} onCell={setCell} signAvoid={box?.avoid} />
       {/* A dark fade behind the text only. */}
       <div
         aria-hidden="true"
@@ -117,7 +113,7 @@ export function Hero({
           </h1>
           <p className="mt-4 max-w-xl text-lg leading-7 text-paper-board/[0.72]">{SITE_TAGLINE}</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link href="/startups" transitionTypes={["to-print"]} className={buttonClass({ scene: true })}>
+            <Link href="/startups" transitionTypes={["to-paper"]} className={buttonClass({ scene: true })}>
               Browse startups
             </Link>
             {addStartup}

@@ -1,5 +1,7 @@
 import { LazyPageSky } from "@/components/page-sky/lazy-page-sky";
+import { ViewTransition } from "react";
 import { PrintBackground } from "@/components/paper/background";
+import { EditionMark } from "@/components/paper/sheet-reveal";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteNav } from "@/components/site-nav";
 import { cn } from "@/lib/utils";
@@ -28,20 +30,28 @@ export function PageShell({
   className?: string;
 }) {
   const scene = edition === "scene";
-  return (
+  const page = (
     <div
       className={cn(
         "relative isolate flex min-h-svh flex-col",
-        !scene && "print-arrive",
         scene ? "bg-[#04060b] text-paper-board [color-scheme:dark]" : "bg-paper text-ink",
         className,
       )}
     >
       {scene ? <LazyPageSky palms={palms} className="fixed inset-0 -z-10 h-full w-full" /> : <PrintBackground />}
       <SiteNav variant={scene ? "scene" : "paper"} />
-      <div className="flex flex-1 flex-col">{children}</div>
+      <EditionMark edition={scene ? "scene" : "paper"} />
+      {/* The page body: on the way in from the Scene it fades in during the last third of the sheet's rise (vt-page-body, DESIGN.md §10). */}
+      <div className="vt-page-body flex flex-1 flex-col">{children}</div>
       {footer && <SiteFooter variant={scene ? "scene" : "paper"} />}
     </div>
+  );
+  if (scene) return page;
+  // The Print page is one sheet of paper: coming from the Scene it rises over it (DESIGN.md §10).
+  return (
+    <ViewTransition name="paper-sheet" enter={{ "to-paper": "sheet-rise", default: "none" }} share="none" default="none">
+      {page}
+    </ViewTransition>
   );
 }
 

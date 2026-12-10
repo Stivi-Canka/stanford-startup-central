@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, ViewTransition } from "react";
+import { useEffect, useRef } from "react";
 import { layoutFor } from "@/components/skyline/renderer";
 
 // The print (DESIGN.md §4): the homepage's skyline printed once in light grey
@@ -15,9 +15,8 @@ import { layoutFor } from "@/components/skyline/renderer";
 // It covers x -1.6..1.6 (from the church's centre line) and y -0.10..0.47 (up
 // from its foot). Here each dot of a 6px grid takes the mean ink area under
 // its footprint. On wide screens the print is framed exactly like the hero
-// (the same layoutFor scale and origin, in a box the hero's size), so the
-// homepage's skyline can turn into it in place (DESIGN.md §10); tall screens
-// crop around the church. It fades out going up. A 2D canvas, drawn on load and again when the size
+// (the same layoutFor scale and origin, in a box the hero's size), so it
+// sits where the homepage's skyline was; tall screens crop around the church. It fades out going up. A 2D canvas, drawn on load and again when the size
 // changes. No animation, no WebGL; without JavaScript it's plain paper.
 
 const SRC = "/print/skyline.png";
@@ -230,13 +229,11 @@ export function PrintBackground() {
   }, []);
 
   return (
-    // The hero's box (h-svh, at least 560px) and its transition name: the scene prints onto this.
-    <ViewTransition name="skyline" share="print-cut" default="none">
-      <canvas
-        ref={ref}
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-svh min-h-[560px] w-full print:hidden"
-      />
-    </ViewTransition>
+    // The hero's box (h-svh, at least 560px). Coming from the Scene, it fades in just after the paper lands (vt-print, DESIGN.md §10).
+    <canvas
+      ref={ref}
+      aria-hidden="true"
+      className="vt-print pointer-events-none absolute inset-x-0 top-0 -z-10 h-svh min-h-[560px] w-full print:hidden"
+    />
   );
 }

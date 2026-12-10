@@ -126,8 +126,8 @@ export type StartupFolderProps = {
   className?: string;
 };
 
-/** A whole folder is 11¾ × 9½ in: width : height 1.24. The cover takes what the tab leaves, and grows if its content needs more. */
-const FRAME_BOX = "relative flex aspect-[1.24] flex-col";
+/** A folder is as tall as its content, which flows from the top; folders in a grid row share the row's height. */
+const FRAME_BOX = "relative flex h-full flex-col";
 
 /** A closed folder in the catalogue. The whole folder is one link. */
 export function StartupFolder({ startup, href, index = 0, priority, logoSrc, className }: StartupFolderProps) {
@@ -141,7 +141,7 @@ export function StartupFolder({ startup, href, index = 0, priority, logoSrc, cla
         <StartupMark id={startup.id} name={name} logoPath={startup.logo_path} src={logoSrc} size={FOLDER_MARK_SIZE} priority={priority} />
         {startup.raising === true && <RaisingLabel />}
       </span>
-      <span className="mt-auto block pt-4">
+      <span className="mt-4 block">
         {startup.one_liner && (
           <span className="block break-words text-[15px] leading-[22px] text-ink-2 [text-wrap:pretty]">{startup.one_liner}</span>
         )}
@@ -177,7 +177,7 @@ export function StartupFolderSkeleton({ index = 0, className }: { index?: number
     <div aria-hidden="true" className={cn(styles.folder, FRAME_BOX, className)}>
       <FolderFrame index={index} chars={14} label={<span className="my-[3px] block h-3 rounded-[1px] bg-rule" style={{ width: bar }} />}>
         <span className="block rounded-[2px] bg-rule/60" style={{ width: FOLDER_MARK_SIZE, height: FOLDER_MARK_SIZE }} />
-        <span className="mt-auto block pt-4">
+        <span className="mt-4 block">
           <span className="block h-3 w-full rounded-[1px] bg-rule/80" />
           <span className="mt-2.5 block h-3 w-4/5 rounded-[1px] bg-rule/80" />
           <span className="mt-4 block h-2.5 w-1/3 rounded-[1px] bg-rule/80" />
@@ -195,7 +195,7 @@ export function StartupFolderSkeleton({ index = 0, className }: { index?: number
 export function EmptyFolder({ children, className }: { children?: React.ReactNode; className?: string }) {
   const width = tabWidth(0);
   return (
-    <div className={cn(FRAME_BOX, "w-full max-w-[22rem]", className)}>
+    <div className={cn("relative flex aspect-[1.24] flex-col", "w-full max-w-[22rem]", className)}>
       <span
         aria-hidden="true"
         className="relative z-[1] -mb-px flex min-h-[25px]"

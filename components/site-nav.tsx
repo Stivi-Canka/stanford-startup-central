@@ -28,7 +28,13 @@ function HeaderActions({ variant }: { variant: NavVariant }) {
           </li>
         )}
         <li>
-          <NavLink href="/startups" section="startups" className={HEADER_LINK[variant].base} currentClassName={HEADER_LINK[variant].current}>
+          <NavLink
+            href="/startups"
+            section="startups"
+            transitionTypes={scene ? ["to-paper"] : undefined}
+            className={HEADER_LINK[variant].base}
+            currentClassName={HEADER_LINK[variant].current}
+          >
             Browse startups
           </NavLink>
         </li>

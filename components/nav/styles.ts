@@ -21,21 +21,21 @@ export const SITE_NAME_CLASS: Record<NavVariant, string> = {
   paper: cn("text-ink", PAPER_FOCUS),
 };
 
-/** Text links in the header row (Browse startups, Dashboard); the current page's has a 2px gold underline. */
+/** Text links in the header row (Browse startups, Dashboard); the current page is marked with colour only. */
 export const HEADER_LINK: Record<NavVariant, { base: string; current: string }> = {
   scene: {
     base: cn(
-      "relative inline-flex h-10 items-center whitespace-nowrap rounded-[2px] px-2.5 text-[15px] font-medium text-paper-board/[0.72] transition-colors duration-120 ease-out hover:text-paper-board",
+      "relative inline-flex h-10 items-center whitespace-nowrap rounded-[2px] px-2.5 text-[15px] font-medium text-paper-board/[0.62] transition-colors duration-120 ease-out hover:text-paper-board",
       FOCUS_SCENE,
     ),
-    current: "text-paper-board after:absolute after:inset-x-2.5 after:bottom-[3px] after:h-0.5 after:bg-[#e8c062]",
+    current: "text-paper-board",
   },
   paper: {
     base: cn(
-      "relative inline-flex h-10 items-center whitespace-nowrap rounded-[2px] px-2.5 text-[15px] font-medium text-ink-2 transition-colors duration-120 ease-out hover:text-ink",
+      "relative inline-flex h-10 items-center whitespace-nowrap rounded-[2px] px-2.5 text-[15px] font-medium text-ink-3 transition-colors duration-120 ease-out hover:text-ink",
       PAPER_FOCUS,
     ),
-    current: "text-ink after:absolute after:inset-x-2.5 after:bottom-[3px] after:h-0.5 after:bg-gold-ink",
+    current: "text-ink",
   },
 };
 
@@ -57,14 +57,14 @@ export const ICON_BUTTON: Record<NavVariant, string> = {
   ),
 };
 
-/** The phone menu's main items: 56px rows on paper, the current one underlined in gold ink. */
+/** The phone menu's main items: 56px rows on paper, the current one marked with colour only. */
 export const MENU_ITEM = {
   base: cn(
-    "flex min-h-14 w-full items-center border-b border-rule text-[22px] font-semibold leading-7 tracking-[-0.01em] text-ink transition-colors duration-120 ease-out hover:text-ink-2",
+    "flex min-h-14 w-full items-center border-b border-rule text-[22px] font-semibold leading-7 tracking-[-0.01em] text-ink-3 transition-colors duration-120 ease-out hover:text-ink",
     PAPER_FOCUS,
     "focus-visible:-outline-offset-2",
   ),
-  current: "underline decoration-gold-ink decoration-2 underline-offset-8",
+  current: "text-ink",
 };
 
 /** The phone menu's smaller rows (Settings, Sign out, About, the sun/moon switch): 48px. */

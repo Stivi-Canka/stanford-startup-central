@@ -61,67 +61,85 @@ html[data-sky="night"] {
 }
 
 /*
- * Transitions (DESIGN.md §10). Following "Browse startups" from the homepage
- * (transition type "to-print"), the scene prints onto paper: the hero's
- * canvas and the catalogue's skyline print share the view-transition name
- * "skyline" and the same box, so the colours drain to ink-grey and fade while
- * the faint print settles in exactly in place; the paper comes up quickly
- * underneath (the scene inverts to grey as it drains, since the print is
- * its negative in ink); the header (named "site-header", the same box on both pages)
- * holds still while its colours cross-fade. 560ms, the site's out-easing.
- * Phones: a plain cross-fade. Reduced motion: an instant switch.
+ * Transitions (DESIGN.md §10): paper laid over the scene.
+ * Scene to Print (transition type "to-paper": Browse startups, Dashboard, Add
+ * your startup when signed in): the new page's paper rises from the bottom
+ * edge as one sheet (the Print page, named "paper-sheet") with a soft shadow on its leading edge, 420ms, gently
+ * easing out, while the scene behind dims a little. The page body
+ * (.vt-page-body) fades in over the last third of the rise; the skyline print
+ * (.vt-print) fades in just after the sheet lands; the header
+ * ("site-header", the same box everywhere) holds still and changes colour as
+ * the sheet passes under it. Print to Scene: SheetReveal slides the sheet
+ * down on the homepage (380ms). Print to Print: a 120ms fade. Without the
+ * View Transitions API, or with reduced motion: an instant switch.
  */
-html:active-view-transition-type(to-print)::view-transition-old(root) {
-  animation: vt-fade-out 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+::view-transition {
+  pointer-events: none;
 }
-html:active-view-transition-type(to-print)::view-transition-new(root) {
-  animation: vt-fade-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-::view-transition-group(.print-cut) {
-  animation-duration: 560ms;
-  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-::view-transition-image-pair(.print-cut) {
-  isolation: auto;
-}
-::view-transition-old(.print-cut) {
-  animation: vt-print-drain 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-::view-transition-new(.print-cut) {
-  animation: vt-print-settle 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-::view-transition-group(.site-header) {
-  animation-duration: 560ms;
-  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-::view-transition-old(.site-header),
-::view-transition-new(.site-header) {
-  animation-duration: 400ms;
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 120ms;
   animation-timing-function: ease-out;
 }
 
-/* The night scene inverted is the print: lit stone becomes ink, the dark sky paper. */
-@keyframes vt-print-drain {
-  0% {
-    filter: none;
-    opacity: 1;
+/* The dim holds after the sheet lands, so the transition lasts until the print has faded in. */
+html:active-view-transition-type(to-paper)::view-transition-old(root) {
+  animation: vt-dim 640ms linear both;
+}
+html:active-view-transition-type(to-paper)::view-transition-group(.sheet-rise) {
+  animation: none;
+}
+html:active-view-transition-type(to-paper)::view-transition-new(.sheet-rise) {
+  animation: vt-sheet-up 420ms cubic-bezier(0.22, 0.8, 0.2, 1) both;
+  box-shadow: 0 -14px 32px -10px rgb(4 6 11 / 0.45), 0 -1px 0 rgb(4 6 11 / 0.12);
+}
+/* The new side of a view transition is live, so these fades on the page itself show through the rising sheet. */
+html:active-view-transition-type(to-paper) .vt-page-body {
+  animation: vt-fade-in 140ms ease-out 280ms both;
+}
+html:active-view-transition-type(to-paper) .vt-print {
+  animation: vt-fade-in 220ms ease-out 400ms both;
+}
+/* The header pairs with the homepage's, so its group would sit under the new sheet: keep it on top. */
+::view-transition-group(.site-header) {
+  z-index: 10;
+}
+html:active-view-transition-type(to-paper)::view-transition-group(.site-header) {
+  animation-duration: 420ms;
+}
+html:active-view-transition-type(to-paper)::view-transition-old(.site-header) {
+  animation: vt-fade-out 140ms ease-out 260ms both;
+}
+html:active-view-transition-type(to-paper)::view-transition-new(.site-header) {
+  animation: vt-fade-in 140ms ease-out 260ms both;
+}
+
+.sheet-reveal {
+  box-shadow: 0 -14px 32px -10px rgb(4 6 11 / 0.45), 0 -1px 0 rgb(4 6 11 / 0.12);
+  animation: vt-sheet-down 380ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes vt-sheet-up {
+  from {
+    transform: translateY(100vh);
   }
-  50% {
-    filter: grayscale(1) invert(0.92) contrast(0.55) brightness(1.15);
-    opacity: 0.75;
-  }
-  100% {
-    filter: grayscale(1) invert(1) contrast(0.25) brightness(1.35);
-    opacity: 0;
+  to {
+    transform: none;
   }
 }
-@keyframes vt-print-settle {
-  0%,
-  35% {
-    opacity: 0;
+@keyframes vt-sheet-down {
+  from {
+    transform: none;
   }
-  100% {
-    opacity: 1;
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes vt-dim {
+  65%,
+  to {
+    filter: brightness(0.78);
   }
 }
 @keyframes vt-fade-in {
@@ -135,37 +153,13 @@ html:active-view-transition-type(to-print)::view-transition-new(root) {
   }
 }
 
-@media (max-width: 767px) {
-  ::view-transition-group(.print-cut) {
-    animation: none;
-  }
-  ::view-transition-old(.print-cut) {
-    animation: vt-fade-out 300ms ease-out both;
-  }
-  ::view-transition-new(.print-cut) {
-    animation: vt-fade-in 300ms ease-out both;
-  }
-  html:active-view-transition-type(to-print)::view-transition-old(root) {
-    animation-duration: 300ms;
-  }
-  html:active-view-transition-type(to-print)::view-transition-new(root) {
-    animation-duration: 300ms;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
   }
-}
-
-/* Without the View Transitions API, Print pages arrive with a quick fade instead. */
-@supports not (view-transition-name: none) {
-  @media (prefers-reduced-motion: no-preference) {
-    .print-arrive {
-      animation: vt-fade-in 180ms ease-out both;
-    }
+  .sheet-reveal {
+    display: none;
   }
 }

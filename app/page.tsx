@@ -3,6 +3,7 @@ import { AboutPanel } from "@/components/about/about-panel";
 import { Hero } from "@/components/home/hero";
 import { AddStartupLink } from "@/components/nav/account";
 import { buttonClass } from "@/components/paper/button";
+import { SheetReveal } from "@/components/paper/sheet-reveal";
 import { SiteNav } from "@/components/site-nav";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 
@@ -23,9 +24,10 @@ export default function Home() {
   return (
     <div className="bg-[#04060b] text-paper-board [color-scheme:dark]">
       <SiteNav variant="scene" overlay />
+      <SheetReveal />
       <main>
         <Hero
-          addStartup={<AddStartupLink className={buttonClass({ variant: "secondary", scene: true })} />}
+          addStartup={<AddStartupLink fromScene className={buttonClass({ variant: "secondary", scene: true })} />}
           aboutHeadingId={ABOUT_HEADING_ID}
           about={<AboutPanel headingId={ABOUT_HEADING_ID} addStartup={<AddStartupLink className={buttonClass({ variant: "secondary" })} />} />}
         />

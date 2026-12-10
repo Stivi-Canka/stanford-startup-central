@@ -21,6 +21,8 @@ function currentFor(section: NavSection, path: string | null): "page" | "true" |
 
 type Props = {
   href: string;
+  /** View transition types for this navigation (e.g. ["to-paper"] from the Scene). */
+  transitionTypes?: string[];
   section: NavSection;
   className?: string;
   /** Added when this is the current section. */
@@ -28,10 +30,10 @@ type Props = {
   children: React.ReactNode;
 };
 
-function CurrentNavLink({ href, section, className, currentClassName, children }: Props) {
+function CurrentNavLink({ href, section, className, currentClassName, transitionTypes, children }: Props) {
   const current = currentFor(section, usePathname());
   return (
-    <Link href={href} aria-current={current} className={cn(className, current && currentClassName)}>
+    <Link href={href} transitionTypes={transitionTypes} aria-current={current} className={cn(className, current && currentClassName)}>
       {children}
     </Link>
   );
@@ -46,7 +48,7 @@ export function NavLink(props: Props) {
   return (
     <Suspense
       fallback={
-        <Link href={props.href} className={props.className}>
+        <Link href={props.href} transitionTypes={props.transitionTypes} className={props.className}>
           {props.children}
         </Link>
       }

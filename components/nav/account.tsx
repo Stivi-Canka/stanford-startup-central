@@ -32,7 +32,13 @@ async function HeaderSignedIn({ variant }: { variant: NavVariant }) {
   return (
     <>
       <li>
-        <NavLink href="/dashboard" section="dashboard" className={HEADER_LINK[variant].base} currentClassName={HEADER_LINK[variant].current}>
+        <NavLink
+          href="/dashboard"
+          section="dashboard"
+          transitionTypes={variant === "scene" ? ["to-paper"] : undefined}
+          className={HEADER_LINK[variant].base}
+          currentClassName={HEADER_LINK[variant].current}
+        >
           Dashboard
         </NavLink>
       </li>
@@ -108,17 +114,23 @@ const ADD_HREF_SIGNED_OUT = "/auth/sign-up?role=founder";
 
 type AddStartupProps = {
   className?: string;
+  /** On the Scene: the signed-in link to the dashboard lays the paper over the scene (DESIGN.md §10). */
+  fromScene?: boolean;
   /** Shown before "Add your startup" (not before "Manage your startup"). */
   icon?: React.ReactNode;
 };
 
-async function AddStartupResolved({ className, icon }: AddStartupProps) {
+async function AddStartupResolved({ className, icon, fromScene }: AddStartupProps) {
   const viewer = await getViewer();
   // Investors don't list startups, and their dashboard has nowhere to add one.
   if (viewer?.role === "investor") return null;
   const owns = viewer?.role === "founder" && (await getOwnStartupId(viewer.id)) !== null;
   return (
-    <Link href={viewer ? "/dashboard" : ADD_HREF_SIGNED_OUT} className={className}>
+    <Link
+      href={viewer ? "/dashboard" : ADD_HREF_SIGNED_OUT}
+      transitionTypes={viewer && fromScene ? ["to-paper"] : undefined}
+      className={className}
+    >
       {owns ? null : icon}
       {owns ? "Manage your startup" : "Add your startup"}
     </Link>
@@ -132,7 +144,7 @@ async function AddStartupResolved({ className, icon }: AddStartupProps) {
  * is the fallback while the session is read. Used by the hero, the About
  * panel and the catalogue, each with its own className.
  */
-export function AddStartupLink({ className, icon }: AddStartupProps) {
+export function AddStartupLink({ className, icon, fromScene }: AddStartupProps) {
   return (
     <Suspense
       fallback={
@@ -142,7 +154,7 @@ export function AddStartupLink({ className, icon }: AddStartupProps) {
         </Link>
       }
     >
-      <AddStartupResolved className={className} icon={icon} />
+      <AddStartupResolved className={className} icon={icon} fromScene={fromScene} />
     </Suspense>
   );
 }
