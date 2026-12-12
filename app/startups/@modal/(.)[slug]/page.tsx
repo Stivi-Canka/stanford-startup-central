@@ -12,9 +12,16 @@ import { startupHref } from "@/lib/startups";
 
 type Props = { params: Promise<{ slug: string }> };
 
+// After repeated hot reloads Next can include one or more same-level (.) markers
+// in this slot's parameter. A startup slug cannot contain them. Keep the usual
+// slug validation and visibility checks in loadDossier for both reads.
+function overlaySlug(param: string) {
+  return param.replace(/^(?:\(\.\))+/, "");
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  return dossierMetadata(slug);
+  return dossierMetadata(overlaySlug(slug));
 }
 
 // A folder opened from the catalogue: /startups/<slug> intercepted into the
@@ -30,7 +37,7 @@ export default function DossierOverlayPage({ params }: Props) {
     <DossierOverlay>
       <Suspense fallback={<DossierSkeleton className={SHEET} />}>
         {params.then(({ slug }) => (
-          <OverlayDossier slug={slug} />
+          <OverlayDossier slug={overlaySlug(slug)} />
         ))}
       </Suspense>
     </DossierOverlay>
@@ -63,6 +70,7 @@ async function OverlayDossier({ slug }: { slug: string }) {
       <Dossier
         startup={startup}
         updates={updates}
+        headingLevel="h2"
         headingId={titleId}
         actions={<DossierActions startup={startup} />}
         className={SHEET}

@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { EmptyFolder } from "./folder";
+import { H3 } from "./tokens";
 
 // Empty states (DESIGN.md): never blank — one short sentence (optional title),
 // one quiet action, and one small piece of print (dashed folder or halftone dots).
@@ -35,7 +36,7 @@ export function EmptyState({
   message: React.ReactNode;
   action?: React.ReactNode;
   /**
-   * "folder": the message and action printed on an empty folder's cover (the
+   * "folder": a compact dashed folder above the message (the
    * catalogue). "dots": a 5 x 3 dot patch above them (dashboards, lists).
    */
   art?: "folder" | "dots";
@@ -43,12 +44,19 @@ export function EmptyState({
 }) {
   const body = (
     <>
-      {title && <h2 className="mb-1 text-lg font-semibold leading-6 tracking-[-0.01em] text-ink">{title}</h2>}
+      {title && <h2 className={cn(H3, "mb-1")}>{title}</h2>}
       <p className={cn("text-base leading-6", title ? "text-ink-2" : "text-ink")}>{message}</p>
       {action && <div className="mt-4">{action}</div>}
     </>
   );
-  if (art === "folder") return <EmptyFolder className={className}>{body}</EmptyFolder>;
+  if (art === "folder") {
+    return (
+      <div className={cn("flex flex-col items-center border-t border-rule py-10 text-center sm:py-16", className)}>
+        <EmptyFolder />
+        {body}
+      </div>
+    );
+  }
   return (
     <div className={cn("flex flex-col items-start", className)}>
       <DotPatch className="mb-5" />

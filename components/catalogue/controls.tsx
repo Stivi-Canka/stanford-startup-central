@@ -47,9 +47,9 @@ function ControlsLayout({ filters, action }: { filters: CatalogueFilters; action
   }, [href]);
 
   return (
-    <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+    <div className="flex flex-wrap items-center gap-3 lg:flex-nowrap">
       <SearchBox filters={filters} />
-      <div className="-mx-5 flex items-center gap-2 overflow-x-auto px-5 pb-1 sm:-mx-8 sm:px-8 lg:mx-0 lg:overflow-visible lg:px-0 lg:pb-0">
+      <div className="order-last grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 sm:flex lg:order-none lg:w-auto">
         <FilterMenu
           name="Sector"
           value={filters.sector ? sectorLabel(filters.sector) : "All"}
@@ -66,7 +66,7 @@ function ControlsLayout({ filters, action }: { filters: CatalogueFilters; action
         />
         <RaisingLink filters={filters} />
       </div>
-      {action ? <div className="flex shrink-0 items-center lg:ml-auto">{action}</div> : null}
+      {action ? <div className="flex shrink-0 items-center empty:hidden lg:ml-auto">{action}</div> : null}
     </div>
   );
 }
@@ -88,7 +88,12 @@ function FilterMenu<T extends string>({
   return (
     <Menu>
       <MenuTrigger asChild>
-        <MenuButton name={name} value={value} />
+        <MenuButton
+          name={name}
+          value={value}
+          compact={current ? "value" : "name"}
+          className={cn("max-sm:min-w-0 max-sm:justify-between max-sm:px-2 max-sm:text-sm", current && "border-ink")}
+        />
       </MenuTrigger>
       <MenuContent>
         <MenuRadioGroup
@@ -116,7 +121,7 @@ function RaisingLink({ filters }: { filters: CatalogueFilters }) {
       scroll={false}
       aria-current={on ? "true" : undefined}
       className={cn(
-        "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-control border px-3 text-[15px] font-semibold transition-colors duration-120 ease-out [@media(pointer:coarse)]:h-11",
+        "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-control border px-2 text-sm sm:px-3 sm:text-[15px] font-semibold transition-colors duration-120 ease-out [@media(pointer:coarse)]:h-11",
         on
           ? "border-gold bg-gold text-ink hover:border-gold-ink active:bg-gold/90"
           : "border-field bg-paper-sheet text-ink-2 hover:border-ink-2 hover:text-ink active:bg-paper-wash",
@@ -138,7 +143,7 @@ export function SortMenu() {
   return (
     <Menu>
       <MenuTrigger asChild>
-        <MenuButton quiet name="Sort" value={label} className="text-sm" />
+        <MenuButton quiet name="Sort" value={label} className="text-sm" compact="value" />
       </MenuTrigger>
       <MenuContent align="end">
         <MenuRadioGroup
@@ -210,7 +215,7 @@ function SearchBox({ filters }: { filters: CatalogueFilters }) {
         event.preventDefault();
         apply(value, "push");
       }}
-      className="relative w-full lg:max-w-[400px] lg:flex-1"
+      className="relative min-w-0 flex-1 lg:max-w-[400px]"
     >
       <label htmlFor={inputId} className="sr-only">
         Search startups

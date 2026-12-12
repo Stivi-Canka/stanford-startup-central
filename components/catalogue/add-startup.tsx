@@ -9,6 +9,7 @@ import { buttonClass } from "@/components/paper/button";
 export function AddStartup({ className }: { className?: string }) {
   return (
     <AddStartupLink
+      compact
       className={buttonClass({ variant: "secondary", className })}
       icon={<Plus aria-hidden="true" strokeWidth={1.5} />}
     />

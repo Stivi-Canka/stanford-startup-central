@@ -50,12 +50,12 @@ export default function StartupsPage({ searchParams }: { searchParams: Promise<C
         fallback={
           <>
             <CatalogueControlsFallback action={addStartup} />
-            <CatalogueGridSkeleton className="mt-5 sm:mt-6" />
+            <CatalogueGridSkeleton className="mt-4 sm:mt-5" />
           </>
         }
       >
         <CatalogueControls action={addStartup} />
-        <div className="mt-5 sm:mt-6">
+        <div className="mt-4 sm:mt-5">
           <Suspense fallback={<CatalogueGridFallback />}>
             <CatalogueResults searchParams={searchParams} />
           </Suspense>

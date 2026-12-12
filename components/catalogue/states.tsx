@@ -1,14 +1,13 @@
-import { AddStartup } from "@/components/catalogue/add-startup";
 import { FocusIntentLink } from "@/components/catalogue/focus-intent";
 import { buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
 
 // The catalogue's empty, no-results and error states (DESIGN.md §6.15): one
-// sentence and one action, printed on an empty folder's paper cover.
+// compact illustration and one way forward. The add action lives in the toolbar.
 
 /** No startups are listed at all. */
 export function EmptyCatalogue() {
-  return <EmptyState art="folder" message="No startups listed yet." action={<AddStartup />} />;
+  return <EmptyState art="folder" title="No listings yet" message="Check back for the first startup from the community." />;
 }
 
 /** Startups exist, but the search and filters match none. */
@@ -16,7 +15,8 @@ export function NoResults({ clearHref }: { clearHref: string }) {
   return (
     <EmptyState
       art="folder"
-      message="No startups match."
+      title="No matching startups"
+      message="Try a different name or clear your filters."
       action={
         // This goes away once the filters are cleared: focus continues from the search field.
         <FocusIntentLink href={clearHref} focus="search" className={buttonClass({ variant: "secondary" })}>

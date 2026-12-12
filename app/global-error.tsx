@@ -5,7 +5,7 @@ import { PAPER_FONT_VARS } from "@/lib/fonts";
 import { SITE_NAME } from "@/lib/site";
 
 // Last-resort error screen shown when the root layout itself fails. Replaces
-// the whole document, so it carries its own self-contained CSS matching the M1
+// the whole document, so it carries its own self-contained CSS matching the
 // CardPage visual tokens (DESIGN.md §2.3, §3, §5): muted night CSS sky +
 // halftone dots behind a centered compact board-stock card (`#f2efe9`, 2px
 // paper radius, `shadow-card`, 6px control buttons). Never exposes raw errors.
@@ -23,7 +23,7 @@ const CSS = `
     background: #f2efe9; color: #1c1b19; color-scheme: light;
     box-shadow: 0 1px 1px rgb(2 3 8 / 0.28), 0 4px 12px -4px rgb(2 3 8 / 0.36), 0 28px 64px -24px rgb(2 3 8 / 0.72); }
   .ge-title { margin: 0; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.02em; color: #1c1b19; }
-  .ge-text { margin: 10px 0 0; color: #56524b; }
+  .ge-text { margin: 10px 0 0; color: #48453f; }
   .ge-actions { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 12px; }
   .ge-button { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 16px;
     box-sizing: border-box; border-radius: 6px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
@@ -36,7 +36,9 @@ const CSS = `
   .ge-secondary:active { background: rgb(28 27 25 / 0.10); }
   .ge-button:focus-visible { outline: 2px solid #7a5a12; outline-offset: 2px; }
   @media (pointer: coarse) { .ge-button { height: 44px; } }
-  @media (max-width: 639px) { .ge-card { padding: 24px; } }
+  @media (max-width: 639px) { .ge-card { padding: 20px; } }
+  @media (min-width: 640px) { .ge-title { font-size: 30px; line-height: 34px; } }
+  @media (prefers-reduced-motion: reduce) { .ge-button { transition: none; } }
 `;
 
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {

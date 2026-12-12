@@ -33,9 +33,11 @@ export const MenuButton = forwardRef<
     name?: string;
     value: React.ReactNode;
     quiet?: boolean;
+    /** Show only this part on narrow screens. The accessible name always includes both. */
+    compact?: "name" | "value";
     loading?: boolean;
   }
->(function MenuButton({ name, value, quiet, loading = false, disabled, className, ...props }, ref) {
+>(function MenuButton({ name, value, compact, quiet, loading = false, disabled, className, ...props }, ref) {
   return (
     <button
       ref={ref}
@@ -45,8 +47,14 @@ export const MenuButton = forwardRef<
       className={menuButtonClass({ quiet, className })}
       {...props}
     >
-      {name && <span className="text-ink-2">{name}:</span>}
-      <span className="font-semibold">{value}</span>
+      {name && (
+        <span className={cn("text-ink-2", compact === "value" && "max-sm:sr-only", compact === "name" && "max-sm:font-semibold max-sm:text-ink")}>
+          {name}<span className={compact === "name" ? "max-sm:sr-only" : undefined}>:</span>
+        </span>
+      )}
+      <span className={cn("font-semibold", compact === "name" && "max-sm:sr-only", compact === "value" && "truncate")}>
+        {value}
+      </span>
       {loading ? (
         <Loader2 aria-hidden="true" className="motion-safe:animate-spin" strokeWidth={1.5} />
       ) : (
@@ -61,7 +69,7 @@ export const MenuButton = forwardRef<
  * light paper & ink ([color-scheme:light]).
  */
 export const MENU_SHEET =
-  "z-50 min-w-[200px] overflow-hidden rounded-control border border-rule-strong bg-paper-sheet p-1 text-ink shadow-menu [color-scheme:light]";
+  "z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[200px] overflow-y-auto overscroll-contain rounded-control border border-rule-strong bg-paper-sheet p-1 text-ink shadow-menu [color-scheme:light]";
 
 export const MenuContent = forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef<typeof Dropdown.Content>>(
   function MenuContent({ className, sideOffset = 6, align = "start", ...props }, ref) {

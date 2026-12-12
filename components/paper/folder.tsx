@@ -79,11 +79,11 @@ export function FolderFrame({
     <>
       {/* The cut tab on the back panel, with the name printed on it. */}
       <span
-        className="relative z-[1] -mb-px flex min-h-[25px] text-sm"
+        className="relative z-[1] -mb-px flex min-h-8 text-[15px]"
         style={{ width, marginLeft: `calc((100% - ${width}) * ${tabOffset(index)})` }}
       >
         <Shoulder side="left" />
-        <span className={cn(EDGE, "flex min-w-0 flex-1 border-t bg-paper-back py-[3px] pl-1 pr-0.5")}>{label}</span>
+        <span className={cn(EDGE, "flex min-w-0 flex-1 items-center border-t bg-paper-back py-1 pl-1 pr-0.5")}>{label}</span>
         <Shoulder side="right" />
       </span>
       <span className="relative flex flex-1 flex-col">
@@ -107,7 +107,7 @@ export function FolderFrame({
 /** The name printed on the tab: the whole name, wrapping to a second line if it must. */
 function TabName({ children }: { children: React.ReactNode }) {
   return (
-    <span className="block min-w-0 break-words text-sm font-semibold leading-[18px] tracking-[-0.005em] text-ink [text-wrap:balance]">
+    <span className="block min-w-0 break-words text-[15px] font-[650] leading-5 tracking-[-0.005em] text-ink [text-wrap:balance]">
       {children}
     </span>
   );
@@ -148,17 +148,19 @@ export function StartupFolder({ startup, href, index = 0, priority, logoSrc, cla
         />
         {startup.raising === true && <RaisingLabel />}
       </span>
-      <span className="mt-4 block">
-        {startup.one_liner && (
-          <span className="block break-words text-[15px] leading-[22px] text-ink-2 [text-wrap:pretty]">
-            {startup.one_liner}
-          </span>
-        )}
-        <span className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
-          <StageTrack stage={startup.stage} label="Stage: " />
-          {sectors.length > 0 && <span className="font-mono text-xs leading-4 text-ink-3">{sectors.join(", ")}</span>}
+      {startup.one_liner && (
+        <span className="mt-4 block break-words text-base leading-6 text-ink [text-wrap:pretty]">
+          {startup.one_liner}
         </span>
-      </span>
+      )}
+      {(startup.stage || sectors.length > 0) && (
+        <span className="mt-auto block pt-5">
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-3">
+            <StageTrack stage={startup.stage} label="Stage: " />
+            {sectors.length > 0 && <span className="font-mono text-xs leading-4 text-ink-3">{sectors.join(", ")}</span>}
+          </span>
+        </span>
+      )}
     </FolderFrame>
   );
 
@@ -189,36 +191,25 @@ export function StartupFolderSkeleton({ index = 0, className }: { index?: number
         <span className="mt-4 block">
           <span className="block h-3 w-full rounded-[1px] bg-rule/80" />
           <span className="mt-2.5 block h-3 w-4/5 rounded-[1px] bg-rule/80" />
-          <span className="mt-4 block h-2.5 w-1/3 rounded-[1px] bg-rule/80" />
+          <span className="mt-6 block h-3 w-1/3 rounded-[1px] bg-rule/80" />
         </span>
       </FolderFrame>
     </div>
   );
 }
 
-/**
- * An empty folder drawn in dashed rule lines: the catalogue's empty state. Its
- * cover is opaque paper, so the message and action printed on it stay legible.
- */
-export function EmptyFolder({ children, className }: { children?: React.ReactNode; className?: string }) {
-  const width = tabWidth(0);
+/** A small dashed folder sits above the message without reserving a grid cell. */
+export function EmptyFolder() {
   return (
-    <div className={cn("relative flex aspect-[1.24] w-full max-w-[22rem] flex-col", className)}>
-      <span
-        aria-hidden="true"
-        className="relative z-[1] -mb-px flex min-h-[25px]"
-        style={{ width, marginLeft: `calc((100% - ${width}) * ${tabOffset(0)})` }}
-      >
+    <div aria-hidden="true" className="mb-5 w-20">
+      <div className="relative z-[1] -mb-px ml-1 flex h-2 w-12">
         <Shoulder side="left" dashed />
         <span className="flex-1 border-t border-dashed border-rule-strong bg-paper" />
         <Shoulder side="right" dashed />
-      </span>
-      <span className="relative flex flex-1 flex-col">
-        <span aria-hidden="true" className="absolute inset-0 rounded-paper border border-dashed border-rule-strong bg-paper" />
-        <div className="relative z-10 mt-4 flex flex-1 flex-col justify-end rounded-paper border border-dashed border-rule-strong bg-paper p-5">
-          {children}
-        </div>
-      </span>
+      </div>
+      <div className="rounded-paper border border-dashed border-rule-strong bg-paper-back pt-2">
+        <div className="h-10 border-t border-dashed border-rule-strong bg-paper-board" />
+      </div>
     </div>
   );
 }

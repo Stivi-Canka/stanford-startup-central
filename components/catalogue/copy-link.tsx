@@ -49,7 +49,7 @@ export function CopyLinkButton({ path, className }: { path: string; className?: 
   };
 
   return (
-    <span ref={wrapRef} className={cn("relative inline-flex flex-col items-start gap-2", className)}>
+    <span ref={wrapRef} className={cn("relative inline-flex min-w-0 max-w-full flex-col items-start gap-2", className)}>
       <button type="button" onClick={copy} className={buttonClass({ variant: "quiet", size: "sm", className: "min-w-[8.25rem] justify-start" })}>
         {state === "copied" ? (
           <Check aria-hidden="true" className="text-ok" strokeWidth={1.5} />
@@ -62,7 +62,7 @@ export function CopyLinkButton({ path, className }: { path: string; className?: 
         {state === "copied" ? "Link copied" : ""}
       </span>
       {state === "manual" && (
-        <span className="flex flex-col gap-1.5">
+        <span className="flex max-w-full flex-col gap-1.5">
           <label htmlFor={fieldId} className="text-sm text-ink-2">
             Couldn&apos;t copy automatically. Copy this link:
           </label>

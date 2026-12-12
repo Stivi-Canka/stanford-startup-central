@@ -18,16 +18,16 @@ export function DossierSkeleton({ className }: { className?: string }) {
             <SkeletonText lines={2} lastLineWidth="78%" lineHeight="md" className="mt-3.5 max-w-[44ch]" />
           </div>
         </div>
-        <div className="mt-6 flex gap-3 sm:pl-[112px]">
+        <div className="mt-5 flex gap-2 sm:mt-6 sm:gap-3">
           <Skeleton radius="control" tone="strong" className="h-9 w-24" />
           <Skeleton radius="control" className="h-9 w-28" />
         </div>
-        <div className="mt-10 grid border-t border-rule lg:grid-cols-2 lg:gap-x-10">
+        <div className="mt-6 grid border-t border-rule sm:mt-8 lg:grid-cols-2 lg:gap-x-8">
           {Array.from({ length: 6 }, (_, i) => (
             <SkeletonRow key={i} variant="record" />
           ))}
         </div>
-        <Skeleton className="mt-12 h-5 w-28" />
+        <Skeleton className="mt-8 h-5 sm:mt-10 w-28" />
       </div>
     </div>
   );

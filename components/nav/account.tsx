@@ -118,9 +118,19 @@ type AddStartupProps = {
   className?: string;
   /** Shown before "Add your startup" (not before "Manage your startup"). */
   icon?: React.ReactNode;
+  compact?: boolean;
 };
 
-async function AddStartupResolved({ className, icon }: AddStartupProps) {
+function StartupActionText({ owns, compact }: { owns?: boolean; compact?: boolean }) {
+  return (
+    <span>
+      {owns ? "Manage" : "Add"}
+      <span className={compact ? "max-sm:sr-only" : undefined}> your startup</span>
+    </span>
+  );
+}
+
+async function AddStartupResolved({ className, icon, compact }: AddStartupProps) {
   const viewer = await getViewer();
   // Investors don't list startups, and their dashboard has nowhere to add one.
   if (viewer?.role === "investor") return null;
@@ -128,7 +138,7 @@ async function AddStartupResolved({ className, icon }: AddStartupProps) {
   return (
     <Link href={viewer ? "/dashboard" : ADD_HREF_SIGNED_OUT} className={className}>
       {owns ? null : icon}
-      {owns ? "Manage your startup" : "Add your startup"}
+      <StartupActionText owns={owns} compact={compact} />
     </Link>
   );
 }
@@ -140,17 +150,17 @@ async function AddStartupResolved({ className, icon }: AddStartupProps) {
  * is the fallback while the session is read. Used by the hero, the About
  * panel and the catalogue, each with its own className.
  */
-export function AddStartupLink({ className, icon }: AddStartupProps) {
+export function AddStartupLink({ className, icon, compact }: AddStartupProps) {
   return (
     <Suspense
       fallback={
         <Link href={ADD_HREF_SIGNED_OUT} className={cn(className)}>
           {icon}
-          Add your startup
+          <StartupActionText compact={compact} />
         </Link>
       }
     >
-      <AddStartupResolved className={className} icon={icon} />
+      <AddStartupResolved className={className} icon={icon} compact={compact} />
     </Suspense>
   );
 }

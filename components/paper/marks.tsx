@@ -35,7 +35,7 @@ export function StageTrack({
             key={s.value}
             className={cn(
               "block shrink-0 rounded-[1px]",
-              large ? "h-2 w-7 sm:w-9" : "h-[5px] w-4",
+              large ? "h-1.5 w-4 sm:w-6" : "h-[5px] w-4",
               i <= level ? "bg-ink" : "bg-rule-strong/60",
             )}
           />

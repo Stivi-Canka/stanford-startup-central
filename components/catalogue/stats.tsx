@@ -1,7 +1,7 @@
 import { createPublicClient } from "@/lib/supabase/public";
 import { cn } from "@/lib/utils";
 
-// The catalogue's quiet stats context line (mono 13/20, the gold Raising dot):
+// The catalogue's quiet stats context line (mono 12–13/20, the gold Raising dot):
 // how many listed startups are raising, and how many updates were posted in
 // the last 30 days. Read as anon, so it counts only what everyone can see.
 
@@ -19,7 +19,7 @@ function Line({
   return (
     <span
       className={cn(
-        "inline-flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[13px] leading-5",
+        "inline-flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs leading-5 sm:gap-x-5 sm:text-[13px]",
         tone === "paper" ? "text-ink-3" : "text-paper-board/90 [text-shadow:0_1px_8px_rgb(4_6_11/0.85)]",
       )}
     >
@@ -27,7 +27,7 @@ function Line({
         <span aria-hidden="true" className="h-[7px] w-[7px] shrink-0 rounded-full bg-gold" />
         {raising} raising
       </span>
-      <span>{updates} in the last 30 days</span>
+      <span>{updates} in 30 days</span>
     </span>
   );
 }

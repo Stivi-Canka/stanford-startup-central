@@ -97,7 +97,7 @@ const people = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "person"
 
 /** The white sheet itself: padding, 2px paper radius, hairline edge, paper shadow. */
 export const DOSSIER_SHEET =
-  "rounded-paper bg-paper-sheet px-6 pb-10 pt-8 text-ink shadow-sheet ring-1 ring-inset ring-rule/60 max-sm:ring-0 sm:px-12 sm:pb-12 sm:pt-12";
+  "rounded-paper bg-paper-sheet px-5 pb-8 pt-6 text-ink shadow-sheet ring-1 ring-inset ring-rule/60 max-sm:ring-0 sm:p-10 lg:p-12";
 
 /** One label/value row of the record. */
 export function RecordRow({
@@ -112,12 +112,12 @@ export function RecordRow({
   return (
     <div
       className={cn(
-        "grid grid-cols-[96px_minmax(0,1fr)] items-baseline gap-x-4 border-b border-rule py-3 sm:grid-cols-[112px_minmax(0,1fr)]",
+        "grid grid-cols-[88px_minmax(0,1fr)] items-baseline gap-x-4 border-b border-rule py-3 sm:grid-cols-[112px_minmax(0,1fr)]",
         className,
       )}
     >
       <dt className={META}>{label}</dt>
-      <dd className="min-w-0 text-[15px] leading-[22px] text-ink">{children}</dd>
+      <dd className="min-w-0 text-[15px] leading-[22px] text-ink [overflow-wrap:anywhere]">{children}</dd>
     </div>
   );
 }
@@ -130,12 +130,12 @@ export function WebsiteLink({ href, label, className }: { href: string; label?: 
       target="_blank"
       rel="noopener noreferrer nofollow ugc"
       className={cn(
-        "inline-flex min-h-9 items-center gap-1 rounded-paper text-[15px] text-ink underline decoration-rule-strong underline-offset-[3px] transition-colors duration-120 ease-out hover:decoration-gold-ink active:decoration-ink [@media(pointer:coarse)]:min-h-11",
+        "inline-flex min-h-9 min-w-0 max-w-full items-center gap-1 rounded-paper text-[15px] text-ink underline decoration-rule-strong underline-offset-[3px] transition-colors duration-120 ease-out hover:decoration-gold-ink active:decoration-ink [@media(pointer:coarse)]:min-h-11",
         FOCUS,
         className,
       )}
     >
-      {label ?? displayHost(href)}
+      <span className="min-w-0 [overflow-wrap:anywhere]">{label ?? displayHost(href)}</span>
       <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-2" strokeWidth={1.5} />
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
@@ -186,7 +186,7 @@ export function Dossier({
           </Link>
         </p>
       )}
-      <header className="flex items-start gap-4 pr-10 sm:gap-6">
+      <header className={cn("flex items-start gap-4 sm:gap-6", headingLevel === "h2" && "pr-10")}>
         <StartupMark
           id={startup.id}
           name={name}
@@ -196,16 +196,16 @@ export function Dossier({
           priority
           className="max-sm:!h-16 max-sm:!w-16"
         />
-        <div className="min-w-0 pt-1">
-          <Heading id={headingId} className={cn(H1, "break-words")}>
+        <div className="min-w-0">
+          <Heading id={headingId} className={cn(H1, "break-words [text-wrap:balance]")}>
             {name}
           </Heading>
-          {startup.one_liner && <p className={cn(LEDE, "mt-2 max-w-[60ch] break-words")}>{startup.one_liner}</p>}
+          {startup.one_liner && <p className={cn(LEDE, "mt-1.5 max-w-[60ch] break-words [text-wrap:pretty]")}>{startup.one_liner}</p>}
         </div>
       </header>
 
       {(actions || website || demo) && (
-        <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 sm:pl-[112px]">
+        <div className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 sm:mt-6 sm:gap-x-3 sm:gap-y-2">
           {actions}
           {website && <WebsiteLink href={website} className="sm:ml-2" />}
           {demo && <WebsiteLink href={demo} label="Demo" className="sm:ml-1" />}
@@ -216,7 +216,7 @@ export function Dossier({
         <p className={cn(BODY, "mt-8 max-w-[66ch] whitespace-pre-line break-words")}>{description}</p>
       )}
 
-      <dl className="mt-10 grid border-t border-rule lg:grid-cols-2 lg:gap-x-10">
+      <dl className="mt-6 grid border-t border-rule sm:mt-8 lg:grid-cols-2 lg:gap-x-8">
         {startup.stage && (
           <RecordRow label="Stage">
             <StageTrack stage={startup.stage} size="lg" />
@@ -265,7 +265,7 @@ export function Dossier({
                         target="_blank"
                         rel="noopener noreferrer nofollow ugc"
                         className={cn(
-                          "inline-flex items-center gap-0.5 rounded-paper text-sm text-ink-2 underline decoration-rule-strong underline-offset-[3px] transition-colors duration-120 ease-out hover:text-ink hover:decoration-gold-ink",
+                          "inline-flex items-center gap-0.5 rounded-paper text-sm [@media(pointer:coarse)]:min-h-11 text-ink-2 underline decoration-rule-strong underline-offset-[3px] transition-colors duration-120 ease-out hover:text-ink hover:decoration-gold-ink",
                           FOCUS,
                         )}
                       >
@@ -282,7 +282,7 @@ export function Dossier({
         )}
       </dl>
 
-      <section aria-labelledby={updatesId} className="mt-12">
+      <section aria-labelledby={updatesId} className="mt-8 sm:mt-10">
         <h2 id={updatesId} className={H2}>
           Updates
         </h2>
@@ -293,7 +293,7 @@ export function Dossier({
             {updates.map((update) => (
               <li
                 key={update.id}
-                className="grid gap-1.5 border-b border-rule py-5 sm:grid-cols-[120px_minmax(0,1fr)] sm:gap-4"
+                className="grid gap-1.5 border-b border-rule py-5 sm:grid-cols-[112px_minmax(0,1fr)] sm:gap-4"
               >
                 <p className={cn(META, "sm:pt-[5px]")}>
                   <time dateTime={update.created_at}>{formatDate(update.created_at)}</time>
@@ -309,7 +309,7 @@ export function Dossier({
         )}
       </section>
 
-      <p className={cn(META, "mt-10")}>Added {formatAdded(startup.created_at)}</p>
+      <p className={cn(META, "mt-8")}>Added {formatAdded(startup.created_at)}</p>
     </article>
   );
 }

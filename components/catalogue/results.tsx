@@ -25,7 +25,7 @@ const plural = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "startup
 /** The results line: the count (and Clear filters) on the left, the sort on the right. */
 function ResultsLine({ line, clearHref }: { line: string; clearHref: string | null }) {
   return (
-    <div className="flex min-h-10 items-center gap-3">
+    <div className="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 border-b border-rule pb-2">
       <p className={META}>{line}</p>
       {clearHref && (
         <FocusIntentLink href={clearHref} focus="search" className={buttonClass({ variant: "quiet", size: "xs" })}>
@@ -62,15 +62,16 @@ export async function CatalogueResults({ searchParams }: { searchParams: Promise
     return (
       <div>
         <Announce key={catalogueHref(filters)} message={filtered ? "No startups match." : "No startups are listed yet."} />
-        {filtered && <ResultsLine line="0 startups match" clearHref={clearHref} />}
-        <div className="mt-4">{filtered ? <NoResults clearHref={catalogueHref({ sort: filters.sort })} /> : <EmptyCatalogue />}</div>
+        {clearHref ? <NoResults clearHref={clearHref} /> : <EmptyCatalogue />}
       </div>
     );
   }
 
   const more = total > startups.length;
   const canShowMore = more && filters.page < CATALOGUE_MAX_PAGE;
-  const summary = filtered ? `${plural(total)} match` : plural(total);
+  const summary = filtered
+    ? `${total.toLocaleString("en-US")} ${total === 1 ? "match" : "matches"}`
+    : plural(total);
   const shown = startups.length.toLocaleString("en-US");
   const line = !more
     ? summary
@@ -82,7 +83,7 @@ export async function CatalogueResults({ searchParams }: { searchParams: Promise
     <div>
       <Announce key={catalogueHref(filters)} message={`${line}.`} />
       <ResultsLine line={line} clearHref={clearHref} />
-      <FolderGrid href={catalogueHref(filters)} className="mt-5">
+      <FolderGrid href={catalogueHref(filters)} className="mt-6">
         <ul className={FOLDER_GRID}>
           {startups.map((startup, index) => (
             <li key={startup.id}>

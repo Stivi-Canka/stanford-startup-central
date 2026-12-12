@@ -38,6 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default function StartupPage({ params }: Props) {
   return (
     <MastheadPage
+      className="max-sm:pt-0"
       title="Startups"
       titleAs="p"
       context={
@@ -47,7 +48,7 @@ export default function StartupPage({ params }: Props) {
         </Link>
       }
     >
-      <div className="w-full max-w-[880px]">
+      <div className="mx-auto w-full max-w-[880px]">
         <Suspense fallback={<DossierSkeleton className={ON_PAPER} />}>
           {params.then(({ slug }) => (
             <DossierPage slug={slug} />

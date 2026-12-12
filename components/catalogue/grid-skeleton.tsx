@@ -13,10 +13,10 @@ export function CatalogueGridSkeleton({ count = 6, className }: { count?: number
     <div role="status" className={className}>
       <span className="sr-only">Loading startups</span>
       <div aria-hidden="true">
-        <div className="flex min-h-10 items-center">
+        <div className="flex min-h-10 items-center border-b border-rule pb-2">
           <Skeleton className="h-2.5 w-24" />
         </div>
-        <ul className={cn(FOLDER_GRID, "mt-5")}>
+        <ul className={cn(FOLDER_GRID, "mt-6")}>
           {Array.from({ length: count }, (_, i) => (
             <li key={i}>
               <StartupFolderSkeleton index={i} />
