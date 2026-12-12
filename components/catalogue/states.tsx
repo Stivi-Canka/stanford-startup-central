@@ -2,7 +2,7 @@ import { FocusIntentLink } from "@/components/catalogue/focus-intent";
 import { buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
 
-// The catalogue's empty, no-results and error states (DESIGN.md §6.15): one
+// The catalogue's empty, no-results and error states (DESIGN.md §6.12): one
 // compact illustration and one way forward. The add action lives in the toolbar.
 
 /** No startups are listed at all. */

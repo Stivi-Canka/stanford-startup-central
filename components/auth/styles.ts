@@ -2,7 +2,7 @@ import { buttonClass } from "@/components/paper/button";
 import { LINK, META, TOUCH_LINK } from "@/components/paper/tokens";
 import { cn } from "@/lib/utils";
 
-// Shared classes for auth cards laid on the muted sky backdrop (DESIGN.md §2.3, §6.1).
+// Shared classes for auth cards laid on the muted sky backdrop (DESIGN.md §2.3, §6.2).
 // Fields come from components/paper/field.tsx.
 
 /**

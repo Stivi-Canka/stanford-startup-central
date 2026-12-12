@@ -23,7 +23,7 @@ function OnRouteChange({ onChange }: { onChange: () => void }) {
   return null;
 }
 
-// The menu is a paper sheet in both tones (DESIGN.md §6.1, §10): visitors on
+// The menu is a paper sheet in both tones (DESIGN.md §6.1, §8): visitors on
 // the scene meet the same paper they'll find on the Print pages.
 /**
  * The phone header's menu (below md): a button that opens a full-screen menu

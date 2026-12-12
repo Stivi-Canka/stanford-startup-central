@@ -4,7 +4,7 @@ import { DISCLAIMER } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 /**
- * The footer (DESIGN.md §6.19): a 1px rule line, then the disclaimer and a
+ * The footer (DESIGN.md §6.14): a 1px rule line, then the disclaimer and a
  * Privacy link in IBM Plex Mono. Sits at the foot of paper pages (MastheadPage,
  * and optionally inside CardPage). The homepage has none (the disclaimer is in
  * its About panel).

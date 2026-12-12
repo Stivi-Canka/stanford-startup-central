@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 const MARGIN = 16;   // CSS px kept clear at the viewport's edges
 const GAP = 12;      // between the trigger and the panel
 
-// The plaque is a paper sheet in every context (DESIGN.md §6.17, §10): on the
+// The plaque is a paper sheet in every context (DESIGN.md §6.13, §8): on the
 // scene it's the first paper a visitor touches.
 const PANEL = "rounded-[2px] bg-paper-sheet text-ink shadow-scene [color-scheme:light]";
 const SCRIM: Record<NavVariant, string> = { scene: "bg-[#04060b]/45", paper: "bg-ink/20" };

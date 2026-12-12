@@ -1,4 +1,4 @@
-// The emblem's dots (DESIGN.md §6.13): an 11 x 11 mirror-symmetric halftone
+// The emblem's dots (DESIGN.md §6.11): an 11 x 11 mirror-symmetric halftone
 // drawn deterministically from a startup's id, so every startup gets its own
 // mark and it never changes. Two campus shapes (an arch, a ring like the Dish,
 // a diamond, courses of stone, a soft centre) blended with seeded weights;

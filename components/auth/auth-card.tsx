@@ -2,7 +2,7 @@ import { CARD_TITLE } from "@/components/paper/tokens";
 import { cn } from "@/lib/utils";
 
 /**
- * Inner content frame for auth pages inside <CardPage> (DESIGN.md §2.3, §6.2):
+ * Inner content frame for auth pages inside <CardPage> (DESIGN.md §2.3, §4):
  * page heading, optional context copy, form or actions, and a hairlined footer
  * of secondary links. CardPage owns the outer paper card, shadow, padding, and
  * responsive max-width (`sm` 440px / `md` 520px / `lg` 640px). No server-only

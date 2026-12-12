@@ -47,7 +47,7 @@ export function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** The site's easing (DESIGN.md §3.1). */
+/** The site's easing (DESIGN.md §6.13). */
 export const EASE_OUT = "cubic-bezier(0.2, 0.7, 0.2, 1)";
 export const EASE_IN = "cubic-bezier(0.4, 0, 1, 1)";
 

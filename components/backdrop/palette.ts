@@ -1,4 +1,4 @@
-// The backdrop's colours and muting (DESIGN.md §4), shared by the WebGL passes
+// The backdrop's colours and muting (DESIGN.md §2.4), shared by the WebGL passes
 // (shaders.ts) and the 2D still (still.ts), so both draw the same sky, faint
 // Stanford skyline silhouette, and palms across all three page forms.
 

@@ -1,5 +1,5 @@
 // The backdrop's 2D still, for when WebGL is missing, fails or is lost
-// (DESIGN.md §4): the same sky compressed to the horizon, faint halftone
+// (DESIGN.md §2.4): the same sky compressed to the horizon, faint halftone
 // Stanford skyline silhouette, and palms across all three page forms ("home",
 // "masthead", "card"), drawn in plain JavaScript on a 2D canvas.
 //

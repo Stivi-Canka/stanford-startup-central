@@ -1,4 +1,4 @@
-// The backdrop's two passes (DESIGN.md §4), GLSL ES 1.00 like the homepage's.
+// The backdrop's two passes (DESIGN.md §2.4), GLSL ES 1.00 like the homepage's.
 //
 // 1. backdropFieldFrag() runs once per halftone dot (a texture of cols x rows,
 //    row 0 at the top): the homepage's sky compressed vertically into

@@ -1,11 +1,11 @@
 import { Doto, IBM_Plex_Mono, Schibsted_Grotesk } from "next/font/google";
 
-// The faces (DESIGN.md §3), set as CSS variables:
+// The faces (DESIGN.md §4), set as CSS variables:
 // - Schibsted Grotesk: text. A sturdy news grotesk for headings, names, body
 //   and buttons; weight does the hierarchy.
 // - IBM Plex Mono: typed records (labels, numbers, dates, the Raising label).
 // - Doto: a dot-matrix face; ROND 100 makes every element a round dot, the
-//   site's halftone. The catalogue's "Startups" readout only.
+//   site's halftone. Page titles and big numbers only.
 
 export const grotesk = Schibsted_Grotesk({
   subsets: ["latin"],

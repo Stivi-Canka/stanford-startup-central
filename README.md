@@ -67,12 +67,13 @@ app/
   sitemap.ts, robots.ts
 components/
   paper/                 the one component set: buttons, fields, selects, chips, file upload, tabs, folder, dossier, marks, toasts, dialogs, empty states, skeletons
-  masthead-page.tsx      the masthead page shell; card-page.tsx the compact card shell
+  masthead-page.tsx      server header and shared masthead-frame.tsx for pages and error boundaries
+  card-page.tsx          compact single-task shell for authentication and onboarding
   backdrop/              the single fixed sky canvas behind every page (home, masthead and card forms)
   dashboard/             student, founder and investor dashboard screens, profile forms
   onboarding/            the per-type onboarding wizards
-  catalogue/             catalogue filters and search
-  auth/                  helpers for the auth forms
+  catalogue/             filters, search, folder grid, dossier overlay and loading states
+  auth/                  shared role selector, password field, validation and authentication cards
   skyline/               the landing hero's WebGL halftone scene, with a 2D and CSS fallback
   home/, nav/, about/    the landing page, the header and mobile menu, the About panel
 lib/
@@ -118,7 +119,9 @@ The rules in `lib/startups.ts`, `lib/updates.ts`, `lib/logos.ts` and `lib/profil
 
 ## Design
 
-One world described in [DESIGN.md](DESIGN.md): the Scene (the halftone Stanford sky, palms and skyline) and Paper (all content), in three page forms: the full scene on the homepage, a masthead band over full-width paper on browse and work pages, and a compact paper card on the muted sky for short single-task pages (sign in, sign up, onboarding). Night or golden hour, following the time at Stanford.
+[DESIGN.md](DESIGN.md) defines the layout, typography, colours, controls and transitions. The homepage shows the full Stanford halftone scene. Browse and work pages use a sky masthead over full-width paper. Authentication and onboarding use a compact paper card. Day and night follow Stanford time.
+
+Use `components/paper/tokens.ts` for shared styles and `lib/layout.ts` for the grid. Reuse `RoleChoice`, `PasswordInput`, the form helpers in `components/paper/form.ts` and `SaveRow` across account screens. Show results inline while the form stays visible. Use a toast when the action closes the form or navigates away.
 
 ## Conventions
 

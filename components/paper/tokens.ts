@@ -20,7 +20,7 @@ export const FOCUS_WITHIN =
 export const FOCUS_SCENE =
   "focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e8c062]";
 
-/** Colour and border changes: 120ms, ease-out (DESIGN.md §5). */
+/** Colour and border changes: 120ms, ease-out (DESIGN.md §8). */
 export const EASE = "transition-colors duration-120 ease-out";
 
 /** 44px tap targets on touch screens. */

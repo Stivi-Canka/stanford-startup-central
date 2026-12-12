@@ -52,7 +52,7 @@ function easeOut(x: number) {
 }
 
 /**
- * The unified halftone sky canvas behind every page (DESIGN.md §4), mounted
+ * The unified halftone sky canvas behind every page (DESIGN.md §2.4), mounted
  * once in `app/layout.tsx` so it never remounts across navigations. Decorative.
  *
  * Subscribes to `lib/page-form.ts` and draws all three page forms:
