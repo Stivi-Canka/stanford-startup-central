@@ -2,7 +2,32 @@
 // Actions, the cards and the detail page. Keep the rules in step with the
 // check constraints on public.startups (supabase/migrations/).
 
+import {
+  FOUNDER_AFFILIATIONS,
+  FOUNDER_ROLES,
+  founderAffiliationLabel,
+  founderRoleLabel,
+  isFounderAffiliation,
+  isFounderRole,
+  isHttpsUrl,
+  isLinkedInUrl,
+  type FounderAffiliation,
+  type FounderRole,
+} from "@/lib/profiles";
 import type { Json, Tables } from "@/lib/supabase/database.types";
+
+export {
+  FOUNDER_AFFILIATIONS,
+  FOUNDER_ROLES,
+  founderAffiliationLabel,
+  founderRoleLabel,
+  isFounderAffiliation,
+  isFounderRole,
+  isHttpsUrl,
+  isLinkedInUrl,
+  type FounderAffiliation,
+  type FounderRole,
+};
 
 export type Startup = Tables<"startups">;
 
@@ -11,7 +36,7 @@ export type Startup = Tables<"startups">;
  * feeds). Never select created_by for public views: it's an account id.
  */
 export const STARTUP_PUBLIC_COLUMNS =
-  "id, slug, name, one_liner, website, stage, sectors, location, founded_year, team_size, founders, raising, logo_path, listed, created_at, updated_at";
+  "id, slug, name, one_liner, description, website, demo_url, stage, sectors, looking_for, location, founded_year, team_size, founders, raising, logo_path, listed, created_at, updated_at";
 
 /** What a closed folder in the catalogue shows. */
 export const STARTUP_FOLDER_COLUMNS = "id, slug, name, one_liner, stage, sectors, raising, logo_path";
@@ -26,6 +51,9 @@ export const isSlug = (value: unknown): value is string => typeof value === "str
 
 export const NAME_MAX = 80;               // startups_name_length
 export const ONE_LINER_MAX = 140;
+export const DESCRIPTION_MAX_WORDS = 200; // startups_description_valid
+export const DESCRIPTION_MAX_CHARS = 2000;
+export const DEMO_URL_MAX = 2048;
 export const LOCATION_MAX = 80;
 export const MAX_SECTORS = 3;
 export const MAX_FOUNDERS = 8;
@@ -43,7 +71,7 @@ export const STAGES = [
 ] as const;
 export type Stage = (typeof STAGES)[number]["value"];
 
-/** Sectors (up to MAX_SECTORS per startup). Stored as the key; shown as the label. */
+/** Sectors (up to MAX_SECTORS per startup; also reused for student & investor industry lists). */
 export const SECTORS = [
   { value: "ai", label: "AI" },
   { value: "climate", label: "Climate" },
@@ -58,28 +86,72 @@ export const SECTORS = [
 ] as const;
 export type Sector = (typeof SECTORS)[number]["value"];
 
+/** Active "Looking for connections with" values accepted by server & DB. */
+export const LOOKING_FOR_OPTIONS = [
+  { value: "investors", label: "Investors" },
+  { value: "students", label: "Interested students" },
+] as const;
+export type LookingFor = (typeof LOOKING_FOR_OPTIONS)[number]["value"];
+
+/** Full display option list for Startup Looking For ChipGroup, including disabled Soon items. */
+export const LOOKING_FOR_DISPLAY_OPTIONS: readonly { value: string; label: string; soon?: boolean }[] = [
+  ...LOOKING_FOR_OPTIONS,
+  { value: "mentorship", label: "Mentorship", soon: true },
+  { value: "corporate_partners", label: "Corporate partners", soon: true },
+];
+
 export const isStage = (value: unknown): value is Stage => STAGES.some((s) => s.value === value);
 export const isSector = (value: unknown): value is Sector => SECTORS.some((s) => s.value === value);
+export const isLookingFor = (value: unknown): value is LookingFor => LOOKING_FOR_OPTIONS.some((o) => o.value === value);
 export const stageLabel = (value: string | null) => STAGES.find((s) => s.value === value)?.label ?? null;
 export const sectorLabel = (value: string) => SECTORS.find((s) => s.value === value)?.label ?? value;
+export const lookingForLabel = (value: string) => LOOKING_FOR_OPTIONS.find((o) => o.value === value)?.label ?? value;
 
-/** A founder as entered: their name, and their Stanford program and year (e.g. "MBA '26"). */
-export type Founder = { name: string; program?: string };
+/** Word count matching Postgres whitespace tokenization and Field's live word counter. */
+export function countWords(value: string): number {
+  const trimmed = value.trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+}
 
-/** The founders column as a clean list, ignoring anything malformed. */
+/**
+ * A founder listed on a startup dossier: name, optional structured role,
+ * Stanford affiliation, LinkedIn URL (https-only), and legacy free-text program.
+ */
+export type Founder = {
+  name: string;
+  role?: FounderRole;
+  affiliation?: FounderAffiliation;
+  linkedin?: string;
+  /** Legacy v1 program/year text (e.g. "MBA '26"), preserved for existing records. */
+  program?: string;
+};
+
+/** The founders jsonb column as a sanitized list, dropping malformed fields/entries. */
 export function parseFounders(json: Json): Founder[] {
   if (!Array.isArray(json)) return [];
   return json.flatMap((item) => {
     if (!item || typeof item !== "object" || Array.isArray(item)) return [];
     const name = typeof item.name === "string" ? item.name.trim() : "";
-    const program = typeof item.program === "string" ? item.program.trim() : "";
-    return name ? [program ? { name, program } : { name }] : [];
+    if (!name) return [];
+
+    const entry: Founder = { name };
+    if (isFounderRole(item.role)) entry.role = item.role;
+    if (isFounderAffiliation(item.affiliation)) entry.affiliation = item.affiliation;
+    if (typeof item.linkedin === "string") {
+      const link = item.linkedin.trim();
+      if (isLinkedInUrl(link)) entry.linkedin = link;
+    }
+    if (typeof item.program === "string") {
+      const program = item.program.trim();
+      if (program) entry.program = program;
+    }
+    return [entry];
   });
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Whether a value looks like a startup id (a UUID), so bad URLs never reach the database. */
+/** Whether a value looks like a startup or user id (UUID), so bad URLs never reach the database. */
 export const isUuid = (value: unknown): value is string => typeof value === "string" && UUID.test(value);
 
 // Same pattern as the startups_website_url check constraint.

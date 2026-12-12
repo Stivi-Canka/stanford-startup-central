@@ -1,19 +1,24 @@
 "use client";
 
-import { BookOpen, FolderPlus } from "lucide-react";
+import { BookOpen, FolderPlus, GraduationCap } from "lucide-react";
 import type { Ref } from "react";
 import { ChoiceList, type ChoiceIcon, type ChoiceOption } from "@/components/paper/choice-list";
 import { ROLES, type Role } from "@/lib/profiles";
 
-// Founder / Investor account-type selector built on the shared M1 ChoiceList
-// primitive (DESIGN.md §6.3). Kept 2-role for M1; M2 extends to 3 roles.
+// Student / Founder / Investor account-type selector built on the shared M1
+// ChoiceList primitive (DESIGN.md §6.3).
 
-const ICONS: Record<Role, ChoiceIcon> = { founder: FolderPlus, investor: BookOpen };
+const ICONS: Record<Role, ChoiceIcon> = {
+  student: GraduationCap,
+  founder: FolderPlus,
+  investor: BookOpen,
+};
 
-/** Concise one-line descriptions sized for compact auth cards. */
+/** Concise one-line descriptions sized for 3-column sign-up cards. */
 const LINES: Record<Role, string> = {
+  student: "Explore startups and build your profile.",
   founder: "List your startup and post updates.",
-  investor: "Follow startups and read their updates.",
+  investor: "Follow startups and read updates.",
 };
 
 const ROLE_OPTIONS: readonly ChoiceOption<Role>[] = ROLES.map((role) => ({
@@ -62,7 +67,7 @@ export function RoleChoice({
       value={value}
       defaultValue={defaultValue}
       onChange={onChange}
-      columns={2}
+      columns={3}
       error={error}
       disabled={disabled}
       firstInputRef={firstInputRef}

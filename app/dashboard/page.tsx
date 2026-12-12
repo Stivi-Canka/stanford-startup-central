@@ -1,15 +1,20 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DashboardContext } from "@/components/dashboard/context";
 import { FounderHome } from "@/components/dashboard/founder/founder-home";
 import { InvestorHome } from "@/components/dashboard/investor/investor-home";
 import { RolePicker } from "@/components/dashboard/role-picker";
 import { DashboardSkeleton } from "@/components/dashboard/skeleton";
+import { StudentHome } from "@/components/dashboard/student/student-home";
 import { MastheadPage } from "@/components/masthead-page";
-import { requireViewer } from "@/lib/auth";
+import { hasProfileForRole, requireViewer } from "@/lib/auth";
 
-// /dashboard routes by account type inside MastheadPage: founders edit their
-// startup dossier and updates, investors browse Following and Feed, and
-// accounts without a type choose one first.
+// /dashboard routes by account type inside MastheadPage:
+// - Accounts with no role choose Student / Founder / Investor first.
+// - Accounts whose active role has no profile row yet go through /onboarding
+//   (covers both newly confirmed sign-ups and existing v1 accounts).
+// - Otherwise renders StudentHome, FounderHome, or InvestorHome on the shared
+//   12-column DashboardWorkspace.
 export default function DashboardPage() {
   return (
     <MastheadPage title="Dashboard" context={<DashboardContext />}>
@@ -22,7 +27,12 @@ export default function DashboardPage() {
 
 async function DashboardForViewer() {
   const viewer = await requireViewer("/dashboard");
+  if (!viewer.role) return <RolePicker viewer={viewer} />;
+
+  const onboarded = await hasProfileForRole(viewer.id, viewer.role);
+  if (!onboarded) redirect("/onboarding");
+
+  if (viewer.role === "student") return <StudentHome viewer={viewer} />;
   if (viewer.role === "founder") return <FounderHome viewer={viewer} />;
-  if (viewer.role === "investor") return <InvestorHome viewer={viewer} />;
-  return <RolePicker viewer={viewer} />;
+  return <InvestorHome viewer={viewer} />;
 }

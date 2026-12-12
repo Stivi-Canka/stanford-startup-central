@@ -4,25 +4,35 @@ import { FollowingSkeleton, InvestorAsideSkeleton } from "@/components/dashboard
 import { investorTabs } from "@/components/dashboard/investor/states";
 import { FollowingView } from "@/components/dashboard/investor/views";
 import { DashboardProfileCard, DashboardWorkspace } from "@/components/dashboard/workspace";
-import type { Viewer } from "@/lib/auth";
+import { getOwnInvestorProfile, type Viewer } from "@/lib/auth";
+import { investorTypeLabel } from "@/lib/profiles";
 
 // The investor's dashboard, rendered by /dashboard for investor accounts:
 // shared 12-column workspace (8-col Following / Feed tabs + 4-col ProfileCard
-// aside). Modular so M2's Student dashboard plugs into the exact same layout.
+// aside with investor profile details and Edit profile / Settings links).
 
 export async function InvestorAside({ viewer }: { viewer: Viewer }) {
-  const follows = await listFollowedFolders(viewer.id);
+  const [profile, follows] = await Promise.all([
+    getOwnInvestorProfile(viewer.id),
+    listFollowedFolders(viewer.id),
+  ]);
+
+  const investorType = investorTypeLabel(profile?.investor_type);
+  const firm = profile?.firm_name?.trim() || null;
   const count = follows.ok ? follows.data.length : null;
-  const meta =
-    count !== null
-      ? [{ label: "Following", value: count === 1 ? "1 startup" : `${count} startups` }]
-      : undefined;
+
+  const meta = [
+    investorType ? { label: "Type", value: investorType } : null,
+    firm ? { label: "Firm", value: firm } : null,
+    count !== null ? { label: "Following", value: count === 1 ? "1 startup" : `${count} startups` } : null,
+  ].filter((row): row is { label: string; value: string } => row !== null);
 
   return (
     <DashboardProfileCard
       viewer={viewer}
-      meta={meta}
+      meta={meta.length > 0 ? meta : undefined}
       links={[
+        { href: "/dashboard/profile", label: "Edit profile" },
         { href: "/startups", label: "Browse startups" },
         { href: "/dashboard/account", label: "Settings" },
       ]}

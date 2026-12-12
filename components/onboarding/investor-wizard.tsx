@@ -1,0 +1,413 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { saveInvestorOnboarding, type ProfileActionState } from "@/app/actions/profiles";
+import { Button } from "@/components/paper/button";
+import { ChipGroup } from "@/components/paper/chips";
+import { Field, Input, Textarea } from "@/components/paper/field";
+import { Select } from "@/components/paper/select";
+import { StepTrack, type StepItem } from "@/components/paper/step-track";
+import { useToast } from "@/components/paper/toast";
+import { H1 } from "@/components/paper/tokens";
+import {
+  DISPLAY_NAME_MAX,
+  FIRM_DESCRIPTION_MAX,
+  FIRM_NAME_MAX,
+  INVESTOR_AFFILIATIONS,
+  INVESTOR_TYPES,
+  TITLE_MAX,
+  cleanMultiLine,
+  cleanSingleLine,
+  codePointLength,
+  hasControlCharacters,
+  isHttpsUrl,
+  isInvestorAffiliation,
+  isInvestorType,
+  isLinkedInUrl,
+  type InvestorProfile,
+} from "@/lib/profiles";
+import { SECTORS } from "@/lib/startups";
+import { cn } from "@/lib/utils";
+
+const STEPS: readonly StepItem[] = [
+  { id: "basics", label: "Basics" },
+  { id: "focus", label: "Focus & links" },
+];
+
+const INITIAL_STATE: ProfileActionState = { status: "idle" };
+
+function isNextRedirect(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "digest" in error &&
+    typeof (error as { digest?: unknown }).digest === "string" &&
+    (error as { digest: string }).digest.startsWith("NEXT_REDIRECT")
+  );
+}
+
+export function InvestorOnboarding({
+  initialDisplayName,
+  initialProfile,
+  initialStep = 0,
+}: {
+  initialDisplayName: string;
+  initialProfile: InvestorProfile | null;
+  initialStep?: number;
+}) {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [step, setStep] = useState(Math.max(0, Math.min(1, initialStep)));
+  const [saving, startSave] = useTransition();
+
+  // Step 1 (display name + investor type required; firm, title, affiliation optional)
+  const [displayName, setDisplayName] = useState(initialDisplayName);
+  const [investorType, setInvestorType] = useState(initialProfile?.investor_type ?? "");
+  const [firmName, setFirmName] = useState(initialProfile?.firm_name ?? "");
+  const [title, setTitle] = useState(initialProfile?.title ?? "");
+  const [affiliation, setAffiliation] = useState(initialProfile?.stanford_affiliation ?? "");
+
+  // Step 2 (optional focus & links)
+  const [industryFocus, setIndustryFocus] = useState<string[]>(initialProfile?.industry_focus ?? []);
+  const [firmDescription, setFirmDescription] = useState(initialProfile?.firm_description ?? "");
+  const [linkedinUrl, setLinkedinUrl] = useState(initialProfile?.linkedin_url ?? "");
+  const [firmWebsite, setFirmWebsite] = useState(initialProfile?.firm_website ?? "");
+
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+
+  function validateStep1(): boolean {
+    const next: Record<string, string> = {};
+    const name = cleanSingleLine(displayName);
+    if (!name) next.display_name = "Enter your name.";
+    else if (codePointLength(name) > DISPLAY_NAME_MAX) next.display_name = `Keep your name to ${DISPLAY_NAME_MAX} characters or fewer.`;
+    else if (hasControlCharacters(name)) next.display_name = "Remove hidden control characters from your name.";
+
+    if (!isInvestorType(investorType)) next.investor_type = "Choose your investor type.";
+
+    const firm = cleanSingleLine(firmName);
+    if (firm && codePointLength(firm) > FIRM_NAME_MAX) next.firm_name = `Keep the firm name to ${FIRM_NAME_MAX} characters or fewer.`;
+
+    const cleanTitle = cleanSingleLine(title);
+    if (cleanTitle && codePointLength(cleanTitle) > TITLE_MAX) next.title = `Keep your position to ${TITLE_MAX} characters or fewer.`;
+
+    if (affiliation && !isInvestorAffiliation(affiliation)) next.stanford_affiliation = "Choose a Stanford affiliation from the list.";
+
+    setErrors(next);
+    setFormError(null);
+    return Object.keys(next).length === 0;
+  }
+
+  function validateStep2(): boolean {
+    const next: Record<string, string> = {};
+    const desc = cleanMultiLine(firmDescription);
+    if (desc && codePointLength(desc) > FIRM_DESCRIPTION_MAX) {
+      next.firm_description = `Keep the description to ${FIRM_DESCRIPTION_MAX.toLocaleString("en-US")} characters or fewer.`;
+    }
+    const link = cleanSingleLine(linkedinUrl);
+    if (link && !isLinkedInUrl(link)) {
+      next.linkedin_url = "Enter a full LinkedIn URL starting with https://linkedin.com/in/…";
+    }
+    const site = cleanSingleLine(firmWebsite);
+    if (site && !isHttpsUrl(site)) {
+      next.firm_website = "Enter a full URL starting with https://, like https://example.com.";
+    }
+    setErrors(next);
+    setFormError(null);
+    return Object.keys(next).length === 0;
+  }
+
+  function submitFinal(includeStep2: boolean) {
+    if (saving) return;
+    if (!validateStep1()) {
+      setStep(0);
+      return;
+    }
+    if (includeStep2 && !validateStep2()) return;
+
+    const fd = new FormData();
+    fd.set("display_name", cleanSingleLine(displayName));
+    fd.set("investor_type", investorType);
+    fd.set("firm_name", cleanSingleLine(firmName));
+    fd.set("title", cleanSingleLine(title));
+    fd.set("stanford_affiliation", affiliation);
+    if (includeStep2) {
+      fd.set("industry_focus_present", "1");
+      industryFocus.forEach((v) => fd.append("industry_focus", v));
+      fd.set("firm_description", cleanMultiLine(firmDescription));
+      fd.set("linkedin_url", cleanSingleLine(linkedinUrl));
+      fd.set("firm_website", cleanSingleLine(firmWebsite));
+    }
+    fd.set("complete", "1");
+
+    setErrors({});
+    setFormError(null);
+    startSave(async () => {
+      try {
+        const res = await saveInvestorOnboarding(INITIAL_STATE, fd);
+        if (res.status === "error") {
+          const fieldErrors = res.errors ?? {};
+          setErrors(fieldErrors);
+          setFormError(res.message ?? "Couldn't save your profile. Please try again.");
+          if (
+            fieldErrors.display_name ||
+            fieldErrors.investor_type ||
+            fieldErrors.firm_name ||
+            fieldErrors.title ||
+            fieldErrors.stanford_affiliation
+          ) {
+            setStep(0);
+          }
+          return;
+        }
+        toast({ tone: "ok", message: "Investor profile ready." });
+        router.replace("/dashboard");
+      } catch (error) {
+        if (isNextRedirect(error)) {
+          toast({ tone: "ok", message: "Investor profile ready." });
+          throw error;
+        }
+        setFormError("Couldn't save your profile. Please try again.");
+      }
+    });
+  }
+
+  return (
+    <div className="space-y-6">
+      <StepTrack
+        steps={STEPS}
+        current={step}
+        ariaLabel="Investor onboarding progress"
+        onStepSelect={(index) => {
+          if (!saving && index < step) setStep(index);
+        }}
+      />
+
+      {step === 0 && (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (validateStep1()) setStep(1);
+          }}
+          noValidate
+          className="space-y-5"
+        >
+          <div>
+            <h1 className={cn(H1, "text-[26px] leading-[30px] sm:text-[30px] sm:leading-[34px]")}>
+              Set up your investor profile
+            </h1>
+            <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
+              Your investor profile is private to you. Add the essentials now and fill in the rest anytime.
+            </p>
+          </div>
+
+          <Field id="investor-display-name" label="Full name" error={errors.display_name}>
+            {(control) => (
+              <Input
+                {...control}
+                name="display_name"
+                autoComplete="name"
+                maxLength={DISPLAY_NAME_MAX}
+                placeholder="Jordan Patel"
+                required
+                value={displayName}
+                onChange={(e) => {
+                  setDisplayName(e.target.value);
+                  if (errors.display_name) setErrors((prev) => ({ ...prev, display_name: "" }));
+                }}
+              />
+            )}
+          </Field>
+
+          <Select
+            id="investor-type"
+            name="investor_type"
+            label="Investor type"
+            placeholder="Select investor type"
+            options={INVESTOR_TYPES}
+            value={investorType}
+            error={errors.investor_type}
+            onChange={(e) => {
+              setInvestorType(e.target.value);
+              if (errors.investor_type) setErrors((prev) => ({ ...prev, investor_type: "" }));
+            }}
+          />
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field id="investor-firm" label="Firm or organization" tag="Optional" error={errors.firm_name}>
+              {(control) => (
+                <Input
+                  {...control}
+                  name="firm_name"
+                  maxLength={FIRM_NAME_MAX}
+                  placeholder="Sequoia, Independent…"
+                  value={firmName}
+                  onChange={(e) => {
+                    setFirmName(e.target.value);
+                    if (errors.firm_name) setErrors((prev) => ({ ...prev, firm_name: "" }));
+                  }}
+                />
+              )}
+            </Field>
+
+            <Field id="investor-title" label="Position or title" tag="Optional" error={errors.title}>
+              {(control) => (
+                <Input
+                  {...control}
+                  name="title"
+                  maxLength={TITLE_MAX}
+                  placeholder="Partner, Principal, Angel…"
+                  value={title}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    if (errors.title) setErrors((prev) => ({ ...prev, title: "" }));
+                  }}
+                />
+              )}
+            </Field>
+          </div>
+
+          <Select
+            id="investor-affiliation"
+            name="stanford_affiliation"
+            label="Stanford affiliation"
+            tag="Optional"
+            placeholder="Select if applicable"
+            placeholderDisabled={false}
+            options={INVESTOR_AFFILIATIONS}
+            value={affiliation}
+            error={errors.stanford_affiliation}
+            onChange={(e) => {
+              setAffiliation(e.target.value);
+              if (errors.stanford_affiliation) setErrors((prev) => ({ ...prev, stanford_affiliation: "" }));
+            }}
+          />
+
+          {formError && (
+            <p role="alert" className="text-sm leading-5 text-danger">
+              {formError}
+            </p>
+          )}
+
+          <div className="flex items-center justify-end gap-3 border-t border-rule pt-5">
+            <Button type="submit" disabled={saving}>
+              Continue
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {step === 1 && (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            submitFinal(true);
+          }}
+          noValidate
+          className="space-y-5"
+        >
+          <div>
+            <h1 className={cn(H1, "text-[26px] leading-[30px] sm:text-[30px] sm:leading-[34px]")}>
+              Focus areas and links
+            </h1>
+            <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
+              Optional. You can skip and edit these later in Profile.
+            </p>
+          </div>
+
+          <ChipGroup
+            legend="Industry focus"
+            options={SECTORS}
+            value={industryFocus}
+            onChange={setIndustryFocus}
+            error={errors.industry_focus}
+            disabled={saving}
+          />
+
+          <Field
+            id="investor-firm-description"
+            label="Firm or organization description"
+            tag="Optional"
+            count={codePointLength(firmDescription)}
+            max={FIRM_DESCRIPTION_MAX}
+            error={errors.firm_description}
+          >
+            {(control) => (
+              <Textarea
+                {...control}
+                name="firm_description"
+                maxLength={FIRM_DESCRIPTION_MAX}
+                placeholder="Stage focus, check size, or what you like to back…"
+                value={firmDescription}
+                onChange={(e) => {
+                  setFirmDescription(e.target.value);
+                  if (errors.firm_description) setErrors((prev) => ({ ...prev, firm_description: "" }));
+                }}
+                className="min-h-[112px]"
+              />
+            )}
+          </Field>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field id="investor-linkedin" label="LinkedIn URL" tag="Optional" error={errors.linkedin_url}>
+              {(control) => (
+                <Input
+                  {...control}
+                  name="linkedin_url"
+                  type="url"
+                  inputMode="url"
+                  spellCheck={false}
+                  placeholder="https://linkedin.com/in/…"
+                  value={linkedinUrl}
+                  onChange={(e) => {
+                    setLinkedinUrl(e.target.value);
+                    if (errors.linkedin_url) setErrors((prev) => ({ ...prev, linkedin_url: "" }));
+                  }}
+                />
+              )}
+            </Field>
+
+            <Field id="investor-website" label="Firm website" tag="Optional" error={errors.firm_website}>
+              {(control) => (
+                <Input
+                  {...control}
+                  name="firm_website"
+                  type="url"
+                  inputMode="url"
+                  spellCheck={false}
+                  placeholder="https://firm.com"
+                  value={firmWebsite}
+                  onChange={(e) => {
+                    setFirmWebsite(e.target.value);
+                    if (errors.firm_website) setErrors((prev) => ({ ...prev, firm_website: "" }));
+                  }}
+                />
+              )}
+            </Field>
+          </div>
+
+          {formError && (
+            <p role="alert" className="text-sm leading-5 text-danger">
+              {formError}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-5">
+            <Button variant="quiet" onClick={() => setStep(0)} disabled={saving}>
+              Back
+            </Button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button variant="secondary" onClick={() => submitFinal(false)} disabled={saving}>
+                Skip &amp; finish
+              </Button>
+              <Button type="submit" loading={saving} loadingLabel="Saving…">
+                Complete setup
+              </Button>
+            </div>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

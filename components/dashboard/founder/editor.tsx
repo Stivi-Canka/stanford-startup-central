@@ -15,8 +15,9 @@ import {
 } from "@/components/dashboard/founder/startup-model";
 import { DashboardWorkspace } from "@/components/dashboard/workspace";
 import { Button } from "@/components/paper/button";
+import { ChipGroup } from "@/components/paper/chips";
 import { DOSSIER_MARK_SIZE } from "@/components/paper/dossier";
-import { CharCount, ChoiceChips } from "@/components/paper/field";
+import { CharCount, ChoiceChips, Field, Textarea } from "@/components/paper/field";
 import { StartupFolder } from "@/components/paper/folder";
 import { StartupMark } from "@/components/paper/mark";
 import {
@@ -32,12 +33,15 @@ import { useToast } from "@/components/paper/toast";
 import { Switch } from "@/components/paper/toggle";
 import { H1, LABEL, LEDE, LINK, META, TOUCH_LINK } from "@/components/paper/tokens";
 import {
-  charLength,
-  formatAdded,
+  DESCRIPTION_MAX_WORDS,
+  LOOKING_FOR_DISPLAY_OPTIONS,
   MAX_SECTORS,
   ONE_LINER_MAX,
   SECTORS,
   STAGES,
+  charLength,
+  countWords,
+  formatAdded,
   startupHref,
   type Sector,
   type Startup,
@@ -60,9 +64,12 @@ export type EditorStartup = Pick<
   | "slug"
   | "name"
   | "one_liner"
+  | "description"
   | "website"
+  | "demo_url"
   | "stage"
   | "sectors"
+  | "looking_for"
   | "location"
   | "founded_year"
   | "team_size"
@@ -93,25 +100,34 @@ const withKeys = (values: StartupValues, start: number): Draft => ({
 });
 const toValues = (draft: Draft): StartupValues => ({
   ...draft,
-  founders: draft.founders.map(({ name, program }) => ({ name, program })),
+  founders: draft.founders.map(({ name, role, affiliation, linkedin, program }) => ({
+    name,
+    role,
+    affiliation,
+    linkedin,
+    program,
+  })),
 });
-/** As saved: founder rows with nothing typed are dropped. */
+/** As saved: completely empty founder rows are dropped. */
 const tidy = (values: StartupValues): StartupValues => ({
   ...values,
-  founders: values.founders.filter((f) => f.name || f.program),
+  founders: values.founders.filter((f) => f.name || f.role || f.affiliation || f.linkedin || f.program),
 });
-/** A comparable form of the values (sector order doesn't matter). */
+/** A comparable form of the values (chip order doesn't matter). */
 const snapshot = (v: StartupValues) =>
   JSON.stringify([
     v.name,
     v.one_liner,
+    v.description,
     v.website,
+    v.demo_url,
     v.stage,
     [...v.sectors].sort(),
+    [...v.looking_for].sort(),
     v.location,
     v.founded_year,
     v.team_size,
-    v.founders.map((f) => [f.name, f.program]),
+    v.founders.map((f) => [f.name, f.role, f.affiliation, f.linkedin, f.program]),
     v.raising,
   ]);
 
@@ -260,6 +276,7 @@ export function FounderEditor({
   const stageName = STAGES.find((s) => s.value === draft.stage)?.label ?? "Not set";
   const raisingName = RAISING.find((r) => r.value === draft.raising)?.label ?? "Not saying";
   const oneLinerCount = charLength(oneLine(draft.one_liner));
+  const descriptionWords = countWords(draft.description);
   const team = draft.team_size.trim();
 
   const barShown = creating || dirty || pending || note !== null || formError !== null;
@@ -376,8 +393,33 @@ export function FounderEditor({
                 {visibilityState.message}
               </p>
 
+              {/* Description (optional, max 200 words, live word count). */}
+              <div className="mt-8 border-t border-rule pt-6">
+                <Field
+                  id={`${ids}-description`}
+                  label="Description"
+                  tag="Optional"
+                  hint="Plain text. Shown on your public dossier."
+                  count={descriptionWords}
+                  max={DESCRIPTION_MAX_WORDS}
+                  countUnit="words"
+                  error={errors.description}
+                >
+                  {(control) => (
+                    <Textarea
+                      {...control}
+                      name="description"
+                      value={draft.description}
+                      onChange={(e) => set("description", e.target.value)}
+                      placeholder="What are you building, who is it for, and what traction or milestones have you hit?"
+                      className="min-h-32"
+                    />
+                  )}
+                </Field>
+              </div>
+
               {/* The record: label/value rows, as the dossier draws them. */}
-              <div className="mt-8 grid border-t border-rule [@container(min-width:680px)]:grid-cols-2 [@container(min-width:680px)]:gap-x-10">
+              <div className="mt-6 grid border-t border-rule [@container(min-width:680px)]:grid-cols-2 [@container(min-width:680px)]:gap-x-10">
                 <EditRow label="Stage" error={errors.stage} errorId={err("stage")}>
                   <input type="hidden" name="stage" value={draft.stage} />
                   <Menu>
@@ -456,6 +498,21 @@ export function FounderEditor({
                     className={INLINE_VALUE}
                   />
                 </EditRow>
+                <EditRow id={`${ids}-demo_url`} label="Demo link" error={errors.demo_url} errorId={err("demo_url")}>
+                  <input
+                    id={`${ids}-demo_url`}
+                    name="demo_url"
+                    type="url"
+                    inputMode="url"
+                    value={draft.demo_url}
+                    onChange={(e) => set("demo_url", e.target.value)}
+                    placeholder="https://"
+                    autoComplete="off"
+                    aria-invalid={invalid("demo_url")}
+                    aria-describedby={err("demo_url")}
+                    className={INLINE_VALUE}
+                  />
+                </EditRow>
                 <EditRow id={`${ids}-founded_year`} label="Founded" error={errors.founded_year} errorId={err("founded_year")}>
                   <input
                     id={`${ids}-founded_year`}
@@ -501,6 +558,18 @@ export function FounderEditor({
                     className="[&>legend]:font-normal [&>legend]:text-ink-3"
                   />
                   <InlineError id={err("sectors")}>{errors.sectors}</InlineError>
+                </div>
+                <div className="border-b border-rule py-3 [@container(min-width:680px)]:col-span-2">
+                  {/* Marker ensures clearing all chips still sends looking_for_present so server saves []. */}
+                  <input type="hidden" name="looking_for_present" value="1" />
+                  <ChipGroup
+                    name="looking_for"
+                    legend="Looking for connections with"
+                    options={LOOKING_FOR_DISPLAY_OPTIONS}
+                    value={draft.looking_for}
+                    onChange={(next) => set("looking_for", next)}
+                    error={errors.looking_for}
+                  />
                 </div>
                 <div className="border-b border-rule py-4 [@container(min-width:680px)]:col-span-2">
                   <p className={cn(META, "mb-2")}>Logo</p>

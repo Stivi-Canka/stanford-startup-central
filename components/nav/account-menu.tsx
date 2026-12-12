@@ -35,6 +35,9 @@ export function AccountMenu({ name, email }: { name: string; email: string | nul
             <Link href="/dashboard">Dashboard</Link>
           </MenuItem>
           <MenuItem asChild>
+            <Link href="/dashboard/profile">Profile</Link>
+          </MenuItem>
+          <MenuItem asChild>
             <Link href="/dashboard/account">Settings</Link>
           </MenuItem>
           <MenuSeparator />

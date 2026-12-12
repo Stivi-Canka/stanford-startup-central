@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
 import { authErrorMessage } from "@/components/auth/auth-errors";
-import { authHref, confirmUrl, destinationAfterAuth, roleFromParam } from "@/components/auth/landing";
+import { authHref, confirmUrl, roleFromParam, safeNextPath } from "@/components/auth/landing";
 import { PasswordInput } from "@/components/auth/password-input";
 import { PASSWORD_HINT, PASSWORD_MIN, passwordProblem } from "@/components/auth/passwords";
 import { rememberSignUp } from "@/components/auth/pending-sign-up";
@@ -28,11 +28,10 @@ export function SignUpFormFromParams() {
 }
 
 /**
- * Account type (required: Founder or Investor, nothing preselected unless
- * ?role= says so), email and password. The type goes in the sign-up metadata,
- * where the profiles trigger picks it up. With email confirmation on (the
- * default), the next stop is "Check your email"; the link in that email leads
- * through /auth/confirm to ?next= or the dashboard.
+ * Account type (required: Student, Founder, or Investor; nothing preselected
+ * unless ?role= says so), email, and password. The type goes in sign-up
+ * metadata where the profiles trigger picks it up. With email confirmation on,
+ * the confirmation link routes through /auth/confirm to ?next= or /onboarding.
  */
 export function SignUpForm({ initialRole = null, next = null }: { initialRole?: Role | null; next?: string | null }) {
   const router = useRouter();
@@ -52,7 +51,7 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
     setError(null);
 
     if (!role) {
-      setRoleError("Choose Founder or Investor to continue.");
+      setRoleError("Choose Student, Founder, or Investor to continue.");
       firstRoleRef.current?.focus();
       return;
     }
@@ -63,7 +62,7 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
     }
 
     setPending(true);
-    const destination = destinationAfterAuth(next);
+    const destination = safeNextPath(next) ?? "/onboarding";
     const address = email.trim();
     try {
       const supabase = createClient();
@@ -71,7 +70,7 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
         email: address,
         password,
         options: {
-          // The profiles trigger stores this (founder or investor only).
+          // The profiles trigger stores this (student, founder, or investor).
           data: { role },
           emailRedirectTo: confirmUrl(window.location.origin, destination),
         },
@@ -83,7 +82,7 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
         return;
       }
       if (data.session) {
-        // Email confirmation is off: already signed in.
+        // Email confirmation is off: already signed in, head into onboarding.
         router.replace(destination);
         router.refresh();
         return;
@@ -113,7 +112,7 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
     >
       <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-5">
         <RoleChoice
-          legend="I'm signing up as"
+          legend="I'm joining as"
           value={role}
           onChange={(chosen) => {
             setRole(chosen);

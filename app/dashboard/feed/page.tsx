@@ -6,9 +6,10 @@ import { InvestorAside } from "@/components/dashboard/investor/investor-home";
 import { FeedSkeleton, InvestorAsideSkeleton } from "@/components/dashboard/investor/skeletons";
 import { FEED_PATH, investorTabs } from "@/components/dashboard/investor/states";
 import { FeedView } from "@/components/dashboard/investor/views";
+import { StudentAside } from "@/components/dashboard/student/student-home";
 import { DashboardWorkspace } from "@/components/dashboard/workspace";
 import { MastheadPage } from "@/components/masthead-page";
-import { getViewer, requireViewer } from "@/lib/auth";
+import { getViewer, hasProfileForRole, requireViewer } from "@/lib/auth";
 import { parseCursor } from "@/lib/follows-server";
 
 export const metadata: Metadata = {
@@ -18,14 +19,14 @@ export const metadata: Metadata = {
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-// The investor dashboard's Feed tab inside MastheadPage + 12-column
-// DashboardWorkspace: updates from followed startups, newest first, 20 a page.
+// Feed tab shared by Student and Investor dashboards inside MastheadPage +
+// 12-column DashboardWorkspace: updates from followed startups, newest first.
 export default function FeedPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <MastheadPage title="Dashboard" context={<DashboardContext />}>
       <DashboardWorkspace
         tabs={investorTabs("feed")}
-        tabsLabel="Investor dashboard"
+        tabsLabel="Dashboard sections"
         main={
           <Suspense fallback={<FeedSkeleton />}>
             <Feed searchParams={searchParams} />
@@ -43,7 +44,9 @@ export default function FeedPage({ searchParams }: { searchParams: SearchParams 
 
 async function Feed({ searchParams }: { searchParams: SearchParams }) {
   const viewer = await requireViewer(FEED_PATH);
-  if (viewer.role !== "investor") redirect("/dashboard");
+  if (viewer.role !== "student" && viewer.role !== "investor") redirect("/dashboard");
+  const onboarded = await hasProfileForRole(viewer.id, viewer.role);
+  if (!onboarded) redirect("/onboarding");
 
   const { before: rawBefore } = await searchParams;
   let before: string | null = null;
@@ -58,6 +61,8 @@ async function Feed({ searchParams }: { searchParams: SearchParams }) {
 
 async function FeedAside() {
   const viewer = await getViewer();
-  if (!viewer || viewer.role !== "investor") return null;
-  return <InvestorAside viewer={viewer} />;
+  if (!viewer) return null;
+  if (viewer.role === "student") return <StudentAside viewer={viewer} />;
+  if (viewer.role === "investor") return <InvestorAside viewer={viewer} />;
+  return null;
 }

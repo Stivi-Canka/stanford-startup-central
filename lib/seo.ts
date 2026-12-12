@@ -31,4 +31,4 @@ export function absoluteUrl(path = "/"): string {
 export const CRAWL_DISALLOW = ["/dashboard", "/auth"];
 
 /** When /privacy last changed (ISO date): shown on the page and used as its sitemap lastModified. */
-export const PRIVACY_LAST_UPDATED = "2026-12-08";
+export const PRIVACY_LAST_UPDATED = "2026-12-12";

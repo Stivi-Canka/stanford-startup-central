@@ -1,14 +1,16 @@
 "use client";
 
+import { BookOpen, FolderPlus, GraduationCap } from "lucide-react";
+import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { changePassword, updateAccountType, updateDisplayName, type AccountFormState } from "@/app/actions/account";
 import { PASSWORD_HINT, PASSWORD_MIN } from "@/components/auth/passwords";
-import { PaperRoleChoice } from "@/components/auth/role-picker-form";
-import { Button } from "@/components/paper/button";
+import { Button, buttonClass } from "@/components/paper/button";
+import { ChoiceList, type ChoiceOption } from "@/components/paper/choice-list";
 import { Field, Input } from "@/components/paper/field";
 import { useToast } from "@/components/paper/toast";
 import { FOCUS, META } from "@/components/paper/tokens";
-import { DISPLAY_NAME_MAX, type Role } from "@/lib/profiles";
+import { DISPLAY_NAME_MAX, roleLabel, type Role } from "@/lib/profiles";
 import { charLength } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +20,27 @@ import { cn } from "@/lib/utils";
 // failed save keeps what was typed (form actions reset the fields).
 
 const INITIAL: AccountFormState = { status: "idle" };
+
+const ACCOUNT_TYPE_OPTIONS: readonly ChoiceOption<Role>[] = [
+  {
+    value: "student",
+    title: "Student",
+    description: "Follow startups, build your profile and upload a resume.",
+    icon: GraduationCap,
+  },
+  {
+    value: "founder",
+    title: "Founder",
+    description: "List your startup and share progress updates.",
+    icon: FolderPlus,
+  },
+  {
+    value: "investor",
+    title: "Investor",
+    description: "Follow startups and read their updates.",
+    icon: BookOpen,
+  },
+];
 
 function useSubmitInTransition(formAction: (data: FormData) => void) {
   const [, startTransition] = useTransition();
@@ -76,21 +99,38 @@ function SaveRow({ label, state, pending }: { label: string; state: AccountFormS
 export function AccountTypeForm({ current }: { current: Role | null }) {
   const [state, formAction, pending] = useActionState(updateAccountType, INITIAL);
   const onSubmit = useSubmitInTransition(formAction);
+  const [selected, setSelected] = useState<Role | null>(current);
   useToastOnSave(state);
 
   return (
     <form action={formAction} onSubmit={onSubmit} className="flex flex-col gap-5">
       <div>
-        <PaperRoleChoice
+        <ChoiceList
+          name="role"
           legend="Account type"
           hideLegend
-          defaultValue={current}
+          columns={3}
+          options={ACCOUNT_TYPE_OPTIONS}
+          value={selected}
+          onChange={setSelected}
           error={state.status === "error" ? state.message : null}
           disabled={pending}
         />
-        <p className={cn(META, "mt-2")}>Only changes which dashboard you see. Nothing is deleted.</p>
+        <p className={cn(META, "mt-2")}>
+          Switching changes which dashboard you see. Each account type&apos;s saved profile answers are kept.
+        </p>
       </div>
       <SaveRow label="Save account type" state={state} pending={pending} />
+      {state.status === "ok" && state.needsOnboarding && state.role && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-paper border border-rule bg-paper-board px-4 py-3">
+          <p className="mr-auto text-sm leading-5 text-ink">
+            Finish setting up your {roleLabel(state.role).toLowerCase()} profile to unlock your dashboard.
+          </p>
+          <Link href="/onboarding" className={buttonClass({ variant: "primary", size: "sm" })}>
+            Continue to onboarding
+          </Link>
+        </div>
+      )}
     </form>
   );
 }

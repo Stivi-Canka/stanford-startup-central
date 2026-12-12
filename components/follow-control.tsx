@@ -3,9 +3,10 @@ import { getViewer } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * FollowButton with the viewer's state filled in on the server. Reads the
- * session cookie, so render it inside <Suspense> (a plain "Follow" link to sign
- * in makes a good fallback: <FollowButton viewer="signed-out" ... />).
+ * FollowButton with the viewer's state filled in on the server. Both students
+ * and investors can follow startups; founders don't follow. Reads the session
+ * cookie, so render it inside <Suspense> (a plain "Follow" link to sign in
+ * makes a good fallback: <FollowButton viewer="signed-out" ... />).
  */
 export async function FollowControl({
   startupId,
@@ -24,8 +25,9 @@ export async function FollowControl({
   let kind: FollowViewer = "signed-out";
   let following = false;
   if (viewer) {
-    kind = viewer.role ?? "no-role";
-    if (viewer.role === "investor") {
+    if (viewer.role === "investor" || viewer.role === "student") {
+      // Students and investors share the same interactive Follow control.
+      kind = "investor";
       const supabase = await createClient();
       const { data, error } = await supabase
         .from("follows")
@@ -35,6 +37,8 @@ export async function FollowControl({
         .maybeSingle();
       if (error) console.error("Loading follow state failed:", error.code, error.message);
       following = Boolean(data);
+    } else {
+      kind = viewer.role ?? "no-role";
     }
   }
   return (

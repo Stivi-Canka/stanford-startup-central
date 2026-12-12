@@ -1,4 +1,4 @@
-import { LogOut, Settings } from "lucide-react";
+import { LogOut, Settings, UserRound } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/actions/auth";
@@ -79,6 +79,12 @@ async function MenuSignedIn() {
       <li className="mt-4">
         <p className={MENU_CAPTION}>Signed in as {nameOf(viewer)}</p>
         <ul className="mt-1">
+          <li>
+            <NavLink href="/dashboard/profile" section="profile" className={row.base} currentClassName={row.current}>
+              <UserRound aria-hidden="true" strokeWidth={1.5} />
+              Profile
+            </NavLink>
+          </li>
           <li>
             <NavLink href="/dashboard/account" section="settings" className={row.base} currentClassName={row.current}>
               <Settings aria-hidden="true" strokeWidth={1.5} />

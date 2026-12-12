@@ -4,18 +4,16 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { authErrorMessage } from "@/components/auth/auth-errors";
 import { passwordProblem } from "@/components/auth/passwords";
-import { getViewer, signInPath } from "@/lib/auth";
-import { DISPLAY_NAME_MAX, isRole, roleLabel, type Role } from "@/lib/profiles";
+import { getViewer, hasProfileForRole, signInPath } from "@/lib/auth";
+import { DISPLAY_NAME_MAX, hasControlCharacters, isRole, roleLabel, type Role } from "@/lib/profiles";
 import { charLength } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
 
 // The signed-in account's own settings: account type (public.profiles.role),
 // display name and password. Every action checks the session on the server and
 // writes only the viewer's own row; RLS ("own row only") is the final guard.
-// The account type is a dashboard preference, never authorization.
-//
-// The forms use useActionState, so each action takes the previous state first
-// and works as a plain form post before JavaScript loads.
+// The account type is a dashboard preference, never authorization. Switching
+// types preserves all saved student/founder/investor profile rows.
 
 export type AccountFormState = {
   status: "idle" | "ok" | "error";
@@ -25,6 +23,8 @@ export type AccountFormState = {
   /** The value to show after saving or a failed save (display name). */
   value?: string;
   role?: Role;
+  /** True when the newly selected role has no saved profile row yet. */
+  needsOnboarding?: boolean;
 };
 
 const SIGNED_OUT: AccountFormState = { status: "error", message: "Your session has ended. Sign in again, then retry." };
@@ -50,29 +50,22 @@ async function saveProfile(userId: string, changes: { role?: Role; display_name?
   return retryError;
 }
 
-/** C0 and C1 control characters (other than the whitespace already collapsed). */
-function hasControlCharacters(value: string) {
-  return [...value].some((c) => {
-    const code = c.codePointAt(0) ?? 0;
-    return code < 0x20 || (code >= 0x7f && code <= 0x9f);
-  });
-}
-
 function readRole(formData: FormData): Role | null {
   const role = formData.get("role");
   return isRole(role) ? role : null;
 }
 
 /**
- * The dashboard's first-visit picker (accounts without a type): save the
- * choice, then show /dashboard for it.
+ * First-visit account type picker (accounts without a type): save the choice,
+ * then go straight to /onboarding if they haven't completed onboarding for that
+ * role yet, otherwise /dashboard.
  */
 export async function setRole(_prev: AccountFormState, formData: FormData): Promise<AccountFormState> {
   const viewer = await getViewer();
-  if (!viewer) redirect(signInPath("/dashboard"));
+  if (!viewer) redirect(signInPath("/onboarding"));
 
   const role = readRole(formData);
-  if (!role) return { status: "error", field: "role", message: "Choose Founder or Investor." };
+  if (!role) return { status: "error", field: "role", message: "Choose Student, Founder, or Investor." };
 
   const error = await saveProfile(viewer.id, { role });
   if (error) {
@@ -80,17 +73,18 @@ export async function setRole(_prev: AccountFormState, formData: FormData): Prom
     return { status: "error", field: "role", message: "Couldn't save your account type. Please try again." };
   }
 
+  const onboarded = await hasProfileForRole(viewer.id, role);
   revalidatePath("/", "layout");
-  redirect("/dashboard");
+  redirect(onboarded ? "/dashboard" : "/onboarding");
 }
 
-/** Settings: switch between founder and investor. Nothing else changes. */
+/** Settings: switch between Student, Founder, and Investor. All saved role profiles are preserved. */
 export async function updateAccountType(_prev: AccountFormState, formData: FormData): Promise<AccountFormState> {
   const viewer = await getViewer();
   if (!viewer) return SIGNED_OUT;
 
   const role = readRole(formData);
-  if (!role) return { status: "error", field: "role", message: "Choose Founder or Investor." };
+  if (!role) return { status: "error", field: "role", message: "Choose Student, Founder, or Investor." };
 
   const error = await saveProfile(viewer.id, { role });
   if (error) {
@@ -98,9 +92,18 @@ export async function updateAccountType(_prev: AccountFormState, formData: FormD
     return { status: "error", field: "role", message: "Couldn't save your account type. Please try again." };
   }
 
-  // Header, dashboard and follow buttons all read the type.
+  const needsOnboarding = !(await hasProfileForRole(viewer.id, role));
+
+  // Header, dashboard, onboarding and follow controls all read the active role.
   revalidatePath("/", "layout");
-  return { status: "ok", role, message: `Saved. Your account type is now ${roleLabel(role)}.` };
+  return {
+    status: "ok",
+    role,
+    needsOnboarding,
+    message: needsOnboarding
+      ? `Saved. Your account type is now ${roleLabel(role)}. Complete your ${roleLabel(role).toLowerCase()} onboarding from your dashboard.`
+      : `Saved. Your account type is now ${roleLabel(role)}.`,
+  };
 }
 
 /** Settings: the optional display name. Trimmed; empty clears it. */

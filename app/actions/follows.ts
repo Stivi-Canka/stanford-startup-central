@@ -6,21 +6,21 @@ import { isUuid } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
 
 // Following and unfollowing a startup (public.follows). Follows are private:
-// RLS lets people see and change only their own. Only investor accounts follow
-// (the dashboards are built around it); RLS doesn't need the role, because a
-// follow only ever affects the follower.
+// RLS lets people see and change only their own. Both student and investor
+// accounts follow startups (their dashboards include Following and Feed); RLS
+// enforces ownership via auth.uid() rather than role.
 
 export type FollowResult = { ok: true; following: boolean } | { ok: false; error: string };
 
-/** Follow (`follow: true`) or unfollow a listed startup as the signed-in investor. */
+/** Follow (`follow: true`) or unfollow a listed startup as the signed-in student or investor. */
 export async function setFollowing(startupId: string, follow: boolean): Promise<FollowResult> {
   if (!isUuid(startupId) || typeof follow !== "boolean") {
     return { ok: false, error: "That startup couldn't be found." };
   }
   const viewer = await getViewer();
   if (!viewer) return { ok: false, error: "Sign in to follow startups." };
-  if (viewer.role !== "investor") {
-    return { ok: false, error: "Following is for investor accounts. You can switch in Settings." };
+  if (viewer.role !== "investor" && viewer.role !== "student") {
+    return { ok: false, error: "Following is for student and investor accounts. You can switch in Settings." };
   }
 
   const supabase = await createClient();

@@ -6,7 +6,7 @@ import { FounderUpdatesHome } from "@/components/dashboard/founder/founder-home"
 import { FOUNDER_UPDATES_PATH } from "@/components/dashboard/founder/states";
 import { DashboardSkeleton } from "@/components/dashboard/skeleton";
 import { MastheadPage } from "@/components/masthead-page";
-import { requireViewer } from "@/lib/auth";
+import { hasProfileForRole, requireViewer } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Updates",
@@ -28,5 +28,7 @@ export default function FounderUpdatesPage() {
 async function FounderUpdates() {
   const viewer = await requireViewer(FOUNDER_UPDATES_PATH);
   if (viewer.role !== "founder") redirect("/dashboard");
+  const onboarded = await hasProfileForRole(viewer.id, "founder");
+  if (!onboarded) redirect("/onboarding");
   return <FounderUpdatesHome viewer={viewer} />;
 }

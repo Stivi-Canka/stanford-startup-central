@@ -7,45 +7,64 @@ import { UpdatesSection } from "@/components/dashboard/founder/updates";
 import { DashboardProfileCard, DashboardWorkspace } from "@/components/dashboard/workspace";
 import { StartupFolder } from "@/components/paper/folder";
 import { LABEL, LINK, TOUCH_LINK } from "@/components/paper/tokens";
-import type { Viewer } from "@/lib/auth";
+import { getOwnFounderProfile, type Viewer } from "@/lib/auth";
+import { founderAffiliationLabel, founderRoleLabel, type FounderProfile } from "@/lib/profiles";
 import { startupHref } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 
 // The founder's dashboard views (rendered inside <Suspense>):
 // - FounderHome (/dashboard): Startup tab (in-place dossier editor) + aside
-//   with ProfileCard and live StartupFolder preview.
+//   with ProfileCard (personal profile + startup summary) and live StartupFolder.
 // - FounderUpdatesHome (/dashboard/startup/updates): Updates tab (composer and
 //   newest-first updates list) + the same persistent aside.
 
 function FounderProfileCard({
   viewer,
+  profile,
   startup,
   updatesTotal,
 }: {
   viewer: Viewer;
+  profile: FounderProfile | null;
   startup: OwnStartup | null;
   updatesTotal: number;
 }) {
-  const meta = startup
-    ? [
-        { label: "Startup", value: startup.name.trim() || "Untitled startup" },
-        { label: "Visibility", value: startup.listed ? "Listed in catalogue" : "Hidden" },
-        { label: "Updates", value: updatesTotal === 1 ? "1 update" : `${updatesTotal} updates` },
-      ]
-    : [{ label: "Startup", value: "Not listed yet" }];
+  const personalRole = founderRoleLabel(profile?.current_role);
+  const affiliation = founderAffiliationLabel(profile?.stanford_affiliation);
+  const personalSummary = [personalRole, affiliation].filter(Boolean).join(", ") || null;
+
+  const meta = [
+    personalSummary ? { label: "Profile", value: personalSummary } : null,
+    startup
+      ? { label: "Startup", value: startup.name.trim() || "Untitled startup" }
+      : { label: "Startup", value: "Not listed yet" },
+    startup
+      ? { label: "Visibility", value: startup.listed ? "Listed in catalogue" : "Hidden" }
+      : null,
+    startup
+      ? { label: "Updates", value: updatesTotal === 1 ? "1 update" : `${updatesTotal} updates` }
+      : null,
+  ].filter((row): row is { label: string; value: string } => row !== null);
 
   const links = startup
     ? [
+        { href: "/dashboard/profile", label: "Edit profile" },
         { href: startupHref(startup.slug), label: "Public dossier" },
         { href: "/dashboard/account", label: "Settings" },
       ]
-    : [{ href: "/dashboard/account", label: "Settings" }];
+    : [
+        { href: "/dashboard/profile", label: "Edit profile" },
+        { href: "/dashboard/account", label: "Settings" },
+      ];
 
   return <DashboardProfileCard viewer={viewer} meta={meta} links={links} />;
 }
 
 export async function FounderHome({ viewer }: { viewer: Viewer }) {
-  const result = await loadOwnStartup(viewer.id);
+  const [result, founderProfile] = await Promise.all([
+    loadOwnStartup(viewer.id),
+    getOwnFounderProfile(viewer.id),
+  ]);
   if (result.status === "error") return <LoadError what="your startup" retryHref="/dashboard" />;
 
   // loadOwnStartup went through createClient(), which awaited io(): reading the clock is fine here.
@@ -58,7 +77,7 @@ export async function FounderHome({ viewer }: { viewer: Viewer }) {
         startup={null}
         updatesTotal={0}
         maxYear={maxYear}
-        profileCard={<FounderProfileCard viewer={viewer} startup={null} updatesTotal={0} />}
+        profileCard={<FounderProfileCard viewer={viewer} profile={founderProfile} startup={null} updatesTotal={0} />}
       />
     );
   }
@@ -75,13 +94,18 @@ export async function FounderHome({ viewer }: { viewer: Viewer }) {
       startup={startup}
       updatesTotal={updatesTotal}
       maxYear={maxYear}
-      profileCard={<FounderProfileCard viewer={viewer} startup={startup} updatesTotal={updatesTotal} />}
+      profileCard={
+        <FounderProfileCard viewer={viewer} profile={founderProfile} startup={startup} updatesTotal={updatesTotal} />
+      }
     />
   );
 }
 
 export async function FounderUpdatesHome({ viewer }: { viewer: Viewer }) {
-  const result = await loadOwnStartup(viewer.id);
+  const [result, founderProfile] = await Promise.all([
+    loadOwnStartup(viewer.id),
+    getOwnFounderProfile(viewer.id),
+  ]);
   if (result.status === "error") return <LoadError what="your updates" retryHref={FOUNDER_UPDATES_PATH} />;
 
   const startup = result.status === "ok" ? result.startup : null;
@@ -103,7 +127,7 @@ export async function FounderUpdatesHome({ viewer }: { viewer: Viewer }) {
       }
       aside={
         <>
-          <FounderProfileCard viewer={viewer} startup={startup} updatesTotal={updatesTotal} />
+          <FounderProfileCard viewer={viewer} profile={founderProfile} startup={startup} updatesTotal={updatesTotal} />
           {startup && (
             <div>
               <p className={cn(LABEL, "mb-3")}>Your folder</p>

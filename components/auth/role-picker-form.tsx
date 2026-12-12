@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Check, FolderPlus, type LucideIcon } from "lucide-react";
+import { BookOpen, Check, FolderPlus, GraduationCap, type LucideIcon } from "lucide-react";
 import { startTransition, useActionState, useId } from "react";
 import { setRole, type AccountFormState } from "@/app/actions/account";
 import { Button } from "@/components/paper/button";
@@ -11,7 +11,11 @@ import { cn } from "@/lib/utils";
 const INITIAL: AccountFormState = { status: "idle" };
 
 /** The same icons as sign-up's choice (role-choice.tsx). */
-const ICONS: Record<Role, LucideIcon> = { founder: FolderPlus, investor: BookOpen };
+const ICONS: Record<Role, LucideIcon> = {
+  student: GraduationCap,
+  founder: FolderPlus,
+  investor: BookOpen,
+};
 
 /**
  * Submit in a transition instead of as a form action, so a failed save keeps
@@ -27,10 +31,10 @@ export function submitWithoutReset(formAction: (payload: FormData) => void) {
 }
 
 /**
- * Founder or Investor as two large paper cards: paper-board with a
+ * Student, Founder, or Investor as three paper cards: paper-board with a
  * rule-strong hairline, an ink border and a filled check when chosen. A native
  * radio group (arrow keys move between them) that submits `name` in a plain
- * form. Used by the dashboard's first-visit picker and Settings.
+ * form. Used by the onboarding/dashboard first-visit picker and Settings.
  */
 export function PaperRoleChoice({
   name = "role",
@@ -58,7 +62,7 @@ export function PaperRoleChoice({
   return (
     <fieldset className={cn("min-w-0", className)} disabled={disabled}>
       <legend className={cn("mb-3 text-[15px] font-semibold text-ink", hideLegend && "sr-only")}>{legend}</legend>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
         {ROLES.map((role) => {
           const Icon = ICONS[role.value];
           const labelId = `${id}-${role.value}-label`;
@@ -67,7 +71,7 @@ export function PaperRoleChoice({
             <label
               key={role.value}
               className={cn(
-                "group relative flex cursor-pointer select-none flex-col rounded-paper border bg-paper-board p-5 transition-colors duration-120 ease-out sm:min-h-[148px]",
+                "group relative flex cursor-pointer select-none flex-col rounded-paper border bg-paper-board p-5 transition-colors duration-120 ease-out sm:min-h-[156px]",
                 error ? "border-danger" : "border-rule-strong hover:border-field hover:bg-paper-sheet active:bg-paper-wash",
                 // Chosen card: solid ink border doubled with an inset ring so it reads at a glance.
                 "has-[:checked]:border-ink has-[:checked]:bg-paper-sheet has-[:checked]:shadow-[inset_0_0_0_1px_var(--ink)]",
@@ -98,7 +102,7 @@ export function PaperRoleChoice({
                 <span id={labelId} className="text-lg font-semibold leading-6 tracking-[-0.01em] text-ink">
                   {role.label}
                 </span>
-                <span id={descriptionId} className="text-[15px] leading-[22px] text-ink-2">
+                <span id={descriptionId} className="text-sm leading-5 text-ink-2">
                   {role.description}
                 </span>
               </span>
@@ -114,9 +118,10 @@ export function PaperRoleChoice({
 }
 
 /**
- * Founder or Investor, then Continue (Server Action setRole, which saves it
- * and reloads /dashboard for that type). Posts as a plain form before
- * JavaScript loads; with it, a failed save keeps the choice.
+ * Student, Founder, or Investor, then Continue (Server Action `setRole`, which
+ * saves the role and redirects to `/onboarding` unless that role's profile is
+ * already saved). Posts as a plain form before JavaScript loads; with it, a
+ * failed save keeps the choice.
  */
 export function RolePickerForm() {
   const [state, formAction, pending] = useActionState(setRole, INITIAL);
@@ -124,7 +129,7 @@ export function RolePickerForm() {
   return (
     <form action={formAction} onSubmit={submitWithoutReset(formAction)} className="flex flex-col gap-6">
       <PaperRoleChoice
-        legend="Account type"
+        legend="I'm joining as"
         hideLegend
         error={state.status === "error" ? state.message : null}
         disabled={pending}
@@ -133,7 +138,7 @@ export function RolePickerForm() {
         <Button type="submit" loading={pending} loadingLabel="Saving…" className="min-w-[120px]">
           Continue
         </Button>
-        <p className={META}>You can switch later in Settings.</p>
+        <p className={META}>You can switch later in Settings without losing your saved answers.</p>
       </div>
     </form>
   );

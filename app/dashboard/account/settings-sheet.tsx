@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
 import { buttonClass } from "@/components/paper/button";
 import { Skeleton } from "@/components/paper/skeleton";
 import { META } from "@/components/paper/tokens";
 import type { Viewer } from "@/lib/auth";
+import { roleLabel } from "@/lib/profiles";
 import { cn } from "@/lib/utils";
 import { AccountTypeForm, DisplayNameForm, PasswordForm } from "./settings-forms";
 
@@ -29,12 +31,38 @@ function SettingsSection({ id, title, children }: { id: string; title: string; c
   );
 }
 
-/** The five settings sections for `viewer`. */
-export function SettingsContent({ viewer }: { viewer: Pick<Viewer, "email" | "role" | "displayName"> }) {
+/** The settings sections for `viewer`. */
+export function SettingsContent({
+  viewer,
+  hasActiveProfile = true,
+}: {
+  viewer: Pick<Viewer, "email" | "role" | "displayName">;
+  hasActiveProfile?: boolean;
+}) {
+  const roleName = viewer.role ? roleLabel(viewer.role).toLowerCase() : null;
+
   return (
     <div>
       <SettingsSection id="account-type" title="Account type">
         <AccountTypeForm current={viewer.role} />
+      </SettingsSection>
+
+      <SettingsSection id="profile" title="Profile">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Link
+            href={viewer.role ? (hasActiveProfile ? "/dashboard/profile" : "/onboarding") : "/dashboard"}
+            className={buttonClass({ variant: "secondary" })}
+          >
+            {viewer.role ? (hasActiveProfile ? "Edit profile" : "Complete profile") : "Choose account type"}
+          </Link>
+          <p className={META}>
+            {roleName
+              ? hasActiveProfile
+                ? `Update your ${roleName} profile details and preferences.`
+                : `Finish onboarding to set up your ${roleName} profile.`
+              : "Choose an account type first to set up your profile."}
+          </p>
+        </div>
       </SettingsSection>
 
       <SettingsSection id="display-name" title="Display name">
@@ -85,13 +113,15 @@ export function SettingsSkeleton() {
         {section(
           "w-32",
           <>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="h-[148px] rounded-paper border border-rule bg-paper-board" />
-              <div className="h-[148px] rounded-paper border border-rule bg-paper-board" />
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="h-[140px] rounded-paper border border-rule bg-paper-board" />
+              <div className="h-[140px] rounded-paper border border-rule bg-paper-board" />
+              <div className="h-[140px] rounded-paper border border-rule bg-paper-board" />
             </div>
             {button("w-40")}
           </>,
         )}
+        {section("w-20", <Skeleton radius="control" className="h-10 w-32 [@media(pointer:coarse)]:h-11" />)}
         {section(
           "w-28",
           <>

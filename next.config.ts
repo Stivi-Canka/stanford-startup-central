@@ -20,8 +20,8 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: {
-      // Logo uploads go through a Server Action: 1 MB files plus multipart overhead.
-      bodySizeLimit: "1.2mb",
+      // Logo (1 MB) and private student PDF resume (5 MB) uploads plus multipart overhead.
+      bodySizeLimit: "6mb",
     },
   },
   // Basic hardening for every response. No script-src/connect-src/img-src

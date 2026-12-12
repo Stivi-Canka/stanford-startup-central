@@ -1,0 +1,511 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition } from "react";
+import { saveStudentOnboarding, type ProfileActionState } from "@/app/actions/profiles";
+import { removeResume, uploadResume, type ResumeActionState } from "@/app/actions/resumes";
+import { Button } from "@/components/paper/button";
+import { ChipGroup } from "@/components/paper/chips";
+import { Field, Input } from "@/components/paper/field";
+import { FileUpload, type UploadedFileInfo } from "@/components/paper/file-upload";
+import { Select } from "@/components/paper/select";
+import { StepTrack, type StepItem } from "@/components/paper/step-track";
+import { useToast } from "@/components/paper/toast";
+import { H1 } from "@/components/paper/tokens";
+import {
+  DISPLAY_NAME_MAX,
+  MAJOR_MAX,
+  STUDENT_AFFILIATIONS,
+  STUDENT_CONNECTION_DISPLAY_OPTIONS,
+  STUDENT_EXPERTISE,
+  STUDENT_OPPORTUNITIES,
+  cleanSingleLine,
+  codePointLength,
+  hasControlCharacters,
+  isLinkedInUrl,
+  isStudentAffiliation,
+  isStudentConnection,
+  type StudentProfile,
+} from "@/lib/profiles";
+import { RESUME_ACCEPT, RESUME_MAX_BYTES, RESUME_MIME } from "@/lib/resumes";
+import { SECTORS } from "@/lib/startups";
+import { cn } from "@/lib/utils";
+
+const STEPS: readonly StepItem[] = [
+  { id: "basics", label: "Basics" },
+  { id: "links", label: "Links & resume" },
+  { id: "goals", label: "Goals & interests" },
+];
+
+const INITIAL_PROFILE_STATE: ProfileActionState = { status: "idle" };
+const INITIAL_RESUME_STATE: ResumeActionState = { status: "idle" };
+
+function isNextRedirect(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "digest" in error &&
+    typeof (error as { digest?: unknown }).digest === "string" &&
+    ((error as { digest: string }).digest.startsWith("NEXT_REDIRECT"))
+  );
+}
+
+export function StudentOnboarding({
+  initialDisplayName,
+  initialProfile,
+  initialStep = 0,
+}: {
+  initialDisplayName: string;
+  initialProfile: StudentProfile | null;
+  initialStep?: number;
+}) {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [step, setStep] = useState(Math.max(0, Math.min(2, initialStep)));
+  const [saving, startSave] = useTransition();
+  const [uploading, startUpload] = useTransition();
+  const profileSavedRef = useRef(Boolean(initialProfile));
+
+  // Step 1 fields (display name + affiliation required; major optional)
+  const [displayName, setDisplayName] = useState(initialDisplayName);
+  const [affiliation, setAffiliation] = useState(initialProfile?.stanford_affiliation ?? "");
+  const [major, setMajor] = useState(initialProfile?.major ?? "");
+
+  // Step 2 fields (optional)
+  const [linkedinUrl, setLinkedinUrl] = useState(initialProfile?.linkedin_url ?? "");
+  const [resumeFile, setResumeFile] = useState<UploadedFileInfo | null>(
+    initialProfile?.resume_path
+      ? { name: initialProfile.resume_name || "resume.pdf", meta: "Uploaded" }
+      : null,
+  );
+  const [resumeError, setResumeError] = useState<string | null>(null);
+  const [resumeSuccess, setResumeSuccess] = useState<string | null>(null);
+
+  // Step 3 fields (optional; "Soon" options excluded from submitted values)
+  const [opportunities, setOpportunities] = useState<string[]>(initialProfile?.opportunities ?? []);
+  const [industries, setIndustries] = useState<string[]>(initialProfile?.preferred_industries ?? []);
+  const [expertise, setExpertise] = useState<string[]>(initialProfile?.expertise ?? []);
+  const [connections, setConnections] = useState<string[]>(
+    (initialProfile?.connections ?? []).filter(isStudentConnection),
+  );
+
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+
+  function validateStep1(): boolean {
+    const next: Record<string, string> = {};
+    const name = cleanSingleLine(displayName);
+    if (!name) next.display_name = "Enter your name.";
+    else if (codePointLength(name) > DISPLAY_NAME_MAX) next.display_name = `Keep your name to ${DISPLAY_NAME_MAX} characters or fewer.`;
+    else if (hasControlCharacters(name)) next.display_name = "Remove hidden control characters from your name.";
+
+    if (!isStudentAffiliation(affiliation)) next.stanford_affiliation = "Choose your Stanford affiliation.";
+
+    const cleanMajor = cleanSingleLine(major);
+    if (cleanMajor && codePointLength(cleanMajor) > MAJOR_MAX) {
+      next.major = `Keep your major to ${MAJOR_MAX} characters or fewer.`;
+    }
+
+    setErrors(next);
+    setFormError(null);
+    return Object.keys(next).length === 0;
+  }
+
+  function validateStep2(): boolean {
+    const next: Record<string, string> = {};
+    const link = cleanSingleLine(linkedinUrl);
+    if (link && !isLinkedInUrl(link)) {
+      next.linkedin_url = "Enter a full LinkedIn URL starting with https://linkedin.com/in/…";
+    }
+    setErrors(next);
+    setFormError(null);
+    return Object.keys(next).length === 0;
+  }
+
+  function buildFormData({
+    includeStep2,
+    includeStep3,
+    complete,
+  }: {
+    includeStep2: boolean;
+    includeStep3: boolean;
+    complete: boolean;
+  }): FormData {
+    const fd = new FormData();
+    fd.set("display_name", cleanSingleLine(displayName));
+    fd.set("stanford_affiliation", affiliation);
+    fd.set("major", cleanSingleLine(major));
+    if (includeStep2) {
+      fd.set("linkedin_url", cleanSingleLine(linkedinUrl));
+    }
+    if (includeStep3) {
+      fd.set("opportunities_present", "1");
+      opportunities.forEach((v) => fd.append("opportunities", v));
+      fd.set("preferred_industries_present", "1");
+      industries.forEach((v) => fd.append("preferred_industries", v));
+      fd.set("expertise_present", "1");
+      expertise.forEach((v) => fd.append("expertise", v));
+      fd.set("connections_present", "1");
+      connections.filter(isStudentConnection).forEach((v) => fd.append("connections", v));
+    }
+    if (complete) fd.set("complete", "1");
+    return fd;
+  }
+
+  function goToStep(nextStep: number) {
+    setStep(nextStep);
+    setFormError(null);
+    router.replace(nextStep === 0 ? "/onboarding" : `/onboarding?step=${nextStep + 1}`, { scroll: false });
+  }
+
+  function handleStep1Next(event: React.FormEvent) {
+    event.preventDefault();
+    if (saving || uploading) return;
+    if (!validateStep1()) return;
+    goToStep(1);
+  }
+
+  function handleStep2Next(event: React.FormEvent) {
+    event.preventDefault();
+    if (saving || uploading) return;
+    if (!validateStep2()) return;
+    goToStep(2);
+  }
+
+  function handleResumeSelect(file: File) {
+    setResumeError(null);
+    setResumeSuccess(null);
+    startUpload(async () => {
+      // uploadResume requires student_profiles row from Step 1; persist Step 1 first
+      // while URL is already at /onboarding?step=2 so revalidation keeps the user on Step 2.
+      if (!profileSavedRef.current) {
+        const res = await saveStudentOnboarding(
+          INITIAL_PROFILE_STATE,
+          buildFormData({ includeStep2: false, includeStep3: false, complete: false }),
+        );
+        if (res.status === "error") {
+          setErrors(res.errors ?? {});
+          setFormError(res.message ?? "Save your basics first.");
+          if (res.errors?.display_name || res.errors?.stanford_affiliation || res.errors?.major) {
+            goToStep(0);
+          }
+          return;
+        }
+        profileSavedRef.current = true;
+      }
+
+      const fd = new FormData();
+      fd.set("resume", file);
+      const res = await uploadResume(INITIAL_RESUME_STATE, fd);
+      if (res.status === "error") {
+        setResumeError(res.message ?? "Couldn't upload your resume. Please try again.");
+        return;
+      }
+      setResumeFile({ name: res.resumeName || file.name, size: file.size, meta: "Uploaded" });
+      setResumeSuccess(res.message ?? "Resume uploaded.");
+      toast({ tone: "ok", message: res.message ?? "Resume uploaded." });
+    });
+  }
+
+  function handleResumeRemove() {
+    setResumeError(null);
+    setResumeSuccess(null);
+    startUpload(async () => {
+      const res = await removeResume(INITIAL_RESUME_STATE);
+      if (res.status === "error") {
+        setResumeError(res.message ?? "Couldn't remove your resume. Please try again.");
+        return;
+      }
+      setResumeFile(null);
+      toast({ tone: "default", message: "Resume removed." });
+    });
+  }
+
+  function submitFinal(includeStep3: boolean) {
+    if (saving || uploading) return;
+    if (!validateStep1()) {
+      goToStep(0);
+      return;
+    }
+    if (!validateStep2()) {
+      goToStep(1);
+      return;
+    }
+    setErrors({});
+    setFormError(null);
+    startSave(async () => {
+      try {
+        const res = await saveStudentOnboarding(
+          INITIAL_PROFILE_STATE,
+          buildFormData({ includeStep2: true, includeStep3, complete: true }),
+        );
+        if (res.status === "error") {
+          const fieldErrors = res.errors ?? {};
+          setErrors(fieldErrors);
+          setFormError(res.message ?? "Couldn't save your profile. Please try again.");
+          if (fieldErrors.display_name || fieldErrors.stanford_affiliation || fieldErrors.major) {
+            goToStep(0);
+          } else if (fieldErrors.linkedin_url) {
+            goToStep(1);
+          }
+          return;
+        }
+        toast({ tone: "ok", message: "Student profile ready." });
+        router.replace("/dashboard");
+      } catch (error) {
+        if (isNextRedirect(error)) {
+          toast({ tone: "ok", message: "Student profile ready." });
+          throw error;
+        }
+        setFormError("Couldn't save your profile. Please try again.");
+      }
+    });
+  }
+
+  return (
+    <div className="space-y-6">
+      <StepTrack
+        steps={STEPS}
+        current={step}
+        ariaLabel="Student onboarding progress"
+        onStepSelect={(index) => {
+          if (!saving && !uploading && index < step) goToStep(index);
+        }}
+      />
+
+      {step === 0 && (
+        <form onSubmit={handleStep1Next} noValidate className="space-y-5">
+          <div>
+            <h1 className={cn(H1, "text-[26px] leading-[30px] sm:text-[30px] sm:leading-[34px]")}>
+              Set up your student profile
+            </h1>
+            <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
+              Start with the essentials. Your student profile is private to you, and you can edit it anytime.
+            </p>
+          </div>
+
+          <Field id="student-display-name" label="Full name" error={errors.display_name}>
+            {(control) => (
+              <Input
+                {...control}
+                name="display_name"
+                autoComplete="name"
+                maxLength={DISPLAY_NAME_MAX}
+                placeholder="Maya Okafor"
+                required
+                value={displayName}
+                onChange={(e) => {
+                  setDisplayName(e.target.value);
+                  if (errors.display_name) setErrors((prev) => ({ ...prev, display_name: "" }));
+                }}
+              />
+            )}
+          </Field>
+
+          <Select
+            id="student-affiliation"
+            name="stanford_affiliation"
+            label="Stanford affiliation"
+            placeholder="Select your affiliation"
+            options={STUDENT_AFFILIATIONS}
+            value={affiliation}
+            error={errors.stanford_affiliation}
+            onChange={(e) => {
+              setAffiliation(e.target.value);
+              if (errors.stanford_affiliation) setErrors((prev) => ({ ...prev, stanford_affiliation: "" }));
+            }}
+          />
+
+          <Field id="student-major" label="Major or field of study" tag="Optional" error={errors.major}>
+            {(control) => (
+              <Input
+                {...control}
+                name="major"
+                maxLength={MAJOR_MAX}
+                placeholder="Computer Science, Bioengineering, Economics…"
+                value={major}
+                onChange={(e) => {
+                  setMajor(e.target.value);
+                  if (errors.major) setErrors((prev) => ({ ...prev, major: "" }));
+                }}
+              />
+            )}
+          </Field>
+
+          {formError && (
+            <p role="alert" className="text-sm leading-5 text-danger">
+              {formError}
+            </p>
+          )}
+
+          <div className="flex items-center justify-end gap-3 border-t border-rule pt-5">
+            <Button type="submit" disabled={saving || uploading}>
+              Continue
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {step === 1 && (
+        <form onSubmit={handleStep2Next} noValidate className="space-y-5">
+          <div>
+            <h1 className={cn(H1, "text-[26px] leading-[30px] sm:text-[30px] sm:leading-[34px]")}>
+              Add your LinkedIn and resume
+            </h1>
+            <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
+              Both are optional. You can skip this step and add or update them later in Profile.
+            </p>
+          </div>
+
+          <Field
+            id="student-linkedin"
+            label="LinkedIn profile URL"
+            tag="Optional"
+            hint="Use a full https://linkedin.com/in/… link."
+            error={errors.linkedin_url}
+          >
+            {(control) => (
+              <Input
+                {...control}
+                name="linkedin_url"
+                type="url"
+                inputMode="url"
+                spellCheck={false}
+                placeholder="https://linkedin.com/in/your-name"
+                value={linkedinUrl}
+                onChange={(e) => {
+                  setLinkedinUrl(e.target.value);
+                  if (errors.linkedin_url) setErrors((prev) => ({ ...prev, linkedin_url: "" }));
+                }}
+              />
+            )}
+          </Field>
+
+          <FileUpload
+            id="student-resume"
+            name="resume"
+            kind="pdf"
+            label="Resume"
+            tag="Optional"
+            accept={RESUME_ACCEPT}
+            acceptedTypes={[RESUME_MIME]}
+            maxBytes={RESUME_MAX_BYTES}
+            hint="PDF only, up to 5 MB. Private — stored for your own access via short-lived links."
+            file={resumeFile}
+            loading={uploading}
+            loadingLabel="Uploading PDF…"
+            error={resumeError}
+            success={resumeSuccess}
+            onSelect={handleResumeSelect}
+            onReject={(reason) => setResumeError(reason)}
+            onRemove={resumeFile ? handleResumeRemove : undefined}
+          />
+
+          {formError && (
+            <p role="alert" className="text-sm leading-5 text-danger">
+              {formError}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-5">
+            <Button variant="quiet" onClick={() => goToStep(0)} disabled={saving || uploading}>
+              Back
+            </Button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setLinkedinUrl("");
+                  setErrors({});
+                  goToStep(2);
+                }}
+                disabled={saving || uploading}
+              >
+                Skip for now
+              </Button>
+              <Button type="submit" disabled={saving || uploading}>
+                Continue
+              </Button>
+            </div>
+          </div>
+        </form>
+      )}
+
+      {step === 2 && (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            submitFinal(true);
+          }}
+          noValidate
+          className="space-y-6"
+        >
+          <div>
+            <h1 className={cn(H1, "text-[26px] leading-[30px] sm:text-[30px] sm:leading-[34px]")}>
+              What are you looking for?
+            </h1>
+            <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
+              Choose as many as you like — all optional and editable anytime in Profile.
+            </p>
+          </div>
+
+          <ChipGroup
+            legend="Looking for opportunities as"
+            options={STUDENT_OPPORTUNITIES}
+            value={opportunities}
+            onChange={setOpportunities}
+            error={errors.opportunities}
+            disabled={saving}
+          />
+
+          <ChipGroup
+            legend="Preferred industries"
+            options={SECTORS}
+            value={industries}
+            onChange={setIndustries}
+            error={errors.preferred_industries}
+            disabled={saving}
+          />
+
+          <ChipGroup
+            legend="Areas of expertise or interest"
+            options={STUDENT_EXPERTISE}
+            value={expertise}
+            onChange={setExpertise}
+            error={errors.expertise}
+            disabled={saving}
+          />
+
+          <ChipGroup
+            legend="Looking for connections with"
+            options={STUDENT_CONNECTION_DISPLAY_OPTIONS}
+            value={connections}
+            onChange={(next) => setConnections(next.filter(isStudentConnection))}
+            error={errors.connections}
+            disabled={saving}
+          />
+
+          {formError && (
+            <p role="alert" className="text-sm leading-5 text-danger">
+              {formError}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-5">
+            <Button variant="quiet" onClick={() => goToStep(1)} disabled={saving}>
+              Back
+            </Button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button variant="secondary" onClick={() => submitFinal(false)} disabled={saving}>
+                Skip &amp; finish
+              </Button>
+              <Button type="submit" loading={saving} loadingLabel="Saving…">
+                Complete setup
+              </Button>
+            </div>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

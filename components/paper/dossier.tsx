@@ -1,6 +1,20 @@
 import { ArrowUpRight, EyeOff } from "lucide-react";
 import Link from "next/link";
-import { displayHost, formatAdded, formatDate, isSector, sectorLabel, type Founder, type Startup } from "@/lib/startups";
+import {
+  displayHost,
+  formatAdded,
+  formatDate,
+  founderAffiliationLabel,
+  founderRoleLabel,
+  isHttpsUrl,
+  isLinkedInUrl,
+  isLookingFor,
+  isSector,
+  lookingForLabel,
+  sectorLabel,
+  type Founder,
+  type Startup,
+} from "@/lib/startups";
 import { wasEdited, type PublicUpdate } from "@/lib/updates";
 import { cn } from "@/lib/utils";
 import { StartupMark } from "./mark";
@@ -8,15 +22,11 @@ import { RaisingLabel, StageTrack } from "./marks";
 import { BODY, FOCUS, H1, H2, H3, LEDE, LINK, META } from "./tokens";
 
 // The dossier (DESIGN.md): a white record laid on the paper page. The head
-// (mark, name, one-liner, actions), optional description, the record
+// (mark, name, one-liner, actions), optional plain-text description, the record
 // (label/value rows, only the fields filled in), the updates (newest first)
 // and the date it was added. Everything from the database renders as plain text.
 
-export type DossierFounder = Founder & {
-  role?: string;
-  affiliation?: string;
-  linkedin?: string;
-};
+export type DossierFounder = Founder;
 
 export type DossierStartup = Pick<
   Startup,
@@ -37,11 +47,8 @@ export type DossierStartup = Pick<
   | "updated_at"
 > & {
   founders: DossierFounder[];
-  /** Optional extended description (M2). Rendered as plain text when present. */
   description?: string | null;
-  /** Optional demo URL (M2). Rendered when valid http(s). */
   demo_url?: string | null;
-  /** Optional connection goals (M2), e.g. ["Investors", "Interested students"]. */
   looking_for?: readonly string[] | null;
 };
 
@@ -59,6 +66,28 @@ export function safeWebsite(url: string | null | undefined): string | null {
   try {
     const parsed = new URL(url);
     return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Strict https-only link target for demo URLs. */
+function safeDemoUrl(url: string | null | undefined): string | null {
+  const trimmed = url?.trim();
+  if (!trimmed || !isHttpsUrl(trimmed)) return null;
+  try {
+    return new URL(trimmed).href;
+  } catch {
+    return null;
+  }
+}
+
+/** Strict https-only LinkedIn link target for public founder profiles. */
+function safeLinkedInUrl(url: string | null | undefined): string | null {
+  const trimmed = url?.trim();
+  if (!trimmed || !isLinkedInUrl(trimmed)) return null;
+  try {
+    return new URL(trimmed).href;
   } catch {
     return null;
   }
@@ -137,10 +166,10 @@ export function Dossier({
 }) {
   const name = startup.name.trim() || "Untitled startup";
   const website = safeWebsite(startup.website);
-  const demo = safeWebsite(startup.demo_url);
+  const demo = safeDemoUrl(startup.demo_url);
   const sectors = startup.sectors.filter(isSector).map(sectorLabel);
   const description = startup.description?.trim() || null;
-  const lookingFor = (startup.looking_for ?? []).map((item) => item.trim()).filter(Boolean);
+  const lookingFor = (startup.looking_for ?? []).filter(isLookingFor).map(lookingForLabel);
   const Heading = headingLevel;
   const updatesId = headingId ? `${headingId}-updates` : undefined;
 
@@ -220,10 +249,12 @@ export function Dossier({
           <RecordRow label={startup.founders.length === 1 ? "Founder" : "Founders"} className="lg:col-span-2">
             <ul className="space-y-1.5">
               {startup.founders.map((founder, i) => {
-                const details = [founder.role, founder.affiliation, founder.program].filter(Boolean);
-                const linkedin = safeWebsite(founder.linkedin);
+                const role = founderRoleLabel(founder.role);
+                const affiliation = founderAffiliationLabel(founder.affiliation);
+                const details = [role, affiliation, !affiliation ? founder.program?.trim() || null : null].filter(Boolean);
+                const linkedin = safeLinkedInUrl(founder.linkedin);
                 return (
-                  <li key={`${founder.name}-${i}`} className="flex flex-wrap items-baseline gap-x-2 min-w-0 break-words">
+                  <li key={`${founder.name}-${i}`} className="flex min-w-0 flex-wrap items-baseline gap-x-2 break-words">
                     <span>
                       <span className="font-semibold">{founder.name}</span>
                       {details.length > 0 && <span className="text-ink-2">, {details.join(", ")}</span>}
