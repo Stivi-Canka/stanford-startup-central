@@ -3,14 +3,15 @@ import { getViewer } from "@/lib/auth";
 import { roleLabel } from "@/lib/profiles";
 
 // Quiet Plex Mono context line for the Dashboard / Settings masthead:
-// "<Display name or email>, <Account type>". Wrapped in <Suspense> so
+// "<Display name>, <Account type>", or just the account type when there's no
+// display name (an email address is never shown as a name). Wrapped in <Suspense> so
 // getViewer() (session cookie read) never blocks static shell prerendering
 // under Next.js 16 cacheComponents.
 
 async function ViewerContextText({ fallback }: { fallback?: string }) {
   const viewer = await getViewer();
   if (!viewer) return fallback ? <span>{fallback}</span> : null;
-  const name = viewer.displayName?.trim() || viewer.email;
+  const name = viewer.displayName?.trim() || null;
   const role = viewer.role ? roleLabel(viewer.role) : null;
   if (!name) return <span>{role || fallback}</span>;
   return (

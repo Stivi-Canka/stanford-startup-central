@@ -3,13 +3,24 @@
  * and a soft paper shadow. On hover and keyboard focus the edges turn ink and
  * the sheet inside slides up 5px (200ms, the site's out-easing); on active
  * press it settles subtly to -2px. Reduced motion: edges ink, sheet stays still.
+ *
+ * The shadow is a box-shadow on the back panel (the tab's hairline edge needs
+ * none) rather than a drop-shadow filter on the whole folder, so the moving
+ * sheet and the hover colours never make the browser redraw the shadow.
  */
 
 .folder {
-  /* The whole silhouette (tab, back, cover) casts one soft shadow. */
-  filter: drop-shadow(0 1px 1px rgb(28 27 25 / 0.07)) drop-shadow(0 10px 14px rgb(28 27 25 / 0.09));
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
+}
+
+/* The body's silhouette: a hairline contact shadow and a soft lift, a touch
+   deeper than on grey stock so the folder holds its edge on white paper. */
+.back {
+  box-shadow:
+    0 1px 1px rgb(28 27 25 / 0.08),
+    0 3px 6px -2px rgb(28 27 25 / 0.06),
+    0 16px 24px -12px rgb(28 27 25 / 0.2);
 }
 
 .edge {

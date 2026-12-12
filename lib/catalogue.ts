@@ -1,10 +1,12 @@
 // The catalogue (/startups): its URL parameters, links that keep them, and the
 // one query that lists startups. Everything a visitor can put in the URL is
 // parsed here, on the server, before it reaches the database:
-//   ?q=      search in names and one-liners (trimmed, at most SEARCH_MAX characters)
+//   ?q=      search in names, one-liners and descriptions (trimmed, at most SEARCH_MAX characters)
 //   ?sector= one of SECTORS        ?stage= one of STAGES
 //   ?raising=1                     only startups that are raising
-//   ?sort=updated                  recently updated first (default: newest first)
+//   ?students=1                    only startups open to students (looking_for has "students")
+//   ?sort=newest                   newly added first (default: recent activity, updated_at)
+//                                  (?sort=updated, from older links, is the default)
 //   ?page=N                        show N pages of CATALOGUE_PAGE_SIZE (works without JS)
 // Unknown values are ignored, never echoed into a query.
 //
@@ -31,11 +33,16 @@ export const SEARCH_MAX = 80;
 /** At most this many words of a search are matched (each must appear). */
 const SEARCH_MAX_TERMS = 6;
 
+/** The first is the default (left out of URLs). Recent activity follows updated_at, which posting an update touches. */
 export const SORTS = [
-  { value: "newest", label: "Newest" },
-  { value: "updated", label: "Recently updated" },
+  { value: "recent", label: "Recent activity" },
+  { value: "newest", label: "Newly added" },
 ] as const;
 export type CatalogueSort = (typeof SORTS)[number]["value"];
+const DEFAULT_SORT: CatalogueSort = "recent";
+
+/** A ?sort= value as a sort: "newest", else the default ("updated" and "recent" included). */
+const parseSort = (value: string | undefined): CatalogueSort => (value === "newest" ? "newest" : DEFAULT_SORT);
 
 export type CatalogueFilters = {
   /** The search as typed, trimmed and capped ("" for none). Shown back in the search box. */
@@ -43,6 +50,8 @@ export type CatalogueFilters = {
   sector: Sector | null;
   stage: Stage | null;
   raising: boolean;
+  /** Only startups looking for students. */
+  students: boolean;
   sort: CatalogueSort;
   /** 1-based; the grid shows page * CATALOGUE_PAGE_SIZE startups. */
   page: number;
@@ -53,7 +62,8 @@ export const DEFAULT_FILTERS: CatalogueFilters = {
   sector: null,
   stage: null,
   raising: false,
-  sort: "newest",
+  students: false,
+  sort: DEFAULT_SORT,
   page: 1,
 };
 
@@ -79,7 +89,8 @@ export function parseCatalogueParams(params: CatalogueSearchParams): CatalogueFi
     sector: isSector(sector) ? sector : null,
     stage: isStage(stage) ? stage : null,
     raising: first(params.raising) === "1",
-    sort: first(params.sort) === "updated" ? "updated" : "newest",
+    students: first(params.students) === "1",
+    sort: parseSort(first(params.sort)),
     page: Number.isInteger(page) && page >= 1 ? Math.min(page, CATALOGUE_MAX_PAGE) : 1,
   };
 }
@@ -95,14 +106,15 @@ export function parseCatalogueSearch(search: { get(name: string): string | null 
     sector: value("sector"),
     stage: value("stage"),
     raising: value("raising"),
+    students: value("students"),
     sort: value("sort"),
     page: value("page"),
   });
 }
 
-/** Whether anything narrows the list (search, sector, stage or raising; not sort or page). */
+/** Whether anything narrows the list (search, sector, stage, raising or students; not sort or page). */
 export function hasActiveFilters(f: CatalogueFilters): boolean {
-  return Boolean(f.q || f.sector || f.stage || f.raising);
+  return Boolean(f.q || f.sector || f.stage || f.raising || f.students);
 }
 
 /**
@@ -117,7 +129,8 @@ export function catalogueHref(filters: Partial<CatalogueFilters>): string {
   if (f.sector) params.set("sector", f.sector);
   if (f.stage) params.set("stage", f.stage);
   if (f.raising) params.set("raising", "1");
-  if (f.sort !== "newest") params.set("sort", f.sort);
+  if (f.students) params.set("students", "1");
+  if (f.sort !== DEFAULT_SORT) params.set("sort", f.sort);
   if (f.page > 1) params.set("page", String(f.page));
   const query = params.toString();
   return query ? `${CATALOGUE_PATH}?${query}` : CATALOGUE_PATH;
@@ -126,7 +139,7 @@ export function catalogueHref(filters: Partial<CatalogueFilters>): string {
 /**
  * The words of a search, made safe to put inside a PostgREST filter string.
  *
- * PostgREST parses `or=(name.ilike.<value>,one_liner.ilike.<value>)` itself,
+ * PostgREST parses `or=(name.ilike.<value>,one_liner.ilike.<value>,...)` itself,
  * so characters with meaning in that syntax could change the filter: commas
  * and parentheses (separate and group conditions), double quotes and
  * backslashes (quoting), and `*` and `%` (wildcards; PostgREST turns `*` into
@@ -153,7 +166,8 @@ export type CatalogueResult =
 
 /**
  * Listed startups matching `filters`, the first `page * CATALOGUE_PAGE_SIZE`
- * in the chosen order, with the exact total. Pass the public (anon) client:
+ * in the chosen order, with the exact total. Pages read it through the cached
+ * getCatalogue (lib/public-data.ts). Pass the public (anon) client:
  * RLS already hides unlisted startups from it, and the query filters on
  * `listed` too, so an owner's unlisted startup never shows here either.
  * Selects only STARTUP_FOLDER_COLUMNS (never created_by).
@@ -172,19 +186,20 @@ export async function fetchCatalogue(
   if (filters.sector) query = query.contains("sectors", [filters.sector]);
   if (filters.stage) query = query.eq("stage", filters.stage);
   if (filters.raising) query = query.eq("raising", true);
+  if (filters.students) query = query.contains("looking_for", ["students"]);
 
-  // Search: each word must appear in the name or the one-liner. Each .or() is
+  // Search: each word must appear in the name, the one-liner or the description. Each .or() is
   // its own parameter, and PostgREST ANDs them. The words come from
   // searchTerms(), so they hold no PostgREST syntax; quoting them is a second guard.
   // (Checked against this project's PostgREST: repeated `or` parameters are
   // ANDed, and a double-quoted value keeps its `%` wildcards.)
   for (const term of searchTerms(filters.q)) {
     const pattern = `"%${term}%"`;
-    query = query.or(`name.ilike.${pattern},one_liner.ilike.${pattern}`);
+    query = query.or(`name.ilike.${pattern},one_liner.ilike.${pattern},description.ilike.${pattern}`);
   }
 
   // A tiebreak on id keeps the order stable, so "Show more" never repeats or skips one.
-  const column = filters.sort === "updated" ? "updated_at" : "created_at";
+  const column = filters.sort === "newest" ? "created_at" : "updated_at";
   const { data, error, count } = await query
     .order(column, { ascending: false })
     .order("id", { ascending: false })

@@ -17,14 +17,16 @@ import {
 } from "@/lib/startups";
 import { wasEdited, type PublicUpdate } from "@/lib/updates";
 import { cn } from "@/lib/utils";
-import { StartupMark } from "./mark";
+import { LogoWash, StartupMark } from "./mark";
 import { RaisingLabel, StageTrack } from "./marks";
 import { BODY, FOCUS, H1, H2, H3, LEDE, LINK, META } from "./tokens";
 
 // The dossier (DESIGN.md): a white record laid on the paper page. The head
-// (mark, name, one-liner, actions), optional plain-text description, the record
-// (label/value rows, only the fields filled in), the updates (newest first)
-// and the date it was added. Everything from the database renders as plain text.
+// (mark over a quiet wash of it, name with the Raising label, one-liner,
+// actions), optional plain-text description, the record (label/value rows,
+// only the fields filled in, all in one value face), the updates (newest
+// first, each linkable as #update-<id>) and the dates it was added and last
+// changed. Everything from the database renders as plain text.
 
 export type DossierFounder = Founder;
 
@@ -95,9 +97,16 @@ function safeLinkedInUrl(url: string | null | undefined): string | null {
 
 const people = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "person" : "people"}`;
 
-/** The white sheet itself: padding, 2px paper radius, hairline edge, paper shadow. */
+/**
+ * The white sheet itself: padding, 2px paper radius, a full hairline edge and
+ * the sheet shadow (it lies on white paper, so the edge does the work), and a
+ * stacking context for the head's wash. Callers drop the frame on phones.
+ */
 export const DOSSIER_SHEET =
-  "rounded-paper bg-paper-sheet px-5 pb-8 pt-6 text-ink shadow-sheet ring-1 ring-inset ring-rule/60 max-sm:ring-0 sm:p-10 lg:p-12";
+  "relative isolate rounded-paper bg-paper-sheet px-5 pb-8 pt-6 text-ink shadow-sheet ring-1 ring-inset ring-rule max-sm:ring-0 sm:p-10 lg:p-12";
+
+/** The record's one value face: 15/22 regular ink. */
+const RECORD_VALUE = "text-[15px] leading-[22px] text-ink";
 
 /** One label/value row of the record. */
 export function RecordRow({
@@ -117,7 +126,7 @@ export function RecordRow({
       )}
     >
       <dt className={META}>{label}</dt>
-      <dd className="min-w-0 text-[15px] leading-[22px] text-ink [overflow-wrap:anywhere]">{children}</dd>
+      <dd className={cn(RECORD_VALUE, "min-w-0 [overflow-wrap:anywhere]")}>{children}</dd>
     </div>
   );
 }
@@ -172,6 +181,8 @@ export function Dossier({
   const lookingFor = (startup.looking_for ?? []).filter(isLookingFor).map(lookingForLabel);
   const Heading = headingLevel;
   const updatesId = headingId ? `${headingId}-updates` : undefined;
+  const added = formatAdded(startup.created_at);
+  const updated = startup.updated_at ? formatDate(startup.updated_at) : null;
 
   return (
     <article aria-labelledby={headingId} className={cn(DOSSIER_SHEET, className)}>
@@ -186,26 +197,40 @@ export function Dossier({
           </Link>
         </p>
       )}
+      {/* Phones: the sheet is frameless and meets the masthead, so no wash there. */}
+      <LogoWash
+        logoPath={startup.logo_path}
+        src={logoSrc}
+        markSize={DOSSIER_MARK_SIZE}
+        tone="dossier"
+        className="right-auto max-sm:hidden sm:h-[208px] sm:w-[min(100%,36rem)] lg:h-[224px]"
+      />
       <header className={cn("flex items-start gap-4 sm:gap-6", headingLevel === "h2" && "pr-10")}>
+        {/* The name is right beside it, so the logo needs no alt text of its own. */}
         <StartupMark
           id={startup.id}
           name={name}
           logoPath={startup.logo_path}
           src={logoSrc}
           size={DOSSIER_MARK_SIZE}
-          priority
+          preload
+          decorative
           className="max-sm:!h-16 max-sm:!w-16"
         />
         <div className="min-w-0">
-          <Heading id={headingId} className={cn(H1, "break-words [text-wrap:balance]")}>
-            {name}
-          </Heading>
+          <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
+            <Heading id={headingId} className={cn(H1, "min-w-0 break-words [text-wrap:balance]")}>
+              {name}
+            </Heading>
+            {startup.raising === true && <RaisingLabel className="mt-[7px] sm:mt-[10px]" />}
+          </div>
           {startup.one_liner && <p className={cn(LEDE, "mt-1.5 max-w-[60ch] break-words [text-wrap:pretty]")}>{startup.one_liner}</p>}
         </div>
       </header>
 
       {(actions || website || demo) && (
-        <div className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 sm:mt-6 sm:gap-x-3 sm:gap-y-2">
+        // When the first action is a quiet one (Copy link alone), pull its padding back so its icon starts on the logo's edge.
+        <div className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 sm:mt-6 sm:gap-x-3 sm:gap-y-2 [&>[data-quiet-action]:first-child>button]:-ml-2.5">
           {actions}
           {website && <WebsiteLink href={website} className="sm:ml-2" />}
           {demo && <WebsiteLink href={demo} label="Demo" className="sm:ml-1" />}
@@ -222,12 +247,8 @@ export function Dossier({
             <StageTrack stage={startup.stage} size="lg" />
           </RecordRow>
         )}
-        {/* Left out when the founders don't say. */}
-        {startup.raising !== null && (
-          <RecordRow label="Raising">
-            {startup.raising ? <RaisingLabel /> : <span className="text-ink-2">Not raising</span>}
-          </RecordRow>
-        )}
+        {/* Raising shows beside the name; "Not raising" only when the founders say so. */}
+        {startup.raising === false && <RecordRow label="Raising">Not raising</RecordRow>}
         {sectors.length > 0 && <RecordRow label="Sectors">{sectors.join(", ")}</RecordRow>}
         {startup.location && <RecordRow label="Location">{startup.location}</RecordRow>}
         {startup.founded_year !== null && (
@@ -256,7 +277,7 @@ export function Dossier({
                 return (
                   <li key={`${founder.name}-${i}`} className="flex min-w-0 flex-wrap items-baseline gap-x-2 break-words">
                     <span>
-                      <span className="font-semibold">{founder.name}</span>
+                      <span>{founder.name}</span>
                       {details.length > 0 && <span className="text-ink-2">, {details.join(", ")}</span>}
                     </span>
                     {linkedin && (
@@ -293,7 +314,8 @@ export function Dossier({
             {updates.map((update) => (
               <li
                 key={update.id}
-                className="grid gap-1.5 border-b border-rule py-5 sm:grid-cols-[112px_minmax(0,1fr)] sm:gap-4"
+                id={`update-${update.id}`}
+                className="grid scroll-mt-24 gap-1.5 border-b border-rule py-5 sm:grid-cols-[112px_minmax(0,1fr)] sm:gap-4"
               >
                 <p className={cn(META, "sm:pt-[5px]")}>
                   <time dateTime={update.created_at}>{formatDate(update.created_at)}</time>
@@ -309,7 +331,17 @@ export function Dossier({
         )}
       </section>
 
-      <p className={cn(META, "mt-8")}>Added {formatAdded(startup.created_at)}</p>
+      <p className={cn(META, "mt-8 flex flex-wrap gap-x-6 gap-y-1")}>
+        <span>
+          Added <time dateTime={startup.created_at}>{added}</time>
+        </span>
+        {/* Left out when it would repeat the day it was added. */}
+        {updated && updated !== added && (
+          <span>
+            Updated <time dateTime={startup.updated_at}>{updated}</time>
+          </span>
+        )}
+      </p>
     </article>
   );
 }

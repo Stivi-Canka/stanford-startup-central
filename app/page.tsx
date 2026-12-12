@@ -4,11 +4,24 @@ import { Hero } from "@/components/home/hero";
 import { AddStartupLink } from "@/components/nav/account";
 import { buttonClass } from "@/components/paper/button";
 import { SiteNav } from "@/components/site-nav";
+import { JsonLd, websiteJsonLd } from "@/lib/json-ld";
+import { SITE_OG_IMAGE } from "@/lib/seo";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: { absolute: SITE_NAME },
   description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" },
+  // A page's openGraph replaces the root layout's whole object: restate it, with the site image.
+  openGraph: {
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    url: "/",
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_US",
+    images: [SITE_OG_IMAGE],
+  },
 };
 
 export const viewport: Viewport = { themeColor: "#04060b", colorScheme: "dark" };
@@ -23,7 +36,8 @@ const ABOUT_HEADING_ID = "about-title-hero";
 // glides cleanly into masthead or card form on navigation.
 export default function Home() {
   // No wrapping DOM element: `site-header`, `scene`, and `home-copy` must be
-  // top-level <ViewTransition>s in the page tree (DESIGN.md §8).
+  // top-level <ViewTransition>s in the page tree (DESIGN.md §8). The JSON-LD
+  // script is a sibling, not a wrapper.
   return (
     <>
       <SiteNav home />
@@ -32,6 +46,7 @@ export default function Home() {
         aboutHeadingId={ABOUT_HEADING_ID}
         about={<AboutPanel headingId={ABOUT_HEADING_ID} addStartup={<AddStartupLink className={buttonClass({ variant: "secondary" })} />} />}
       />
+      <JsonLd data={websiteJsonLd()} />
     </>
   );
 }

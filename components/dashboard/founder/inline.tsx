@@ -58,6 +58,7 @@ export const GrowingLine = forwardRef<HTMLTextAreaElement, React.TextareaHTMLAtt
 /** One label/value row of the record, as the dossier draws it: a mono label column, then the value. */
 export function EditRow({
   id,
+  anchor,
   label,
   error,
   errorId,
@@ -66,6 +67,8 @@ export function EditRow({
 }: {
   /** The control's id, so the label is a real <label>. */
   id?: string;
+  /** The row's own id, for links into the editor (the listing checklist's STARTUP_CHECKLIST_HREFS). */
+  anchor?: string;
   label: string;
   error?: string;
   errorId?: string;
@@ -75,8 +78,9 @@ export function EditRow({
   const Label = id ? "label" : "span";
   return (
     <div
+      id={anchor}
       className={cn(
-        "grid grid-cols-[88px_minmax(0,1fr)] items-baseline gap-x-4 border-b border-rule py-3 sm:grid-cols-[112px_minmax(0,1fr)]",
+        "grid scroll-mt-24 grid-cols-[88px_minmax(0,1fr)] items-baseline gap-x-4 border-b border-rule py-3 sm:grid-cols-[112px_minmax(0,1fr)]",
         className,
       )}
     >

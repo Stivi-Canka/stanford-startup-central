@@ -122,7 +122,7 @@ export function Hero({
 
       {/* The text block and the sign's button, over the scene, in the same box. */}
       <ViewTransition name="home-copy" enter="auto" exit="auto" default="none">
-        <main ref={rootRef} className="relative flex h-svh min-h-[560px] flex-col overflow-hidden text-paper-board [color-scheme:dark]">
+        <main ref={rootRef} id="main" tabIndex={-1} className="relative flex outline-none h-svh min-h-[560px] flex-col overflow-hidden text-paper-board [color-scheme:dark]">
           {/* Compact, so it fits in the dark strip below the buildings; the sign keeps clear of it. */}
           <div className="home-copy mt-auto px-5 pb-6 sm:px-10 sm:pb-7 lg:px-14">
             <div ref={textRef} className="w-fit max-w-full">

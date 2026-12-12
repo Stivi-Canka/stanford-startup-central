@@ -6,7 +6,7 @@ A founder publishes a startup and posts updates. Students and investors browse, 
 
 **Scene** is the halftone Stanford campus. Only the shared header, the homepage hero and a masthead title with brief context belong on it. Keep enough quiet sky behind each line to read it in both modes.
 
-**Paper** holds all reading, editing, navigation panels and forms. It stays light, with warm stocks, flat ink and single hairlines. The paper of a work page extends from the horizon to the foot of the document. Only a single-task card, menu, dialog or record lifts above its surroundings.
+**Paper** holds all reading, editing, navigation panels and forms. It stays light: a white page ground, warm deeper stocks for folders and cards, flat ink and single hairlines. The paper of a work page extends from the horizon to the foot of the document. Only a single-task card, menu, dialog or record lifts above its surroundings.
 
 Keep the campus dots, Doto readouts, letter folders, white dossier, four-segment stage track and solid gold Raising stamp. Gold is the only accent. Keep the project's student-led attribution visible. Avoid extra ornaments, promotional sections, glass, gradient panels and large rounded containers.
 
@@ -40,13 +40,15 @@ Place the masthead skyline on the right, palms at the edges and their bases at `
 
 Use Tailwind surface names. RGB channels in `app/globals.css` switch on `html[data-sky]` and support alpha modifiers. Set light colour scheme on paper, including menus and dialogs opened over the sky.
 
+The page ground is white by day and a barely warm white at night. Because the record and inputs share that white, figure and ground come from edges and depth rather than tone: folders keep `rule-strong` edges and a box-shadow on their back panel, the dossier sheet keeps a full `rule` ring with `shadow-sheet` (frameless on phones, where it meets the masthead), and inputs keep their `field` border.
+
 | Token | Day | Night | Purpose |
 | --- | --- | --- | --- |
-| `paper` | #F0EFEB | #E9E5DD | Page ground |
-| `paper-board` | #F8F7F4 | #F2EFE9 | Cards, folder cover and menu stock |
-| `paper-back` | #E7E4DD | #E0DBD2 | Folder back, recessed or pressed surface |
-| `paper-sheet` | #FFFFFF | #FDFBF7 | Dossier, input, logo frame and exposed sheet |
-| `paper-wash` | #F5F4F0 | #F4F1EB | Quiet states and hover |
+| `paper` | #FFFFFF | #FAF8F4 | Page ground |
+| `paper-board` | #F7F6F2 | #F2EFE8 | Cards, folder cover and menu stock |
+| `paper-back` | #E9E6DF | #E3DED4 | Folder back, recessed or pressed surface |
+| `paper-sheet` | #FFFFFF | #FFFDFA | Dossier, input and exposed sheet |
+| `paper-wash` | #F6F5F1 | #F4F1EA | Quiet states and hover |
 
 ### 3.2 Ink and rules
 
@@ -65,7 +67,7 @@ Set fixed values in `tailwind.config.ts`. CSS consumers use the corresponding th
 
 Use `gold` (#D6AF4D) for the Raising fill, the selected Raising filter and small marks. Set the lettering in ink. Use `gold-ink` (#7A5A12) for focus, text or strokes on paper. Reserve `danger` (#A3301E) for errors or destructive controls and `ok` (#3D6B3A) for confirmations. Always pair status colour with a word, icon or geometric change.
 
-Check 4.5∶1 for ordinary text, 3∶1 for large text, interactive edges and focus. On the darkest stock, night `paper-back`, opaque `ink-3` gives 4.88∶1, `gold-ink` 4.62∶1, `ok` 4.53∶1 and `field` 3.52∶1. Ink on gold gives 8.28∶1. Check composited states separately.
+Check 4.5∶1 for ordinary text, 3∶1 for large text, interactive edges and focus. On the darkest stock, night `paper-back`, opaque `ink-3` gives 5.02∶1, `gold-ink` 4.75∶1, `ok` 4.66∶1 and `field` 3.62∶1. On the white ground `ink-3` gives 6.73∶1 and `field` 4.85∶1. Ink on gold gives 8.28∶1. Check composited states separately.
 
 ### 3.4 Sky
 
@@ -116,7 +118,7 @@ Use a 4px base. Use 4–8px between a label and its value, 8–12px within contr
 
 ### 5.2 Material
 
-Use 1px rules, `rounded-paper` (2px) on stock and `rounded-control` (6px) on controls. Keep board panels flat with a hairline. Use `shadow-card` over the sky, `shadow-sheet` for a record or dialog, `shadow-menu` for menus and toasts and `shadow-scene` on the About panel. The folder casts a single shadow around its silhouette. Reserve circles and pill shapes for indicators, switches and identity marks.
+Use 1px rules, `rounded-paper` (2px) on stock and `rounded-control` (6px) on controls. Keep board panels flat with a hairline. Use `shadow-card` over the sky, `shadow-sheet` for a record or dialog, `shadow-menu` for menus and toasts and `shadow-scene` on the About panel. The folder's shadow is a box-shadow on its back panel, never a filter on the whole folder, so the hover lift and edge colours don't redraw it. Reserve circles and pill shapes for indicators, switches and identity marks.
 
 ## 6. Components and states
 
@@ -162,15 +164,17 @@ Use four columns for section headings and eight for controls on desktop. Stack o
 
 Keep search and the applicable add or manage action on the first row. On phones and tablets place Sector, Stage and Raising together underneath. Use compact visible labels on phones and keep the full control name accessible. Keep filters shareable in the URL. Place the count, one reset when applicable and sort above the folders. Reset returns focus to search. Show more preserves the current list and moves focus to the first added folder.
 
-Use one, two or three folder columns at the standard breakpoints, with 32px column and 40px row gaps. Keep the letter tab, back stock, exposed white sheet and cover. Give the name tab at least 32px height. Use a 72px mark, 16px one-liner and a baseline of stage and sectors below a rule. Make the full folder a single link.
+Use one, two or three folder columns at the standard breakpoints, with 32px column and 40px row gaps. Keep the letter tab, back stock, exposed white sheet and cover. Give the name tab at least 32px height and print the name as the folder's heading (h2 in the catalogue). Use a 72px mark over the logo wash (§6.11), a 16px one-liner and a baseline of stage and sectors below a rule, with "Updated <date>" (absolute, never relative) on its own line under it, so every folder in a row keeps the same baseline. Make the full folder a single link. While the catalogue is sparse, `InviteFolder` can hold an open slot: a dashed folder with a "Your startup" tab, one line and a secondary link.
 
 ### 6.10 Dossier
 
-Center the sheet at a maximum of 880px. Use 20px horizontal padding on phones, then 40px and 48px. At phone width the direct sheet meets the masthead and the dialog fills the screen. Keep actions, prose, records and updates aligned to the logo edge. Allow long links and stage labels to wrap. Use the same record for a direct URL and an intercepted folder. Reserve room for Close and use a labelled dialog that returns focus to the folder.
+Center the sheet at a maximum of 880px. Use 20px horizontal padding on phones, then 40px and 48px. At phone width the direct sheet meets the masthead and the dialog fills the screen. Keep actions, prose, records and updates aligned to the logo edge; a quiet first action pulls its padding back so its icon starts there. Put the Raising label beside the name (the record then keeps a Raising row only for "Not raising"). Set every record value in one face, 15/22 regular ink. Give each update `id="update-<id>"` so it can be linked. Close with "Added <date>" and, when it differs, "Updated <date>". On phones with a share sheet, Copy link becomes Share. Allow long links and stage labels to wrap. Use the same record for a direct URL and an intercepted folder. Reserve room for Close and use a labelled dialog that returns focus to the folder.
 
 ### 6.11 Identity marks
 
-Use `StartupMark` with the supplied logo or the halftone emblem. Use `StageTrack` with four segments and an explicit stage name. Fill through the current stage. Omit unknown values. Use solid gold `RaisingLabel` with ink type. Use a quiet paper tag for other statuses.
+Use `StartupMark` with the supplied logo or the halftone emblem. The logo sits crisp in a plain white 2px tile with a `rule` ring and a hairline shadow; no blurred copy behind it. Mark it `decorative` (empty alt) wherever the name is printed beside it, and `preload` only the logos in view on arrival (the first catalogue row, the dossier).
+
+`LogoWash` lays the same mark softly across the top left of a folder cover and, quieter, the dossier's head. A logo becomes one decorative image from the same URL and `sizes` as the tile (one request), enlarged from the left edge, blurred into colour (22px, saturate 1.6) at about 62% opacity (40% in the dossier, and none on phones, where the frameless dossier meets the masthead). A startup without a logo gets no wash: its emblem stands alone. One CSS mask: left to right, about half by 30% and gone by 78%, intersected with a downward fade so the wash never sits under the one-liner. No script, no blend modes (multiply muddied colours on the warm night stock). The share image (`app/startups/[slug]/opengraph-image.tsx`) has no wash, because its renderer can't blur. List rows keep the plain tile. Use `StageTrack` with four segments and an explicit stage name. Fill through the current stage. Omit unknown values. Use solid gold `RaisingLabel` with ink type. Use a quiet paper tag for other statuses. In forced colours the track draws its segments in system colours and the Raising label gains an edge.
 
 ### 6.12 Waiting, empty and error states
 
@@ -178,7 +182,7 @@ Reserve the final geometry in each skeleton. Keep decorative placeholders silent
 
 ### 6.13 Dialogs and About
 
-Use a labelled modal with a visible close control. Keep focus inside, lock background scrolling, allow Escape and restore focus on close. The plaza sign, fallback About action and phone menu lead to the same explanation of the project, its audiences and its student-led status.
+Use a labelled modal with a visible close control over a plain ink scrim (`rgb(14 13 12 / 0.48)`, no blur). Keep focus inside, lock background scrolling, allow Escape and restore focus on close. The plaza sign, fallback About action and phone menu lead to the same explanation of the project, its audiences and its student-led status.
 
 ### 6.14 Privacy and footer
 

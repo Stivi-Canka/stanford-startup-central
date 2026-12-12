@@ -1,17 +1,19 @@
 import Link from "next/link";
-import { isSector, sectorLabel, startupHref, type FolderStartup } from "@/lib/startups";
+import { formatDate, isSector, sectorLabel, startupHref, type FolderStartup } from "@/lib/startups";
 import { cn } from "@/lib/utils";
+import { buttonClass } from "./button";
 import styles from "./folder.module.css";
-import { StartupMark } from "./mark";
+import { LogoWash, StartupMark } from "./mark";
 import { RaisingLabel, StageTrack } from "./marks";
-import { FOCUS } from "./tokens";
+import { FOCUS, META } from "./tokens";
 
 // The folder (DESIGN.md): a real letter folder lying closed, in paper stock.
 // A back panel in a deeper stock carries the cut tab with the name printed on
 // it, a white sheet peeks out above the shorter front cover, and the cover
-// holds the mark, the one-liner, the stage and the sectors. Edges are
-// hairlines in the rule colour with a soft paper shadow; ink lines appear only
-// on hover and focus. Plain component (renders on server and client).
+// holds the mark over a soft wash of it, the one-liner, then the stage, the
+// sectors and the date of the last change. Edges are hairlines in the rule
+// colour with a soft paper shadow; ink lines appear only on hover and focus.
+// Plain component (renders on server and client).
 
 /** The mark's side on a cover. */
 export const FOLDER_MARK_SIZE = 72;
@@ -31,7 +33,7 @@ const TILTS = [-0.5, 0.35, -0.25, 0.6, -0.6, 0.4];
 const EDGE = styles.edge;
 
 /** One angled shoulder of the cut tab: a filled triangle with its edge, stretched to the tab's height. */
-function Shoulder({ side, dashed }: { side: "left" | "right"; dashed?: boolean }) {
+function Shoulder({ side, dashed, filled }: { side: "left" | "right"; dashed?: boolean; filled?: boolean }) {
   const fill = side === "left" ? "0,100 10,0 10,100" : "0,0 10,100 0,100";
   const edge = side === "left" ? { x1: 0.5, y1: 100, x2: 10, y2: 0 } : { x1: 0, y1: 0, x2: 9.5, y2: 100 };
   return (
@@ -41,7 +43,7 @@ function Shoulder({ side, dashed }: { side: "left" | "right"; dashed?: boolean }
         preserveAspectRatio="none"
         className={cn("absolute inset-0 block h-full w-full overflow-visible", !dashed && styles.shoulder)}
       >
-        {!dashed && <polygon points={fill} fill="var(--paper-back)" />}
+        {(!dashed || filled) && <polygon points={fill} fill="var(--paper-back)" />}
         <line
           {...edge}
           stroke={dashed ? "var(--rule-strong)" : "currentColor"}
@@ -66,12 +68,15 @@ export function FolderFrame({
   index = 0,
   label,
   chars = 0,
+  wash,
   children,
 }: {
   index?: number;
   label?: React.ReactNode;
   /** The name's length: the tab widens to fit it. */
   chars?: number;
+  /** A decorative layer behind the cover's content (LogoWash). */
+  wash?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   const width = tabWidth(chars);
@@ -88,15 +93,16 @@ export function FolderFrame({
       </span>
       <span className="relative flex flex-1 flex-col">
         {/* The back panel, a deeper stock behind the cover. */}
-        <span aria-hidden="true" className={cn(EDGE, "absolute inset-0 rounded-paper border bg-paper-back")} />
+        <span aria-hidden="true" className={cn(EDGE, styles.back, "absolute inset-0 rounded-paper border bg-paper-back")} />
         {/* The sheet inside, peeking out above the cover. */}
         <span
           aria-hidden="true"
           className={cn(styles.sheet, "absolute inset-x-3 bottom-3 top-1.5 rounded-[1px] border bg-paper-sheet")}
           style={{ ["--tilt" as string]: `${TILTS[wrap(index, TILTS.length)]}deg` }}
         />
-        {/* The front cover. */}
+        {/* The front cover (a stacking context, so the wash stays behind its content). */}
         <span className={cn(EDGE, "relative z-10 mt-4 flex flex-1 flex-col rounded-paper border bg-paper-board p-5")}>
+          {wash}
           {children}
         </span>
       </span>
@@ -104,13 +110,11 @@ export function FolderFrame({
   );
 }
 
-/** The name printed on the tab: the whole name, wrapping to a second line if it must. */
-function TabName({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="block min-w-0 break-words text-[15px] font-[650] leading-5 tracking-[-0.005em] text-ink [text-wrap:balance]">
-      {children}
-    </span>
-  );
+const TAB_NAME = "block min-w-0 break-words text-[15px] font-[650] leading-5 tracking-[-0.005em] text-ink [text-wrap:balance]";
+
+/** The name printed on the tab: the whole name, wrapping to a second line if it must. A heading in lists of folders. */
+function TabName({ as: Tag = "h2", children }: { as?: "h2" | "h3" | "span"; children: React.ReactNode }) {
+  return <Tag className={TAB_NAME}>{children}</Tag>;
 }
 
 export type StartupFolderProps = {
@@ -119,8 +123,10 @@ export type StartupFolderProps = {
   href?: string | null;
   /** Position in the grid: varies the tab's offset and the sheet's tilt. */
   index?: number;
-  /** Load the logo eagerly (the first row). */
-  priority?: boolean;
+  /** Load the logo first (the first row). */
+  preload?: boolean;
+  /** The name's element: an h2 in a list of folders (default); "h3" under a section heading, "span" in a preview. */
+  nameAs?: "h2" | "h3" | "span";
   /** A logo URL to show instead of the stored one (the editor's preview of a new upload). */
   logoSrc?: string | null;
   className?: string;
@@ -130,21 +136,37 @@ export type StartupFolderProps = {
 const FRAME_BOX = "relative flex h-full flex-col";
 
 /** A closed folder in the catalogue. The whole folder is one link. */
-export function StartupFolder({ startup, href, index = 0, priority, logoSrc, className }: StartupFolderProps) {
+export function StartupFolder({
+  startup,
+  href,
+  index = 0,
+  preload,
+  nameAs,
+  logoSrc,
+  className,
+}: StartupFolderProps) {
   const link = href === undefined ? startupHref(startup.slug) : href;
   const name = startup.name.trim() || "Untitled startup";
   const sectors = startup.sectors.filter(isSector).map(sectorLabel);
+  const updated = startup.updated_at ? formatDate(startup.updated_at) : null;
 
   const body = (
-    <FolderFrame index={index} chars={name.length} label={<TabName>{name}</TabName>}>
+    <FolderFrame
+      index={index}
+      chars={name.length}
+      label={<TabName as={nameAs}>{name}</TabName>}
+      wash={<LogoWash logoPath={startup.logo_path} src={logoSrc} markSize={FOLDER_MARK_SIZE} />}
+    >
       <span className="flex items-start justify-between gap-3">
+        {/* The name is on the tab, so the logo needs no alt text of its own. */}
         <StartupMark
           id={startup.id}
           name={name}
           logoPath={startup.logo_path}
           src={logoSrc}
           size={FOLDER_MARK_SIZE}
-          priority={priority}
+          preload={preload}
+          decorative
         />
         {startup.raising === true && <RaisingLabel />}
       </span>
@@ -153,12 +175,18 @@ export function StartupFolder({ startup, href, index = 0, priority, logoSrc, cla
           {startup.one_liner}
         </span>
       )}
-      {(startup.stage || sectors.length > 0) && (
+      {(startup.stage || sectors.length > 0 || updated) && (
         <span className="mt-auto block pt-5">
           <span className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-3">
             <StageTrack stage={startup.stage} label="Stage: " />
-            {sectors.length > 0 && <span className="font-mono text-xs leading-4 text-ink-3">{sectors.join(", ")}</span>}
+            {sectors.length > 0 && <span className={META}>{sectors.join(", ")}</span>}
           </span>
+          {/* Always its own line, so every folder in a row keeps the same baseline. */}
+          {updated && (
+            <span className={cn(META, "mt-1.5 block")}>
+              Updated <time dateTime={startup.updated_at ?? undefined}>{updated}</time>
+            </span>
+          )}
         </span>
       )}
     </FolderFrame>
@@ -210,6 +238,34 @@ export function EmptyFolder() {
       <div className="rounded-paper border border-dashed border-rule-strong bg-paper-back pt-2">
         <div className="h-10 border-t border-dashed border-rule-strong bg-paper-board" />
       </div>
+    </div>
+  );
+}
+
+/**
+ * An open slot in the grid while the catalogue is sparse: a dashed folder with
+ * a "Your startup" tab, one line and a link to list a startup. Presentational;
+ * the caller decides when to show it and where `href` leads.
+ */
+export function InviteFolder({ href, label, className }: { href: string; label: string; className?: string }) {
+  return (
+    <div className={cn(FRAME_BOX, className)}>
+      <span className="relative z-[1] -mb-px flex min-h-8 w-[min(100%,max(46%,11rem))]" style={{ marginLeft: "3%" }}>
+        <Shoulder side="left" dashed filled />
+        <span className="flex min-w-0 flex-1 items-center border-t border-dashed border-rule-strong bg-paper-back py-1 pl-1 pr-0.5">
+          <span className={cn(TAB_NAME, "font-semibold text-ink-2")}>Your startup</span>
+        </span>
+        <Shoulder side="right" dashed filled />
+      </span>
+      <span className="relative flex flex-1 flex-col">
+        <span aria-hidden="true" className="absolute inset-0 rounded-paper border border-dashed border-rule-strong bg-paper-back" />
+        <span className="relative mt-4 flex flex-1 flex-col items-start gap-4 rounded-paper border border-dashed border-rule-strong bg-paper-board p-5">
+          <span className="block text-base leading-6 text-ink-2 [text-wrap:pretty]">List your startup and post updates.</span>
+          <Link href={href} className={buttonClass({ variant: "secondary", size: "sm", className: "mt-auto" })}>
+            {label}
+          </Link>
+        </span>
+      </span>
     </div>
   );
 }

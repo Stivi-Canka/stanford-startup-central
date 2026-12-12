@@ -3,7 +3,7 @@ import { buttonClass } from "@/components/paper/button";
 import { FollowingList } from "@/components/dashboard/investor/following-list";
 import { listFollowedFolders } from "@/components/dashboard/investor/following-data";
 import { EmptyState, FEED_PATH, LoadError } from "@/components/dashboard/investor/states";
-import { UpdateEntry } from "@/components/dashboard/investor/update-entry";
+import { FeedTimeline } from "@/components/dashboard/investor/update-entry";
 import { FEED_PAGE_SIZE, listFeed, listFollowedStartupIds } from "@/lib/follows-server";
 
 // The two tabs' content, shared by /dashboard (Following) and the tab pages.
@@ -31,8 +31,8 @@ export async function FollowingView({ viewerId, retryHref }: { viewerId: string;
 }
 
 /**
- * Feed: updates from the followed startups, newest first, 20 a page, older
- * than `before` when given. Two queries: the follows, then the updates.
+ * Feed: updates from the followed startups as a timeline, newest first, 20 a
+ * page, older than `before` when given. Two queries: the follows, then the updates.
  */
 export async function FeedView({ viewerId, before }: { viewerId: string; before: string | null }) {
   const here = before ? olderHref(before) : FEED_PATH;
@@ -77,13 +77,7 @@ async function FeedBody({ viewerId, before, here }: { viewerId: string; before: 
 
   return (
     <div className="max-w-[880px]">
-      <ol className="divide-y divide-rule border-b border-rule">
-        {items.map((item) => (
-          <li key={item.id}>
-            <UpdateEntry item={item} />
-          </li>
-        ))}
-      </ol>
+      <FeedTimeline items={items} />
 
       {(before || olderBefore) && (
         <nav aria-label="More updates" className="mt-8 flex flex-wrap items-center gap-3">

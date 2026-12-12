@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/components/dashboard/founder/startup-model";
 import { readUpdateValues, validateUpdate, type UpdateFormState } from "@/components/dashboard/founder/update-model";
 import { getViewer } from "@/lib/auth";
+import { invalidatePublicStartups } from "@/lib/public-data";
 import { isUuid } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
 
@@ -19,19 +20,24 @@ const NOT_FOUND = "This update couldn't be found. It may have been deleted.";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-/** The viewer's startup id, or a reason it couldn't be found. */
-async function ownStartupId(supabase: Supabase, userId: string): Promise<{ id: string } | { error: string }> {
-  const { data, error } = await supabase.from("startups").select("id").eq("created_by", userId).maybeSingle();
+/** The viewer's startup (id, and slug for cache invalidation), or a reason it couldn't be found. */
+async function ownStartupId(supabase: Supabase, userId: string): Promise<{ id: string; slug: string } | { error: string }> {
+  const { data, error } = await supabase.from("startups").select("id, slug").eq("created_by", userId).maybeSingle();
   if (error) {
     console.error("Finding the founder's startup failed:", error.code, error.message);
     return { error: "Couldn't reach your startup. Check your connection and try again." };
   }
   if (!data) return { error: "Create your startup first, then post updates from your dashboard." };
-  return { id: data.id };
+  return { id: data.id, slug: data.slug };
 }
 
-// Updates show on the dossier, in followers' feeds and on the dashboard.
-const revalidateEverywhere = () => revalidatePath("/", "layout");
+// Updates show on the dossier and move the startup up the catalogue (both
+// cached publicly, expired by tag), and in followers' feeds and on the
+// dashboard (read with the session).
+function revalidateUpdates(slug: string) {
+  invalidatePublicStartups(slug);
+  revalidatePath("/dashboard", "layout");
+}
 
 export async function postUpdate(_prev: UpdateFormState, formData: FormData): Promise<UpdateFormState> {
   const values = readUpdateValues(formData);
@@ -56,7 +62,7 @@ export async function postUpdate(_prev: UpdateFormState, formData: FormData): Pr
     return { status: "error", message: "Couldn't post your update. Please try again.", values };
   }
 
-  revalidateEverywhere();
+  revalidateUpdates(startup.slug);
   return { status: "posted", message: "Update posted." };
 }
 
@@ -86,7 +92,7 @@ export async function saveUpdate(_prev: UpdateFormState, formData: FormData): Pr
   }
   if (!data || data.length === 0) return { status: "error", message: NOT_FOUND, values };
 
-  revalidateEverywhere();
+  revalidateUpdates(startup.slug);
   return { status: "saved", message: "Update saved.", values };
 }
 
@@ -112,6 +118,6 @@ export async function deleteUpdate(_prev: ActionState, formData: FormData): Prom
   }
   if (!data || data.length === 0) return { status: "error", message: NOT_FOUND };
 
-  revalidateEverywhere();
+  revalidateUpdates(startup.slug);
   return { status: "success", message: "Update deleted." };
 }

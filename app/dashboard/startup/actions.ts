@@ -13,6 +13,7 @@ import {
 import { getViewer } from "@/lib/auth";
 import { LOGO_BUCKET } from "@/lib/logos";
 import { cleanMultiLine, hasControlCharacters } from "@/lib/profiles";
+import { invalidatePublicStartups } from "@/lib/public-data";
 import {
   DEMO_URL_MAX,
   DESCRIPTION_MAX_CHARS,
@@ -43,8 +44,13 @@ const SIGNED_OUT = "Your session has ended. Sign in again, then try once more.";
 const ALREADY_HAVE_ONE = "This account already has a startup, and each account can list one. Open your dashboard to edit it.";
 const FIELD_ERRORS = "Some fields need a fix. Check the messages next to them.";
 
-// The catalogue, the dossiers and the dashboard all read startups.
-const revalidateEverywhere = () => revalidatePath("/", "layout");
+// The catalogue, the dossiers and their share images read startups through
+// the public cache (expired by tag, so the founder sees the change at once);
+// the dashboard reads them with the session.
+function revalidateStartup(slug: string | null | undefined) {
+  invalidatePublicStartups(slug);
+  revalidatePath("/dashboard", "layout");
+}
 
 type ExtendedStartupFields = Pick<TablesInsert<"startups">, "description" | "demo_url" | "looking_for" | "founders">;
 
@@ -215,7 +221,7 @@ export async function createStartup(_prev: StartupFormState, formData: FormData)
     // The slug is filled by a BEFORE INSERT trigger, so it's never sent; the
     // generated Insert type requires it.
     .insert({ ...result.fields, ...m2.extra, listed } as TablesInsert<"startups">)
-    .select("id")
+    .select("id, slug")
     .single();
   if (error || !data) {
     if (error?.code === "23505" && error.message.includes("startups_one_per_owner")) {
@@ -225,7 +231,7 @@ export async function createStartup(_prev: StartupFormState, formData: FormData)
     return { status: "error", message: "Couldn't create your startup. Please try again.", values };
   }
 
-  revalidateEverywhere();
+  revalidateStartup(data.slug);
   // The dashboard opens on the new startup's record and says it was created.
   redirect("/dashboard?created=1");
 }
@@ -256,7 +262,7 @@ export async function updateStartup(_prev: StartupFormState, formData: FormData)
     .from("startups")
     .update({ ...result.fields, ...m2.extra })
     .eq("created_by", viewer.id)
-    .select("id");
+    .select("id, slug");
   if (error) {
     console.error("updateStartup failed:", error.code, error.message);
     return { status: "error", message: "Couldn't save your changes. Please try again.", values };
@@ -265,7 +271,7 @@ export async function updateStartup(_prev: StartupFormState, formData: FormData)
     return { status: "error", message: "There's no startup on this account to edit. Create one from your dashboard.", values };
   }
 
-  revalidateEverywhere();
+  revalidateStartup(data[0].slug);
   return { status: "saved", message: "Saved", values };
 }
 
@@ -281,14 +287,14 @@ export async function setVisibility(_prev: ActionState, formData: FormData): Pro
     .from("startups")
     .update({ listed })
     .eq("created_by", viewer.id)
-    .select("id");
+    .select("id, slug");
   if (error) {
     console.error("setVisibility failed:", error.code, error.message);
     return { status: "error", message: "Couldn't save the visibility. Please try again." };
   }
   if (!data || data.length === 0) return { status: "error", message: "There's no startup on this account. Create one from your dashboard." };
 
-  revalidateEverywhere();
+  revalidateStartup(data[0].slug);
   return {
     status: "success",
     message: listed
@@ -310,7 +316,7 @@ export async function deleteStartup(_prev: ActionState, formData: FormData): Pro
   const supabase = await createClient();
   const { data: startup, error: loadError } = await supabase
     .from("startups")
-    .select("id, name, logo_path")
+    .select("id, slug, name, logo_path")
     .eq("created_by", viewer.id)
     .maybeSingle();
   if (loadError) {
@@ -350,7 +356,7 @@ export async function deleteStartup(_prev: ActionState, formData: FormData): Pro
     const { error: removeError } = await bucket.remove([...paths]);
     if (removeError) {
       console.error("deleteStartup: removing logo files failed:", removeError.message);
-      if (changed) revalidateEverywhere();
+      if (changed) revalidateStartup(startup.slug);
       return { status: "error", message: changed ? LOGO_ONLY : UNCHANGED };
     }
   }
@@ -364,10 +370,10 @@ export async function deleteStartup(_prev: ActionState, formData: FormData): Pro
     .select("id");
   if (deleteError || !deleted || deleted.length === 0) {
     console.error("deleteStartup: delete failed:", deleteError?.code, deleteError?.message);
-    if (changed) revalidateEverywhere();
+    if (changed) revalidateStartup(startup.slug);
     return { status: "error", message: changed ? LOGO_ONLY : UNCHANGED };
   }
 
-  revalidateEverywhere();
+  revalidateStartup(startup.slug);
   redirect("/dashboard");
 }

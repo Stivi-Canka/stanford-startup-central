@@ -4,6 +4,7 @@ import { AddStartupLink, HeaderAccount, MenuAccount } from "@/components/nav/acc
 import { MobileMenu } from "@/components/nav/mobile-menu";
 import { NavLink } from "@/components/nav/nav-link";
 import { SiteName } from "@/components/nav/site-name";
+import { SkipLink } from "@/components/nav/skip-link";
 import { HEADER_LINK, HEADER_ROW } from "@/components/nav/styles";
 import { buttonClass } from "@/components/paper/button";
 import { SkyModeToggle } from "@/components/sky-mode-toggle";
@@ -59,6 +60,7 @@ export function SiteNav({ home = false }: { home?: boolean }) {
   return (
     <ViewTransition name="site-header" share="auto" default="none">
       <header className={cn("z-30", home ? "fixed inset-x-0 top-0" : "relative")}>
+        <SkipLink />
         <nav aria-label="Main" className={HEADER_ROW}>
           <SiteName variant="scene" />
           <HeaderActions />

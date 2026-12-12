@@ -1,24 +1,38 @@
 "use client";
 
-import { Check, Link2 } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { Check, Link2, Share } from "lucide-react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { buttonClass } from "@/components/paper/button";
 import { INPUT } from "@/components/paper/field";
 import { cn } from "@/lib/utils";
 
+/** Phones and tablets with a share sheet: a coarse pointer and navigator.share. */
+const COARSE = "(pointer: coarse)";
+function subscribeCoarse(onChange: () => void) {
+  const query = window.matchMedia(COARSE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+const canShareNow = () => window.matchMedia(COARSE).matches && typeof navigator.share === "function";
+/** The server (and the first client render) never assumes a share sheet. */
+const noShare = () => false;
+
 /**
- * Copy a link to this site's `path` (e.g. "/startups/acme"). Uses the
- * Clipboard API, falls back to a hidden textarea and execCommand("copy"), and
- * if both fail shows the link selected in a field so it can be copied by hand.
- * Announces "Link copied" to screen readers.
+ * Share or copy a link to this site's `path` (e.g. "/startups/acme"). On
+ * phones and tablets with a share sheet it reads "Share" and opens it
+ * (navigator.share with `title`). Otherwise it copies with the Clipboard API,
+ * falls back to a hidden textarea and execCommand("copy"), and if both fail
+ * shows the link selected in a field so it can be copied by hand. Announces
+ * "Link copied" to screen readers.
  */
-export function CopyLinkButton({ path, className }: { path: string; className?: string }) {
+export function CopyLinkButton({ path, title, className }: { path: string; title?: string; className?: string }) {
   const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
   const [url, setUrl] = useState("");
   const wrapRef = useRef<HTMLSpanElement>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
   const timer = useRef<number | undefined>(undefined);
   const fieldId = useId();
+  const share = useSyncExternalStore(subscribeCoarse, canShareNow, noShare);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => {
@@ -27,6 +41,15 @@ export function CopyLinkButton({ path, className }: { path: string; className?: 
 
   const copy = async () => {
     const full = new URL(path, window.location.origin).toString();
+    if (share) {
+      try {
+        await navigator.share({ title, url: full });
+        return;
+      } catch (error) {
+        // Dismissed: nothing to do. Refused (not allowed here): copy instead.
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
     let copied = false;
     try {
       if (navigator.clipboard?.writeText) {
@@ -49,14 +72,16 @@ export function CopyLinkButton({ path, className }: { path: string; className?: 
   };
 
   return (
-    <span ref={wrapRef} className={cn("relative inline-flex min-w-0 max-w-full flex-col items-start gap-2", className)}>
+    <span ref={wrapRef} data-quiet-action="" className={cn("relative inline-flex min-w-0 max-w-full flex-col items-start gap-2", className)}>
       <button type="button" onClick={copy} className={buttonClass({ variant: "quiet", size: "sm", className: "min-w-[8.25rem] justify-start" })}>
         {state === "copied" ? (
           <Check aria-hidden="true" className="text-ok" strokeWidth={1.5} />
+        ) : share ? (
+          <Share aria-hidden="true" strokeWidth={1.5} />
         ) : (
           <Link2 aria-hidden="true" strokeWidth={1.5} />
         )}
-        {state === "copied" ? "Link copied" : "Copy link"}
+        {state === "copied" ? "Link copied" : share ? "Share" : "Copy link"}
       </button>
       <span role="status" className="sr-only">
         {state === "copied" ? "Link copied" : ""}

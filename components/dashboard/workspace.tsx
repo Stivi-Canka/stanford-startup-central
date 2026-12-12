@@ -64,9 +64,14 @@ export function DashboardProfileCard({
   badge?: React.ReactNode;
   className?: string;
 }) {
-  const displayName = viewer.displayName?.trim() || viewer.email || "Account";
-  const subtitle = viewer.displayName?.trim() && viewer.email ? viewer.email : undefined;
-  const accountType = viewer.role ? roleLabel(viewer.role) : "Account";
+  // Never show an email address as a name: without a display name the card is
+  // titled by the account type, with the email underneath.
+  const name = viewer.displayName?.trim() || null;
+  const role = viewer.role ? roleLabel(viewer.role) : null;
+  const displayName = name ?? role ?? "Your account";
+  const subtitle = viewer.email ?? undefined;
+  const accountType = name ? (role ?? "Account") : "Account";
+  const initials = name ? undefined : (role?.[0] ?? "A");
   const footerLinks: readonly ProfileCardLink[] = links ?? [{ href: "/dashboard/account", label: "Settings" }];
 
   return (
@@ -74,6 +79,7 @@ export function DashboardProfileCard({
       name={displayName}
       accountType={accountType}
       subtitle={subtitle}
+      initials={initials}
       monogramTone="paper"
       badge={badge}
       meta={meta}

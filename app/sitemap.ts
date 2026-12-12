@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { absoluteUrl, PRIVACY_LAST_UPDATED } from "@/lib/seo";
 import { startupHref } from "@/lib/startups";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -38,6 +38,9 @@ async function listedStartups(): Promise<Row[]> {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   "use cache";
+  // Founder edits call updateTag("startups") (lib/public-data.ts), so a new or
+  // unlisted startup reaches the sitemap at once instead of within the hour.
+  cacheTag("startups");
 
   const home = { url: absoluteUrl("/") };
   const privacy = { url: absoluteUrl("/privacy"), lastModified: PRIVACY_LAST_UPDATED };

@@ -4,6 +4,7 @@ import { SortMenu } from "@/components/catalogue/controls";
 import { FocusIntentLink } from "@/components/catalogue/focus-intent";
 import { FOLDER_GRID } from "@/components/catalogue/grid";
 import { FolderGrid } from "@/components/catalogue/folder-grid";
+import { InviteFolderSlot } from "@/components/catalogue/invite-folder-slot";
 import { CatalogueError, EmptyCatalogue, NoResults } from "@/components/catalogue/states";
 import { buttonClass } from "@/components/paper/button";
 import { StartupFolder } from "@/components/paper/folder";
@@ -12,13 +13,16 @@ import {
   CATALOGUE_MAX_PAGE,
   CATALOGUE_PAGE_SIZE,
   catalogueHref,
-  fetchCatalogue,
   hasActiveFilters,
   parseCatalogueParams,
   type CatalogueSearchParams,
 } from "@/lib/catalogue";
-import { createPublicClient } from "@/lib/supabase/public";
+import { JsonLd, catalogueJsonLd } from "@/lib/json-ld";
+import { getCatalogue } from "@/lib/public-data";
 import { cn } from "@/lib/utils";
+
+/** While fewer folders than this are listed (and nothing is filtered), the grid ends with an invite folder. */
+const SPARSE_BELOW = 6;
 
 const plural = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "startup" : "startups"}`;
 
@@ -42,14 +46,22 @@ function ResultsLine({ line, clearHref }: { line: string; clearHref: string | nu
 }
 
 /**
- * The folders for the URL's filters, read as anon (no cookies): only listed
- * startups, only the folder columns. "Show more" is a link to the next page
- * (?page=N renders N * 24 folders), so it works without JavaScript.
+ * The folders for the URL's filters, read as anon through the shared cache
+ * (getCatalogue): only listed startups, only the folder columns. "Show more"
+ * is a link to the next page (?page=N renders N * 24 folders), so it works
+ * without JavaScript. The unfiltered view also carries the catalogue's JSON-LD
+ * and, while sparse, the invite folder.
  */
-export async function CatalogueResults({ searchParams }: { searchParams: Promise<CatalogueSearchParams> }) {
+export async function CatalogueResults({
+  searchParams,
+  page,
+}: {
+  searchParams: Promise<CatalogueSearchParams>;
+  /** The catalogue's name and description, for its structured data. */
+  page: { name: string; description: string };
+}) {
   const filters = parseCatalogueParams(await searchParams);
-  const supabase = await createPublicClient();
-  const result = await fetchCatalogue(supabase, filters);
+  const result = await getCatalogue(filters);
 
   if (!result.ok) return <CatalogueError retryHref={catalogueHref(filters)} />;
 
@@ -68,6 +80,7 @@ export async function CatalogueResults({ searchParams }: { searchParams: Promise
   }
 
   const more = total > startups.length;
+  const invite = !filtered && !more && startups.length < SPARSE_BELOW;
   const canShowMore = more && filters.page < CATALOGUE_MAX_PAGE;
   const summary = filtered
     ? `${total.toLocaleString("en-US")} ${total === 1 ? "match" : "matches"}`
@@ -81,15 +94,17 @@ export async function CatalogueResults({ searchParams }: { searchParams: Promise
 
   return (
     <div>
+      {!filtered && <JsonLd data={catalogueJsonLd(page, startups)} />}
       <Announce key={catalogueHref(filters)} message={`${line}.`} />
       <ResultsLine line={line} clearHref={clearHref} />
       <FolderGrid href={catalogueHref(filters)} className="mt-6">
         <ul className={FOLDER_GRID}>
           {startups.map((startup, index) => (
             <li key={startup.id}>
-              <StartupFolder startup={startup} index={index} priority={index < 3} />
+              <StartupFolder startup={startup} index={index} preload={index < 3} />
             </li>
           ))}
+          {invite && <InviteFolderSlot />}
         </ul>
       </FolderGrid>
 

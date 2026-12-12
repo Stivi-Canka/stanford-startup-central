@@ -3,7 +3,7 @@
 // Stanford skyline silhouette, and palms across all three page forms ("home",
 // "masthead", "card"), drawn in plain JavaScript on a 2D canvas.
 //
-// Faithful port of PALM_GLSL (components/skyline/shaders.ts) and ./shaders.ts
+// Faithful port of PALM_GLSL (components/skyline/glsl.ts) and ./shaders.ts
 // so ?backdrop=still matches WebGL closely. Fast enough to redraw on resize:
 // the sky is sampled once per dot where smooth, and four times only near the
 // sun, skyline silhouette, and palms; in masthead form rows below the horizon

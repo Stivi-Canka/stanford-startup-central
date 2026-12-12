@@ -39,8 +39,10 @@ export const STARTUP_PUBLIC_COLUMNS =
   "id, slug, name, one_liner, description, website, demo_url, stage, sectors, looking_for, location, founded_year, team_size, founders, raising, logo_path, listed, created_at, updated_at";
 
 /** What a closed folder in the catalogue shows. */
-export const STARTUP_FOLDER_COLUMNS = "id, slug, name, one_liner, stage, sectors, raising, logo_path";
-export type FolderStartup = Pick<Startup, "id" | "slug" | "name" | "one_liner" | "stage" | "sectors" | "raising" | "logo_path">;
+export const STARTUP_FOLDER_COLUMNS = "id, slug, name, one_liner, stage, sectors, raising, logo_path, updated_at";
+/** `updated_at` is optional so drafts (the editor's live preview) can omit it; folders show "Updated <date>" when present. */
+export type FolderStartup = Pick<Startup, "id" | "slug" | "name" | "one_liner" | "stage" | "sectors" | "raising" | "logo_path"> &
+  Partial<Pick<Startup, "updated_at">>;
 
 /** The public dossier page of a startup. */
 export const startupHref = (slug: string) => `/startups/${slug}`;
@@ -183,4 +185,86 @@ export function formatDate(timestamp: string) {
 /** The date a startup was added, like "Dec 7, 2026" (UTC, so server and browser agree). */
 export function formatAdded(createdAt: string) {
   return new Date(createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+
+// ---------------------------------------------------------------------------
+// Listing completeness (the founder dashboard's Meter and checklist)
+// ---------------------------------------------------------------------------
+
+/** A one-liner this long or longer reads as a real pitch rather than a placeholder. */
+export const ONE_LINER_GOOD_LENGTH = 40;
+/** An update within this many days keeps the listing current. */
+export const RECENT_UPDATE_DAYS = 30;
+
+/**
+ * Where each checklist item is fixed: anchors in the founder's editor on
+ * /dashboard (the editor gives these ids to its sections), or the composer.
+ */
+export const STARTUP_CHECKLIST_HREFS = {
+  logo: "/dashboard#logo",
+  description: "/dashboard#description",
+  oneLiner: "/dashboard#one-liner",
+  founders: "/dashboard#founders",
+  link: "/dashboard#links",
+  stage: "/dashboard#stage",
+  update: "/dashboard/startup/updates#new-update-title",
+} as const;
+
+export type StartupCompletenessItem = { id: string; label: string; done: boolean; href: string };
+
+export type StartupCompleteness = {
+  percent: number;
+  completed: number;
+  total: number;
+  items: StartupCompletenessItem[];
+};
+
+type CompletenessStartup = Pick<Startup, "logo_path" | "description" | "one_liner" | "founders" | "website" | "demo_url" | "stage">;
+
+/**
+ * How complete a founder's listing is, in the same shape as
+ * studentCompleteness (lib/profiles.ts). `nowMs` is passed in rather than read
+ * here, so server components read the clock only after io() (CLAUDE.md).
+ * `latestUpdateAt` is the newest update's created_at, or null for none.
+ */
+export function startupCompleteness(
+  startup: CompletenessStartup,
+  updatesTotal: number,
+  latestUpdateAt: string | null,
+  nowMs: number,
+): StartupCompleteness {
+  const founders = parseFounders(startup.founders);
+  const latest = latestUpdateAt ? Date.parse(latestUpdateAt) : Number.NaN;
+  const recent = Number.isFinite(latest) && nowMs - latest <= RECENT_UPDATE_DAYS * 86_400_000;
+  const h = STARTUP_CHECKLIST_HREFS;
+  const items: StartupCompletenessItem[] = [
+    { id: "logo", label: "Upload a logo", done: Boolean(startup.logo_path), href: h.logo },
+    { id: "description", label: "Write a description", done: Boolean(startup.description?.trim()), href: h.description },
+    {
+      id: "one-liner",
+      label: `Sharpen the one-liner (${ONE_LINER_GOOD_LENGTH}+ characters)`,
+      done: charLength(startup.one_liner.trim()) >= ONE_LINER_GOOD_LENGTH,
+      href: h.oneLiner,
+    },
+    {
+      id: "founders",
+      label: "List the founders with their roles",
+      done: founders.length > 0 && founders.every((f) => Boolean(f.role)),
+      href: h.founders,
+    },
+    {
+      id: "link",
+      label: "Add a website or demo link",
+      done: Boolean(startup.website?.trim() || startup.demo_url?.trim()),
+      href: h.link,
+    },
+    { id: "stage", label: "Set the stage", done: isStage(startup.stage), href: h.stage },
+    // One update item: the first update, then keeping it fresh.
+    updatesTotal === 0
+      ? { id: "update", label: "Post your first update", done: false, href: h.update }
+      : { id: "update", label: `Post an update in the last ${RECENT_UPDATE_DAYS} days`, done: recent, href: h.update },
+  ];
+  const completed = items.filter((item) => item.done).length;
+  const total = items.length;
+  return { percent: Math.round((completed / total) * 100), completed, total, items };
 }

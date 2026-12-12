@@ -7,7 +7,7 @@ import { SITE_NAME } from "@/lib/site";
 // Last-resort error screen shown when the root layout itself fails. Replaces
 // the whole document, so it carries its own self-contained CSS matching the
 // CardPage visual tokens (DESIGN.md §2.3, §3, §5): muted night CSS sky +
-// halftone dots behind a centered compact board-stock card (`#f2efe9`, 2px
+// halftone dots behind a centered compact board-stock card (`#f2efe8`, 2px
 // paper radius, `shadow-card`, 6px control buttons). Never exposes raw errors.
 
 const CSS = `
@@ -20,7 +20,7 @@ const CSS = `
     font: 15px/22px var(--font-grotesk), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
   .ge-card { width: 100%; max-width: 440px; box-sizing: border-box; padding: 32px; border-radius: 2px;
-    background: #f2efe9; color: #1c1b19; color-scheme: light;
+    background: #f2efe8; color: #1c1b19; color-scheme: light;
     box-shadow: 0 1px 1px rgb(2 3 8 / 0.28), 0 4px 12px -4px rgb(2 3 8 / 0.36), 0 28px 64px -24px rgb(2 3 8 / 0.72); }
   .ge-title { margin: 0; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.02em; color: #1c1b19; }
   .ge-text { margin: 10px 0 0; color: #48453f; }
@@ -28,7 +28,7 @@ const CSS = `
   .ge-button { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 16px;
     box-sizing: border-box; border-radius: 6px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
     text-decoration: none; transition: background-color 120ms ease-out; }
-  .ge-primary { border: 0; background: #1c1b19; color: #f2efe9; }
+  .ge-primary { border: 0; background: #1c1b19; color: #f2efe8; }
   .ge-primary:hover { background: #33312d; }
   .ge-primary:active { background: #0e0d0c; }
   .ge-secondary { border: 1px solid #1c1b19; background: transparent; color: #1c1b19; }

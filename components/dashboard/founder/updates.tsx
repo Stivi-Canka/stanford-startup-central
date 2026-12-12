@@ -9,7 +9,7 @@ import { Button, buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
 import { Field, Input, Textarea } from "@/components/paper/field";
 import { useToast } from "@/components/paper/toast";
-import { BODY, H3, META } from "@/components/paper/tokens";
+import { BODY, H3, LINK, META } from "@/components/paper/tokens";
 import { charLength, formatDate } from "@/lib/startups";
 import { UPDATE_BODY_MAX, UPDATE_TITLE_MAX, wasEdited } from "@/lib/updates";
 import { cn } from "@/lib/utils";
@@ -36,6 +36,7 @@ export function UpdatesSection({
   updates,
   total,
   failed,
+  staleSince,
   className,
 }: {
   /** False until the startup exists: an empty state points to the editor instead. */
@@ -43,6 +44,8 @@ export function UpdatesSection({
   updates: EditorUpdate[];
   total: number;
   failed?: boolean;
+  /** The newest update's created_at when it's over 30 days old (worked out on the server), else null. */
+  staleSince?: string | null;
   className?: string;
 }) {
   const headingId = useId();
@@ -53,6 +56,7 @@ export function UpdatesSection({
       <h2 id={headingId} ref={headingRef} tabIndex={-1} className="sr-only outline-none">
         Updates
       </h2>
+      {enabled && staleSince && <StaleNotice since={staleSince} />}
       {enabled ? (
         <Composer disabled={false} />
       ) : (
@@ -79,6 +83,34 @@ export function UpdatesSection({
           <UpdatesList updates={updates} total={total} headingRef={headingRef} />
         ))}
     </section>
+  );
+}
+
+/** The composer's title field, which the stale-update notice's link focuses. */
+const COMPOSER_TITLE_ID = "new-update-title";
+
+/**
+ * A quiet nudge above the composer when the newest update is over 30 days old.
+ * Never mentions how many people follow (founders never see followers).
+ */
+function StaleNotice({ since }: { since: string }) {
+  return (
+    <p className="mb-6 rounded-paper border border-rule bg-paper-board px-4 py-3 text-sm leading-5 text-ink-2">
+      Your last update was <time dateTime={since}>{formatDate(since)}</time>. Followers see new updates in their
+      feed.{" "}
+      <a
+        href={`#${COMPOSER_TITLE_ID}`}
+        onClick={(event) => {
+          const field = document.getElementById(COMPOSER_TITLE_ID);
+          if (!field) return;
+          event.preventDefault();
+          field.focus();
+        }}
+        className={cn(LINK, "font-medium")}
+      >
+        Post an update
+      </a>
+    </p>
   );
 }
 
@@ -126,7 +158,7 @@ function Composer({ disabled }: { disabled: boolean }) {
             Create your startup on the Startup tab first to post updates.
           </p>
         )}
-        <Field id={`${ids}-title`} label="New update" count={titleLength(title)} max={UPDATE_TITLE_MAX} error={errors.title}>
+        <Field id={COMPOSER_TITLE_ID} label="New update" count={titleLength(title)} max={UPDATE_TITLE_MAX} error={errors.title}>
           {(control) => (
             <Input
               {...control}

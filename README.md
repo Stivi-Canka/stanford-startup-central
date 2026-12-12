@@ -59,7 +59,7 @@ app/
   auth/                  sign in, sign up, password reset, and confirm/ (the route every email link opens)
   onboarding/            the 2-3 step setup after sign-up, per account type
   dashboard/             the signed-in app: home (by account type), profile/, Settings (account/), founder pages (startup/), following/ and feed/
-  actions/               shared Server Actions (sign out, follow, account settings, role profiles, resumes)
+  actions/               shared Server Actions (sign out, follow, account settings and deletion, role profiles, resumes)
   privacy/               the privacy page (a draft for the site owner to review)
   not-found.tsx          the site's 404
   error.tsx              the error screen for any page; global-error.tsx if the root layout fails
@@ -87,6 +87,7 @@ lib/
 supabase/migrations/     every schema change, as applied
 proxy.ts                 session refresh and route protection (Next 16's middleware)
 DESIGN.md                the design rules
+docs/roadmap.md          written plans for the larger features not built yet
 ```
 
 ### Routes and access
@@ -111,7 +112,7 @@ All tables are in `public`, with row level security on and explicit column grant
 - **View** `startup_latest_updates`: each visible startup's newest update, with `security_invoker` so the reader's RLS applies.
 - **Storage**: the public `startup-logos` bucket (PNG, JPEG or WebP, up to 1 MB). Files live at `<startup id>/logo-<16 hex>.(png|jpg|webp)`; only the startup's owner can upload, list or delete in that folder, each account can hold at most 5 files at once, and nothing is overwritten (a new logo is a new file, then the old one is removed). The Server Action checks each file's real type from its bytes; files uploaded straight through the Storage API are checked only by their declared type, and the site shows logos only through `next/image`.
 - **Storage**: the private `resumes` bucket (PDF, up to 5 MB). Files live at `<user id>/resume-<16 hex>.pdf`; only the owner can upload, read or delete, at most 5 files per account, never overwritten. The browser uploads straight to the bucket (Vercel caps Function request bodies at 4.5 MB), then a Server Action reads the file back, checks its size and `%PDF-` header, saves it on `student_profiles` and deletes the account's other resume files. Downloads use 60-second signed URLs.
-- **Deleting an account** (done by the team on request): storage objects aren't removed by the database cascade, so first delete the account's files in `resumes/<user id>/` and its startup's files in `startup-logos/<startup id>/`, then delete the user in Authentication. The cascade removes the profile rows, startup, updates and follows.
+- **Deleting an account**: people delete their own account at the end of Settings (`/dashboard/account`), confirming in a dialog by typing their account email. The Server Action `deleteAccount` (`app/actions/account.ts`) checks the session and the typed email (case-insensitive), then, with the person's own session (the owner-only storage policies allow it), clears the database references and removes their files in `resumes/<user id>/` and, if they own a startup, `startup-logos/<startup id>/`. It then calls `public.delete_own_account()`, a `SECURITY DEFINER` function that takes no arguments, deletes only `auth.uid()` from `auth.users`, and is executable by `authenticated` only. The foreign keys cascade to the profile rows, startup, updates and follows. Finally it signs out and redirects home. Storage objects aren't covered by the cascade, which is why the files go first. To delete an account by hand (for example someone who can't sign in), do the same in that order: their files in both folders, then the user in Authentication.
 - **`private` schema**: trigger helpers the Data API must not reach (slug assignment, `updated_at` touches, the update bump), with execute revoked from `anon` and `authenticated`.
 - An event trigger (`public.rls_auto_enable()`) turns RLS on for every new table in `public`.
 

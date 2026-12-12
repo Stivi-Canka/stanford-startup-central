@@ -11,7 +11,7 @@ import { CATALOGUE_PATH } from "@/lib/catalogue";
 // up front.
 //
 // A native modal <dialog>: showModal() makes everything behind it inert,
-// keeps focus inside, and blurs the page under a paper wash through ::backdrop
+// keeps focus inside, and dims the page under a plain ink scrim through ::backdrop
 // (the paper dialog's styles, components/paper/dialog.module.css). Esc, the close
 // button and a click outside the sheet all close it with a history step back
 // to the catalogue (or, if the catalogue isn't the previous entry, a push to

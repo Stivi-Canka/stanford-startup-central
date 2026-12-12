@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { buttonClass } from "./button";
 import styles from "./dialog.module.css";
 
-// A paper sheet laid over the blurred page (DESIGN.md): a native modal
+// A paper sheet laid over the page, dimmed by a plain ink scrim (DESIGN.md): a native modal
 // <dialog>, so everything behind is inert and focus stays inside. Esc, the
 // close button and a click outside the sheet ask to close; the sheet plays its
 // exit (160ms), then onClose runs. The dossier overlay reuses dialogStyles

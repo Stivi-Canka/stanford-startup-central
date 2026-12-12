@@ -10,8 +10,10 @@ import { skyDay, subscribeSkyMode } from "@/lib/sky-time";
 import { cn } from "@/lib/utils";
 import { formStateFor, lerpFormState, placedPalmsFrom, SWAY_SPEED, type FormState } from "./layout";
 import { muteOverridesFromUrl } from "./palette";
-import { BackdropRenderer } from "./renderer";
-import { createStillPainter } from "./still";
+// Types only: the WebGL renderer and the 2D still painter load on first use
+// (init and startStill), so the layout chunk every page shares stays small.
+import type { BackdropRenderer } from "./renderer";
+import type { createStillPainter } from "./still";
 
 const FPS = 15;               // the palms' slow sway needs no more
 const SETTLE_MS = 460;        // horizon, skyline, and palm glide between page forms (in sync with CSS VTs)
@@ -23,6 +25,10 @@ const RESTORE_WAIT_MS = 2000; // a lost context that isn't back by then gets the
 const IDLE_TIMEOUT_MS = 1500; // under the homepage, set up within this long
 const STILL_DEBOUNCE_MS = 120;
 const PAUSE_SELECTOR = "dialog[open], [data-backdrop-pause]";
+// Text entry on card pages (sign in, onboarding): the sway holds still while
+// someone types, and resumes once the field loses focus.
+const FIELD_SELECTOR =
+  'textarea, select, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="file"], [type="range"], [type="color"], [type="image"], [type="hidden"])';
 
 /** True only while the browser has an active CSS View Transition (safe on older browsers). */
 function isViewTransitionActive(): boolean {
@@ -92,6 +98,7 @@ export function Backdrop() {
     wrap.dataset.form = form;
 
     let started = false;
+    let Renderer: typeof BackdropRenderer | null = null;
     let renderer: BackdropRenderer | null = null;
     let still: ReturnType<typeof createStillPainter> | null = null;
     let lastError = "";
@@ -135,7 +142,7 @@ export function Backdrop() {
       if (renderer.software) return "software WebGL";
       if (tooSlow) return "too slow";
       if (!placedPalmsFrom(currentState).length) return "no palms";
-      if (overlay) return "dialog or menu open";
+      if (overlay) return "dialog, menu or field focus";
       return null;
     };
 
@@ -206,8 +213,18 @@ export function Backdrop() {
       if (!disposed) setMode(ok ? "still" : "backdrop");
     };
     const startStill = () => {
-      still = createStillPainter(stillCanvas);
-      drawStill();
+      import("./still").then(
+        (m) => {
+          if (disposed || renderer) return;
+          still = m.createStillPainter(stillCanvas);
+          drawStill();
+        },
+        (error) => {
+          console.error("Backdrop: still painter failed to load", error);
+          lastError = `still: ${error instanceof Error ? error.message : String(error)}`;
+          if (!disposed) setMode("backdrop");
+        },
+      );
     };
     const fail = (why: string, error?: unknown) => {
       if (!renderer) return;
@@ -308,7 +325,7 @@ export function Backdrop() {
       raf = requestAnimationFrame(loop);
       if (!busy && lastFrame && now - lastFrame < 1000 / FPS - 2) return;
       if (sway) {
-        overlay = document.querySelector(PAUSE_SELECTOR) !== null;
+        overlay = pauseWanted();
         if (overlay && !busy) {
           cancelAnimationFrame(raf);
           raf = 0;
@@ -335,22 +352,43 @@ export function Backdrop() {
       if (!raf && renderer && !disposed) raf = requestAnimationFrame(loop);
     };
 
+    // Something the sway should hold still for: an open dialog or menu, or
+    // (on card pages) a focused text field.
+    const pauseWanted = () =>
+      document.querySelector(PAUSE_SELECTOR) !== null ||
+      (form === "card" && document.activeElement?.matches(FIELD_SELECTOR) === true);
+
     const init = () => {
       if (started || disposed) return;
       started = true;
       cancelIdle();
-      startedAt = performance.now();
-      measure();
-      renderer = forceStill ? null : BackdropRenderer.create(canvas, touch);
-      if (!renderer) {
+      if (forceStill) {
         startStill();
         return;
       }
-      applySize();
-      currentState = formStateFor(form, size.w, size.h, renderer.size.cell, muteOverrides);
-      draw();
-      if (renderer) setMode("live");
-      start();
+      import("./renderer").then(
+        (m) => {
+          if (disposed) return;
+          Renderer = m.BackdropRenderer;
+          startedAt = performance.now();
+          measure();
+          renderer = Renderer.create(canvas, touch);
+          if (!renderer) {
+            startStill();
+            return;
+          }
+          applySize();
+          currentState = formStateFor(form, size.w, size.h, renderer.size.cell, muteOverrides);
+          draw();
+          if (renderer) setMode("live");
+          start();
+        },
+        (error) => {
+          console.warn("Backdrop: renderer failed to load; showing the still frame.", error);
+          lastError = `renderer: ${error instanceof Error ? error.message : String(error)}`;
+          if (!disposed) startStill();
+        },
+      );
     };
 
     // Under the homepage, set up when idle (the homepage scene comes first), so
@@ -378,9 +416,8 @@ export function Backdrop() {
           form = nextForm;
           return;
         }
-        // Navigating away from home before idle init ran: initialize in the
-        // departure ("home") pose first so the glide starts seamlessly.
-        form = prev ?? prevForm;
+        // Navigating away from home before idle init ran: set up now. The
+        // renderer loads a moment later and draws the destination form.
         init();
       }
 
@@ -500,7 +537,7 @@ export function Backdrop() {
     // A paused sway looks now and then for its dialog or menu closing.
     const pauseCheck = window.setInterval(() => {
       if (!renderer || raf || !overlay) return;
-      overlay = document.querySelector(PAUSE_SELECTOR) !== null;
+      overlay = pauseWanted();
       if (!overlay) start();
     }, PAUSE_CHECK_MS);
 
@@ -519,9 +556,9 @@ export function Backdrop() {
     };
     const onRestored = () => {
       window.clearTimeout(restoreTimer);
-      if (!renderer) return;
+      if (!renderer || !Renderer) return;
       const light = renderer.isLight;
-      const next = BackdropRenderer.create(canvas, light);
+      const next = Renderer.create(canvas, light);
       if (!next) {
         fail("WebGL context could not be restored");
         return;

@@ -41,9 +41,11 @@ export function CardPage({ children, maxWidth = "md", footer = false, className 
       <ViewTransition name="card" enter="auto" exit="auto" share="auto" default="none">
         <div className="relative z-10 flex min-h-[calc(100svh-4rem)] w-full flex-col items-center justify-center px-5 py-5 sm:px-8 sm:py-10">
           <main
+            id="main"
+            tabIndex={-1}
             className={cn(
               CARD_SHEET,
-              "w-full p-5 sm:p-8",
+              "w-full p-5 outline-none sm:p-8",
               CARD_WIDTH[maxWidth],
               className,
             )}

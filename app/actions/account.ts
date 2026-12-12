@@ -5,12 +5,15 @@ import { redirect } from "next/navigation";
 import { authErrorMessage } from "@/components/auth/auth-errors";
 import { passwordProblem } from "@/components/auth/passwords";
 import { getViewer, hasProfileForRole, signInPath } from "@/lib/auth";
+import { LOGO_BUCKET } from "@/lib/logos";
 import { DISPLAY_NAME_MAX, hasControlCharacters, isRole, roleLabel, type Role } from "@/lib/profiles";
+import { invalidatePublicStartups } from "@/lib/public-data";
+import { RESUME_BUCKET } from "@/lib/resumes";
 import { charLength } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
 
 // The signed-in account's own settings: account type (public.profiles.role),
-// display name and password. Every action checks the session on the server and
+// display name, password, and deleting the account. Every action checks the session on the server and
 // writes only the viewer's own row; RLS ("own row only") is the final guard.
 // The account type is a dashboard preference, never authorization. Switching
 // types preserves all saved student/founder/investor profile rows.
@@ -167,4 +170,126 @@ export async function setNewPassword(_prev: AccountFormState, formData: FormData
   if (result.status !== "ok") return result;
   revalidatePath("/", "layout");
   redirect("/dashboard");
+}
+
+// ---------------------------------------------------------------------------
+// Delete account
+// ---------------------------------------------------------------------------
+
+export type DeleteAccountState = { status: "idle" | "error"; message?: string };
+
+type SessionClient = Awaited<ReturnType<typeof createClient>>;
+
+/** Every file directly under `folder` in `bucket` (folders have no id), as full paths. */
+async function listFolder(supabase: SessionClient, bucket: string, folder: string) {
+  const { data, error } = await supabase.storage.from(bucket).list(folder, { limit: 1000 });
+  if (error) return { paths: null, error };
+  return { paths: (data ?? []).filter((file) => file.id).map((file) => `${folder}/${file.name}`), error: null };
+}
+
+/**
+ * Settings: permanently delete the signed-in account. The viewer confirms by
+ * typing their account email (compared case-insensitively). With their own
+ * session (owner-only storage policies), this removes their resume files
+ * (resumes/<uid>/) and, if they own a startup, its logo files
+ * (startup-logos/<startup id>/), clearing the database references first so
+ * nothing points at a missing file if a later step fails. Then
+ * public.delete_own_account() deletes auth.users for auth.uid(), and the
+ * foreign keys cascade to the profile rows, startup, updates and follows.
+ * Finally it signs out and goes home.
+ */
+export async function deleteAccount(_prev: DeleteAccountState, formData: FormData): Promise<DeleteAccountState> {
+  const viewer = await getViewer();
+  if (!viewer) return { status: "error", message: SIGNED_OUT.message };
+
+  const email = viewer.email?.trim().toLowerCase();
+  if (!email) {
+    return { status: "error", message: "This account has no email address to confirm with. Contact the site team to delete it." };
+  }
+  const typed = formData.get("confirm_email");
+  if (typeof typed !== "string" || typed.trim().toLowerCase() !== email) {
+    return { status: "error", message: "Type your account email exactly as shown to confirm." };
+  }
+
+  const FAILED = "Couldn't delete your account. Please try again.";
+  const PARTLY = "Couldn't finish deleting your account. Some of your files may already be gone, but your account is still here. Please try again.";
+  const supabase = await createClient();
+
+  // 1. Find the files: the resume folder, and the startup's logo folder if there is one.
+  const { data: startup, error: startupError } = await supabase
+    .from("startups")
+    .select("id, slug")
+    .eq("created_by", viewer.id)
+    .maybeSingle();
+  if (startupError) {
+    console.error("deleteAccount: loading the startup failed:", startupError.code, startupError.message);
+    return { status: "error", message: FAILED };
+  }
+  const resumes = await listFolder(supabase, RESUME_BUCKET, viewer.id);
+  const logos = startup ? await listFolder(supabase, LOGO_BUCKET, startup.id) : { paths: [], error: null };
+  if (!resumes.paths || !logos.paths) {
+    console.error("deleteAccount: listing files failed:", (resumes.error ?? logos.error)?.message);
+    return { status: "error", message: FAILED };
+  }
+
+  // 2. Stop pointing at the files (0 rows is fine: no student profile, or no startup).
+  if (resumes.paths.length > 0) {
+    const { error } = await supabase
+      .from("student_profiles")
+      .update({ resume_path: null, resume_name: null, resume_uploaded_at: null })
+      .eq("user_id", viewer.id);
+    if (error) {
+      console.error("deleteAccount: clearing the resume failed:", error.code, error.message);
+      return { status: "error", message: FAILED };
+    }
+  }
+  if (startup && logos.paths.length > 0) {
+    const { error } = await supabase
+      .from("startups")
+      .update({ logo_path: null })
+      .eq("id", startup.id)
+      .eq("created_by", viewer.id);
+    if (error) {
+      console.error("deleteAccount: clearing the logo failed:", error.code, error.message);
+      return { status: "error", message: FAILED };
+    }
+  }
+
+  // Public pages (catalogue, dossier, share image) are cached: expire them
+  // whenever the startup changed, so it disappears for everyone at once.
+  const refresh = () => {
+    revalidatePath("/", "layout");
+    if (startup) invalidatePublicStartups(startup.slug);
+  };
+
+  // 3. Remove the files.
+  const touched = resumes.paths.length + logos.paths.length > 0;
+  for (const [bucket, paths] of [
+    [RESUME_BUCKET, resumes.paths],
+    [LOGO_BUCKET, logos.paths],
+  ] as const) {
+    if (paths.length === 0) continue;
+    const { error } = await supabase.storage.from(bucket).remove(paths);
+    if (error) {
+      console.error(`deleteAccount: removing ${bucket} files failed:`, error.message);
+      refresh();
+      return { status: "error", message: PARTLY };
+    }
+  }
+
+  // 4. The account itself; everything in public cascades from auth.users.
+  const { error: rpcError } = await supabase.rpc("delete_own_account");
+  if (rpcError) {
+    console.error("deleteAccount: delete_own_account failed:", rpcError.code, rpcError.message);
+    if (touched) refresh();
+    return { status: "error", message: touched ? PARTLY : FAILED };
+  }
+
+  // 5. Clear the session cookies. The user is gone, so the API may answer
+  //    404/401/403, which supabase-js treats as signed out anyway.
+  const { error: signOutError } = await supabase.auth.signOut();
+  if (signOutError) console.error("deleteAccount: sign out failed:", signOutError.message);
+
+  refresh();
+  redirect("/");
 }

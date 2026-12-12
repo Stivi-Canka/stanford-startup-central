@@ -2,28 +2,41 @@ import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
 import { buttonClass } from "@/components/paper/button";
 import { Skeleton } from "@/components/paper/skeleton";
-import { GRID_12, H2, META } from "@/components/paper/tokens";
+import { GRID_12, H3, META } from "@/components/paper/tokens";
 import type { Viewer } from "@/lib/auth";
 import { roleLabel } from "@/lib/profiles";
 import { cn } from "@/lib/utils";
+import { DeleteAccount } from "./delete-account";
 import { AccountTypeForm, DisplayNameForm, PasswordForm } from "./settings-forms";
 
 // Settings page content (MastheadPage owns the <h1> "Settings"). No session
-// reads here: AccountPage streams the viewer in under <Suspense>.
+// reads here: AccountPage streams the viewer in under <Suspense>. Sections:
+// account type, profile, display name, email, password, sign out, then the
+// danger section (delete account, confirmed in a dialog by typing the email).
 
 /** Align each section with the first-visit account picker. */
 const ROW = cn(GRID_12, "items-start border-t border-rule py-8 first:border-t-0 first:pt-0 last:pb-0 lg:py-10");
 
-/** A settings section: its title, then its content, separated by a 1px rule. */
-function SettingsSection({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+/** A settings section: its title and a one-line hint, then its content, separated by a 1px rule. */
+function SettingsSection({
+  id,
+  title,
+  hint,
+  children,
+}: {
+  id: string;
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <section
-      aria-labelledby={`${id}-title`}
-      className={ROW}
-    >
-      <h2 id={`${id}-title`} className={cn(H2, "col-span-full lg:col-span-4")}>
-        {title}
-      </h2>
+    <section aria-labelledby={`${id}-title`} className={ROW}>
+      <div className="col-span-full lg:col-span-4">
+        <h2 id={`${id}-title`} className={H3}>
+          {title}
+        </h2>
+        {hint && <p className={cn(META, "mt-1.5 max-w-[34ch]")}>{hint}</p>}
+      </div>
       <div className="col-span-full min-w-0 lg:col-span-8">{children}</div>
     </section>
   );
@@ -33,19 +46,22 @@ function SettingsSection({ id, title, children }: { id: string; title: string; c
 export function SettingsContent({
   viewer,
   hasActiveProfile = true,
+  hasStartup = false,
 }: {
   viewer: Pick<Viewer, "email" | "role" | "displayName">;
   hasActiveProfile?: boolean;
+  /** Whether the account owns a startup, so the delete confirmation can say it goes too. */
+  hasStartup?: boolean;
 }) {
   const roleName = viewer.role ? roleLabel(viewer.role).toLowerCase() : null;
 
   return (
     <div>
-      <SettingsSection id="account-type" title="Account type">
+      <SettingsSection id="account-type" title="Account type" hint="Switch dashboards anytime. Saved answers are kept.">
         <AccountTypeForm current={viewer.role} />
       </SettingsSection>
 
-      <SettingsSection id="profile" title="Profile">
+      <SettingsSection id="profile" title="Profile" hint="Private to you.">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Link
             href={viewer.role ? (hasActiveProfile ? "/dashboard/profile" : "/onboarding") : "/dashboard"}
@@ -63,29 +79,33 @@ export function SettingsContent({
         </div>
       </SettingsSection>
 
-      <SettingsSection id="display-name" title="Display name">
+      <SettingsSection id="display-name" title="Display name" hint="Shown on your dashboard instead of your email.">
         <DisplayNameForm current={viewer.displayName} />
       </SettingsSection>
 
-      <SettingsSection id="email" title="Email">
+      <SettingsSection id="email" title="Email" hint="You sign in with this address.">
         <p className="break-all text-[15px] leading-[22px] text-ink">
           {viewer.email ?? "No email address on this account."}
         </p>
-        <p className={cn(META, "mt-1.5")}>You sign in with this address.</p>
       </SettingsSection>
 
-      <SettingsSection id="password" title="Password">
+      <SettingsSection id="password" title="Password" hint="Choose a new one to sign in with.">
         <PasswordForm />
       </SettingsSection>
 
-      <SettingsSection id="sign-out" title="Sign out">
-        <form action={signOut} className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <SettingsSection id="sign-out" title="Sign out" hint="Ends your session on every device.">
+        <form action={signOut}>
           <button type="submit" className={buttonClass({ variant: "secondary" })}>
             Sign out
           </button>
-          <p className={META}>Ends your session on every device.</p>
         </form>
       </SettingsSection>
+
+      {viewer.email && (
+        <SettingsSection id="delete-account" title="Delete account" hint="Permanently removes your account and everything on it.">
+          <DeleteAccount email={viewer.email} hasStartup={hasStartup} />
+        </SettingsSection>
+      )}
     </div>
   );
 }
@@ -140,6 +160,7 @@ export function SettingsSkeleton() {
           </>,
         )}
         {section("w-20", <Skeleton radius="control" className="h-10 w-24 [@media(pointer:coarse)]:h-11" />)}
+        {section("w-32", <Skeleton radius="control" className="h-10 w-36 [@media(pointer:coarse)]:h-11" />)}
       </div>
     </div>
   );

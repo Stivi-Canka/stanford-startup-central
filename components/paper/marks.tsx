@@ -3,12 +3,15 @@ import { cn } from "@/lib/utils";
 
 // The Print's marks (DESIGN.md): the stage track, the solid gold Raising
 // label, and a quiet paper tag for inline statuses ("Soon", "Draft", "Hidden").
-// Plain components: identical on server and client.
+// Plain components: identical on server and client. In forced colours (Windows
+// High Contrast) the track keeps its inked and empty segments and the Raising
+// label keeps an edge, in the system's colours.
 
 /**
  * The stage as four segments (Idea, Pre-seed, Seed, Series A+), inked up to
- * the current stage, then the stage's name in bold. The segments are
- * decorative; the name carries the meaning. Nothing for an unknown stage.
+ * the current stage, then the stage's name: bold on folders and lists, in the
+ * record's value face in the dossier. The segments are decorative; the name
+ * carries the meaning. Nothing for an unknown stage.
  */
 export function StageTrack({
   stage,
@@ -36,12 +39,15 @@ export function StageTrack({
             className={cn(
               "block shrink-0 rounded-[1px]",
               large ? "h-1.5 w-4 sm:w-6" : "h-[5px] w-4",
-              i <= level ? "bg-ink" : "bg-rule-strong/60",
+              "forced-colors:[forced-color-adjust:none]",
+              i <= level
+                ? "bg-ink forced-colors:bg-[CanvasText]"
+                : "bg-rule-strong/60 forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
             )}
           />
         ))}
       </span>
-      <span className={cn("font-semibold text-ink", large ? "text-base leading-6" : "text-[13px] leading-4")}>
+      <span className={cn("text-ink", large ? "text-[15px] leading-[22px]" : "text-[13px] font-semibold leading-4")}>
         {label && <span className="sr-only">{label}</span>}
         {name}
       </span>
@@ -49,12 +55,12 @@ export function StageTrack({
   );
 }
 
-/** "Raising": solid gold with ink type, in mono. Never outlined, no icon. */
+/** "Raising": solid gold with ink type, in mono. Never outlined (except in forced colours, where the fill is lost), no icon. */
 export function RaisingLabel({ label = "Raising", className }: { label?: string; className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center rounded-paper bg-gold px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-4 text-ink",
+        "inline-flex shrink-0 items-center rounded-paper bg-gold px-1.5 py-0.5 font-mono text-[11px] font-medium leading-4 text-ink forced-colors:border forced-colors:border-[CanvasText] forced-colors:px-[5px] forced-colors:py-px",
         className,
       )}
     >

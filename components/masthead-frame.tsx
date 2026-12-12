@@ -28,7 +28,7 @@ export type MastheadPageProps = {
  * Standard browse/work page layout (DESIGN.md §2, §5, §8):
  * - Top full-width masthead band (height `--mh`: 176 / 240 / 280px) over the
  *   shared sky backdrop with the Doto title and a quiet context line.
- * - Full-width warm off-white paper surface starting at `top: var(--mh)` down
+ * - Full-width white paper surface starting at `top: var(--mh)` down
  *   to the bottom of the page, with content on the centered 1200px grid.
  *
  * Renders a Fragment of top-level `<ViewTransition>`s with NO wrapping DOM
@@ -85,7 +85,7 @@ export function MastheadFrame({
 
       <ViewTransition name="page-content" enter="auto" exit="auto" share="auto" default="none">
         <div className={cn(CONTAINER, "relative z-10 flex min-h-[calc(100svh-var(--mh))] flex-col text-ink [color-scheme:light]")}>
-          <main className={cn("flex min-w-0 flex-1 flex-col pt-6 sm:pt-8 lg:pt-10", !footer && "pb-12 sm:pb-14 lg:pb-16", className)}>
+          <main id="main" tabIndex={-1} className={cn("flex min-w-0 flex-1 flex-col outline-none pt-6 sm:pt-8 lg:pt-10", !footer && "pb-12 sm:pb-14 lg:pb-16", className)}>
             {children}
           </main>
           {footer && <SiteFooter />}

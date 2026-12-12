@@ -22,11 +22,12 @@ import {
 import { SECTORS, STAGES, sectorLabel, stageLabel, type Sector, type Stage } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 
-// The catalogue's one quiet filter row (DESIGN.md §6): search-as-you-type,
-// Sector and Stage menus, the gold Raising toggle, and an optional right-side
-// action slot ("Add your startup") aligned on the 1200px grid. The sort sits
-// on the results line (SortMenu). Every view has a shareable URL; without
-// JavaScript the search is a GET form and Raising is a link.
+// The catalogue's one quiet filter row (DESIGN.md §6): search-as-you-type
+// ("/" focuses it), Sector and Stage menus, the gold Raising toggle, the ink
+// "Open to students" toggle, and an optional right-side action slot ("Add your
+// startup") aligned on the 1200px grid. The sort sits on the results line
+// (SortMenu). Every view has a shareable URL; without JavaScript the search is
+// a GET form and the toggles are links.
 
 /** The controls for the current URL. Reads search params, so render inside <Suspense>. */
 export function CatalogueControls({ action }: { action?: React.ReactNode }) {
@@ -49,7 +50,7 @@ function ControlsLayout({ filters, action }: { filters: CatalogueFilters; action
   return (
     <div className="flex flex-wrap items-center gap-3 lg:flex-nowrap">
       <SearchBox filters={filters} />
-      <div className="order-last grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 sm:flex lg:order-none lg:w-auto">
+      <div className="order-last grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-center gap-2 sm:flex lg:order-none lg:w-auto">
         <FilterMenu
           name="Sector"
           value={filters.sector ? sectorLabel(filters.sector) : "All"}
@@ -65,6 +66,7 @@ function ControlsLayout({ filters, action }: { filters: CatalogueFilters; action
           hrefFor={(stage) => catalogueHref({ ...filters, stage, page: 1 })}
         />
         <RaisingLink filters={filters} />
+        <StudentsLink filters={filters} />
       </div>
       {action ? <div className="flex shrink-0 items-center empty:hidden lg:ml-auto">{action}</div> : null}
     </div>
@@ -112,6 +114,11 @@ function FilterMenu<T extends string>({
   );
 }
 
+/** A filter toggle: outlined when off. Shared shape of Raising and Open to students. */
+const TOGGLE =
+  "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-control border px-2 text-sm sm:px-3 sm:text-[15px] font-semibold transition-colors duration-120 ease-out [@media(pointer:coarse)]:h-11";
+const TOGGLE_OFF = "border-field bg-paper-sheet text-ink-2 hover:border-ink-2 hover:text-ink active:bg-paper-wash";
+
 /** Raising: outlined when off, solid gold Raising fill when on. A link, so it works without JavaScript. */
 function RaisingLink({ filters }: { filters: CatalogueFilters }) {
   const on = filters.raising;
@@ -120,13 +127,7 @@ function RaisingLink({ filters }: { filters: CatalogueFilters }) {
       href={catalogueHref({ ...filters, raising: !on, page: 1 })}
       scroll={false}
       aria-current={on ? "true" : undefined}
-      className={cn(
-        "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-control border px-2 text-sm sm:px-3 sm:text-[15px] font-semibold transition-colors duration-120 ease-out [@media(pointer:coarse)]:h-11",
-        on
-          ? "border-gold bg-gold text-ink hover:border-gold-ink active:bg-gold/90"
-          : "border-field bg-paper-sheet text-ink-2 hover:border-ink-2 hover:text-ink active:bg-paper-wash",
-        FOCUS,
-      )}
+      className={cn(TOGGLE, on ? "border-gold bg-gold text-ink hover:border-gold-ink active:bg-gold/90" : TOGGLE_OFF, FOCUS)}
     >
       {on && <Check aria-hidden="true" className="-ml-0.5 h-3.5 w-3.5" strokeWidth={1.5} />}
       <span className="sr-only">Only startups that are </span>
@@ -135,11 +136,36 @@ function RaisingLink({ filters }: { filters: CatalogueFilters }) {
   );
 }
 
+/**
+ * Open to students: outlined when off, solid ink when on (gold stays
+ * Raising's). "Students" on phones, where the row is tight. A link too.
+ */
+function StudentsLink({ filters }: { filters: CatalogueFilters }) {
+  const on = filters.students;
+  return (
+    <Link
+      href={catalogueHref({ ...filters, students: !on, page: 1 })}
+      scroll={false}
+      aria-current={on ? "true" : undefined}
+      className={cn(TOGGLE, on ? "border-ink bg-ink text-paper-sheet hover:bg-ink-hover active:bg-ink-pressed" : TOGGLE_OFF, FOCUS)}
+    >
+      {on && <Check aria-hidden="true" className="-ml-0.5 h-3.5 w-3.5" strokeWidth={1.5} />}
+      <span className="sr-only">Only startups open to students</span>
+      <span aria-hidden="true" className="sm:hidden">
+        Students
+      </span>
+      <span aria-hidden="true" className="max-sm:hidden">
+        Open to students
+      </span>
+    </Link>
+  );
+}
+
 /** The sort on the results line: a quiet menu ("Sort: Newest"). Reads search params. */
 export function SortMenu() {
   const filters = parseCatalogueSearch(useSearchParams());
   const router = useRouter();
-  const label = SORTS.find((s) => s.value === filters.sort)?.label ?? "Newest";
+  const label = SORTS.find((s) => s.value === filters.sort)?.label ?? SORTS[0].label;
   return (
     <Menu>
       <MenuTrigger asChild>
@@ -161,11 +187,18 @@ export function SortMenu() {
   );
 }
 
+/** Whether a key press is someone typing (in a field, an editable region or a menu), not a shortcut. */
+function isTyping(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || Boolean(target.closest("input, textarea, select, [contenteditable], [role=menu], [role=listbox]"));
+}
+
 /**
- * Search by name and one-liner. Without JavaScript it's a GET form (the other
- * filters ride along as hidden fields; Enter submits). With it, the list
- * updates 250ms after typing stops, replacing the history entry; Esc or the
- * clear button empties it.
+ * Search by name, one-liner and description. Without JavaScript it's a GET
+ * form (the other filters ride along as hidden fields; Enter submits). With
+ * it, the list updates 250ms after typing stops, replacing the history entry;
+ * Esc or the clear button empties it. "/" anywhere on the page focuses it
+ * (not while typing, and not while a dialog such as the dossier is open).
  */
 function SearchBox({ filters }: { filters: CatalogueFilters }) {
   const router = useRouter();
@@ -182,6 +215,20 @@ function SearchBox({ filters }: { filters: CatalogueFilters }) {
     latest.current = filters;
   });
   useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey || event.isComposing || event.defaultPrevented) return;
+      if (isTyping(event.target) || document.querySelector("dialog[open]")) return;
+      const input = inputRef.current;
+      if (!input) return;
+      event.preventDefault();
+      input.focus();
+      input.select();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   // The URL's search changed from elsewhere (Clear filters, back/forward): show it.
   if (filters.q !== shownQ) {
@@ -231,6 +278,7 @@ function SearchBox({ filters }: { filters: CatalogueFilters }) {
         autoComplete="off"
         spellCheck={false}
         enterKeyHint="search"
+        aria-keyshortcuts="/"
         placeholder="Search startups"
         onKeyDown={(event) => {
           if (event.key === "Escape" && value) {
@@ -244,8 +292,17 @@ function SearchBox({ filters }: { filters: CatalogueFilters }) {
           window.clearTimeout(timer.current);
           timer.current = window.setTimeout(() => apply(next, "replace"), 250);
         }}
-        className={cn(INPUT, "pl-9 pr-11 [&::-webkit-search-cancel-button]:appearance-none")}
+        className={cn(INPUT, "peer pl-9 pr-11 [&::-webkit-search-cancel-button]:appearance-none")}
       />
+      {/* The shortcut, on desktop while the field is empty and unfocused. */}
+      {!value && (
+        <kbd
+          aria-hidden="true"
+          className="pointer-events-none absolute right-3 top-1/2 hidden h-5 min-w-5 -translate-y-1/2 items-center justify-center rounded-[3px] border border-rule-strong bg-paper-wash px-1 font-mono text-[11px] leading-none text-ink-3 lg:flex lg:peer-focus:hidden"
+        >
+          /
+        </kbd>
+      )}
       {value && (
         <button
           type="button"
@@ -259,7 +316,8 @@ function SearchBox({ filters }: { filters: CatalogueFilters }) {
       {filters.sector && <input type="hidden" name="sector" value={filters.sector} />}
       {filters.stage && <input type="hidden" name="stage" value={filters.stage} />}
       {filters.raising && <input type="hidden" name="raising" value="1" />}
-      {filters.sort !== "newest" && <input type="hidden" name="sort" value={filters.sort} />}
+      {filters.students && <input type="hidden" name="students" value="1" />}
+      {filters.sort !== DEFAULT_FILTERS.sort && <input type="hidden" name="sort" value={filters.sort} />}
     </form>
   );
 }

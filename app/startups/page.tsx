@@ -57,7 +57,7 @@ export default function StartupsPage({ searchParams }: { searchParams: Promise<C
         <CatalogueControls action={addStartup} />
         <div className="mt-4 sm:mt-5">
           <Suspense fallback={<CatalogueGridFallback />}>
-            <CatalogueResults searchParams={searchParams} />
+            <CatalogueResults searchParams={searchParams} page={{ name: `Startups | ${SITE_NAME}`, description: DESCRIPTION }} />
           </Suspense>
         </div>
       </Suspense>

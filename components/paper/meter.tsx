@@ -58,7 +58,8 @@ export function Meter({
           )}
         >
           {pct}
-          <span className="ml-1">%</span>
+          {/* Doto has no clean percent sign: set it in mono, smaller, on the baseline. */}
+          <span className="ml-0.5 font-mono text-base font-medium text-ink-2">%</span>
         </span>
       </div>
 

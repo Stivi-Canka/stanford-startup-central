@@ -4,46 +4,70 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { changePassword, updateAccountType, updateDisplayName, type AccountFormState } from "@/app/actions/account";
 import { PASSWORD_HINT, PASSWORD_MIN } from "@/components/auth/passwords";
-import { SaveRow } from "@/components/paper/save-row";
-import { buttonClass } from "@/components/paper/button";
+import { Button, buttonClass } from "@/components/paper/button";
 import { PasswordInput } from "@/components/auth/password-input";
 import { RoleChoice } from "@/components/auth/role-choice";
 import { submitWithoutReset } from "@/components/paper/form";
 import { Field, Input } from "@/components/paper/field";
-import { META } from "@/components/paper/tokens";
 import { DISPLAY_NAME_MAX, roleLabel, type Role } from "@/lib/profiles";
 import { charLength } from "@/lib/startups";
-import { cn } from "@/lib/utils";
 
 // The Settings forms. Each one posts to a Server Action in
 // app/actions/account.ts, so they work before JavaScript loads. With
 // JavaScript, they submit in a transition instead of as a form action, so a
-// failed save keeps what was typed (form actions reset the fields).
+// failed save keeps what was typed (form actions reset the fields). Each Save
+// stays a quiet secondary button until its form has changes, then turns
+// primary; it's never disabled, so it works without JavaScript too.
 
 const INITIAL: AccountFormState = { status: "idle" };
+
+/** A form's submit button and its one-time result, primary only while the form has unsaved changes. */
+function SaveRow({
+  label,
+  pending,
+  dirty,
+  success,
+}: {
+  label: string;
+  pending: boolean;
+  dirty: boolean;
+  success?: string | null;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <Button type="submit" variant={dirty ? "primary" : "secondary"} loading={pending} loadingLabel="Saving…">
+        {label}
+      </Button>
+      <p aria-live="polite" className="text-sm leading-5 text-ok empty:sr-only">
+        {!pending && success}
+      </p>
+    </div>
+  );
+}
 
 export function AccountTypeForm({ current }: { current: Role | null }) {
   const [state, formAction, pending] = useActionState(updateAccountType, INITIAL);
   const onSubmit = submitWithoutReset(formAction);
   const [selected, setSelected] = useState<Role | null>(current);
+  const saved = state.status === "ok" && state.role ? state.role : current;
 
   return (
     <form action={formAction} onSubmit={onSubmit} className="flex flex-col gap-5">
-      <div>
-        <RoleChoice
-          name="role"
-          legend="Account type"
-          hideLegend
-          value={selected}
-          onChange={setSelected}
-          error={state.status === "error" ? state.message : null}
-          disabled={pending}
-        />
-        <p className={cn(META, "mt-2")}>
-          You can switch dashboards without losing your saved answers.
-        </p>
-      </div>
-      <SaveRow label="Save account type" success={state.status === "ok" ? state.message : null} pending={pending} />
+      <RoleChoice
+        name="role"
+        legend="Account type"
+        hideLegend
+        value={selected}
+        onChange={setSelected}
+        error={state.status === "error" ? state.message : null}
+        disabled={pending}
+      />
+      <SaveRow
+        label="Save account type"
+        dirty={selected !== saved}
+        success={state.status === "ok" ? state.message : null}
+        pending={pending}
+      />
       {state.status === "ok" && state.needsOnboarding && state.role && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-paper border border-rule bg-paper-board px-4 py-3">
           <p className="mr-auto text-sm leading-5 text-ink">
@@ -63,6 +87,7 @@ export function DisplayNameForm({ current }: { current: string | null }) {
   const onSubmit = submitWithoutReset(formAction);
   const [value, setValue] = useState(current ?? "");
   const error = state.status === "error" ? state.message : null;
+  const saved = state.status === "ok" && state.value !== undefined ? state.value : (current ?? "");
 
   // Show the name as saved (trimmed, spaces collapsed).
   useEffect(() => {
@@ -92,7 +117,12 @@ export function DisplayNameForm({ current }: { current: string | null }) {
           />
         )}
       </Field>
-      <SaveRow label="Save display name" success={state.status === "ok" ? state.message : null} pending={pending} />
+      <SaveRow
+        label="Save display name"
+        dirty={value.replace(/\s+/g, " ").trim() !== saved}
+        success={state.status === "ok" ? state.message : null}
+        pending={pending}
+      />
     </form>
   );
 }
@@ -106,16 +136,33 @@ export function PasswordForm() {
   const passwordError = error && state.field !== "confirm" ? error : null;
   const confirmError = error && state.field === "confirm" ? error : null;
   const confirmInvalid = Boolean(error && state.field !== "password");
+  const [dirty, setDirty] = useState(false);
 
   // Clear both fields once the new password is saved.
   useEffect(() => {
-    if (state.status === "ok") formRef.current?.reset();
+    if (state.status !== "ok") return;
+    formRef.current?.reset();
+    setDirty(false);
   }, [state]);
 
   return (
     // noValidate: the server's messages show inline (linked to the field)
     // instead of the browser's bubble; it checks the same rules.
-    <form ref={formRef} action={formAction} onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+    <form
+      ref={formRef}
+      action={formAction}
+      onSubmit={onSubmit}
+      onInput={(event) => {
+        const fields = event.currentTarget.elements;
+        const typed = (name: string) => {
+          const field = fields.namedItem(name);
+          return field instanceof HTMLInputElement && field.value !== "";
+        };
+        setDirty(typed("password") || typed("confirm"));
+      }}
+      noValidate
+      className="flex flex-col gap-5"
+    >
       <Field id="settings-password" label="New password" hint={PASSWORD_HINT} error={passwordError} className="max-w-md">
         {(control) => (
           <PasswordInput {...control} name="password" autoComplete="new-password" required minLength={PASSWORD_MIN} />
@@ -136,7 +183,12 @@ export function PasswordForm() {
           />
         )}
       </Field>
-      <SaveRow label="Change password" success={state.status === "ok" ? state.message : null} pending={pending} />
+      <SaveRow
+        label="Change password"
+        dirty={dirty}
+        success={state.status === "ok" ? state.message : null}
+        pending={pending}
+      />
     </form>
   );
 }

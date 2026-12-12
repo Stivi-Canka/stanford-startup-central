@@ -1,6 +1,7 @@
 /*
  * A paper record laid over the page (DESIGN.md): a native modal <dialog>.
- * Behind it the page and the sky are softly blurred (6px) and dimmed.
+ * Behind it the page and the sky are dimmed by a plain ink scrim (no blur:
+ * calmer, and nothing to recompute while the page behind repaints).
  * Opening is quick: the dim fades in (180ms) and the record rises 12px while
  * fading in (220ms). Closing: 160ms fade and 8px down. Reduced motion: opacity
  * only. Phones: the dossier fills the screen; compact dialogs stay inset.
@@ -24,9 +25,7 @@
 }
 
 .dialog::backdrop {
-  background: rgb(10 12 20 / 0.42);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: rgb(14 13 12 / 0.48);
 }
 
 /* Centres the sheet; a click here, outside the sheet, closes. */

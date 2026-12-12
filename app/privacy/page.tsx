@@ -260,10 +260,13 @@ export default function PrivacyPage() {
               </Item>
               <Item term="Follows.">Unfollow a startup on its dossier, or under Following in your dashboard.</Item>
               <Item term="Your account.">
-                To delete your account, contact the Stanford Founders Club team at{" "}
-                <Placeholder>[contact address to be added]</Placeholder>. The team then deletes the account&apos;s
-                resume file and startup logo from storage, followed by the account itself, which removes its role profiles,
-                startup, updates, and follows.
+                Delete your account yourself at the end of{" "}
+                <Link href="/dashboard/account" className={LINK}>
+                  Settings
+                </Link>
+                , confirming with your email address. This first deletes your resume file and your startup&apos;s logo
+                files from storage, then the account itself, which removes your profiles, your startup and its updates,
+                and your follows. It takes effect right away and can&apos;t be undone.
               </Item>
             </ul>
           </Section>

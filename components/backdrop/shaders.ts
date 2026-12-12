@@ -13,18 +13,10 @@
 //    (uMute.x), tone lift/knee (uMute.y, uMute.z), ink range (uInk), and dark
 //    slate paper between the dots (uBg).
 
-import { PALM_GLSL, SHARED_GLSL } from "@/components/skyline/shaders";
+import { PALM_GLSL, PRECISION, SHARED_GLSL } from "@/components/skyline/glsl";
 import { SIL_N_BASE, SIL_N_BELFRY, SIL_N_RIM } from "./palette";
 
 export const MAX_BACKDROP_PALMS = 4;
-
-const PRECISION = /* glsl */ `
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
-`;
 
 /** The field pass. supersample: four samples per dot (desktop); else one (touch devices, slow frames). */
 export const backdropFieldFrag = (supersample = true) => /* glsl */ `${PRECISION}

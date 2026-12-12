@@ -15,6 +15,8 @@ export const OG_IMAGE_ALT = `${SITE_NAME}: a row of folders drawn in dots agains
  * Next.js replaces the whole `openGraph` object of a parent segment, so a page
  * that sets `openGraph` without `images` loses the root image; spread this in:
  * `openGraph: { title, description, images: [SITE_OG_IMAGE] }`.
+ * Not on dossiers: any `openGraph.images` would override their own
+ * file-based image (app/startups/[slug]/opengraph-image.tsx).
  */
 export const SITE_OG_IMAGE = { url: "/opengraph-image", ...OG_IMAGE_SIZE, alt: OG_IMAGE_ALT };
 

@@ -34,12 +34,14 @@
 
   /* Paper surface tokens (DESIGN.md §3.1) as RGB channels so Tailwind alpha modifiers
      work cleanly. Day defaults here; night tint set via html[data-sky="night"] before paint
-     by lib/paper-tint.ts and kept synced by PaperTint. Always clearly light. */
-  --c-paper: 240 239 235;        /* #F0EFEB */
-  --c-paper-board: 248 247 244;  /* #F8F7F4 */
-  --c-paper-back: 231 228 221;   /* #E7E4DD */
+     by lib/paper-tint.ts and kept synced by PaperTint. Always clearly light: the page
+     ground is white by day and a barely warm white at night; folders and cards
+     read by their deeper stock, hairline edges and shadow. */
+  --c-paper: 255 255 255;        /* #FFFFFF */
+  --c-paper-board: 247 246 242;  /* #F7F6F2 */
+  --c-paper-back: 233 230 223;   /* #E9E6DF */
   --c-paper-sheet: 255 255 255;  /* #FFFFFF */
-  --c-paper-wash: 245 244 240;   /* #F5F4F0 */
+  --c-paper-wash: 246 245 241;   /* #F6F5F1 */
   --paper: rgb(var(--c-paper));
   --paper-board: rgb(var(--c-paper-board));
   --paper-back: rgb(var(--c-paper-back));
@@ -88,11 +90,11 @@
 }
 
 html[data-sky="night"] {
-  --c-paper: 233 229 221;        /* #E9E5DD */
-  --c-paper-board: 242 239 233;  /* #F2EFE9 */
-  --c-paper-back: 224 219 210;   /* #E0DBD2 */
-  --c-paper-sheet: 253 251 247;  /* #FDFBF7 */
-  --c-paper-wash: 244 241 235;   /* #F4F1EB */
+  --c-paper: 250 248 244;        /* #FAF8F4 */
+  --c-paper-board: 242 239 232;  /* #F2EFE8 */
+  --c-paper-back: 227 222 212;   /* #E3DED4 */
+  --c-paper-sheet: 255 253 250;  /* #FFFDFA */
+  --c-paper-wash: 244 241 234;   /* #F4F1EA */
   --sky-base: #0e111e;
   --sky-gradient: linear-gradient(
     to bottom,

@@ -3,13 +3,13 @@
 // form-to-form interpolation. Pure functions of the viewport size so the WebGL
 // pass and the 2D still always agree. CSS px from the window's top left, y down.
 //
-// A palm is PALM_GLSL's (components/skyline/shaders.ts): base point, size S
+// A palm is PALM_GLSL's (components/skyline/glsl.ts): base point, size S
 // (CSS px), crown 0.95 S above the base and leaning 0.06 S outward, fronds up
 // to 1.04 L long from the crown (L = 0.3 S; len = L * (0.72 + 0.32 * hash)).
 // Each palm keeps one fixed identity (`id`, in its own units) across all forms
 // so its frond hashes never reshuffle while gliding between forms.
 
-import { layoutFor } from "@/components/skyline/renderer";
+import { layoutFor } from "@/components/skyline/layout";
 import { BP_DESKTOP, BP_TABLET, CONTENT_MAX_WIDTH, HEADER_HEIGHT, mastheadHeight } from "@/lib/layout";
 import type { PageFormKind } from "@/lib/page-form";
 import { lerpMute, muteForForm, type Mute, type MuteOverrides } from "./palette";

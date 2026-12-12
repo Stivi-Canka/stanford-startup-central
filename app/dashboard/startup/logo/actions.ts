@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/components/dashboard/founder/startup-model";
 import { getViewer } from "@/lib/auth";
 import { LOGO_BUCKET, LOGO_MAX_BYTES, newLogoPath, sniffLogoType } from "@/lib/logos";
+import { invalidatePublicStartups } from "@/lib/public-data";
 import { createClient } from "@/lib/supabase/server";
 
 // Uploading, replacing and removing the founder's logo (bucket startup-logos).
@@ -15,8 +16,12 @@ const SIGNED_OUT = "Your session has ended. Sign in again, then try once more.";
 const TOO_BIG = "That image is over 1 MB. Export a smaller PNG, JPEG or WebP (512 × 512 px is plenty) and upload it again.";
 const WRONG_TYPE = "That file isn't a PNG, JPEG or WebP image. Choose one of those (SVG isn't accepted).";
 
-// The logo shows on the catalogue folder, the dossier and the dashboard.
-const revalidateEverywhere = () => revalidatePath("/", "layout");
+// The logo shows on the catalogue folder, the dossier and its share image
+// (cached publicly, expired by tag) and on the dashboard.
+function revalidateLogo(slug: string) {
+  invalidatePublicStartups(slug);
+  revalidatePath("/dashboard", "layout");
+}
 
 export async function uploadLogo(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const file = formData.get("logo");
@@ -35,7 +40,7 @@ export async function uploadLogo(_prev: ActionState, formData: FormData): Promis
   const supabase = await createClient();
   const { data: startup, error: loadError } = await supabase
     .from("startups")
-    .select("id, logo_path")
+    .select("id, slug, logo_path")
     .eq("created_by", viewer.id)
     .maybeSingle();
   if (loadError) {
@@ -78,7 +83,7 @@ export async function uploadLogo(_prev: ActionState, formData: FormData): Promis
     if (removeError) console.error("uploadLogo: removing the previous logo failed:", removeError.message);
   }
 
-  revalidateEverywhere();
+  revalidateLogo(startup.slug);
   return {
     status: "success",
     message: startup.logo_path ? "Logo replaced." : "Logo uploaded.",
@@ -93,7 +98,7 @@ export async function removeLogo(_prev: ActionState, formData: FormData): Promis
   const supabase = await createClient();
   const { data: startup, error: loadError } = await supabase
     .from("startups")
-    .select("id, logo_path")
+    .select("id, slug, logo_path")
     .eq("created_by", viewer.id)
     .maybeSingle();
   if (loadError) {
@@ -118,6 +123,6 @@ export async function removeLogo(_prev: ActionState, formData: FormData): Promis
   const { error: removeError } = await supabase.storage.from(LOGO_BUCKET).remove([startup.logo_path]);
   if (removeError) console.error("removeLogo: removing the file failed:", removeError.message);
 
-  revalidateEverywhere();
+  revalidateLogo(startup.slug);
   return { status: "success", message: "Logo removed." };
 }

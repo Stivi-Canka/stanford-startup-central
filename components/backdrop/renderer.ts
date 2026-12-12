@@ -4,8 +4,8 @@
 // dots fall on the same grid. In settled masthead form, both passes scissor
 // to the masthead band [0, H] to save fragment work.
 
-import { createContext, maxCanvasSide, type GL } from "@/components/skyline/renderer";
-import { VERT } from "@/components/skyline/shaders";
+import { createContext, maxCanvasSide, type GL } from "@/components/skyline/gl";
+import { VERT } from "@/components/skyline/glsl";
 import { cappedDpr } from "@/components/skyline/still";
 import type { PlacedPalm, SkylinePose, Vec4 } from "./layout";
 import { GAIN, paperAt, type Mute } from "./palette";

@@ -211,6 +211,20 @@ export function FounderEditor({
     return () => window.clearTimeout(timer);
   }, [note]);
 
+  // Arriving from a checklist link (/dashboard#logo etc.): the editor streams in
+  // after the browser's own hash scroll, so scroll to the field and focus it here.
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (!id) return;
+    const target = document.getElementById(id);
+    if (!target) return;
+    target.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
+    const focusable = target.matches("input, textarea, select, button")
+      ? target
+      : target.querySelector<HTMLElement>("input:not([type=hidden]), textarea, select, button");
+    focusable?.focus({ preventScroll: true });
+  }, []);
+
   // Leaving the page with unsaved changes asks first.
   const guard = creating ? snapshot(values) !== snapshot(EMPTY_STARTUP_VALUES) : dirty;
   useEffect(() => {
@@ -303,15 +317,15 @@ export function FounderEditor({
               aria-busy={pending || undefined}
               aria-label="Your startup's record"
             >
-              {/* The head: mark, name, one-liner. */}
-              <div className="flex items-start gap-4 sm:gap-6">
+              {/* The head: mark, name, one-liner. Anchored for the listing checklist (lib/startups.ts). */}
+              <div id="one-liner" className="flex scroll-mt-24 items-start gap-4 sm:gap-6">
                 <StartupMark
                   id={startup?.id ?? NEW_ID}
                   name={markName}
                   logoPath={startup?.logo_path}
                   src={logo.preview}
                   size={DOSSIER_MARK_SIZE}
-                  priority
+                  preload
                   className="max-sm:!h-16 max-sm:!w-16"
                 />
                 <div className="min-w-0 flex-1 pt-1">
@@ -375,7 +389,7 @@ export function FounderEditor({
               </p>
 
               {/* Description (optional, max 200 words, live word count). */}
-              <div className="mt-8 border-t border-rule pt-6">
+              <div id="description" className="mt-8 scroll-mt-24 border-t border-rule pt-6">
                 <Field
                   id={`${ids}-description`}
                   label="Description"
@@ -401,7 +415,7 @@ export function FounderEditor({
 
               {/* The record: label/value rows, as the dossier draws them. */}
               <div className="mt-6 grid border-t border-rule [@container(min-width:680px)]:grid-cols-2 [@container(min-width:680px)]:gap-x-10">
-                <EditRow label="Stage" error={errors.stage} errorId={err("stage")}>
+                <EditRow anchor="stage" label="Stage" error={errors.stage} errorId={err("stage")}>
                   <input type="hidden" name="stage" value={draft.stage} />
                   <Menu>
                     <MenuTrigger asChild>
@@ -464,7 +478,7 @@ export function FounderEditor({
                     className={INLINE_VALUE}
                   />
                 </EditRow>
-                <EditRow id={`${ids}-website`} label="Website" error={errors.website} errorId={err("website")}>
+                <EditRow anchor="links" id={`${ids}-website`} label="Website" error={errors.website} errorId={err("website")}>
                   <input
                     id={`${ids}-website`}
                     name="website"
@@ -550,11 +564,11 @@ export function FounderEditor({
                     error={errors.looking_for}
                   />
                 </div>
-                <div className="border-b border-rule py-4 [@container(min-width:680px)]:col-span-2">
+                <div id="logo" className="scroll-mt-24 border-b border-rule py-4 [@container(min-width:680px)]:col-span-2">
                   <p className={cn(META, "mb-2")}>Logo</p>
                   <LogoUploadField logo={logo} logoPath={startup?.logo_path} disabled={creating} />
                 </div>
-                <div className="[@container(min-width:680px)]:col-span-2">
+                <div id="founders" className="scroll-mt-24 [@container(min-width:680px)]:col-span-2">
                   <FoundersField
                     rows={draft.founders}
                     onChange={(rows) => set("founders", rows)}
@@ -613,7 +627,7 @@ export function FounderEditor({
           {profileCard}
           <div>
             <p className={cn(LABEL, "mb-3")}>Your folder</p>
-            <StartupFolder startup={folder} href={null} index={0} logoSrc={logo.preview} className="w-full" />
+            <StartupFolder startup={folder} href={null} index={0} logoSrc={logo.preview} nameAs="span" className="w-full" />
             {startup && listed && (
               <p className="mt-4">
                 <Link href="/startups" className={cn(LINK, TOUCH_LINK, "text-sm font-medium")}>

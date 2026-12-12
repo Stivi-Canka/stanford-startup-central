@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useId, useMemo, useState, useTransition } from "react";
 import { setFollowing } from "@/app/actions/follows";
@@ -11,10 +12,11 @@ import { FOCUS, META } from "@/components/paper/tokens";
 import { startupHref, type FolderStartup } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 
-// The startups an investor follows, as the catalogue's folders, each with
-// Unfollow under it. An unfollowed folder stays where it was, faded and marked
-// "Unfollowed", with "Follow again" on the same button, so a slip is one click
-// to undo and focus never jumps.
+// The startups an investor follows, as the catalogue's folders, each with a
+// quiet "Following" under it that reads "Unfollow" on hover or focus. An
+// unfollowed folder stays where it was, faded and marked "Unfollowed", with
+// "Follow again" on the same button, so a slip is one click to undo and focus
+// never jumps.
 
 export function FollowingList({ startups }: { startups: FolderStartup[] }) {
   const [initial] = useState(startups);
@@ -121,22 +123,43 @@ function FollowedFolder({
           "focus-visible:outline-offset-4",
         )}
       >
-        <StartupFolder startup={startup} href={null} index={index} priority={index < 2} className="flex-1" />
+        <StartupFolder startup={startup} href={null} index={index} preload={index < 2} nameAs="h3" className="flex-1" />
       </Link>
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
         <Button
-          variant="secondary"
+          variant={following ? "quiet" : "secondary"}
           size="xs"
           onClick={toggle}
           aria-disabled={pending || undefined}
           aria-busy={pending || undefined}
           aria-describedby={error ? errorId : undefined}
           className={cn(
+            "group",
+            following && "-ml-2.5",
             pending && "cursor-wait aria-disabled:border-solid aria-disabled:border-ink aria-disabled:text-ink aria-disabled:opacity-75",
+            pending && following && "aria-disabled:border-transparent",
           )}
         >
-          {following ? "Unfollow" : "Follow again"}
-          <span className="sr-only"> {name}</span>
+          {following ? (
+            <>
+              {/* Both labels share one cell, so the button keeps its width when they swap. */}
+              <span aria-hidden="true" className="inline-grid">
+                <span className="col-start-1 row-start-1 inline-flex items-center gap-1.5 group-hover:invisible group-focus-visible:invisible">
+                  <Check strokeWidth={1.5} />
+                  Following
+                </span>
+                <span className="invisible col-start-1 row-start-1 text-center group-hover:visible group-focus-visible:visible">
+                  Unfollow
+                </span>
+              </span>
+              {/* The accessible name starts with the visible label ("Following"), so voice control finds it. */}
+              <span className="sr-only">Following {name}. Unfollow</span>
+            </>
+          ) : (
+            <>
+              Follow again<span className="sr-only"> {name}</span>
+            </>
+          )}
         </Button>
         {!following && !error && <span className={META}>Unfollowed</span>}
       </div>

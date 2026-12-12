@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, ViewTransition } from "react";
 import { SiteName } from "@/components/nav/site-name";
+import { SkipLink } from "@/components/nav/skip-link";
 import { Button, buttonClass } from "@/components/paper/button";
 import { Notice } from "@/components/paper/notice";
 import { MastheadFrame } from "@/components/masthead-frame";
@@ -22,6 +23,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
       header={
         <ViewTransition name="site-header" share="auto" default="none">
           <header className="relative z-30">
+            <SkipLink />
             <nav aria-label="Main" className={HEADER_ROW}>
               <SiteName variant="scene" />
             </nav>
