@@ -83,9 +83,14 @@ export const getOwnProfiles = cache(async (userId: string): Promise<OwnProfiles>
     supabase.from("investor_profiles").select("*").eq("user_id", userId).maybeSingle(),
   ]);
 
-  if (studentRes.error) console.error("Loading student profile failed:", studentRes.error.code, studentRes.error.message);
-  if (founderRes.error) console.error("Loading founder profile failed:", founderRes.error.code, founderRes.error.message);
-  if (investorRes.error) console.error("Loading investor profile failed:", investorRes.error.code, investorRes.error.message);
+  // A failed read must not look like "not onboarded yet": that would send the
+  // user to /onboarding, where a blank wizard could overwrite saved answers.
+  // Throw instead so the route's error boundary offers a retry.
+  const failed = studentRes.error ?? founderRes.error ?? investorRes.error;
+  if (failed) {
+    console.error("Loading role profiles failed:", failed.code, failed.message);
+    throw new Error("Couldn't load your profile.");
+  }
 
   return {
     student: studentRes.data ?? null,

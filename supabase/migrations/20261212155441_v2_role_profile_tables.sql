@@ -131,9 +131,9 @@ create table public.founder_profiles (
   stanford_affiliation text not null
     constraint founder_profiles_affiliation_valid
       check (stanford_affiliation in ('undergrad', 'ms', 'phd', 'mba', 'alumni', 'faculty', 'other')),
-  current_role text not null
+  founder_role text not null
     constraint founder_profiles_role_valid
-      check (current_role in ('founder', 'cofounder', 'founding_team')),
+      check (founder_role in ('founder', 'cofounder', 'founding_team')),
   linkedin_url text
     constraint founder_profiles_linkedin_valid
       check (
@@ -183,9 +183,9 @@ create policy "Founders can delete their own personal profile"
 
 revoke all on table public.founder_profiles from public, anon, authenticated;
 grant select, delete on table public.founder_profiles to authenticated;
-grant insert (user_id, stanford_affiliation, current_role, linkedin_url, website_url)
+grant insert (user_id, stanford_affiliation, founder_role, linkedin_url, website_url)
   on table public.founder_profiles to authenticated;
-grant update (stanford_affiliation, current_role, linkedin_url, website_url)
+grant update (stanford_affiliation, founder_role, linkedin_url, website_url)
   on table public.founder_profiles to authenticated;
 
 -- ---------------------------------------------------------------------------

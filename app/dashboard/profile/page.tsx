@@ -88,7 +88,7 @@ async function ProfileForViewer() {
     const profile = profiles.founder;
     if (!profile) redirect("/onboarding");
     const affiliation = founderAffiliationLabel(profile.stanford_affiliation);
-    const role = founderRoleLabel(profile.current_role);
+    const role = founderRoleLabel(profile.founder_role);
 
     return (
       <DashboardWorkspace

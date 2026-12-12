@@ -57,10 +57,10 @@ async function OnboardingContent({ searchParams }: Props) {
   const profiles = await getOwnProfiles(viewer.id);
   const rawStep = Array.isArray(params.step) ? params.step[0] : params.step;
   const parsedStep = rawStep ? Number.parseInt(rawStep, 10) : NaN;
-  const inProgressStudentStep = viewer.role === "student" && (parsedStep === 2 || parsedStep === 3);
+  const inProgressStudentStep = viewer.role === "student" && parsedStep >= 1 && parsedStep <= 3;
 
   // Already onboarded for the active role -> go straight to the dashboard
-  // (unless a student just saved Step 1 to enable Step 2 PDF resume upload).
+  // (unless a student is mid-wizard: Step 1 is saved early to allow a resume upload).
   if (profiles[viewer.role] && !inProgressStudentStep) {
     redirect("/dashboard");
   }

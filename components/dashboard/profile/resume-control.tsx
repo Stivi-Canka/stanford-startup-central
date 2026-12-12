@@ -2,19 +2,24 @@
 
 import { Download } from "lucide-react";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import { getResumeSignedUrl, removeResume, uploadResume, type ResumeActionState } from "@/app/actions/resumes";
+import { getResumeSignedUrl, type ResumeActionState } from "@/app/actions/resumes";
 import { Button } from "@/components/paper/button";
 import { FileUpload, type UploadedFileInfo } from "@/components/paper/file-upload";
 import { useToast } from "@/components/paper/toast";
 import { H2, META } from "@/components/paper/tokens";
 import { RESUME_ACCEPT, RESUME_MAX_BYTES, RESUME_MIME } from "@/lib/resumes";
+import { removeResumeFile, uploadResumeFile } from "@/lib/resume-upload";
 import { formatDate } from "@/lib/startups";
 
 // Private student PDF resume upload/download/remove section (#resume).
-// Uses private bucket `resumes` via Server Actions in app/actions/resumes.ts:
-// PDF magic-byte verified on server, max 5 MB, owner-only 60s signed download URLs.
+// Uses private bucket `resumes`: the browser uploads straight to the bucket and
+// the server verifies PDF magic bytes (lib/resume-upload.ts, app/actions/resumes.ts),
+// max 5 MB, owner-only 60s signed download URLs.
 
 const INITIAL: ResumeActionState = { status: "idle" };
+
+const uploadStep = (_prev: ResumeActionState, file: File) => uploadResumeFile(file);
+const removeStep = () => removeResumeFile();
 
 export function ResumeControl({
   initialName,
@@ -24,8 +29,8 @@ export function ResumeControl({
   initialUploadedAt: string | null;
 }) {
   const { toast } = useToast();
-  const [uploadState, uploadAction, uploading] = useActionState(uploadResume, INITIAL);
-  const [removeState, removeAction, removing] = useActionState(removeResume, INITIAL);
+  const [uploadState, uploadAction, uploading] = useActionState(uploadStep, INITIAL);
+  const [removeState, removeAction, removing] = useActionState(removeStep, INITIAL);
   const [resumeName, setResumeName] = useState<string | null>(initialName);
   const [uploadedAt, setUploadedAt] = useState<string | null>(initialUploadedAt);
   const [localSize, setLocalSize] = useState<number | null>(null);
@@ -75,9 +80,7 @@ export function ResumeControl({
     setMessage(null);
     setConfirming(false);
     setLocalSize(file.size);
-    const formData = new FormData();
-    formData.set("resume", file);
-    startTransition(() => uploadAction(formData));
+    startTransition(() => uploadAction(file));
   }
 
   function handleReject(reason: string) {
@@ -94,20 +97,17 @@ export function ResumeControl({
     setDownloading(true);
     setMessage(null);
     try {
-      const result = await getResumeSignedUrl();
+      const result = await getResumeSignedUrl().catch(
+        () => ({ ok: false, error: "Couldn't open your resume. Please try again." }) as const,
+      );
       if (!result.ok) {
         setMessage({ tone: "error", text: result.error });
         toast({ message: result.error, tone: "danger" });
         return;
       }
-      const anchor = document.createElement("a");
-      anchor.href = result.url;
-      anchor.download = result.filename;
-      anchor.rel = "noopener noreferrer";
-      anchor.target = "_blank";
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
+      // The signed URL is served as an attachment, so the page stays put.
+      // Same-tab navigation avoids Safari's pop-up blocker after the await.
+      window.location.assign(result.url);
     } finally {
       setDownloading(false);
     }

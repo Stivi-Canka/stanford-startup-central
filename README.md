@@ -1,14 +1,14 @@
 # Stanford Startup Central
 
-A year-round home for startups from the Stanford Founders Club community. Founders list their startup and post progress updates; investors, and anyone curious, browse the startups and follow them to keep track of their progress.
+A year-round home for startups from the Stanford Founders Club community. Founders list their startup and post progress updates; students and investors, and anyone curious, browse the startups and follow them to keep track of their progress.
 
 A student-led project of Stanford Founders Club. Not an official Stanford University website.
 
 ## Stack
 
 - **Next.js 16** (App Router) with `cacheComponents` and `partialPrefetching` on (`next.config.ts`). React 19, TypeScript.
-- **Supabase**: Postgres with row level security, Auth (email and password) and Storage (startup logos), through `@supabase/ssr` and `@supabase/supabase-js`.
-- **Tailwind CSS v3** with `tailwindcss-animate`, and **shadcn/ui** ("new-york" style, neutral base) in `components/ui/`. Icons from `lucide-react`; fonts are Geist Sans and Geist Mono through `next/font`.
+- **Supabase**: Postgres with row level security, Auth (email and password) and Storage (startup logos, private student resumes), through `@supabase/ssr` and `@supabase/supabase-js`.
+- **Tailwind CSS v3** with `tailwindcss-animate`, and the site's own primitives in `components/paper/` (no shadcn/ui). Icons from `lucide-react` at stroke 1.5; fonts are Schibsted Grotesk, IBM Plex Mono and Doto through `next/font`.
 - Hosted on **Vercel**.
 
 `next`, `@supabase/ssr` and `@supabase/supabase-js` are pinned to exact versions in `package.json`. Next.js 16 differs from older versions in places (for example `proxy.ts` replaces `middleware.ts`); its docs ship in `node_modules/next/dist/docs/`.
@@ -57,33 +57,35 @@ app/
   page.tsx               landing page: the full-screen halftone hero
   startups/              the catalogue (/startups) and each startup's dossier (/startups/<slug>)
   auth/                  sign in, sign up, password reset, and confirm/ (the route every email link opens)
-  dashboard/             the signed-in app: home (by account type), Settings (account/), founder and investor pages
-  actions/               shared Server Actions (sign out, follow, account settings)
+  onboarding/            the 2-3 step setup after sign-up, per account type
+  dashboard/             the signed-in app: home (by account type), profile/, Settings (account/), founder pages (startup/), following/ and feed/
+  actions/               shared Server Actions (sign out, follow, account settings, role profiles, resumes)
   privacy/               the privacy page (a draft for the site owner to review)
   not-found.tsx          the site's 404
   error.tsx              the error screen for any page; global-error.tsx if the root layout fails
   opengraph-image.tsx    the share image (twitter-image.tsx reuses it), icon.svg, apple-icon.tsx
   sitemap.ts, robots.ts
 components/
-  app/                   the dashboard's graphite UI kit: fields, buttons, framed sections, tiles
-  dashboard/             founder and investor dashboard screens
-  startups/              catalogue folders, the dossier, the generated emblem, chips
-  catalogue/             the catalogue's background and styles
+  paper/                 the one component set: buttons, fields, selects, chips, file upload, tabs, folder, dossier, marks, toasts, dialogs, empty states, skeletons
+  masthead-page.tsx      the masthead page shell; card-page.tsx the compact card shell
+  backdrop/              the single fixed sky canvas behind every page (home, masthead and card forms)
+  dashboard/             student, founder and investor dashboard screens, profile forms
+  onboarding/            the per-type onboarding wizards
+  catalogue/             catalogue filters and search
   auth/                  helpers for the auth forms
   skyline/               the landing hero's WebGL halftone scene, with a 2D and CSS fallback
-  page-sky/              the lighter sky behind the auth pages, privacy and 404
-  home/, nav/            the landing page's header and the mobile menu
-  ui/                    shadcn/ui primitives
+  home/, nav/, about/    the landing page, the header and mobile menu, the About panel
 lib/
   supabase/              clients (browser, server, proxy, public) and generated database types
   auth.ts                getViewer(), requireViewer(), ownership checks (server only)
-  startups.ts, updates.ts, logos.ts, profiles.ts
+  startups.ts, updates.ts, logos.ts, profiles.ts, resumes.ts
                          rules and labels mirrored from the database's check constraints
   site.ts, seo.ts        site name and copy, absolute URLs, the share image's metadata
   sky-time.ts            day or night, by the time at Stanford
+  layout.ts, page-form.ts  the grid and masthead heights; which scene form the current page uses
 supabase/migrations/     every schema change, as applied
 proxy.ts                 session refresh and route protection (Next 16's middleware)
-DESIGN.md                the design systems
+DESIGN.md                the design rules
 ```
 
 ### Routes and access
@@ -98,14 +100,17 @@ All tables are in `public`, with row level security on and explicit column grant
 
 | Table | What it holds | Who can do what |
 | --- | --- | --- |
-| `profiles` | One row per account: `role` (founder, investor, or null until chosen) and an optional `display_name`. Created by a trigger from the sign-up metadata. | Each account reads and changes only its own row. The role picks the dashboard; it's never used for authorization. |
-| `startups` | One per founder account (unique `created_by`): name, one-liner, website, stage, sectors, location, founded year, team size, founders (JSON), raising, `logo_path`, `listed`. The `slug` is set by a trigger when the startup is added and never changes. | Anyone reads listed startups; owners also read their own unlisted one. Owners add, edit and delete their own. |
+| `profiles` | One row per account: `role` (student, founder, investor, or null until chosen) and an optional `display_name`. Created by a trigger from the sign-up metadata. | Each account reads and changes only its own row. The role picks the dashboard; it's never used for authorization. |
+| `student_profiles`, `founder_profiles`, `investor_profiles` | One table per account type, keyed by `user_id`. Required onboarding answers are `NOT NULL`, so a row means that type's onboarding is done. Switching type in Settings keeps every table's answers. Students: affiliation, major, LinkedIn, resume metadata, opportunities, industries, expertise, connections. Founders: affiliation, `founder_role`, LinkedIn, website. Investors: type, firm, title, affiliation, industry focus, firm description, LinkedIn, firm website. | Private: each account reads and writes only its own rows. |
+| `startups` | One per founder account (unique `created_by`): name, one-liner, description (up to 200 words), website, `demo_url` (https), stage, sectors, `looking_for` (investors, students), location, founded year, team size, founders (JSON: name, role, affiliation, LinkedIn), raising, `logo_path`, `listed`. The `slug` is set by a trigger when the startup is added and never changes. | Anyone reads listed startups; owners also read their own unlisted one. Owners add, edit and delete their own. |
 | `startup_updates` | A startup's progress updates: title (up to 120 characters) and body (up to 2,000). Posting one bumps the startup's `updated_at`. | Readable when the startup is visible to the reader; only the startup's owner posts, edits and deletes. |
-| `follows` | Which account follows which startup. | Private: only the follower sees, adds or removes their own follows, and only listed startups can be followed. Founders never see who follows them. |
+| `follows` | Which account (student or investor) follows which startup. | Private: only the follower sees, adds or removes their own follows, and only listed startups can be followed. Founders never see who follows them. |
 | `milestones` | Dated milestones from the earlier journey timeline. | Same visibility as the startup; owners write. |
 
 - **View** `startup_latest_updates`: each visible startup's newest update, with `security_invoker` so the reader's RLS applies.
 - **Storage**: the public `startup-logos` bucket (PNG, JPEG or WebP, up to 1 MB). Files live at `<startup id>/logo-<16 hex>.(png|jpg|webp)`; only the startup's owner can upload, list or delete in that folder, each account can hold at most 5 files at once, and nothing is overwritten (a new logo is a new file, then the old one is removed). The Server Action checks each file's real type from its bytes; files uploaded straight through the Storage API are checked only by their declared type, and the site shows logos only through `next/image`.
+- **Storage**: the private `resumes` bucket (PDF, up to 5 MB). Files live at `<user id>/resume-<16 hex>.pdf`; only the owner can upload, read or delete, at most 5 files per account, never overwritten. The browser uploads straight to the bucket (Vercel caps Function request bodies at 4.5 MB), then a Server Action reads the file back, checks its size and `%PDF-` header, saves it on `student_profiles` and deletes the account's other resume files. Downloads use 60-second signed URLs.
+- **Deleting an account** (done by the team on request): storage objects aren't removed by the database cascade, so first delete the account's files in `resumes/<user id>/` and its startup's files in `startup-logos/<startup id>/`, then delete the user in Authentication. The cascade removes the profile rows, startup, updates and follows.
 - **`private` schema**: trigger helpers the Data API must not reach (slug assignment, `updated_at` touches, the update bump), with execute revoked from `anon` and `authenticated`.
 - An event trigger (`public.rls_auto_enable()`) turns RLS on for every new table in `public`.
 
@@ -113,10 +118,7 @@ The rules in `lib/startups.ts`, `lib/updates.ts`, `lib/logos.ts` and `lib/profil
 
 ## Design
 
-Two visual systems, described in [DESIGN.md](DESIGN.md):
-
-- **Marketing** (halftone dot art): the landing page, catalogue, dossiers, auth pages, privacy and the error pages. Night or golden hour, following the time at Stanford.
-- **App** (graphite ASCII): everything under `/dashboard`. The same by day and night.
+One world described in [DESIGN.md](DESIGN.md): the Scene (the halftone Stanford sky, palms and skyline) and Paper (all content), in three page forms: the full scene on the homepage, a masthead band over full-width paper on browse and work pages, and a compact paper card on the muted sky for short single-task pages (sign in, sign up, onboarding). Night or golden hour, following the time at Stanford.
 
 ## Conventions
 

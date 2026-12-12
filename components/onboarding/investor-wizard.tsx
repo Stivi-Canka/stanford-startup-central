@@ -80,8 +80,7 @@ export function InvestorOnboarding({
   function validateStep1(): boolean {
     const next: Record<string, string> = {};
     const name = cleanSingleLine(displayName);
-    if (!name) next.display_name = "Enter your name.";
-    else if (codePointLength(name) > DISPLAY_NAME_MAX) next.display_name = `Keep your name to ${DISPLAY_NAME_MAX} characters or fewer.`;
+    if (codePointLength(name) > DISPLAY_NAME_MAX) next.display_name = `Keep your name to ${DISPLAY_NAME_MAX} characters or fewer.`;
     else if (hasControlCharacters(name)) next.display_name = "Remove hidden control characters from your name.";
 
     if (!isInvestorType(investorType)) next.investor_type = "Choose your investor type.";
@@ -202,7 +201,7 @@ export function InvestorOnboarding({
             </p>
           </div>
 
-          <Field id="investor-display-name" label="Full name" error={errors.display_name}>
+          <Field id="investor-display-name" label="Full name" tag="Optional" error={errors.display_name}>
             {(control) => (
               <Input
                 {...control}

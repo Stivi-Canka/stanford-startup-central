@@ -58,7 +58,7 @@ export function FounderOnboarding({
   // Step 1 (required essentials)
   const [displayName, setDisplayName] = useState(initialDisplayName);
   const [affiliation, setAffiliation] = useState(initialProfile?.stanford_affiliation ?? "");
-  const [currentRole, setCurrentRole] = useState(initialProfile?.current_role ?? "");
+  const [currentRole, setCurrentRole] = useState(initialProfile?.founder_role ?? "");
 
   // Step 2 (optional links)
   const [linkedinUrl, setLinkedinUrl] = useState(initialProfile?.linkedin_url ?? "");
@@ -70,12 +70,11 @@ export function FounderOnboarding({
   function validateStep1(): boolean {
     const next: Record<string, string> = {};
     const name = cleanSingleLine(displayName);
-    if (!name) next.display_name = "Enter your name.";
-    else if (codePointLength(name) > DISPLAY_NAME_MAX) next.display_name = `Keep your name to ${DISPLAY_NAME_MAX} characters or fewer.`;
+    if (codePointLength(name) > DISPLAY_NAME_MAX) next.display_name = `Keep your name to ${DISPLAY_NAME_MAX} characters or fewer.`;
     else if (hasControlCharacters(name)) next.display_name = "Remove hidden control characters from your name.";
 
     if (!isFounderAffiliation(affiliation)) next.stanford_affiliation = "Choose your Stanford affiliation.";
-    if (!isFounderRole(currentRole)) next.current_role = "Choose your current role.";
+    if (!isFounderRole(currentRole)) next.founder_role = "Choose your current role.";
 
     setErrors(next);
     setFormError(null);
@@ -108,7 +107,7 @@ export function FounderOnboarding({
     const fd = new FormData();
     fd.set("display_name", cleanSingleLine(displayName));
     fd.set("stanford_affiliation", affiliation);
-    fd.set("current_role", currentRole);
+    fd.set("founder_role", currentRole);
     if (includeLinks) {
       fd.set("linkedin_url", cleanSingleLine(linkedinUrl));
       fd.set("website_url", cleanSingleLine(websiteUrl));
@@ -124,7 +123,7 @@ export function FounderOnboarding({
           const fieldErrors = res.errors ?? {};
           setErrors(fieldErrors);
           setFormError(res.message ?? "Couldn't save your profile. Please try again.");
-          if (fieldErrors.display_name || fieldErrors.stanford_affiliation || fieldErrors.current_role) {
+          if (fieldErrors.display_name || fieldErrors.stanford_affiliation || fieldErrors.founder_role) {
             setStep(0);
           }
           return;
@@ -170,7 +169,7 @@ export function FounderOnboarding({
             </p>
           </div>
 
-          <Field id="founder-display-name" label="Full name" error={errors.display_name}>
+          <Field id="founder-display-name" label="Full name" tag="Optional" error={errors.display_name}>
             {(control) => (
               <Input
                 {...control}
@@ -204,15 +203,15 @@ export function FounderOnboarding({
 
           <Select
             id="founder-role"
-            name="current_role"
+            name="founder_role"
             label="Current role"
             placeholder="Select your role"
             options={FOUNDER_ROLES}
             value={currentRole}
-            error={errors.current_role}
+            error={errors.founder_role}
             onChange={(e) => {
               setCurrentRole(e.target.value);
-              if (errors.current_role) setErrors((prev) => ({ ...prev, current_role: "" }));
+              if (errors.founder_role) setErrors((prev) => ({ ...prev, founder_role: "" }));
             }}
           />
 

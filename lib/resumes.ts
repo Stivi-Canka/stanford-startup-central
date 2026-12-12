@@ -1,5 +1,5 @@
 // Student resumes in Supabase Storage (private bucket `resumes`, owner-only).
-// Rules mirror supabase/migrations/20261212000400_v2_resumes_bucket.sql and
+// Rules mirror supabase/migrations/20261212155504_v2_resumes_bucket.sql and
 // student_profiles_resume_path_valid: "<user_id>/resume-<16 hex>.pdf", PDF only,
 // max 5 MB, served exclusively to the owner via 60-second signed URLs.
 

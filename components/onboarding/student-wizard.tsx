@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { saveStudentOnboarding, type ProfileActionState } from "@/app/actions/profiles";
-import { removeResume, uploadResume, type ResumeActionState } from "@/app/actions/resumes";
 import { Button } from "@/components/paper/button";
 import { ChipGroup } from "@/components/paper/chips";
 import { Field, Input } from "@/components/paper/field";
@@ -28,6 +27,7 @@ import {
   type StudentProfile,
 } from "@/lib/profiles";
 import { RESUME_ACCEPT, RESUME_MAX_BYTES, RESUME_MIME } from "@/lib/resumes";
+import { removeResumeFile, uploadResumeFile } from "@/lib/resume-upload";
 import { SECTORS } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +38,6 @@ const STEPS: readonly StepItem[] = [
 ];
 
 const INITIAL_PROFILE_STATE: ProfileActionState = { status: "idle" };
-const INITIAL_RESUME_STATE: ResumeActionState = { status: "idle" };
 
 function isNextRedirect(error: unknown): boolean {
   return (
@@ -66,7 +65,7 @@ export function StudentOnboarding({
   const [uploading, startUpload] = useTransition();
   const profileSavedRef = useRef(Boolean(initialProfile));
 
-  // Step 1 fields (display name + affiliation required; major optional)
+  // Step 1 fields (affiliation required; name and major optional)
   const [displayName, setDisplayName] = useState(initialDisplayName);
   const [affiliation, setAffiliation] = useState(initialProfile?.stanford_affiliation ?? "");
   const [major, setMajor] = useState(initialProfile?.major ?? "");
@@ -95,8 +94,7 @@ export function StudentOnboarding({
   function validateStep1(): boolean {
     const next: Record<string, string> = {};
     const name = cleanSingleLine(displayName);
-    if (!name) next.display_name = "Enter your name.";
-    else if (codePointLength(name) > DISPLAY_NAME_MAX) next.display_name = `Keep your name to ${DISPLAY_NAME_MAX} characters or fewer.`;
+    if (codePointLength(name) > DISPLAY_NAME_MAX) next.display_name = `Keep your name to ${DISPLAY_NAME_MAX} characters or fewer.`;
     else if (hasControlCharacters(name)) next.display_name = "Remove hidden control characters from your name.";
 
     if (!isStudentAffiliation(affiliation)) next.stanford_affiliation = "Choose your Stanford affiliation.";
@@ -155,7 +153,9 @@ export function StudentOnboarding({
   function goToStep(nextStep: number) {
     setStep(nextStep);
     setFormError(null);
-    router.replace(nextStep === 0 ? "/onboarding" : `/onboarding?step=${nextStep + 1}`, { scroll: false });
+    // Always keep ?step= so a saved Step 1 (needed before a resume upload)
+    // doesn't make /onboarding send the student to the dashboard mid-flow.
+    router.replace(`/onboarding?step=${nextStep + 1}`, { scroll: false });
   }
 
   function handleStep1Next(event: React.FormEvent) {
@@ -176,13 +176,13 @@ export function StudentOnboarding({
     setResumeError(null);
     setResumeSuccess(null);
     startUpload(async () => {
-      // uploadResume requires student_profiles row from Step 1; persist Step 1 first
+      // A resume upload requires the student_profiles row from Step 1; persist Step 1 first
       // while URL is already at /onboarding?step=2 so revalidation keeps the user on Step 2.
       if (!profileSavedRef.current) {
         const res = await saveStudentOnboarding(
           INITIAL_PROFILE_STATE,
           buildFormData({ includeStep2: false, includeStep3: false, complete: false }),
-        );
+        ).catch((): ProfileActionState => ({ status: "error", message: "Couldn't save your basics. Please try again." }));
         if (res.status === "error") {
           setErrors(res.errors ?? {});
           setFormError(res.message ?? "Save your basics first.");
@@ -194,9 +194,7 @@ export function StudentOnboarding({
         profileSavedRef.current = true;
       }
 
-      const fd = new FormData();
-      fd.set("resume", file);
-      const res = await uploadResume(INITIAL_RESUME_STATE, fd);
+      const res = await uploadResumeFile(file);
       if (res.status === "error") {
         setResumeError(res.message ?? "Couldn't upload your resume. Please try again.");
         return;
@@ -211,7 +209,7 @@ export function StudentOnboarding({
     setResumeError(null);
     setResumeSuccess(null);
     startUpload(async () => {
-      const res = await removeResume(INITIAL_RESUME_STATE);
+      const res = await removeResumeFile();
       if (res.status === "error") {
         setResumeError(res.message ?? "Couldn't remove your resume. Please try again.");
         return;
@@ -284,7 +282,7 @@ export function StudentOnboarding({
             </p>
           </div>
 
-          <Field id="student-display-name" label="Full name" error={errors.display_name}>
+          <Field id="student-display-name" label="Full name" tag="Optional" error={errors.display_name}>
             {(control) => (
               <Input
                 {...control}

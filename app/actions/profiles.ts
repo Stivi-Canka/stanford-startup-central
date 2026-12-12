@@ -161,7 +161,8 @@ async function handleStudentSave(formData: FormData, mode: "profile" | "onboardi
   }
 
   const errors: Record<string, string> = {};
-  const requireDisplayName = mode === "onboarding" && formData.has("display_name") && formData.get("require_display_name") !== "0";
+  // The brief requires only affiliation / role / investor type; the name stays optional.
+  const requireDisplayName = false;
   const displayName = validateOptionalDisplayName(formData, requireDisplayName, errors);
 
   const affiliation = readSingle(formData, "stanford_affiliation");
@@ -301,7 +302,8 @@ async function handleFounderSave(formData: FormData, mode: "profile" | "onboardi
   }
 
   const errors: Record<string, string> = {};
-  const requireDisplayName = mode === "onboarding" && formData.has("display_name") && formData.get("require_display_name") !== "0";
+  // The brief requires only affiliation / role / investor type; the name stays optional.
+  const requireDisplayName = false;
   const displayName = validateOptionalDisplayName(formData, requireDisplayName, errors);
 
   const affiliation = readSingle(formData, "stanford_affiliation");
@@ -309,9 +311,9 @@ async function handleFounderSave(formData: FormData, mode: "profile" | "onboardi
     errors.stanford_affiliation = "Choose your Stanford affiliation.";
   }
 
-  const currentRole = readSingle(formData, "current_role");
+  const currentRole = readSingle(formData, "founder_role");
   if (!isFounderRole(currentRole)) {
-    errors.current_role = "Choose your current role.";
+    errors.founder_role = "Choose your current role.";
   }
 
   const includeAll = mode === "profile";
@@ -345,7 +347,7 @@ async function handleFounderSave(formData: FormData, mode: "profile" | "onboardi
   if (existing) {
     const patch: TablesUpdate<"founder_profiles"> = {
       stanford_affiliation: affiliation,
-      current_role: currentRole,
+      founder_role: currentRole,
       ...(hasLinkedin ? { linkedin_url: linkedin ?? null } : {}),
       ...(hasWebsite ? { website_url: website ?? null } : {}),
     };
@@ -362,7 +364,7 @@ async function handleFounderSave(formData: FormData, mode: "profile" | "onboardi
     const row: TablesInsert<"founder_profiles"> = {
       user_id: viewer.id,
       stanford_affiliation: affiliation,
-      current_role: currentRole,
+      founder_role: currentRole,
       linkedin_url: linkedin ?? null,
       website_url: website ?? null,
     };
@@ -408,7 +410,8 @@ async function handleInvestorSave(formData: FormData, mode: "profile" | "onboard
   }
 
   const errors: Record<string, string> = {};
-  const requireDisplayName = mode === "onboarding" && formData.has("display_name") && formData.get("require_display_name") !== "0";
+  // The brief requires only affiliation / role / investor type; the name stays optional.
+  const requireDisplayName = false;
   const displayName = validateOptionalDisplayName(formData, requireDisplayName, errors);
 
   const investorType = readSingle(formData, "investor_type");

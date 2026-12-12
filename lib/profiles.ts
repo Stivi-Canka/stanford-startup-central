@@ -1,6 +1,6 @@
 // Account types (public.profiles.role) and role-specific profile schemas
 // (student_profiles, founder_profiles, investor_profiles). Option lists and
-// validation rules here mirror supabase/migrations/20261212000100..0200_*.sql.
+// validation rules here mirror supabase/migrations/20261212155404_v2_profiles_add_student.sql and 20261212155441_v2_role_profile_tables.sql.
 //
 // The role only decides which dashboard and onboarding flow someone sees. It is
 // never used for authorization: every write checks session ownership (auth.uid()).
@@ -205,9 +205,12 @@ export function isHttpsUrl(value: string): boolean {
   }
 }
 
+/** Raw-string shape the *_linkedin_valid SQL checks apply (no port, userinfo or backslashes). */
+const LINKEDIN_URL = /^https:\/\/([a-z0-9-]+\.)*linkedin\.com\/\S+$/i;
+
 /** Strict HTTPS LinkedIn URL validator (linkedin.com or *.linkedin.com with a path). */
 export function isLinkedInUrl(value: string): boolean {
-  if (!isHttpsUrl(value)) return false;
+  if (!isHttpsUrl(value) || !LINKEDIN_URL.test(value)) return false;
   try {
     const parsed = new URL(value);
     const host = parsed.hostname.toLowerCase();

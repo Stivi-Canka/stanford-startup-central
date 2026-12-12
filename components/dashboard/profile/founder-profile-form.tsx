@@ -33,7 +33,7 @@ export function FounderProfileForm({
 
   const [displayName, setDisplayName] = useState(initialDisplayName ?? "");
   const [affiliation, setAffiliation] = useState(profile.stanford_affiliation);
-  const [currentRole, setCurrentRole] = useState(profile.current_role);
+  const [currentRole, setCurrentRole] = useState(profile.founder_role);
   const [linkedinUrl, setLinkedinUrl] = useState(profile.linkedin_url ?? "");
   const [websiteUrl, setWebsiteUrl] = useState(profile.website_url ?? "");
 
@@ -102,14 +102,14 @@ export function FounderProfileForm({
 
         <Select
           id="founder-role"
-          name="current_role"
+          name="founder_role"
           label="Current role"
           tag="Required"
           options={FOUNDER_ROLES}
           placeholder="Choose role"
           value={currentRole}
           onChange={(e) => setCurrentRole(e.target.value)}
-          error={errors.current_role}
+          error={errors.founder_role}
           required
         />
       </div>

@@ -29,7 +29,7 @@ function FounderProfileCard({
   startup: OwnStartup | null;
   updatesTotal: number;
 }) {
-  const personalRole = founderRoleLabel(profile?.current_role);
+  const personalRole = founderRoleLabel(profile?.founder_role);
   const affiliation = founderAffiliationLabel(profile?.stanford_affiliation);
   const personalSummary = [personalRole, affiliation].filter(Boolean).join(", ") || null;
 
