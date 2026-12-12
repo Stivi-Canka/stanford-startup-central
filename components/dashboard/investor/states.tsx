@@ -33,9 +33,18 @@ export function InvestorHeader({ current, followingCount }: { current: "followin
 }
 
 /** One sentence and one secondary action over a patch of halftone dots. */
-export function EmptyState({ message, action }: { message: string; action: { href: string; label: string } }) {
+export function EmptyState({
+  title,
+  message,
+  action,
+}: {
+  title?: string;
+  message: string;
+  action: { href: string; label: string };
+}) {
   return (
     <PaperEmptyState
+      title={title}
       message={message}
       action={
         <Link href={action.href} className={buttonClass({ variant: "secondary" })}>

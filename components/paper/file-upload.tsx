@@ -289,7 +289,8 @@ export function FileUpload({
             </span>
           )}
 
-          <div className="min-w-0 flex-1">
+          {/* basis-40: on narrow cards the actions wrap below instead of crushing the name. */}
+          <div className="min-w-0 flex-1 basis-40">
             <p className="truncate text-sm font-semibold leading-5 text-ink">{file.name}</p>
             <p className={cn(META, "mt-0.5 truncate tabular-nums")}>
               {loading ? loadingLabel : metaParts.length > 0 ? metaParts.join(", ") : "Ready"}

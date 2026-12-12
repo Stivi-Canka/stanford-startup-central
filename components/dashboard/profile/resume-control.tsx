@@ -58,6 +58,8 @@ export function ResumeControl({
       setMessage({ tone: "ok", text });
       setToastQueue({ tone: "ok", text });
     } else if (answer.status === "error") {
+      // The stored file didn't change, so drop the size of the rejected one.
+      if (isUpload) setLocalSize(null);
       const text = answer.message ?? "Couldn't update your resume. Please try again.";
       setMessage({ tone: "error", text });
       setToastQueue({ tone: "danger", text });

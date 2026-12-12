@@ -177,7 +177,6 @@ export function FounderOnboarding({
                 autoComplete="name"
                 maxLength={DISPLAY_NAME_MAX}
                 placeholder="Alex Chen"
-                required
                 value={displayName}
                 onChange={(e) => {
                   setDisplayName(e.target.value);
@@ -301,11 +300,12 @@ export function FounderOnboarding({
             </p>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-5">
-            <Button variant="quiet" onClick={() => setStep(0)} disabled={saving}>
+          {/* Phones: the two actions side by side, Back underneath. */}
+          <div className="flex flex-col-reverse gap-3 border-t border-rule pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <Button variant="quiet" className="self-start" onClick={() => setStep(0)} disabled={saving}>
               Back
             </Button>
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
               <Button variant="secondary" onClick={() => submitFinal(false)} disabled={saving}>
                 Skip &amp; finish
               </Button>

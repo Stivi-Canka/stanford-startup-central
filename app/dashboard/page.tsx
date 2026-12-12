@@ -27,7 +27,7 @@ export default function DashboardPage() {
 
 async function DashboardForViewer() {
   const viewer = await requireViewer("/dashboard");
-  if (!viewer.role) return <RolePicker viewer={viewer} />;
+  if (!viewer.role) return <RolePicker />;
 
   const onboarded = await hasProfileForRole(viewer.id, viewer.role);
   if (!onboarded) redirect("/onboarding");

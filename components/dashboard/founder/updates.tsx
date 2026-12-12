@@ -4,7 +4,8 @@ import { startTransition, useActionState, useCallback, useEffect, useId, useRef,
 import { deleteUpdate, postUpdate, saveUpdate } from "@/app/dashboard/startup/updates/actions";
 import type { ActionState } from "@/components/dashboard/founder/startup-model";
 import { normalizeBody, type UpdateFormState } from "@/components/dashboard/founder/update-model";
-import { Button } from "@/components/paper/button";
+import Link from "next/link";
+import { Button, buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
 import { Field, Input, Textarea } from "@/components/paper/field";
 import { useToast } from "@/components/paper/toast";
@@ -37,7 +38,7 @@ export function UpdatesSection({
   failed,
   className,
 }: {
-  /** False until the startup exists: the composer is shown, disabled. */
+  /** False until the startup exists: an empty state points to the editor instead. */
   enabled: boolean;
   updates: EditorUpdate[];
   total: number;
@@ -52,7 +53,19 @@ export function UpdatesSection({
       <h2 id={headingId} ref={headingRef} tabIndex={-1} className="sr-only outline-none">
         Updates
       </h2>
-      <Composer disabled={!enabled} />
+      {enabled ? (
+        <Composer disabled={false} />
+      ) : (
+        <EmptyState
+          title="Create your startup first"
+          message="Updates appear on your startup's dossier. Add your startup, then post your first update here."
+          action={
+            <Link href="/dashboard" className={buttonClass({ variant: "secondary" })}>
+              Create your startup
+            </Link>
+          }
+        />
+      )}
       {enabled &&
         (failed ? (
           <div role="alert" className="mt-8 border-t border-rule pt-8">

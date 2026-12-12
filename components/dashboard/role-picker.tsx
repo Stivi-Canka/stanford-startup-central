@@ -1,14 +1,12 @@
 import { RolePickerForm } from "@/components/auth/role-picker-form";
-import { H2, META } from "@/components/paper/tokens";
-import type { Viewer } from "@/lib/auth";
-import { cn } from "@/lib/utils";
+import { H2 } from "@/components/paper/tokens";
 
 /**
  * /dashboard for accounts without a type (older ones, or legacy "general"):
- * Founder or Investor on paper, then Continue to that dashboard.
+ * Student, Founder or Investor on paper, then Continue (the email is in the masthead).
  * Uses h2 because MastheadPage owns the page <h1> ("Dashboard").
  */
-export function RolePicker({ viewer }: { viewer: Viewer }) {
+export function RolePicker() {
   return (
     <div className="w-full max-w-[640px]">
       <h2 className={H2}>Choose your account type</h2>
@@ -18,11 +16,6 @@ export function RolePicker({ viewer }: { viewer: Viewer }) {
       <div className="mt-6">
         <RolePickerForm />
       </div>
-      {viewer.email && (
-        <p className={cn(META, "mt-10 border-t border-rule pt-4")}>
-          Signed in as <span className="break-all text-ink-2">{viewer.email}</span>
-        </p>
-      )}
     </div>
   );
 }

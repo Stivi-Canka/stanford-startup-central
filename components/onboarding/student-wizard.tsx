@@ -290,7 +290,6 @@ export function StudentOnboarding({
                 autoComplete="name"
                 maxLength={DISPLAY_NAME_MAX}
                 placeholder="Maya Okafor"
-                required
                 value={displayName}
                 onChange={(e) => {
                   setDisplayName(e.target.value);
@@ -405,11 +404,12 @@ export function StudentOnboarding({
             </p>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-5">
-            <Button variant="quiet" onClick={() => goToStep(0)} disabled={saving || uploading}>
+          {/* Phones: the two actions side by side, Back underneath. */}
+          <div className="flex flex-col-reverse gap-3 border-t border-rule pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <Button variant="quiet" className="self-start" onClick={() => goToStep(0)} disabled={saving || uploading}>
               Back
             </Button>
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -489,11 +489,12 @@ export function StudentOnboarding({
             </p>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-5">
-            <Button variant="quiet" onClick={() => goToStep(1)} disabled={saving}>
+          {/* Phones: the two actions side by side, Back underneath. */}
+          <div className="flex flex-col-reverse gap-3 border-t border-rule pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <Button variant="quiet" className="self-start" onClick={() => goToStep(1)} disabled={saving}>
               Back
             </Button>
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
               <Button variant="secondary" onClick={() => submitFinal(false)} disabled={saving}>
                 Skip &amp; finish
               </Button>

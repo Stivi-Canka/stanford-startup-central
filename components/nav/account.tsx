@@ -9,9 +9,9 @@ import { NavLink, SignInLink } from "./nav-link";
 import { HEADER_BUTTON, HEADER_LINK, MENU_CAPTION, MENU_ITEM, MENU_ROW } from "./styles";
 
 // The signed-in parts of the header and the phone menu. They read the session
-// (getViewer), so each sits in <Suspense>. The fallback is the signed-out
-// version: the static shell shows Sign in, and a signed-in visitor's items
-// stream in. The phone menu is paper.
+// (getViewer), so each sits in <Suspense>. The header's fallback is an
+// invisible placeholder (HeaderPending), so neither version flashes while the
+// session streams in. The phone menu is paper.
 
 /** What the header shows for a signed-in visitor: their display name, else their email. */
 function nameOf(viewer: Viewer) {
@@ -21,6 +21,20 @@ function nameOf(viewer: Viewer) {
 function HeaderSignedOut() {
   return (
     <li>
+      <SignInLink className={HEADER_BUTTON} />
+    </li>
+  );
+}
+
+/**
+ * While the session streams in: an invisible Sign in button that holds the
+ * row's width. Showing the signed-out header here would flash "Sign in" to
+ * signed-in visitors on every client navigation (each page shell re-renders
+ * the header from its static shell).
+ */
+function HeaderPending() {
+  return (
+    <li aria-hidden="true" className="invisible">
       <SignInLink className={HEADER_BUTTON} />
     </li>
   );
@@ -51,7 +65,7 @@ async function HeaderSignedIn() {
 /** The header row's account items (<li>s): Sign in, or Dashboard and the account menu. */
 export function HeaderAccount() {
   return (
-    <Suspense fallback={<HeaderSignedOut />}>
+    <Suspense fallback={<HeaderPending />}>
       <HeaderSignedIn />
     </Suspense>
   );

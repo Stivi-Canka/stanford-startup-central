@@ -43,7 +43,11 @@ export function FollowingList({ startups }: { startups: FolderStartup[] }) {
 
   if (shown.length === 0) {
     return (
-      <EmptyState message="You're not following any startups yet." action={{ href: "/startups", label: "Browse startups" }} />
+      <EmptyState
+        title="You're not following any startups yet"
+        message="Follow startups from the catalogue to keep up with them here."
+        action={{ href: "/startups", label: "Browse startups" }}
+      />
     );
   }
 

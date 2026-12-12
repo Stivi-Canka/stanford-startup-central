@@ -98,7 +98,7 @@ export function PaperRoleChoice({
                   <Check className="h-3 w-3 text-paper-board opacity-0 group-has-[:checked]:opacity-100" strokeWidth={1.5} />
                 </span>
               </span>
-              <span className="mt-auto flex flex-col gap-1 pt-5">
+              <span className="flex flex-col gap-1 pt-5">
                 <span id={labelId} className="text-lg font-semibold leading-6 tracking-[-0.01em] text-ink">
                   {role.label}
                 </span>

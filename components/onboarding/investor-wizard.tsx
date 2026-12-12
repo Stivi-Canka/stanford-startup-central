@@ -61,7 +61,7 @@ export function InvestorOnboarding({
   const [step, setStep] = useState(Math.max(0, Math.min(1, initialStep)));
   const [saving, startSave] = useTransition();
 
-  // Step 1 (display name + investor type required; firm, title, affiliation optional)
+  // Step 1 (investor type required; name, firm, title, affiliation optional)
   const [displayName, setDisplayName] = useState(initialDisplayName);
   const [investorType, setInvestorType] = useState(initialProfile?.investor_type ?? "");
   const [firmName, setFirmName] = useState(initialProfile?.firm_name ?? "");
@@ -209,7 +209,6 @@ export function InvestorOnboarding({
                 autoComplete="name"
                 maxLength={DISPLAY_NAME_MAX}
                 placeholder="Jordan Patel"
-                required
                 value={displayName}
                 onChange={(e) => {
                   setDisplayName(e.target.value);
@@ -392,11 +391,12 @@ export function InvestorOnboarding({
             </p>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-5">
-            <Button variant="quiet" onClick={() => setStep(0)} disabled={saving}>
+          {/* Phones: the two actions side by side, Back underneath. */}
+          <div className="flex flex-col-reverse gap-3 border-t border-rule pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <Button variant="quiet" className="self-start" onClick={() => setStep(0)} disabled={saving}>
               Back
             </Button>
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
               <Button variant="secondary" onClick={() => submitFinal(false)} disabled={saving}>
                 Skip &amp; finish
               </Button>

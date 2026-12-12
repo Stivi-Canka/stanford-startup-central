@@ -51,12 +51,13 @@ export function Meter({
           aria-hidden="true"
           className={cn(
             DOTO,
-            "shrink-0 tabular-nums text-ink",
-            compact ? "text-[28px]" : "text-[36px]",
+            // Black weight: at readout sizes Doto's bold dots antialias into pale rings.
+            "shrink-0 font-black tabular-nums text-ink",
+            compact ? "text-[32px]" : "text-[40px]",
           )}
         >
           {pct}
-          <span className={cn("ml-0.5 text-ink-2", compact ? "text-[18px]" : "text-[22px]")}>%</span>
+          <span className="ml-1">%</span>
         </span>
       </div>
 

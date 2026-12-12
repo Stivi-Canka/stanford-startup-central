@@ -51,7 +51,11 @@ async function FeedBody({ viewerId, before, here }: { viewerId: string; before: 
   if (!followed.ok) return <LoadError message="Couldn't load the startups you follow." retryHref={here} />;
   if (followed.data.length === 0) {
     return (
-      <EmptyState message="You're not following any startups yet." action={{ href: "/startups", label: "Browse startups" }} />
+      <EmptyState
+        title="Your feed is empty"
+        message="Updates from the startups you follow show up here, newest first."
+        action={{ href: "/startups", label: "Browse startups" }}
+      />
     );
   }
 
@@ -63,7 +67,11 @@ async function FeedBody({ viewerId, before, here }: { viewerId: string; before: 
     return before ? (
       <EmptyState message="No older updates." action={{ href: FEED_PATH, label: "Newest updates" }} />
     ) : (
-      <EmptyState message="No updates yet." action={{ href: "/startups", label: "Browse startups" }} />
+      <EmptyState
+        title="No updates yet"
+        message="The startups you follow haven't posted an update yet."
+        action={{ href: "/startups", label: "Browse startups" }}
+      />
     );
   }
 
