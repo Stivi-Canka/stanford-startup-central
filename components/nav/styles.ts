@@ -50,14 +50,14 @@ export const ICON_BUTTON: Record<NavVariant, string> = {
   ),
 };
 
-/** The phone menu's main items: 56px rows on paper, current one marked by colour only. */
+/** The phone menu's main items: 56px rows on paper, current destination underlined. */
 export const MENU_ITEM = {
   base: cn(
     "flex min-h-14 w-full items-center border-b border-rule text-[22px] font-semibold leading-7 tracking-[-0.01em] text-ink-3 transition-colors duration-120 ease-out hover:text-ink",
     PAPER_FOCUS,
     "focus-visible:-outline-offset-2",
   ),
-  current: "text-ink",
+  current: "text-ink underline decoration-gold-ink decoration-2 underline-offset-[6px]",
 };
 
 /** The phone menu's smaller rows (Settings, Sign out, About, sun/moon switch): 48px. */
@@ -67,7 +67,7 @@ export const MENU_ROW = {
     PAPER_FOCUS,
     "focus-visible:-outline-offset-2",
   ),
-  current: "text-ink",
+  current: "text-ink underline decoration-gold-ink decoration-2 underline-offset-[6px]",
 };
 
 /** A caption in the phone menu ("Signed in as …"). */
