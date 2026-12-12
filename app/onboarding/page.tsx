@@ -7,9 +7,8 @@ import { FounderOnboarding } from "@/components/onboarding/founder-wizard";
 import { InvestorOnboarding } from "@/components/onboarding/investor-wizard";
 import { OnboardingSkeleton } from "@/components/onboarding/onboarding-skeleton";
 import { StudentOnboarding } from "@/components/onboarding/student-wizard";
-import { H1 } from "@/components/paper/tokens";
+import { CARD_TITLE } from "@/components/paper/tokens";
 import { getOwnProfiles, requireViewer } from "@/lib/auth";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Onboarding",
@@ -42,7 +41,7 @@ async function OnboardingContent({ searchParams }: Props) {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className={cn(H1, "text-[26px] leading-[30px] sm:text-[30px] sm:leading-[34px]")}>
+          <h1 className={CARD_TITLE}>
             How are you joining?
           </h1>
           <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">

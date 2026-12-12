@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { FOCUS } from "./tokens";
 
 // Tabs (DESIGN.md): page-level navigation over a 1px rule; the current tab is
-// marked with colour only (no bottom bar). Links, so each tab has its own URL;
+// marked with an ink rule and a stronger label. Links, so each tab has its own URL;
 // the current one has aria-current="page".
 
 export type Tab = {
@@ -23,11 +23,11 @@ export function Tabs({ tabs, label, className }: { tabs: Tab[]; label: string; c
             {tab.disabled ? (
               <span
                 aria-disabled="true"
-                className="inline-flex h-10 cursor-not-allowed items-center gap-2 px-1 text-[15px] font-medium text-ink-3/70 [@media(pointer:coarse)]:h-11"
+                className="inline-flex h-10 cursor-not-allowed items-center gap-2 px-1 text-[15px] font-medium text-ink-3 [@media(pointer:coarse)]:h-11"
               >
                 {tab.label}
                 {tab.count !== undefined && (
-                  <span className="font-mono text-xs font-normal tabular-nums text-ink-3/70">{tab.count}</span>
+                  <span className="font-mono text-xs font-normal tabular-nums text-ink-3">{tab.count}</span>
                 )}
               </span>
             ) : (
@@ -36,7 +36,7 @@ export function Tabs({ tabs, label, className }: { tabs: Tab[]; label: string; c
                 aria-current={tab.current ? "page" : undefined}
                 className={cn(
                   "inline-flex h-10 items-center gap-2 rounded-paper px-1 text-[15px] font-medium transition-colors duration-120 ease-out active:text-ink [@media(pointer:coarse)]:h-11",
-                  tab.current ? "text-ink" : "text-ink-3 hover:text-ink",
+                  tab.current ? "font-semibold text-ink shadow-[inset_0_-2px_var(--ink)]" : "text-ink-3 hover:bg-paper-wash hover:text-ink",
                   FOCUS,
                   "focus-visible:-outline-offset-2",
                 )}

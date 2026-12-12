@@ -577,11 +577,11 @@ export function Backdrop() {
       >
         <canvas
           ref={stillRef}
-          className={cn("absolute inset-0 h-full w-full opacity-0 transition-opacity duration-[400ms]", mode === "still" && "opacity-100")}
+          className={cn("absolute inset-0 h-full w-full opacity-0 transition-opacity duration-200 ease-paper motion-reduce:transition-none", mode === "still" && "opacity-100")}
         />
         <canvas
           ref={glRef}
-          className={cn("absolute inset-0 h-full w-full opacity-0 transition-opacity duration-[400ms]", mode === "live" && "opacity-100")}
+          className={cn("absolute inset-0 h-full w-full opacity-0 transition-opacity duration-200 ease-paper motion-reduce:transition-none", mode === "live" && "opacity-100")}
         />
       </div>
     </>

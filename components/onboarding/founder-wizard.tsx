@@ -8,7 +8,7 @@ import { Field, Input } from "@/components/paper/field";
 import { Select } from "@/components/paper/select";
 import { StepTrack, type StepItem } from "@/components/paper/step-track";
 import { useToast } from "@/components/paper/toast";
-import { H1 } from "@/components/paper/tokens";
+import { CARD_TITLE } from "@/components/paper/tokens";
 import {
   DISPLAY_NAME_MAX,
   FOUNDER_AFFILIATIONS,
@@ -22,7 +22,6 @@ import {
   isLinkedInUrl,
   type FounderProfile,
 } from "@/lib/profiles";
-import { cn } from "@/lib/utils";
 
 const STEPS: readonly StepItem[] = [
   { id: "basics", label: "Basics" },
@@ -161,7 +160,7 @@ export function FounderOnboarding({
           className="space-y-5"
         >
           <div>
-            <h1 className={cn(H1, "text-[26px] leading-[30px] sm:text-[30px] sm:leading-[34px]")}>
+            <h1 className={CARD_TITLE}>
               Set up your founder profile
             </h1>
             <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
@@ -238,7 +237,7 @@ export function FounderOnboarding({
           className="space-y-5"
         >
           <div>
-            <h1 className={cn(H1, "text-[26px] leading-[30px] sm:text-[30px] sm:leading-[34px]")}>
+            <h1 className={CARD_TITLE}>
               Add your links
             </h1>
             <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">

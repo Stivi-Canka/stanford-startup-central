@@ -154,7 +154,7 @@ export function ChipGroup<T extends string = string>({
                 itemDisabled
                   ? "cursor-not-allowed border-dashed border-rule-strong bg-paper-wash text-ink-3"
                   : checked
-                    ? "cursor-pointer border-ink bg-ink text-paper-board hover:bg-[#33312d] active:bg-[#0e0d0c]"
+                    ? "cursor-pointer border-ink bg-ink text-paper-board hover:bg-ink-hover active:bg-ink-pressed"
                     : cn(
                         "cursor-pointer bg-paper-sheet text-ink hover:border-ink-2 hover:bg-paper-wash active:bg-paper-back",
                         error ? "border-danger" : "border-field",

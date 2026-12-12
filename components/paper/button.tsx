@@ -23,7 +23,7 @@ const SIZES: Record<ButtonSize, string> = {
 };
 
 const PAPER: Record<ButtonVariant, string> = {
-  primary: "bg-ink text-paper-board hover:bg-[#33312d] active:bg-[#0e0d0c]",
+  primary: "bg-ink text-paper-board hover:bg-ink-hover active:bg-ink-pressed",
   secondary: "border border-ink text-ink hover:bg-ink/[0.05] active:bg-ink/[0.10]",
   quiet: "text-ink-2 hover:bg-paper-wash hover:text-ink active:bg-paper-back active:text-ink",
   danger: "border border-danger text-danger hover:bg-danger/[0.06] active:bg-danger/[0.12]",

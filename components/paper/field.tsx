@@ -9,12 +9,12 @@ import { FOCUS, FOCUS_WITHIN, LABEL, META } from "./tokens";
 
 /** A single-line input: 40px (44 on touch), 1px field border, 6px control radius. */
 export const INPUT =
-  "block h-10 w-full rounded-control border border-field bg-paper-sheet px-3 text-[15px] text-ink placeholder:text-ink-3 transition-colors duration-120 ease-out hover:border-ink-2 active:border-ink focus-visible:border-ink aria-[invalid=true]:border-danger data-[state=success]:border-ok read-only:border-rule-strong read-only:bg-paper-wash disabled:cursor-not-allowed disabled:border-dashed disabled:border-rule-strong disabled:bg-paper-wash disabled:text-ink-3 [@media(pointer:coarse)]:h-11 " +
+  "block h-10 w-full rounded-control border border-field bg-paper-sheet px-3 text-base sm:text-[15px] text-ink placeholder:text-ink-3 transition-colors duration-120 ease-out hover:border-ink-2 active:border-ink focus-visible:border-ink aria-[invalid=true]:border-danger data-[state=success]:border-ok read-only:border-rule-strong read-only:bg-paper-wash disabled:cursor-not-allowed disabled:border-dashed disabled:border-rule-strong disabled:bg-paper-wash disabled:text-ink-3 [@media(pointer:coarse)]:h-11 " +
   FOCUS;
 
 /** A textarea: like the input, at least 144px tall, resizes vertically. */
 export const TEXTAREA =
-  "block min-h-36 w-full resize-y rounded-control border border-field bg-paper-sheet px-3 py-3 text-[15px] leading-[22px] text-ink placeholder:text-ink-3 transition-colors duration-120 ease-out hover:border-ink-2 active:border-ink focus-visible:border-ink aria-[invalid=true]:border-danger data-[state=success]:border-ok read-only:border-rule-strong read-only:bg-paper-wash disabled:cursor-not-allowed disabled:border-dashed disabled:border-rule-strong disabled:bg-paper-wash disabled:text-ink-3 " +
+  "block min-h-36 w-full resize-y rounded-control border border-field bg-paper-sheet px-3 py-3 text-base sm:text-[15px] leading-[22px] text-ink placeholder:text-ink-3 transition-colors duration-120 ease-out hover:border-ink-2 active:border-ink focus-visible:border-ink aria-[invalid=true]:border-danger data-[state=success]:border-ok read-only:border-rule-strong read-only:bg-paper-wash disabled:cursor-not-allowed disabled:border-dashed disabled:border-rule-strong disabled:bg-paper-wash disabled:text-ink-3 " +
   FOCUS;
 
 export type InputProps = React.InputHTMLAttributes<HTMLInputElement> & {
@@ -242,7 +242,7 @@ export function ChoiceChips<T extends string>({
                 disabled
                   ? "cursor-not-allowed border-dashed border-rule-strong bg-paper-wash text-ink-3"
                   : checked
-                    ? "cursor-pointer border-ink bg-ink text-paper-board hover:bg-[#33312d] active:bg-[#0e0d0c]"
+                    ? "cursor-pointer border-ink bg-ink text-paper-board hover:bg-ink-hover active:bg-ink-pressed"
                     : cn(
                         "cursor-pointer bg-paper-sheet text-ink hover:border-ink-2 hover:bg-paper-wash active:bg-paper-back",
                         error ? "border-danger" : "border-field",

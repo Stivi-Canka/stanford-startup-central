@@ -9,7 +9,7 @@ import { Field, Input, Textarea } from "@/components/paper/field";
 import { Select } from "@/components/paper/select";
 import { StepTrack, type StepItem } from "@/components/paper/step-track";
 import { useToast } from "@/components/paper/toast";
-import { H1 } from "@/components/paper/tokens";
+import { CARD_TITLE } from "@/components/paper/tokens";
 import {
   DISPLAY_NAME_MAX,
   FIRM_DESCRIPTION_MAX,
@@ -28,7 +28,6 @@ import {
   type InvestorProfile,
 } from "@/lib/profiles";
 import { SECTORS } from "@/lib/startups";
-import { cn } from "@/lib/utils";
 
 const STEPS: readonly StepItem[] = [
   { id: "basics", label: "Basics" },
@@ -193,7 +192,7 @@ export function InvestorOnboarding({
           className="space-y-5"
         >
           <div>
-            <h1 className={cn(H1, "text-[26px] leading-[30px] sm:text-[30px] sm:leading-[34px]")}>
+            <h1 className={CARD_TITLE}>
               Set up your investor profile
             </h1>
             <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
@@ -306,7 +305,7 @@ export function InvestorOnboarding({
           className="space-y-5"
         >
           <div>
-            <h1 className={cn(H1, "text-[26px] leading-[30px] sm:text-[30px] sm:leading-[34px]")}>
+            <h1 className={CARD_TITLE}>
               Focus areas and links
             </h1>
             <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">

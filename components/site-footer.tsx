@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
  */
 export function SiteFooter({ className }: { className?: string }) {
   return (
-    <footer className={cn("mt-auto pt-16", className)}>
+    <footer className={cn("mt-auto pt-12 sm:pt-16", className)}>
       <div className="flex flex-col gap-x-6 gap-y-2 border-t border-rule py-6 font-mono text-xs leading-5 text-ink-3 sm:flex-row sm:items-center sm:justify-between">
         <p>{DISCLAIMER}</p>
         <Link

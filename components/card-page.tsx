@@ -1,4 +1,5 @@
 import { ViewTransition } from "react";
+import { CARD_SHEET } from "@/components/paper/tokens";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteNav } from "@/components/site-nav";
 import { PageForm } from "@/lib/page-form";
@@ -38,10 +39,11 @@ export function CardPage({ children, maxWidth = "md", footer = false, className 
       <SiteNav />
 
       <ViewTransition name="card" enter="auto" exit="auto" share="auto" default="none">
-        <div className="relative z-10 flex min-h-[calc(100svh-4rem)] w-full flex-col items-center justify-center px-5 py-8 sm:px-8 sm:py-12">
+        <div className="relative z-10 flex min-h-[calc(100svh-4rem)] w-full flex-col items-center justify-center px-5 py-5 sm:px-8 sm:py-10">
           <main
             className={cn(
-              "w-full rounded-paper bg-paper-board p-6 text-ink shadow-card [color-scheme:light] sm:p-8",
+              CARD_SHEET,
+              "w-full p-5 sm:p-8",
               CARD_WIDTH[maxWidth],
               className,
             )}

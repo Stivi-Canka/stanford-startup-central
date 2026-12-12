@@ -46,16 +46,16 @@
   --paper-sheet: rgb(var(--c-paper-sheet));
   --paper-wash: rgb(var(--c-paper-wash));
 
-  --rule: #d3cfc7;
-  --rule-strong: #b7b2a9;
-  --field: #7a756c;
-  --ink: #1c1b19;
-  --ink-2: #56524b;
-  --ink-3: #625d55;
-  --gold: #d6af4d;
-  --gold-ink: #7a5a12;
-  --danger: #a3301e;
-  --ok: #3d6b3a;
+  --rule: theme("colors.rule.DEFAULT");
+  --rule-strong: theme("colors.rule.strong");
+  --field: theme("colors.field");
+  --ink: theme("colors.ink.DEFAULT");
+  --ink-2: theme("colors.ink.2");
+  --ink-3: theme("colors.ink.3");
+  --gold: theme("colors.gold.DEFAULT");
+  --gold-ink: theme("colors.gold.ink");
+  --danger: theme("colors.danger");
+  --ok: theme("colors.ok");
 
   /* Muted sky stand-in (golden hour default; night below). */
   --sky-base: #0f1225;

@@ -29,7 +29,7 @@ export default {
         // Compact paper card on the muted sky backdrop (auth, onboarding, confirmation).
         card: "0 1px 1px rgb(2 3 8 / 0.28), 0 4px 12px -4px rgb(2 3 8 / 0.36), 0 28px 64px -24px rgb(2 3 8 / 0.72)",
         // Dossier record and modal dialogs laid over paper.
-        sheet: "0 1px 2px rgb(28 27 25 / 0.06), 0 24px 56px -24px rgb(28 27 25 / 0.35)",
+        sheet: "0 1px 2px rgb(28 27 25 / 0.06), 0 16px 40px -20px rgb(28 27 25 / 0.26)",
         // Dropdown menus, popovers, and toasts.
         menu: "0 1px 2px rgb(28 27 25 / 0.08), 0 12px 28px -12px rgb(28 27 25 / 0.30)",
         // Paper on the homepage's full scene (About panel, sign caption).
@@ -55,14 +55,16 @@ export default {
           wash: "rgb(var(--c-paper-wash) / <alpha-value>)",
         },
         rule: {
-          DEFAULT: "#D3CFC7",
-          strong: "#B7B2A9",
+          DEFAULT: "#CFCBC2",
+          strong: "#B2ADA2",
         },
-        field: "#7A756C",
+        field: "#767167",
         ink: {
           DEFAULT: "#1C1B19",
-          2: "#56524B",
-          3: "#625D55",
+          hover: "#33312D",
+          pressed: "#0E0D0C",
+          2: "#48453F",
+          3: "#605B53",
         },
         gold: {
           DEFAULT: "#D6AF4D",

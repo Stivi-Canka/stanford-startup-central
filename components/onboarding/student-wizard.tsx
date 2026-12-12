@@ -10,7 +10,7 @@ import { FileUpload, type UploadedFileInfo } from "@/components/paper/file-uploa
 import { Select } from "@/components/paper/select";
 import { StepTrack, type StepItem } from "@/components/paper/step-track";
 import { useToast } from "@/components/paper/toast";
-import { H1 } from "@/components/paper/tokens";
+import { CARD_TITLE } from "@/components/paper/tokens";
 import {
   DISPLAY_NAME_MAX,
   MAJOR_MAX,
@@ -29,7 +29,6 @@ import {
 import { RESUME_ACCEPT, RESUME_MAX_BYTES, RESUME_MIME } from "@/lib/resumes";
 import { removeResumeFile, uploadResumeFile } from "@/lib/resume-upload";
 import { SECTORS } from "@/lib/startups";
-import { cn } from "@/lib/utils";
 
 const STEPS: readonly StepItem[] = [
   { id: "basics", label: "Basics" },
@@ -274,7 +273,7 @@ export function StudentOnboarding({
       {step === 0 && (
         <form onSubmit={handleStep1Next} noValidate className="space-y-5">
           <div>
-            <h1 className={cn(H1, "text-[26px] leading-[30px] sm:text-[30px] sm:leading-[34px]")}>
+            <h1 className={CARD_TITLE}>
               Set up your student profile
             </h1>
             <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
@@ -346,7 +345,7 @@ export function StudentOnboarding({
       {step === 1 && (
         <form onSubmit={handleStep2Next} noValidate className="space-y-5">
           <div>
-            <h1 className={cn(H1, "text-[26px] leading-[30px] sm:text-[30px] sm:leading-[34px]")}>
+            <h1 className={CARD_TITLE}>
               Add your LinkedIn and resume
             </h1>
             <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
@@ -439,7 +438,7 @@ export function StudentOnboarding({
           className="space-y-6"
         >
           <div>
-            <h1 className={cn(H1, "text-[26px] leading-[30px] sm:text-[30px] sm:leading-[34px]")}>
+            <h1 className={CARD_TITLE}>
               What are you looking for?
             </h1>
             <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">

@@ -1,3 +1,4 @@
+import { CARD_TITLE } from "@/components/paper/tokens";
 import { cn } from "@/lib/utils";
 
 /**
@@ -33,14 +34,14 @@ export function AuthCard({
       <h1
         id={titleId}
         tabIndex={titleId ? -1 : undefined}
-        className="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-ink focus:outline-none sm:text-[30px] sm:leading-[34px]"
+        className={cn(CARD_TITLE, "focus:outline-none")}
       >
         {title}
       </h1>
       {description && <div className="mt-2.5 space-y-2 text-[15px] leading-[22px] text-ink-2">{description}</div>}
-      {children && <div className="mt-6">{children}</div>}
+      {children && <div className="mt-5 sm:mt-6">{children}</div>}
       {footer && (
-        <div className="mt-6 flex flex-col gap-2 border-t border-rule pt-5 text-sm leading-5 text-ink-2">{footer}</div>
+        <div className="mt-5 flex flex-col gap-2 border-t border-rule pt-4 sm:mt-6 sm:pt-5 text-sm leading-5 text-ink-2">{footer}</div>
       )}
     </div>
   );

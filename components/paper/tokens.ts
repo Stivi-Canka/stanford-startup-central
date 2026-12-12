@@ -37,7 +37,8 @@ export const META = "font-mono text-xs leading-4 text-ink-3";
 
 /** Text steps (DESIGN.md §4): Schibsted Grotesk. */
 export const H1 = "text-[30px] font-bold leading-[34px] tracking-[-0.02em] text-ink sm:text-[36px] sm:leading-10";
-export const H2 = "text-2xl font-[650] leading-[30px] tracking-[-0.015em] text-ink";
+export const CARD_TITLE = "text-[26px] font-bold leading-8 tracking-[-0.02em] text-ink sm:text-[30px] sm:leading-[34px]";
+export const H2 = "text-[22px] font-[650] leading-7 tracking-[-0.015em] text-ink sm:text-2xl sm:leading-[30px]";
 export const H3 = "text-lg font-semibold leading-6 tracking-[-0.01em] text-ink";
 export const LEDE = "text-lg leading-7 text-ink-2";
 export const BODY = "text-base leading-[26px] text-ink";
@@ -45,19 +46,19 @@ export const UI = "text-[15px] leading-[22px] text-ink";
 export const SMALL = "text-sm leading-5 text-ink";
 
 /** Base Doto dot-matrix face: use ONLY for page titles and big numbers. */
-export const DOTO = "font-dots [font-variation-settings:'ROND'_100] font-bold leading-none";
+export const DOTO = "font-dots [font-variation-settings:'ROND'_100] font-bold";
 
 /** Masthead page title in light dots over the muted sky (36 / 52 / 64px). */
 export const MASTHEAD_TITLE = `${DOTO} leading-[0.95] text-[36px] text-paper-board sm:text-[52px] lg:text-[64px]`;
 
 /** Big-number readout on paper (e.g. profile completeness %, KPI counters). */
-export const BIG_NUMBER = `${DOTO} tabular-nums text-[32px] text-ink sm:text-[40px]`;
+export const BIG_NUMBER = `${DOTO} tabular-nums leading-none text-[32px] text-ink sm:text-[40px]`;
 
 /** Board-stock paper card (2px radius, hairline rule-strong border, no shadow). */
 export const CARD = "rounded-paper border border-rule-strong bg-paper-board text-ink";
 
-/** Compact white paper card floating on the sky backdrop (auth, onboarding). */
-export const CARD_SHEET = "rounded-paper border border-rule bg-paper-sheet text-ink shadow-card [color-scheme:light]";
+/** Compact board-stock card floating on the sky backdrop (auth, onboarding). */
+export const CARD_SHEET = "rounded-paper bg-paper-board text-ink shadow-card [color-scheme:light]";
 
 /** Inline links in running text. */
 export const LINK =

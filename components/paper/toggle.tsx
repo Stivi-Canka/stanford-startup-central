@@ -79,7 +79,7 @@ export function Switch({
           isDisabled
             ? "bg-rule-strong"
             : checked
-              ? "bg-ink hover:bg-[#33312d] active:bg-[#0e0d0c]"
+              ? "bg-ink hover:bg-ink-hover active:bg-ink-pressed"
               : "bg-field hover:bg-ink-2 active:bg-ink",
           FOCUS,
         )}

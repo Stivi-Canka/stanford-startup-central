@@ -52,7 +52,7 @@ export function Meter({
           className={cn(
             DOTO,
             // Black weight: at readout sizes Doto's bold dots antialias into pale rings.
-            "shrink-0 font-black tabular-nums text-ink",
+            "shrink-0 font-black leading-none tabular-nums text-ink",
             compact ? "text-[32px]" : "text-[40px]",
           )}
         >
