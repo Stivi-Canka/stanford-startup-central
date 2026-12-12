@@ -14,6 +14,7 @@
 //    slate paper between the dots (uBg).
 
 import { PALM_GLSL, SHARED_GLSL } from "@/components/skyline/shaders";
+import { SIL_N_BASE, SIL_N_BELFRY, SIL_N_RIM } from "./palette";
 
 export const MAX_BACKDROP_PALMS = 4;
 
@@ -55,10 +56,10 @@ const vec3 STAR = vec3(0.8, 0.84, 0.95);
 const vec3 GROUND_DARK = vec3(0.012, 0.016, 0.028);
 
 // Faint halftone Stanford skyline silhouette colours (mirrored in palette.ts).
-const vec3 SIL_N_BASE = vec3(0.105, 0.122, 0.185);
-const vec3 SIL_N_RIM = vec3(0.165, 0.182, 0.245);
+const vec3 SIL_N_BASE = vec3(${SIL_N_BASE.join(", ")});
+const vec3 SIL_N_RIM = vec3(${SIL_N_RIM.join(", ")});
 const vec3 SIL_N_ARCH = vec3(0.032, 0.042, 0.088);
-const vec3 SIL_N_BELFRY = vec3(0.34, 0.28, 0.17);
+const vec3 SIL_N_BELFRY = vec3(${SIL_N_BELFRY.join(", ")});
 const vec3 SIL_G_BASE = vec3(0.072, 0.064, 0.112);
 const vec3 SIL_G_RIM = vec3(0.46, 0.29, 0.16);
 const vec3 SIL_G_ARCH = vec3(0.036, 0.032, 0.062);
@@ -84,6 +85,7 @@ vec3 pick(vec3 n, vec3 g, float depth) {
   // screens read as lush halftone palms rather than dark side bars.
   float nearF = 1.0 - 0.35 * depth;
   vec3 nLifted = n * (1.0 + 0.65 * uPalmLift) + vec3(0.036, 0.058, 0.064) * uPalmLift * nearF;
+  nLifted += vec3(0.16, 0.175, 0.21) * uCalm * nearF;
   vec3 gLifted = g * (1.0 + 0.55 * uPalmLift) + vec3(0.056, 0.052, 0.046) * uPalmLift * nearF;
   gLifted += vec3(0.035, 0.022, 0.012) * uPalmLift * depth;
   if (uDay <= 0.0) return nLifted;

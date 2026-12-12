@@ -26,13 +26,13 @@ export const SITE_NAME_CLASS: Record<NavVariant, string> = {
   paper: cn("text-ink", PAPER_FOCUS),
 };
 
-/** Text links in the header row (Browse startups, Dashboard); current page is marked by colour only. */
+/** Text links in the header row (Browse startups, Dashboard); current section has a short gold underline. */
 export const HEADER_LINK = {
   base: cn(
-    "relative inline-flex h-10 items-center whitespace-nowrap rounded-paper px-2.5 text-[15px] font-medium text-paper-board/[0.62] transition-colors duration-120 ease-out hover:text-paper-board",
+    "relative inline-flex h-10 items-center whitespace-nowrap rounded-paper px-2.5 text-[15px] font-medium text-paper-board/80 [@media(pointer:coarse)]:h-11 transition-colors duration-120 ease-out hover:text-paper-board",
     FOCUS_SCENE,
   ),
-  current: "text-paper-board",
+  current: "text-paper-board underline decoration-gold decoration-2 underline-offset-[6px]",
 };
 
 /** Sign in: the small secondary button, in the sky's tone. */
@@ -41,7 +41,7 @@ export const HEADER_BUTTON = buttonClass({ variant: "secondary", size: "sm", sce
 /** The 36px square icon buttons (account menu, sun/moon, phone menu), 44px on touch. */
 export const ICON_BUTTON: Record<NavVariant, string> = {
   scene: cn(
-    "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-paper-board/30 text-paper-board transition-colors duration-120 ease-out hover:border-paper-board/60 data-[state=open]:border-paper-board [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 [&_svg]:h-[18px] [&_svg]:w-[18px]",
+    "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-paper-board/50 text-paper-board transition-colors duration-120 ease-out hover:border-paper-board/80 data-[state=open]:border-paper-board [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 [&_svg]:h-[18px] [&_svg]:w-[18px]",
     FOCUS_SCENE,
   ),
   paper: cn(

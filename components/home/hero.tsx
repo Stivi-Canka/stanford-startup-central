@@ -129,15 +129,15 @@ export function Hero({
               <h1 className="font-dots text-[40px] font-bold leading-[0.95] text-paper-board [font-variation-settings:'ROND'_100] sm:text-[56px] lg:text-[64px]">
                 {SITE_NAME}
               </h1>
-              <p className="mt-4 max-w-xl text-lg leading-7 text-paper-board/[0.72]">{SITE_TAGLINE}</p>
-              <div className="mt-6 flex flex-wrap items-center gap-3">
+              <p className="mt-3 max-w-xl text-lg leading-7 text-paper-board/85 [text-wrap:pretty] sm:mt-4">{SITE_TAGLINE}</p>
+              <div className="mt-5 flex flex-wrap items-center gap-2 max-[359px]:[&>a]:w-full min-[360px]:max-sm:[&>a]:flex-1 min-[360px]:max-sm:[&>a]:px-2 sm:mt-6 sm:gap-3">
                 <Link href="/startups" className={buttonClass({ scene: true })}>
                   Browse startups
                 </Link>
                 {addStartup}
               </div>
-              <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1">
-                <p className="font-mono text-xs leading-4 text-paper-board/60">{STUDENT_LED}</p>
+              <div className="mt-3 flex items-center justify-between gap-3 sm:mt-4 sm:justify-start">
+                <p className="min-w-0 font-mono text-xs leading-4 text-paper-board/75 [text-wrap:balance]">{STUDENT_LED}</p>
                 {/* Where the framing has no sign. Hidden (but in place) until the hero is measured. */}
                 {sign === undefined || sign === null ? (
                   <button
@@ -148,7 +148,7 @@ export function Hero({
                     aria-controls={dialogId}
                     onClick={openFrom}
                     className={cn(
-                      "-mx-2 -my-3.5 inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-xs font-medium text-paper-board/80 underline-offset-4 transition-colors duration-120 ease-out hover:text-paper-board hover:underline hover:decoration-[#e8c062]",
+                      "-mr-2 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-control px-2 text-sm font-medium text-paper-board underline-offset-4 transition-colors duration-120 ease-out hover:text-paper-board hover:underline hover:decoration-[#e8c062]",
                       FOCUS_SCENE,
                       sign === undefined && "invisible",
                     )}

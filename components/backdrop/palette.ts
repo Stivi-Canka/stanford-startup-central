@@ -148,10 +148,10 @@ export const G_DARK: V3 = [0.028, 0.026, 0.055];
 export const G_RIM: V3 = [1.0, 0.62, 0.28];
 
 // Faint halftone Stanford skyline silhouette colours (mirrored in shaders.ts).
-export const SIL_N_BASE: V3 = [0.105, 0.122, 0.185];
-export const SIL_N_RIM: V3 = [0.165, 0.182, 0.245];
+export const SIL_N_BASE: V3 = [0.235, 0.265, 0.35];
+export const SIL_N_RIM: V3 = [0.37, 0.405, 0.5];
 export const SIL_N_ARCH: V3 = [0.032, 0.042, 0.088];
-export const SIL_N_BELFRY: V3 = [0.34, 0.28, 0.17];
+export const SIL_N_BELFRY: V3 = [0.74, 0.59, 0.32];
 export const SIL_G_BASE: V3 = [0.072, 0.064, 0.112];
 export const SIL_G_RIM: V3 = [0.46, 0.29, 0.16];
 export const SIL_G_ARCH: V3 = [0.036, 0.032, 0.062];

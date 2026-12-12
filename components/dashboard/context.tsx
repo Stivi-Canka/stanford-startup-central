@@ -12,9 +12,13 @@ async function ViewerContextText({ fallback }: { fallback?: string }) {
   if (!viewer) return fallback ? <span>{fallback}</span> : null;
   const name = viewer.displayName?.trim() || viewer.email;
   const role = viewer.role ? roleLabel(viewer.role) : null;
-  const parts = [name, role].filter(Boolean);
-  if (parts.length === 0) return fallback ? <span>{fallback}</span> : null;
-  return <span>{parts.join(", ")}</span>;
+  if (!name) return <span>{role || fallback}</span>;
+  return (
+    <span className="flex min-w-0 items-center">
+      <span className="truncate">{name}</span>
+      {role && <span className="shrink-0 whitespace-pre">, {role}</span>}
+    </span>
+  );
 }
 
 /** Masthead context line showing the signed-in user's name and account type. */

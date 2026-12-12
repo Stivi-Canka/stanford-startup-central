@@ -133,6 +133,7 @@ function preparePalm(p: PlacedPalm, t: number, cell: number, lights: Vec4): Palm
 }
 
 // Mirror of shaders.ts pick() lift constants.
+const MASTHEAD_LIFT: V3 = [0.16, 0.175, 0.21];
 const LIFT_N: V3 = [0.036, 0.058, 0.064];
 const LIFT_G: V3 = [0.056, 0.052, 0.046];
 const LIFT_G_FAR: V3 = [0.035, 0.022, 0.012];
@@ -143,7 +144,7 @@ const bark: V3 = [0, 0, 0];
 const frond: V3 = [0, 0, 0];
 
 /** PALM_GLSL's palm(), second half: one sample at CSS (x, y), mixed into col by the palm's alpha. */
-function shadePalm(P: PalmPrep, x: number, y: number, day: number, palmLift: number, col: V3) {
+function shadePalm(P: PalmPrep, x: number, y: number, day: number, palmLift: number, calm: number, col: V3) {
   const px = P.ix + (x - P.bx) / P.U, py = P.iy + (P.by - y) / P.U;
   const baseX = P.ix, baseY = P.iy;
   if (py < baseY || py > P.crownY + P.L + P.amp ||
@@ -165,7 +166,7 @@ function shadePalm(P: PalmPrep, x: number, y: number, day: number, palmLift: num
     for (let i = 0; i < 3; i++) {
       const nRaw = mix(PALM[i], PALM_RIM[i] * 0.7, kn) * rings;
       const gRaw = mix(G_DARK[i] * 0.5, G_RIM[i] * 0.5, kg);
-      const n = nRaw * (1 + 0.65 * palmLift) + LIFT_N[i] * palmLift * nearF;
+      const n = nRaw * (1 + 0.65 * palmLift) + (LIFT_N[i] * palmLift + MASTHEAD_LIFT[i] * calm) * nearF;
       const g = gRaw * (1 + 0.55 * palmLift) + LIFT_G[i] * palmLift * nearF + LIFT_G_FAR[i] * palmLift * P.depth;
       bark[i] = mix(n, g, day);
       col[i] = mix(col[i], bark[i], barkCover);
@@ -205,7 +206,7 @@ function shadePalm(P: PalmPrep, x: number, y: number, day: number, palmLift: num
       for (let i = 0; i < 3; i++) {
         const nRaw = mix(PALM[i], PALM_RIM[i], rim);
         const gRaw = mix(G_DARK[i] * 0.45, G_RIM[i], rimSun);
-        const n = nRaw * (1 + 0.65 * palmLift) + LIFT_N[i] * palmLift * nearF;
+        const n = nRaw * (1 + 0.65 * palmLift) + (LIFT_N[i] * palmLift + MASTHEAD_LIFT[i] * calm) * nearF;
         const g = gRaw * (1 + 0.55 * palmLift) + LIFT_G[i] * palmLift * nearF + LIFT_G_FAR[i] * palmLift * P.depth;
         frond[i] = mix(n, g, day);
         col[i] = mix(col[i], frond[i], cover);
@@ -452,7 +453,7 @@ export function renderStillPixels(out: Uint8ClampedArray, W: number, H: number, 
             if (nearSil) shadeSkyline(x, y, F, cell, col);
             for (const P of palms) {
               if (x < P.box[0] || x > P.box[2] || y < P.box[1] || y > P.box[3]) continue;
-              shadePalm(P, x, y, day, palmLift, col);
+              shadePalm(P, x, y, day, palmLift, F.mastheadCalm, col);
             }
             sum[0] += col[0];
             sum[1] += col[1];

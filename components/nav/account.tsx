@@ -6,11 +6,11 @@ import { getOwnStartupId, getViewer, type Viewer } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./account-menu";
 import { NavLink, SignInLink } from "./nav-link";
-import { HEADER_BUTTON, HEADER_LINK, MENU_CAPTION, MENU_ITEM, MENU_ROW } from "./styles";
+import { HEADER_BUTTON, HEADER_LINK, ICON_BUTTON, MENU_CAPTION, MENU_ITEM, MENU_ROW } from "./styles";
 
 // The signed-in parts of the header and the phone menu. They read the session
 // (getViewer), so each sits in <Suspense>. The header's fallback is an
-// invisible placeholder (HeaderPending), so neither version flashes while the
+// invisible size reference, so neither version flashes while the
 // session streams in. The phone menu is paper.
 
 /** What the header shows for a signed-in visitor: their display name, else their email. */
@@ -18,56 +18,39 @@ function nameOf(viewer: Viewer) {
   return viewer.displayName?.trim() || viewer.email || "Your account";
 }
 
-function HeaderSignedOut() {
-  return (
-    <li>
-      <SignInLink className={HEADER_BUTTON} />
-    </li>
-  );
-}
-
-/**
- * While the session streams in: an invisible Sign in button that holds the
- * row's width. Showing the signed-out header here would flash "Sign in" to
- * signed-in visitors on every client navigation (each page shell re-renders
- * the header from its static shell).
- */
-function HeaderPending() {
-  return (
-    <li aria-hidden="true" className="invisible">
-      <SignInLink className={HEADER_BUTTON} />
-    </li>
-  );
-}
-
-async function HeaderSignedIn() {
+async function AccountActions() {
   const viewer = await getViewer();
-  if (!viewer) return <HeaderSignedOut />;
+  if (!viewer) return <SignInLink className={cn(HEADER_BUTTON, "min-w-28")} />;
   return (
     <>
-      <li>
-        <NavLink
-          href="/dashboard"
-          section="dashboard"
-          className={HEADER_LINK.base}
-          currentClassName={HEADER_LINK.current}
-        >
-          Dashboard
-        </NavLink>
-      </li>
-      <li>
-        <AccountMenu name={nameOf(viewer)} email={viewer.email} />
-      </li>
+      <NavLink
+        href="/dashboard"
+        section="dashboard"
+        className={HEADER_LINK.base}
+        currentClassName={HEADER_LINK.current}
+      >
+        Dashboard
+      </NavLink>
+      <AccountMenu name={nameOf(viewer)} email={viewer.email} />
     </>
   );
 }
 
-/** The header row's account items (<li>s): Sign in, or Dashboard and the account menu. */
+/** Size the slot with non-interactive copies. Both session outcomes keep Browse still. */
 export function HeaderAccount() {
+  const row = "col-start-1 row-start-1 flex items-center justify-end gap-1";
   return (
-    <Suspense fallback={<HeaderPending />}>
-      <HeaderSignedIn />
-    </Suspense>
+    <li className="grid shrink-0">
+      <div className={cn(row, "invisible")} aria-hidden="true">
+        <span className={HEADER_LINK.base}>Dashboard</span>
+        <span className={ICON_BUTTON.scene} />
+      </div>
+      <div className={row}>
+        <Suspense fallback={null}>
+          <AccountActions />
+        </Suspense>
+      </div>
+    </li>
   );
 }
 

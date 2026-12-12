@@ -27,8 +27,8 @@ export function AboutPanel({ headingId, addStartup }: { headingId: string; addSt
 
       <dl className="mt-5 border-t border-rule">
         <div className="border-b border-rule py-3">
-          <dt className="text-[15px] font-semibold text-ink">For investors and anyone curious</dt>
-          <dd className="mt-1 text-[15px] leading-[22px] text-ink-2">Browse startups, follow the ones you want to track and read their updates in one feed.</dd>
+          <dt className="text-[15px] font-semibold text-ink">For students and investors</dt>
+          <dd className="mt-1 text-[15px] leading-[22px] text-ink-2">Anyone can browse. Sign in to follow startups and read their updates in one feed.</dd>
         </div>
         <div className="border-b border-rule py-3">
           <dt className="text-[15px] font-semibold text-ink">For founders</dt>
@@ -36,7 +36,7 @@ export function AboutPanel({ headingId, addStartup }: { headingId: string; addSt
         </div>
       </dl>
 
-      <div className="mt-6 flex flex-wrap gap-3">
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <Link href="/startups" className={buttonClass()}>
           Browse startups
         </Link>
