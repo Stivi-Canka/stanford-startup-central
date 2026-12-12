@@ -81,6 +81,18 @@ export function useModalDialog({ open, onClose, returnFocus, onOpen, exit }: Opt
     return lockScroll();
   }, [open]);
 
+  // Unmounted or hidden (the previous route is kept in a hidden <Activity>
+  // after a navigation): close for real. A modal <dialog> left open inside a
+  // display:none subtree stays in the top layer and makes the whole new page
+  // inert, which is what happened after following a link from the phone menu
+  // mid-exit-animation.
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    return () => {
+      if (dialog?.open) dialog.close();
+    };
+  }, []);
+
   // Close: play the exit animation, then close (the close event returns focus).
   useEffect(() => {
     const dialog = ref.current;

@@ -17,13 +17,13 @@ export type Tab = {
 export function Tabs({ tabs, label, className }: { tabs: Tab[]; label: string; className?: string }) {
   return (
     <nav aria-label={label} className={cn("border-b border-rule", className)}>
-      <ul className="-mb-px -ml-1 flex gap-5 overflow-x-auto">
+      <ul className="-mb-px flex gap-6 overflow-x-auto">
         {tabs.map((tab) => (
           <li key={tab.href} className="shrink-0">
             {tab.disabled ? (
               <span
                 aria-disabled="true"
-                className="inline-flex h-10 cursor-not-allowed items-center gap-2 px-1 text-[15px] font-medium text-ink-3 [@media(pointer:coarse)]:h-11"
+                className="inline-flex h-10 cursor-not-allowed items-center gap-2 text-[15px] font-medium text-ink-3 [@media(pointer:coarse)]:h-11"
               >
                 {tab.label}
                 {tab.count !== undefined && (
@@ -35,8 +35,8 @@ export function Tabs({ tabs, label, className }: { tabs: Tab[]; label: string; c
                 href={tab.href}
                 aria-current={tab.current ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-10 items-center gap-2 rounded-paper px-1 text-[15px] font-medium transition-colors duration-120 ease-out active:text-ink [@media(pointer:coarse)]:h-11",
-                  tab.current ? "font-semibold text-ink shadow-[inset_0_-2px_var(--ink)]" : "text-ink-3 hover:bg-paper-wash hover:text-ink",
+                  "inline-flex h-10 items-center gap-2 text-[15px] font-medium transition-colors duration-120 ease-out active:text-ink [@media(pointer:coarse)]:h-11",
+                  tab.current ? "font-semibold text-ink shadow-[inset_0_-2px_var(--ink)]" : "text-ink-3 hover:text-ink hover:shadow-[inset_0_-1px_var(--rule-strong)]",
                   FOCUS,
                   "focus-visible:-outline-offset-2",
                 )}

@@ -164,7 +164,12 @@ export function FounderEditor({
   const nextKey = () => keys.current++;
   const values = toValues(draft);
   const dirty = snapshot(values) !== snapshot(baseline);
-  const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
+  // Fields edited since the last save answer: their stale errors are hidden.
+  const [edited, setEdited] = useState<ReadonlySet<string>>(() => new Set());
+  const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
+    setDraft((d) => ({ ...d, [key]: value }));
+    setEdited((prev) => (prev.has(key as string) ? prev : new Set(prev).add(key as string)));
+  };
 
   const [state, formAction, pending] = useActionState(creating ? createStartup : updateStartup, idleStartup);
   const submitted = useRef<string | null>(null);
@@ -178,6 +183,7 @@ export function FounderEditor({
   if (seen !== state) {
     setSeen(state);
     setErrorsShown(true);
+    setEdited(new Set());
     if (state.status === "saved" && state.values) {
       const saved = tidy(state.values);
       setBaseline(saved);
@@ -221,8 +227,10 @@ export function FounderEditor({
   }
 
   const showErrors = state.status === "error" && errorsShown;
-  const errors: Partial<Record<StartupField, string>> = showErrors ? (state.errors ?? {}) : {};
-  const rowErrors = showErrors ? state.rowErrors : undefined;
+  const errors: Partial<Record<StartupField, string>> = Object.fromEntries(
+    Object.entries(showErrors ? (state.errors ?? {}) : {}).filter(([field]) => !edited.has(field)),
+  );
+  const rowErrors = showErrors && !edited.has("founders") ? state.rowErrors : undefined;
   const formError = showErrors ? (state.message ?? "Couldn't save your changes. Please try again.") : null;
   const err = (field: StartupField) => (errors[field] ? `${ids}-${field}-error` : undefined);
   const invalid = (field: StartupField) => (errors[field] ? true : undefined);
@@ -258,6 +266,10 @@ export function FounderEditor({
   const raisingName = RAISING.find((r) => r.value === draft.raising)?.label ?? "Not saying";
   const oneLinerCount = charLength(oneLine(draft.one_liner));
   const descriptionWords = countWords(draft.description);
+  // Say what's wrong as soon as the description runs over, not only on save.
+  if (!errors.description && descriptionWords > DESCRIPTION_MAX_WORDS) {
+    errors.description = `Keep the description to ${DESCRIPTION_MAX_WORDS} words or fewer.`;
+  }
   const team = draft.team_size.trim();
 
   const barShown = creating || dirty || pending || note !== null || formError !== null;
@@ -347,7 +359,7 @@ export function FounderEditor({
                 />
                 {startup && (
                   <Link href={startupHref(startup.slug)} className={cn(LINK, TOUCH_LINK, "text-[15px]")}>
-                    View public dossier
+                    {listed ? "View public dossier" : "Preview dossier"}
                   </Link>
                 )}
               </div>
@@ -554,8 +566,17 @@ export function FounderEditor({
                 </div>
               </div>
 
-              {/* The last row shares the record inset and never covers an input. */}
-              <div className={cn("flex-wrap items-center gap-3 pt-5", barShown ? "flex" : "hidden")}>
+              {/* The last row shares the record inset. While there's something to
+                  save it sticks to the bottom of the viewport, so Save stays in
+                  reach on a long form; at the end of the form it rests in place. */}
+              <div
+                className={cn(
+                  "flex-wrap items-center gap-3 pt-5",
+                  barShown ? "flex" : "hidden",
+                  (creating || dirty || pending) &&
+                    "sticky bottom-0 z-10 border-t border-rule bg-paper pb-4 pt-4 sm:bg-paper-sheet",
+                )}
+              >
                 <p className={cn(META, "mr-auto min-w-0 empty:hidden", formError && "text-danger", !dirty && note && "text-ok")}>
                   {!pending && (formError || barText || note?.text)}
                 </p>

@@ -299,13 +299,14 @@ export function FounderOnboarding({
             </p>
           )}
 
-          {/* Phones: the two actions side by side, Back underneath. */}
-          <div className="flex flex-col-reverse gap-3 border-t border-rule pt-5 sm:flex-row sm:items-center sm:justify-between">
-            <Button variant="quiet" className="self-start" onClick={() => setStep(0)} disabled={saving}>
+          {/* Back always sits left of Continue (DESIGN.md). Phones: Back and
+              Continue share the first row, Skip takes the full row below. */}
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5 border-t border-rule pt-5 sm:flex sm:justify-between">
+            <Button variant="quiet" className="justify-self-start" onClick={() => setStep(0)} disabled={saving}>
               Back
             </Button>
-            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
-              <Button variant="secondary" onClick={() => submitFinal(false)} disabled={saving}>
+            <div className="contents sm:flex sm:items-center sm:gap-2.5">
+              <Button variant="secondary" className="order-last col-span-2 sm:order-none" onClick={() => submitFinal(false)} disabled={saving}>
                 Skip &amp; finish
               </Button>
               <Button type="submit" loading={saving} loadingLabel="Saving…">

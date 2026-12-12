@@ -1,6 +1,7 @@
 "use client";
 
 import { Info, Menu, X } from "lucide-react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { AboutDialog } from "@/components/about/about-dialog";
@@ -176,7 +177,12 @@ export function MobileMenu({
             </ul>
           </nav>
 
-          <p className="px-5 pb-8 font-mono text-xs leading-5 text-ink-3 sm:px-8">{DISCLAIMER}</p>
+          <p className="px-5 pb-8 font-mono text-xs leading-5 text-ink-3 sm:px-8">
+            {DISCLAIMER}{" "}
+            <Link href="/privacy" className="text-ink-2 underline decoration-rule-strong underline-offset-4 hover:text-ink">
+              Privacy
+            </Link>
+          </p>
         </div>
       </dialog>
 

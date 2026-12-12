@@ -232,12 +232,12 @@ export function Dossier({
         {startup.location && <RecordRow label="Location">{startup.location}</RecordRow>}
         {startup.founded_year !== null && (
           <RecordRow label="Founded">
-            <span className="font-mono text-[13px] leading-[22px] tabular-nums">{startup.founded_year}</span>
+            <span className="tabular-nums">{startup.founded_year}</span>
           </RecordRow>
         )}
         {startup.team_size !== null && (
           <RecordRow label="Team">
-            <span className="font-mono text-[13px] leading-[22px] tabular-nums">{people(startup.team_size)}</span>
+            <span className="tabular-nums">{people(startup.team_size)}</span>
           </RecordRow>
         )}
         {lookingFor.length > 0 && (

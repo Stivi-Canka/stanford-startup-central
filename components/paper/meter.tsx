@@ -41,7 +41,8 @@ export function Meter({
   className,
 }: MeterProps) {
   const pct = Math.max(0, Math.min(100, Math.round(Number.isFinite(value) ? value : 0)));
-  const visibleItems = (items ?? []).filter((item) => (hideCompleted ? !item.done : true));
+  // A finished meter collapses to its summary: a list of struck-through steps is dead weight.
+  const visibleItems = pct >= 100 ? [] : (items ?? []).filter((item) => (hideCompleted ? !item.done : true));
 
   return (
     <div className={cn("min-w-0", className)}>
