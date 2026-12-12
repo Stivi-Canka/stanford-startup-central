@@ -3,15 +3,12 @@
 import { BookOpen, Check, FolderPlus, type LucideIcon } from "lucide-react";
 import { startTransition, useActionState, useId } from "react";
 import { setRole, type AccountFormState } from "@/app/actions/account";
-import { buttonClass } from "@/components/paper/button";
-import { META } from "@/components/paper/tokens";
+import { Button } from "@/components/paper/button";
+import { FOCUS_WITHIN, META } from "@/components/paper/tokens";
 import { ROLES, type Role } from "@/lib/profiles";
 import { cn } from "@/lib/utils";
 
 const INITIAL: AccountFormState = { status: "idle" };
-
-/** While saving: the primary look, faded, not the dashed disabled look (busy isn't unavailable). */
-const PRIMARY_BUSY = "disabled:border-solid disabled:border-transparent disabled:bg-ink disabled:text-paper-board disabled:opacity-70";
 
 /** The same icons as sign-up's choice (role-choice.tsx). */
 const ICONS: Record<Role, LucideIcon> = { founder: FolderPlus, investor: BookOpen };
@@ -30,7 +27,7 @@ export function submitWithoutReset(formAction: (payload: FormData) => void) {
 }
 
 /**
- * Founder or Investor as two large cards on the sheet: paper-board with a
+ * Founder or Investor as two large paper cards: paper-board with a
  * rule-strong hairline, an ink border and a filled check when chosen. A native
  * radio group (arrow keys move between them) that submits `name` in a plain
  * form. Used by the dashboard's first-visit picker and Settings.
@@ -70,12 +67,12 @@ export function PaperRoleChoice({
             <label
               key={role.value}
               className={cn(
-                "group relative flex cursor-pointer select-none flex-col rounded-[2px] border bg-paper-board p-5 sm:min-h-[148px] transition-colors duration-120 ease-out",
-                error ? "border-danger" : "border-rule-strong hover:border-field",
-                // The chosen card: an ink border, doubled with an inset ring so it reads at a glance.
+                "group relative flex cursor-pointer select-none flex-col rounded-paper border bg-paper-board p-5 transition-colors duration-120 ease-out sm:min-h-[148px]",
+                error ? "border-danger" : "border-rule-strong hover:border-field hover:bg-paper-sheet active:bg-paper-wash",
+                // Chosen card: solid ink border doubled with an inset ring so it reads at a glance.
                 "has-[:checked]:border-ink has-[:checked]:bg-paper-sheet has-[:checked]:shadow-[inset_0_0_0_1px_var(--ink)]",
-                "has-[:focus-visible]:[outline-style:solid] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold-ink",
-                "has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60",
+                FOCUS_WITHIN,
+                "has-[:disabled]:cursor-not-allowed has-[:disabled]:border-dashed has-[:disabled]:border-rule-strong has-[:disabled]:bg-paper-wash has-[:disabled]:text-ink-3",
               )}
             >
               <input
@@ -94,7 +91,7 @@ export function PaperRoleChoice({
                   aria-hidden="true"
                   className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-field bg-paper-sheet transition-colors duration-120 ease-out group-has-[:checked]:border-ink group-has-[:checked]:bg-ink"
                 >
-                  <Check className="h-3 w-3 text-paper-board opacity-0 group-has-[:checked]:opacity-100" strokeWidth={2.5} />
+                  <Check className="h-3 w-3 text-paper-board opacity-0 group-has-[:checked]:opacity-100" strokeWidth={1.5} />
                 </span>
               </span>
               <span className="mt-auto flex flex-col gap-1 pt-5">
@@ -133,9 +130,9 @@ export function RolePickerForm() {
         disabled={pending}
       />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <button type="submit" className={buttonClass({ className: cn("min-w-[120px]", PRIMARY_BUSY) })} disabled={pending}>
-          {pending ? "Saving…" : "Continue"}
-        </button>
+        <Button type="submit" loading={pending} loadingLabel="Saving…" className="min-w-[120px]">
+          Continue
+        </Button>
         <p className={META}>You can switch later in Settings.</p>
       </div>
     </form>

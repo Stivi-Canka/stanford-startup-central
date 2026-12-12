@@ -3,21 +3,19 @@
 import Link from "next/link";
 import { useCallback, useId, useMemo, useState, useTransition } from "react";
 import { setFollowing } from "@/app/actions/follows";
-import { buttonClass } from "@/components/paper/button";
+import { EmptyState, FOLDER_GRID } from "@/components/dashboard/investor/states";
+import { Button } from "@/components/paper/button";
 import { StartupFolder } from "@/components/paper/folder";
 import folderStyles from "@/components/paper/folder.module.css";
+import { useToast } from "@/components/paper/toast";
 import { FOCUS, META } from "@/components/paper/tokens";
-import { EmptyState, FOLDER_GRID } from "@/components/dashboard/investor/states";
 import { startupHref, type FolderStartup } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 
 // The startups an investor follows, as the catalogue's folders, each with
 // Unfollow under it. An unfollowed folder stays where it was, faded and marked
 // "Unfollowed", with "Follow again" on the same button, so a slip is one click
-// to undo and focus never jumps. setFollowing() revalidates /dashboard, so the
-// server sends a fresh list without that startup; the grid keeps the folders
-// it started with for as long as the page is open (and takes in any new ones
-// the server adds).
+// to undo and focus never jumps.
 
 export function FollowingList({ startups }: { startups: FolderStartup[] }) {
   const [initial] = useState(startups);
@@ -80,13 +78,14 @@ function FollowedFolder({
   following: boolean;
   onChange: (id: string, following: boolean, message?: string) => void;
 }) {
+  const { toast } = useToast();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const errorId = useId();
   const name = startup.name.trim() || "Untitled startup";
 
   const toggle = () => {
-    // aria-disabled rather than disabled while saving, so focus stays on the button.
+    // Keep focus on the button while saving rather than removing it from tab order.
     if (pending) return;
     const next = !following;
     setError(null);
@@ -94,10 +93,13 @@ function FollowedFolder({
     startTransition(async () => {
       const result = await setFollowing(startup.id, next);
       if (result.ok) {
-        onChange(startup.id, next, next ? `Following ${name} again.` : `Unfollowed ${name}.`);
+        const message = next ? `Following ${name} again.` : `Unfollowed ${name}.`;
+        onChange(startup.id, next, message);
+        toast({ message, tone: next ? "ok" : "default" });
       } else {
         onChange(startup.id, !next);
         setError(result.error);
+        toast({ message: result.error, tone: "danger" });
       }
     });
   };
@@ -119,19 +121,23 @@ function FollowedFolder({
           "focus-visible:outline-offset-4",
         )}
       >
-        <StartupFolder startup={startup} href={null} index={index} priority={index < 3} className="flex-1" />
+        <StartupFolder startup={startup} href={null} index={index} priority={index < 2} className="flex-1" />
       </Link>
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="xs"
           onClick={toggle}
           aria-disabled={pending || undefined}
+          aria-busy={pending || undefined}
           aria-describedby={error ? errorId : undefined}
-          className={cn(buttonClass({ variant: "secondary", size: "xs" }), "aria-disabled:border-solid aria-disabled:border-ink aria-disabled:text-ink aria-disabled:opacity-60")}
+          className={cn(
+            pending && "cursor-wait aria-disabled:border-solid aria-disabled:border-ink aria-disabled:text-ink aria-disabled:opacity-75",
+          )}
         >
           {following ? "Unfollow" : "Follow again"}
           <span className="sr-only"> {name}</span>
-        </button>
+        </Button>
         {!following && !error && <span className={META}>Unfollowed</span>}
       </div>
       <p id={errorId} aria-live="polite" className={error ? "mt-2 text-sm leading-5 text-danger" : "sr-only"}>

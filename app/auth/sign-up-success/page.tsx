@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CheckEmail } from "@/components/auth/check-email";
+import { CardPage } from "@/components/card-page";
 
 export const metadata: Metadata = {
   title: "Check your email",
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <CheckEmail />;
+  return (
+    <CardPage maxWidth="md">
+      <CheckEmail />
+    </CardPage>
+  );
 }

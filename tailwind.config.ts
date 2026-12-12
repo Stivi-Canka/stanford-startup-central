@@ -6,40 +6,47 @@ export default {
     "./pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
     "./app/**/*.{js,ts,jsx,tsx,mdx}",
-    // Class strings shared from lib/ (lib/fonts.ts: the Doto and font-role classes).
+    // Class strings shared from lib/ (lib/fonts.ts, lib/layout.ts).
     "./lib/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
     extend: {
-      // The faces by role (DESIGN.md §3). Each page sets --font-sans and
-      // --font-mono (app/globals.css): Schibsted Grotesk and IBM Plex Mono.
+      // The faces by role (DESIGN.md §4). Each page sets --font-sans,
+      // --font-mono, and --font-doto (lib/fonts.ts, app/globals.css).
       fontFamily: {
         sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
         dots: ["var(--font-doto)", "ui-monospace", "monospace"],
       },
+      // Radii by material (DESIGN.md §5): paper surfaces are 2px, interactive controls are 6px.
+      borderRadius: {
+        paper: "2px",
+        control: "6px",
+      },
       boxShadow: {
-        // Paper lifts only when it's laid on something (DESIGN.md §5).
+        // Paper lifts only when laid over another surface (DESIGN.md §5).
+        // Compact paper card on the muted sky backdrop (auth, onboarding, confirmation).
+        card: "0 1px 1px rgb(2 3 8 / 0.28), 0 4px 12px -4px rgb(2 3 8 / 0.36), 0 28px 64px -24px rgb(2 3 8 / 0.72)",
+        // Dossier record and modal dialogs laid over paper.
         sheet: "0 1px 2px rgb(28 27 25 / 0.06), 0 24px 56px -24px rgb(28 27 25 / 0.35)",
+        // Dropdown menus, popovers, and toasts.
         menu: "0 1px 2px rgb(28 27 25 / 0.08), 0 12px 28px -12px rgb(28 27 25 / 0.30)",
-        // Paper on the homepage's scene (the About panel, the sign's caption).
+        // Paper on the homepage's full scene (About panel, sign caption).
         scene: "0 24px 64px -24px rgb(0 0 0 / 0.6)",
-        // The page's sheet on the sky (DESIGN.md §5): a soft contact edge and a long, low falloff.
-        page: "0 1px 1px rgb(2 3 8 / 0.28), 0 2px 6px -2px rgb(2 3 8 / 0.3), 0 24px 56px -24px rgb(2 3 8 / 0.7)",
       },
       transitionTimingFunction: {
         paper: "cubic-bezier(0.2, 0.7, 0.2, 1)",
         "paper-in": "cubic-bezier(0.4, 0, 1, 1)",
       },
-      // A named step, because tailwindcss-animate's own `duration-*` makes
-      // arbitrary values like duration-[120ms] ambiguous (no rule is emitted).
-      // It also sets the menus' animation duration.
+      // Named step, because tailwindcss-animate's `duration-*` makes arbitrary
+      // values like duration-[120ms] ambiguous (no rule is emitted).
       transitionDuration: {
         120: "120ms",
       },
       colors: {
-        // The Print (DESIGN.md §2): paper and ink, and gold as the one accent.
+        // Two surfaces: Scene & Paper (DESIGN.md §3). Paper tokens use RGB channels
+        // in app/globals.css so Tailwind alpha modifiers work and day/night tints swap cleanly.
         paper: {
           DEFAULT: "rgb(var(--c-paper) / <alpha-value>)",
           board: "rgb(var(--c-paper-board) / <alpha-value>)",

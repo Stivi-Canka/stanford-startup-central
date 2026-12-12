@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { FeedSkeleton } from "@/components/dashboard/investor/skeletons";
-import { FEED_PATH, InvestorHeader } from "@/components/dashboard/investor/states";
+import { DashboardContext } from "@/components/dashboard/context";
+import { InvestorAside } from "@/components/dashboard/investor/investor-home";
+import { FeedSkeleton, InvestorAsideSkeleton } from "@/components/dashboard/investor/skeletons";
+import { FEED_PATH, investorTabs } from "@/components/dashboard/investor/states";
 import { FeedView } from "@/components/dashboard/investor/views";
-import { requireViewer } from "@/lib/auth";
+import { DashboardWorkspace } from "@/components/dashboard/workspace";
+import { MastheadPage } from "@/components/masthead-page";
+import { getViewer, requireViewer } from "@/lib/auth";
 import { parseCursor } from "@/lib/follows-server";
 
 export const metadata: Metadata = {
@@ -14,18 +18,26 @@ export const metadata: Metadata = {
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-// The investor dashboard's Feed tab: updates from the startups an investor
-// follows, newest first, 20 a page. "Show older" moves on with
-// ?before=<created_at of the last update shown>. Investor accounts only;
-// others go to /dashboard.
+// The investor dashboard's Feed tab inside MastheadPage + 12-column
+// DashboardWorkspace: updates from followed startups, newest first, 20 a page.
 export default function FeedPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <div className="flex flex-col gap-10">
-      <InvestorHeader current="feed" />
-      <Suspense fallback={<FeedSkeleton />}>
-        <Feed searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <MastheadPage title="Dashboard" context={<DashboardContext />}>
+      <DashboardWorkspace
+        tabs={investorTabs("feed")}
+        tabsLabel="Investor dashboard"
+        main={
+          <Suspense fallback={<FeedSkeleton />}>
+            <Feed searchParams={searchParams} />
+          </Suspense>
+        }
+        aside={
+          <Suspense fallback={<InvestorAsideSkeleton />}>
+            <FeedAside />
+          </Suspense>
+        }
+      />
+    </MastheadPage>
   );
 }
 
@@ -42,4 +54,10 @@ async function Feed({ searchParams }: { searchParams: SearchParams }) {
   }
 
   return <FeedView viewerId={viewer.id} before={before} />;
+}
+
+async function FeedAside() {
+  const viewer = await getViewer();
+  if (!viewer || viewer.role !== "investor") return null;
+  return <InvestorAside viewer={viewer} />;
 }

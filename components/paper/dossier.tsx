@@ -7,10 +7,16 @@ import { StartupMark } from "./mark";
 import { RaisingLabel, StageTrack } from "./marks";
 import { BODY, FOCUS, H1, H2, H3, LEDE, LINK, META } from "./tokens";
 
-// The dossier (DESIGN.md §6.10): a white record laid on the page. The head
-// (mark, name, one-liner, actions), the record (label/value rows, only the
-// fields filled in), the updates (newest first) and the date it was added.
-// Everything from the database renders as plain text.
+// The dossier (DESIGN.md): a white record laid on the paper page. The head
+// (mark, name, one-liner, actions), optional description, the record
+// (label/value rows, only the fields filled in), the updates (newest first)
+// and the date it was added. Everything from the database renders as plain text.
+
+export type DossierFounder = Founder & {
+  role?: string;
+  affiliation?: string;
+  linkedin?: string;
+};
 
 export type DossierStartup = Pick<
   Startup,
@@ -29,7 +35,15 @@ export type DossierStartup = Pick<
   | "listed"
   | "created_at"
   | "updated_at"
-> & { founders: Founder[] };
+> & {
+  founders: DossierFounder[];
+  /** Optional extended description (M2). Rendered as plain text when present. */
+  description?: string | null;
+  /** Optional demo URL (M2). Rendered when valid http(s). */
+  demo_url?: string | null;
+  /** Optional connection goals (M2), e.g. ["Investors", "Interested students"]. */
+  looking_for?: readonly string[] | null;
+};
 
 /** How many updates a dossier shows (the newest). Callers fetch at most this many. */
 export const DOSSIER_UPDATES_LIMIT = 50;
@@ -40,7 +54,7 @@ export type DossierUpdate = Pick<PublicUpdate, "id" | "title" | "body" | "create
 export const DOSSIER_MARK_SIZE = 88;
 
 /** The website as a safe link target: http(s) only, else null (never rendered). */
-export function safeWebsite(url: string | null): string | null {
+export function safeWebsite(url: string | null | undefined): string | null {
   if (!url) return null;
   try {
     const parsed = new URL(url);
@@ -52,33 +66,47 @@ export function safeWebsite(url: string | null): string | null {
 
 const people = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "person" : "people"}`;
 
-/** The white sheet itself: padding, radius, shadow. */
-export const DOSSIER_SHEET = "rounded-[2px] bg-paper-sheet px-6 pb-10 pt-8 text-ink shadow-sheet sm:px-12 sm:pb-12 sm:pt-12";
+/** The white sheet itself: padding, 2px paper radius, hairline edge, paper shadow. */
+export const DOSSIER_SHEET =
+  "rounded-paper bg-paper-sheet px-6 pb-10 pt-8 text-ink shadow-sheet ring-1 ring-inset ring-rule/60 max-sm:ring-0 sm:px-12 sm:pb-12 sm:pt-12";
 
 /** One label/value row of the record. */
-export function RecordRow({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+export function RecordRow({
+  label,
+  children,
+  className,
+}: {
+  label: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <div className={cn("grid grid-cols-[96px_minmax(0,1fr)] items-baseline gap-x-4 border-b border-rule py-3 sm:grid-cols-[112px_minmax(0,1fr)]", className)}>
+    <div
+      className={cn(
+        "grid grid-cols-[96px_minmax(0,1fr)] items-baseline gap-x-4 border-b border-rule py-3 sm:grid-cols-[112px_minmax(0,1fr)]",
+        className,
+      )}
+    >
       <dt className={META}>{label}</dt>
       <dd className="min-w-0 text-[15px] leading-[22px] text-ink">{children}</dd>
     </div>
   );
 }
 
-/** The website link: the host, an up-right arrow, opened in a new tab. */
-export function WebsiteLink({ href, className }: { href: string; className?: string }) {
+/** An external link: host (or custom label), an up-right arrow at stroke 1.5, opens in a new tab. */
+export function WebsiteLink({ href, label, className }: { href: string; label?: string; className?: string }) {
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer nofollow ugc"
       className={cn(
-        "inline-flex min-h-9 items-center gap-1 rounded-[2px] text-[15px] [@media(pointer:coarse)]:min-h-11 text-ink underline decoration-rule-strong underline-offset-[3px] transition-colors duration-120 ease-out hover:decoration-gold-ink",
+        "inline-flex min-h-9 items-center gap-1 rounded-paper text-[15px] text-ink underline decoration-rule-strong underline-offset-[3px] transition-colors duration-120 ease-out hover:decoration-gold-ink active:decoration-ink [@media(pointer:coarse)]:min-h-11",
         FOCUS,
         className,
       )}
     >
-      {displayHost(href)}
+      {label ?? displayHost(href)}
       <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-2" strokeWidth={1.5} />
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
@@ -109,7 +137,10 @@ export function Dossier({
 }) {
   const name = startup.name.trim() || "Untitled startup";
   const website = safeWebsite(startup.website);
+  const demo = safeWebsite(startup.demo_url);
   const sectors = startup.sectors.filter(isSector).map(sectorLabel);
+  const description = startup.description?.trim() || null;
+  const lookingFor = (startup.looking_for ?? []).map((item) => item.trim()).filter(Boolean);
   const Heading = headingLevel;
   const updatesId = headingId ? `${headingId}-updates` : undefined;
 
@@ -117,7 +148,7 @@ export function Dossier({
     <article aria-labelledby={headingId} className={cn(DOSSIER_SHEET, className)}>
       {startup.listed === false && (
         // Only the owner can open an unlisted dossier.
-        <p className="-mt-2 mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[2px] border border-dashed border-rule-strong bg-paper-wash px-3 py-2 text-sm text-ink">
+        <p className="-mt-2 mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-paper border border-dashed border-rule-strong bg-paper-wash px-3 py-2 text-sm text-ink">
           <EyeOff aria-hidden="true" className="h-4 w-4 text-ink-2" strokeWidth={1.5} />
           <span className="font-semibold">Hidden from the catalogue.</span>
           <span className="text-ink-2">Only you can see it.</span>
@@ -144,11 +175,16 @@ export function Dossier({
         </div>
       </header>
 
-      {(actions || website) && (
+      {(actions || website || demo) && (
         <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 sm:pl-[112px]">
           {actions}
           {website && <WebsiteLink href={website} className="sm:ml-2" />}
+          {demo && <WebsiteLink href={demo} label="Demo" className="sm:ml-1" />}
         </div>
+      )}
+
+      {description && (
+        <p className={cn(BODY, "mt-8 max-w-[66ch] whitespace-pre-line break-words")}>{description}</p>
       )}
 
       <dl className="mt-10 grid border-t border-rule lg:grid-cols-2 lg:gap-x-10">
@@ -167,23 +203,49 @@ export function Dossier({
         {startup.location && <RecordRow label="Location">{startup.location}</RecordRow>}
         {startup.founded_year !== null && (
           <RecordRow label="Founded">
-            <span className="font-mono text-[13px] leading-[22px]">{startup.founded_year}</span>
+            <span className="font-mono text-[13px] leading-[22px] tabular-nums">{startup.founded_year}</span>
           </RecordRow>
         )}
         {startup.team_size !== null && (
           <RecordRow label="Team">
-            <span className="font-mono text-[13px] leading-[22px]">{people(startup.team_size)}</span>
+            <span className="font-mono text-[13px] leading-[22px] tabular-nums">{people(startup.team_size)}</span>
+          </RecordRow>
+        )}
+        {lookingFor.length > 0 && (
+          <RecordRow label="Looking for" className="lg:col-span-2">
+            {lookingFor.join(", ")}
           </RecordRow>
         )}
         {startup.founders.length > 0 && (
           <RecordRow label={startup.founders.length === 1 ? "Founder" : "Founders"} className="lg:col-span-2">
-            <ul className="space-y-1">
-              {startup.founders.map((founder, i) => (
-                <li key={`${founder.name}-${i}`} className="min-w-0 break-words">
-                  <span className="font-semibold">{founder.name}</span>
-                  {founder.program && <span className="text-ink-2">, {founder.program}</span>}
-                </li>
-              ))}
+            <ul className="space-y-1.5">
+              {startup.founders.map((founder, i) => {
+                const details = [founder.role, founder.affiliation, founder.program].filter(Boolean);
+                const linkedin = safeWebsite(founder.linkedin);
+                return (
+                  <li key={`${founder.name}-${i}`} className="flex flex-wrap items-baseline gap-x-2 min-w-0 break-words">
+                    <span>
+                      <span className="font-semibold">{founder.name}</span>
+                      {details.length > 0 && <span className="text-ink-2">, {details.join(", ")}</span>}
+                    </span>
+                    {linkedin && (
+                      <a
+                        href={linkedin}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow ugc"
+                        className={cn(
+                          "inline-flex items-center gap-0.5 rounded-paper text-sm text-ink-2 underline decoration-rule-strong underline-offset-[3px] transition-colors duration-120 ease-out hover:text-ink hover:decoration-gold-ink",
+                          FOCUS,
+                        )}
+                      >
+                        LinkedIn
+                        <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                        <span className="sr-only"> for {founder.name} (opens in a new tab)</span>
+                      </a>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </RecordRow>
         )}
@@ -198,7 +260,10 @@ export function Dossier({
         ) : (
           <ol className="mt-4 border-t border-rule">
             {updates.map((update) => (
-              <li key={update.id} className="grid gap-1.5 border-b border-rule py-5 sm:grid-cols-[120px_minmax(0,1fr)] sm:gap-4">
+              <li
+                key={update.id}
+                className="grid gap-1.5 border-b border-rule py-5 sm:grid-cols-[120px_minmax(0,1fr)] sm:gap-4"
+              >
                 <p className={cn(META, "sm:pt-[5px]")}>
                   <time dateTime={update.created_at}>{formatDate(update.created_at)}</time>
                   {wasEdited(update) && <span className="ml-3 sm:ml-0 sm:mt-1 sm:block">Edited</span>}

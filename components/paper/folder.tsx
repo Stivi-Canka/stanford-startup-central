@@ -6,14 +6,12 @@ import { StartupMark } from "./mark";
 import { RaisingLabel, StageTrack } from "./marks";
 import { FOCUS } from "./tokens";
 
-// The folder (DESIGN.md §6.9): a real letter folder lying closed, in paper
-// stock. A back panel in a deeper stock carries the cut tab with the name
-// printed on it, a white sheet peeks out above the shorter front cover, and
-// the cover holds the mark, the one-liner, the stage and the sectors. Edges
-// are hairlines in the rule colour with a soft paper shadow; ink lines appear
-// only on hover and focus. A plain component (no hooks, no server-only
-// imports): the catalogue renders it on the server, the founder's editor
-// renders it live in the browser.
+// The folder (DESIGN.md): a real letter folder lying closed, in paper stock.
+// A back panel in a deeper stock carries the cut tab with the name printed on
+// it, a white sheet peeks out above the shorter front cover, and the cover
+// holds the mark, the one-liner, the stage and the sectors. Edges are
+// hairlines in the rule colour with a soft paper shadow; ink lines appear only
+// on hover and focus. Plain component (renders on server and client).
 
 /** The mark's side on a cover. */
 export const FOLDER_MARK_SIZE = 72;
@@ -38,20 +36,20 @@ function Shoulder({ side, dashed }: { side: "left" | "right"; dashed?: boolean }
   const edge = side === "left" ? { x1: 0.5, y1: 100, x2: 10, y2: 0 } : { x1: 0, y1: 0, x2: 9.5, y2: 100 };
   return (
     <span aria-hidden="true" className="relative block shrink-0" style={{ width: SHOULDER }}>
-    <svg
-      viewBox="0 0 10 100"
-      preserveAspectRatio="none"
-      className={cn("absolute inset-0 block h-full w-full overflow-visible", !dashed && styles.shoulder)}
-    >
-      {!dashed && <polygon points={fill} fill="var(--paper-back)" />}
-      <line
-        {...edge}
-        stroke={dashed ? "var(--rule-strong)" : "currentColor"}
-        strokeWidth={1}
-        strokeDasharray={dashed ? "4 3" : undefined}
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
+      <svg
+        viewBox="0 0 10 100"
+        preserveAspectRatio="none"
+        className={cn("absolute inset-0 block h-full w-full overflow-visible", !dashed && styles.shoulder)}
+      >
+        {!dashed && <polygon points={fill} fill="var(--paper-back)" />}
+        <line
+          {...edge}
+          stroke={dashed ? "var(--rule-strong)" : "currentColor"}
+          strokeWidth={1}
+          strokeDasharray={dashed ? "4 3" : undefined}
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
     </span>
   );
 }
@@ -90,7 +88,7 @@ export function FolderFrame({
       </span>
       <span className="relative flex flex-1 flex-col">
         {/* The back panel, a deeper stock behind the cover. */}
-        <span aria-hidden="true" className={cn(EDGE, "absolute inset-0 rounded-[2px] border bg-paper-back")} />
+        <span aria-hidden="true" className={cn(EDGE, "absolute inset-0 rounded-paper border bg-paper-back")} />
         {/* The sheet inside, peeking out above the cover. */}
         <span
           aria-hidden="true"
@@ -98,7 +96,9 @@ export function FolderFrame({
           style={{ ["--tilt" as string]: `${TILTS[wrap(index, TILTS.length)]}deg` }}
         />
         {/* The front cover. */}
-        <span className={cn(EDGE, "relative z-10 mt-4 flex flex-1 flex-col rounded-[2px] border bg-paper-board p-5")}>{children}</span>
+        <span className={cn(EDGE, "relative z-10 mt-4 flex flex-1 flex-col rounded-paper border bg-paper-board p-5")}>
+          {children}
+        </span>
       </span>
     </>
   );
@@ -138,12 +138,21 @@ export function StartupFolder({ startup, href, index = 0, priority, logoSrc, cla
   const body = (
     <FolderFrame index={index} chars={name.length} label={<TabName>{name}</TabName>}>
       <span className="flex items-start justify-between gap-3">
-        <StartupMark id={startup.id} name={name} logoPath={startup.logo_path} src={logoSrc} size={FOLDER_MARK_SIZE} priority={priority} />
+        <StartupMark
+          id={startup.id}
+          name={name}
+          logoPath={startup.logo_path}
+          src={logoSrc}
+          size={FOLDER_MARK_SIZE}
+          priority={priority}
+        />
         {startup.raising === true && <RaisingLabel />}
       </span>
       <span className="mt-4 block">
         {startup.one_liner && (
-          <span className="block break-words text-[15px] leading-[22px] text-ink-2 [text-wrap:pretty]">{startup.one_liner}</span>
+          <span className="block break-words text-[15px] leading-[22px] text-ink-2 [text-wrap:pretty]">
+            {startup.one_liner}
+          </span>
         )}
         <span className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
           <StageTrack stage={startup.stage} label="Stage: " />
@@ -170,13 +179,13 @@ export function StartupFolder({ startup, href, index = 0, priority, logoSrc, cla
   );
 }
 
-/** A folder while it loads: the same frame with rule bars. Decorative; the caller announces loading. */
+/** A folder while it loads: the same frame with static rule bars. Decorative; caller announces loading. */
 export function StartupFolderSkeleton({ index = 0, className }: { index?: number; className?: string }) {
   const bar = ["62%", "80%", "54%", "70%", "86%"][wrap(index, 5)];
   return (
     <div aria-hidden="true" className={cn(styles.folder, FRAME_BOX, className)}>
       <FolderFrame index={index} chars={14} label={<span className="my-[3px] block h-3 rounded-[1px] bg-rule" style={{ width: bar }} />}>
-        <span className="block rounded-[2px] bg-rule/60" style={{ width: FOLDER_MARK_SIZE, height: FOLDER_MARK_SIZE }} />
+        <span className="block rounded-paper bg-rule/60" style={{ width: FOLDER_MARK_SIZE, height: FOLDER_MARK_SIZE }} />
         <span className="mt-4 block">
           <span className="block h-3 w-full rounded-[1px] bg-rule/80" />
           <span className="mt-2.5 block h-3 w-4/5 rounded-[1px] bg-rule/80" />
@@ -189,13 +198,12 @@ export function StartupFolderSkeleton({ index = 0, className }: { index?: number
 
 /**
  * An empty folder drawn in dashed rule lines: the catalogue's empty state. Its
- * cover is opaque paper, so the message and action printed on it never sit on
- * the background print.
+ * cover is opaque paper, so the message and action printed on it stay legible.
  */
 export function EmptyFolder({ children, className }: { children?: React.ReactNode; className?: string }) {
   const width = tabWidth(0);
   return (
-    <div className={cn("relative flex aspect-[1.24] flex-col", "w-full max-w-[22rem]", className)}>
+    <div className={cn("relative flex aspect-[1.24] w-full max-w-[22rem] flex-col", className)}>
       <span
         aria-hidden="true"
         className="relative z-[1] -mb-px flex min-h-[25px]"
@@ -206,8 +214,8 @@ export function EmptyFolder({ children, className }: { children?: React.ReactNod
         <Shoulder side="right" dashed />
       </span>
       <span className="relative flex flex-1 flex-col">
-        <span aria-hidden="true" className="absolute inset-0 rounded-[2px] border border-dashed border-rule-strong bg-paper" />
-        <div className="relative z-10 mt-4 flex flex-1 flex-col justify-end rounded-[2px] border border-dashed border-rule-strong bg-paper p-5">
+        <span aria-hidden="true" className="absolute inset-0 rounded-paper border border-dashed border-rule-strong bg-paper" />
+        <div className="relative z-10 mt-4 flex flex-1 flex-col justify-end rounded-paper border border-dashed border-rule-strong bg-paper p-5">
           {children}
         </div>
       </span>

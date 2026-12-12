@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { DossierOverlay, OverlayTitle } from "@/components/catalogue/dossier-overlay";
-import { buttonClass } from "@/components/paper/button";
+import { Button } from "@/components/paper/button";
 import { DOSSIER_SHEET } from "@/components/paper/dossier";
 import { DotPatch } from "@/components/paper/empty";
 import { H1 } from "@/components/paper/tokens";
@@ -20,14 +20,15 @@ export default function DossierOverlayError({ error, retry }: { error: unknown; 
   return (
     <DossierOverlay>
       <OverlayTitle id={id} />
-      <div role="alert" className={cn(DOSSIER_SHEET, "max-sm:min-h-svh max-sm:rounded-none max-sm:shadow-none")}>
-        <DotPatch />
+      <div role="alert" className={cn(DOSSIER_SHEET, "max-sm:min-h-svh max-sm:rounded-none max-sm:shadow-none max-sm:ring-0")}>
+        <DotPatch className="text-danger/70" />
         <h2 id={id} className={cn(H1, "mt-6")}>
           Couldn&apos;t open this startup
         </h2>
-        <button type="button" onClick={() => retry()} className={buttonClass({ className: "mt-6" })}>
+        <p className="mt-2 text-base leading-[26px] text-ink-2">Try again in a moment.</p>
+        <Button onClick={() => retry()} className="mt-6">
           Try again
-        </button>
+        </Button>
       </div>
     </DossierOverlay>
   );

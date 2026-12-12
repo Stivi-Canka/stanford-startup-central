@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { DashboardContext } from "@/components/dashboard/context";
+import { MastheadPage } from "@/components/masthead-page";
 import { requireViewer } from "@/lib/auth";
 import { SettingsContent, SettingsSheet, SettingsSkeleton } from "./settings-sheet";
 
@@ -8,17 +10,18 @@ export const metadata: Metadata = {
   description: "Change your account type, display name and password, or sign out.",
 };
 
-// Settings for the signed-in account, on one paper sheet: account type,
-// display name, email (read only), password and sign out, divided by rules.
-// The sheet and its title are static; the sections read the session, so they
-// stream in under <Suspense>.
+// Account settings inside MastheadPage: account type, display name, email
+// (read-only), password and sign out, divided by hairline rules. The masthead
+// shell is static; sections read the session inside <Suspense>.
 export default function AccountPage() {
   return (
-    <SettingsSheet>
-      <Suspense fallback={<SettingsSkeleton />}>
-        <SettingsSections />
-      </Suspense>
-    </SettingsSheet>
+    <MastheadPage title="Settings" context={<DashboardContext fallback="Account settings" />}>
+      <SettingsSheet>
+        <Suspense fallback={<SettingsSkeleton />}>
+          <SettingsSections />
+        </Suspense>
+      </SettingsSheet>
+    </MastheadPage>
   );
 }
 

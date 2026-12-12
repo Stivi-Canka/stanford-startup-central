@@ -3,11 +3,11 @@ import { permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { dossierMetadata, loadDossier } from "@/app/startups/_lib/dossier";
 import { DossierActions } from "@/components/catalogue/dossier-actions";
-import { DossierOverlay, OverlayTitle } from "@/components/catalogue/dossier-overlay";
-import { DossierLoadError, DossierMissing } from "@/components/catalogue/dossier-states";
 import { dossierTitleId } from "@/components/catalogue/dossier-ids";
-import { Dossier } from "@/components/paper/dossier";
+import { DossierOverlay, OverlayTitle } from "@/components/catalogue/dossier-overlay";
 import { DossierSkeleton } from "@/components/catalogue/dossier-skeleton";
+import { DossierLoadError, DossierMissing } from "@/components/catalogue/dossier-states";
+import { Dossier } from "@/components/paper/dossier";
 import { startupHref } from "@/lib/startups";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -18,12 +18,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 // A folder opened from the catalogue: /startups/<slug> intercepted into the
-// @modal slot, so the catalogue stays behind it. The dialog and the sheet's
-// skeleton are the shared shell (one prefetch for every folder); the dossier
-// streams in. A reload or a shared link renders app/startups/[slug] instead.
+// @modal slot, so the catalogue stays mounted behind it. The dialog and the
+// white sheet's skeleton are the shared shell; the dossier streams in. A reload
+// or direct link renders app/startups/[slug] instead.
 
-/** Phones: the sheet fills the screen. */
-const SHEET = "max-sm:min-h-svh max-sm:rounded-none max-sm:shadow-none";
+/** Phones: the white sheet fills the screen without radius or shadow. */
+const SHEET = "max-sm:min-h-svh max-sm:rounded-none max-sm:shadow-none max-sm:ring-0";
 
 export default function DossierOverlayPage({ params }: Props) {
   return (

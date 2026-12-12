@@ -1,18 +1,17 @@
 import "server-only";
 
+import { cache } from "react";
 import type { Loaded } from "@/lib/follows-server";
 import type { FolderStartup } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
 
 /**
  * The startups the viewer follows and can still see, newest follow first, with
- * the columns a closed folder shows (STARTUP_FOLDER_COLUMNS). The same query as
- * listFollowedStartups() in lib/follows-server.ts, plus sectors and raising.
- * Filters on follower_id (RLS also allows only the viewer's own follows) and
- * selects nothing that identifies an account. `startups!inner` drops follows
- * of startups unlisted since. Session client: call it inside <Suspense>.
+ * the columns a closed folder shows (STARTUP_FOLDER_COLUMNS). Cached per request
+ * so the main Following list and the aside ProfileCard share one query.
+ * Session client: call only inside <Suspense>.
  */
-export async function listFollowedFolders(viewerId: string): Promise<Loaded<FolderStartup[]>> {
+export const listFollowedFolders = cache(async (viewerId: string): Promise<Loaded<FolderStartup[]>> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("follows")
@@ -25,4 +24,4 @@ export async function listFollowedFolders(viewerId: string): Promise<Loaded<Fold
     return { ok: false };
   }
   return { ok: true, data: data.flatMap((row) => (row.startups ? [row.startups] : [])) };
-}
+});

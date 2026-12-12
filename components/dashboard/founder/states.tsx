@@ -1,21 +1,37 @@
-import { DotPatch } from "@/components/paper/empty";
 import { buttonClass } from "@/components/paper/button";
-import { H1 } from "@/components/paper/tokens";
-import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/paper/empty";
+import type { Tab } from "@/components/paper/tabs";
 
-/** A query failed: say so, and offer to load the page again. */
+export const FOUNDER_STARTUP_PATH = "/dashboard";
+export const FOUNDER_UPDATES_PATH = "/dashboard/startup/updates";
+
+/** Shared Founder dashboard tabs: Startup (record editor) and Updates. */
+export function founderTabs(current: "startup" | "updates", updatesCount?: number): Tab[] {
+  return [
+    { href: FOUNDER_STARTUP_PATH, label: "Startup", current: current === "startup" },
+    {
+      href: FOUNDER_UPDATES_PATH,
+      label: "Updates",
+      current: current === "updates",
+      count: updatesCount !== undefined && updatesCount > 0 ? updatesCount : undefined,
+    },
+  ];
+}
+
+/** A query failed: say so clearly with halftone dots, and offer to reload the page. */
 export function LoadError({ what, retryHref }: { what: string; retryHref: string }) {
   return (
-    <div className="flex flex-col items-start">
-      <h1 className={H1}>Your startup</h1>
-      <DotPatch className="mb-5 mt-10" />
-      <p role="alert" className="text-base leading-6 text-ink">
-        Couldn&apos;t load {what}. Check your connection, then try again.
-      </p>
-      {/* A full page load, so the data is fetched afresh. */}
-      <a href={retryHref} className={cn(buttonClass({ variant: "secondary" }), "mt-4")}>
-        Try again
-      </a>
+    <div role="alert">
+      <EmptyState
+        title="Couldn't load your dashboard"
+        message={`Couldn't load ${what}. Check your connection, then try again.`}
+        action={
+          /* A full page load, so the data is fetched afresh. */
+          <a href={retryHref} className={buttonClass({ variant: "secondary" })}>
+            Try again
+          </a>
+        }
+      />
     </div>
   );
 }

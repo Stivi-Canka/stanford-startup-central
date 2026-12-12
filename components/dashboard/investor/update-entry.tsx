@@ -6,9 +6,9 @@ import { formatDate, startupHref } from "@/lib/startups";
 import { wasEdited } from "@/lib/updates";
 import { cn } from "@/lib/utils";
 
-// One progress update in an investor's feed (DESIGN.md §6.18): the startup's
-// mark and name (linking to its dossier) with the date at the right, then the
-// title and the body as plain text.
+// One progress update in an investor's feed (DESIGN.md): the startup's mark
+// and name (linking to its dossier) with the date at the right, then the title
+// and the body as plain text.
 
 export function UpdateEntry({ item }: { item: FeedItem }) {
   const titleId = `update-${item.id}`;
@@ -23,7 +23,7 @@ export function UpdateEntry({ item }: { item: FeedItem }) {
         <Link
           href={startupHref(item.startup.slug)}
           className={cn(
-            "block min-w-0 break-words rounded-[2px] [overflow-wrap:anywhere] [@media(pointer:coarse)]:py-3 text-[15px] font-semibold leading-5 tracking-[-0.01em] text-ink decoration-1 underline-offset-[3px] hover:underline hover:decoration-gold-ink",
+            "block min-w-0 break-words rounded-paper text-[15px] font-semibold leading-5 tracking-[-0.01em] text-ink decoration-1 underline-offset-[3px] [overflow-wrap:anywhere] hover:underline hover:decoration-gold-ink [@media(pointer:coarse)]:py-3",
             EASE,
             FOCUS,
           )}

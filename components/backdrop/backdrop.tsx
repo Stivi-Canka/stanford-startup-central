@@ -1,86 +1,76 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createSkyDebug, describeGl } from "@/components/skyline/debug";
 import type { SceneMode } from "@/components/skyline/scene-mode";
 import { cappedDpr, isTouchDevice } from "@/components/skyline/still";
+import { mastheadHeight } from "@/lib/layout";
+import { getPageForm, subscribePageForm, type PageFormKind } from "@/lib/page-form";
 import { skyDay, subscribeSkyMode } from "@/lib/sky-time";
 import { cn } from "@/lib/utils";
-import { gutterPalms, lightsAt, placePalms, sunFor, SWAY_SPEED, type GutterPalm } from "./layout";
-import { muteFromUrl } from "./palette";
+import { formStateFor, lerpFormState, placedPalmsFrom, SWAY_SPEED, type FormState } from "./layout";
+import { muteOverridesFromUrl } from "./palette";
 import { BackdropRenderer } from "./renderer";
 import { createStillPainter } from "./still";
 
-const FPS = 15;                        // the palms' slow sway needs no more
-const SETTLE_MS = 480;                 // the palms' glide between the homepage and the gutters
-const FADE_MS = 1300;                  // a day/night switch fades over 1.2 s (lib/sky-time.ts)
-const STILL_TIME = 4.5;                // the moment still frames show (the sway clock starts here)
-const RECHECK_MS = 60_000;             // a static frame follows Stanford time this often
-const PAUSE_CHECK_MS = 500;            // how often a paused sway looks for its dialog or menu closing
-const RESTORE_WAIT_MS = 2000;          // a lost context that isn't back by then gets the 2D still
-const IDLE_TIMEOUT_MS = 1500;          // under the homepage, set up within this long
+const FPS = 15;               // the palms' slow sway needs no more
+const SETTLE_MS = 460;        // horizon, skyline, and palm glide between page forms (in sync with CSS VTs)
+const FADE_MS = 1300;         // a day/night switch fades over 1.2 s (lib/sky-time.ts)
+const STILL_TIME = 4.5;       // the moment still frames show (the sway clock starts here)
+const RECHECK_MS = 60_000;    // a static frame follows Stanford time this often
+const PAUSE_CHECK_MS = 500;   // how often a paused sway looks for its dialog or menu closing
+const RESTORE_WAIT_MS = 2000; // a lost context that isn't back by then gets the 2D still
+const IDLE_TIMEOUT_MS = 1500; // under the homepage, set up within this long
 const STILL_DEBOUNCE_MS = 120;
-const FIRST_LOAD_MS = 2500;            // the homepage arriving this soon after load is the first page, not a navigation
 const PAUSE_SELECTOR = "dialog[open], [data-backdrop-pause]";
 
-// The homepage's presence: while a BackdropHome is mounted, the backdrop sits
-// under the homepage's own scene, which covers it, so it doesn't animate.
-let homeCount = 0;
-const homeListeners = new Set<() => void>();
-const notifyHome = () => homeListeners.forEach((listener) => listener());
-
-/**
- * Rendered by the homepage. While it's mounted the backdrop waits under the
- * homepage's scene, paused, with its palms where the scene's edge palms stand;
- * when it unmounts (a navigation away) they settle into the side gutters. A
- * layout effect, so the backdrop knows before its own effects run.
- */
-export function BackdropHome(): null {
-  useLayoutEffect(() => {
-    homeCount++;
-    notifyHome();
-    return () => {
-      homeCount--;
-      notifyHome();
-    };
-  }, []);
-  return null;
+/** True only while the browser has an active CSS View Transition (safe on older browsers). */
+function isViewTransitionActive(): boolean {
+  try {
+    return document.documentElement.matches(":active-view-transition");
+  } catch {
+    return false;
+  }
 }
 
-// cubic-bezier(0.4, 0, 0.2, 1), solved for x by bisection.
+// Mirrors CSS `--ease-out`: cubic-bezier(0.2, 0.7, 0.2, 1) (app/globals.css),
+// solved for x by bisection so the WebGL horizon and palms glide in lockstep
+// with the View Transition paper/scene clip animations.
 const bezier = (t: number, a: number, b: number) => 3 * (1 - t) * (1 - t) * t * a + 3 * (1 - t) * t * t * b + t * t * t;
-function easeStandard(x: number) {
+function easeOut(x: number) {
   if (x <= 0) return 0;
   if (x >= 1) return 1;
   let lo = 0, hi = 1, t = x;
   for (let i = 0; i < 24; i++) {
-    const v = bezier(t, 0.4, 0.2);
+    const v = bezier(t, 0.2, 0.2);
     if (Math.abs(v - x) < 1e-5) break;
     if (v < x) lo = t;
     else hi = t;
     t = (lo + hi) / 2;
   }
-  return bezier(t, 0, 1);
+  return bezier(t, 0.7, 1);
 }
 
 /**
- * The sky behind every page (DESIGN.md §4): the homepage's night or golden
- * hour, muted, as halftone dots on the homepage's grid, with dim palms in the
- * side gutters. Mounted once in the root layout, so it persists across
- * navigations. Decorative.
+ * The unified halftone sky canvas behind every page (DESIGN.md §4), mounted
+ * once in `app/layout.tsx` so it never remounts across navigations. Decorative.
  *
- * Cheap: drawn once per resize or day/night change; only the palms move, at
- * 15 frames a second, and nothing is drawn while the tab is hidden, under the
- * homepage, with reduced motion, without gutter palms, or while a dialog or
- * menu (`dialog[open]`, `[data-backdrop-pause]`) covers the page. Late frames
- * step it down: standard resolution, one sample per dot, then a still frame.
+ * Subscribes to `lib/page-form.ts` and draws all three page forms:
+ * - `home`: hero edge palms paused/idle under the homepage's own full scene.
+ * - `masthead`: compressed sky in [0, H], faint right-aligned Stanford skyline
+ *   silhouette, edge palms resting on the horizon; WebGL scissors to [0, H] and
+ *   pauses sway via IntersectionObserver when the masthead scrolls out of view.
+ * - `card`: full-viewport sky, larger bottom skyline silhouette, brighter lush
+ *   palms framing the compact centered card.
  *
- * Never blank: until it draws (and if nothing can), the page's CSS gradient
- * shows through. Without WebGL, if it fails, or if the context is lost for
- * 2 s, a 2D canvas shows a still of the same sky and palms (still.ts);
- * `?backdrop=still` forces that path. `?debug=sky` shows what's running.
+ * Between forms, horizon, skyline, palms, and palette glide smoothly (~460ms)
+ * only while `:active-view-transition` is active (and reduced motion is off);
+ * otherwise they snap immediately. Falls back to the 2D still (`still.ts`,
+ * `?backdrop=still`) and CSS sky gradient. `?debug=sky` shows live telemetry.
  */
 export function Backdrop() {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
   const glRef = useRef<HTMLCanvasElement>(null);
   const stillRef = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState<SceneMode>("loading");
@@ -88,27 +78,28 @@ export function Backdrop() {
   useEffect(() => {
     const canvas = glRef.current;
     const stillCanvas = stillRef.current;
-    if (!canvas || !stillCanvas) return;
+    const sentinel = sentinelRef.current;
+    const wrap = wrapRef.current;
+    if (!canvas || !stillCanvas || !sentinel || !wrap) return;
 
     const forceStill = new URLSearchParams(window.location.search).get("backdrop") === "still";
-    const mute = muteFromUrl();
+    const muteOverrides = muteOverridesFromUrl();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const touch = isTouchDevice();
-    const mountedAt = performance.now();
 
     let disposed = false;
-    let home = homeCount > 0;
-    let leftHome = false;            // the visitor has left the homepage at least once
-    let started = false;             // set up (WebGL or the 2D still)
+    let form: PageFormKind = getPageForm();
+    wrap.dataset.form = form;
+
+    let started = false;
     let renderer: BackdropRenderer | null = null;
     let still: ReturnType<typeof createStillPainter> | null = null;
     let lastError = "";
-    let size = { w: 0, h: 0 };
+    let size = { w: 1, h: 1 };
     let applied = { w: 0, h: 0, dpr: 0 };
-    let palms: GutterPalm[] = [];
-    // The settle: 0 = the homepage's edge palms, 1 = in the gutters.
-    let s = home ? 0 : 1;
-    let settle: { from: number; to: number; start: number } | null = null;
+    let currentState: FormState = formStateFor(form, 1440, 900, 5, muteOverrides);
+    let transition: { from: FormState; to: FormState; toForm: PageFormKind; start: number } | null = null;
+    let mastheadVisible = true;
     let clock = STILL_TIME;
     let raf = 0;
     let lastFrame = 0;
@@ -127,15 +118,23 @@ export function Backdrop() {
       size = { w: Math.max(1, rect.width), h: Math.max(1, rect.height) };
     };
 
+    const currentCell = () => renderer?.size.cell ?? Math.max(2, Math.round((size.w < 640 ? 4 : 5) * Math.min(window.devicePixelRatio || 1, 2))) / Math.min(window.devicePixelRatio || 1, 2);
+
+    const scissorFor = (): number | null => {
+      if (form === "masthead" && transition === null) return mastheadHeight(size.w);
+      return null;
+    };
+
     // Why the palms aren't swaying right now, or null if they should be.
     const blockedBy = (): string | null => {
       if (!renderer) return still ? "2D still" : started ? "nothing can draw (CSS gradient)" : "not set up";
       if (document.hidden) return "tab hidden";
-      if (home) return "under the homepage";
+      if (form === "home") return "under the homepage";
+      if (form === "masthead" && !mastheadVisible) return "masthead scrolled out";
       if (reducedMotion.matches) return "reduced motion";
       if (renderer.software) return "software WebGL";
       if (tooSlow) return "too slow";
-      if (!palms.length) return "no gutter palms";
+      if (!placedPalmsFrom(currentState).length) return "no palms";
       if (overlay) return "dialog or menu open";
       return null;
     };
@@ -144,17 +143,20 @@ export function Backdrop() {
     const debug = createSkyDebug("backdrop");
     const report = () => {
       if (!debug) return;
-      const busy = settle !== null || performance.now() < fadeUntil;
+      const busy = transition !== null || performance.now() < fadeUntil;
       const paused = blockedBy();
+      const sc = scissorFor();
       debug.set("mode", renderer ? "WebGL" : still ? "2D still" : started ? "CSS gradient" : "waiting");
       debug.set("webgl", renderer ? describeGl(renderer.gl) : "none");
       debug.set("software webgl", renderer?.software ?? false);
       debug.set("light (1 sample/dot)", renderer?.isLight ?? false);
       debug.set("prefers-reduced-motion", reducedMotion.matches ? "REDUCE (animation off)" : "no");
-      debug.set("home", home);
-      debug.set("palms", palms.length);
-      debug.set("fps target", busy ? "every frame (settle or fade)" : paused ? 0 : FPS);
-      debug.set("settle", settle ? `${s.toFixed(2)} -> ${settle.to}` : s.toFixed(2));
+      debug.set("form", form);
+      debug.set("horizon", `${Math.round(currentState.horizon)}px${sc ? " (scissored)" : ""}`);
+      debug.set("masthead visible", mastheadVisible);
+      debug.set("palms", placedPalmsFrom(currentState).length);
+      debug.set("fps target", busy ? "every frame (transition or fade)" : paused ? 0 : FPS);
+      debug.set("transition", transition ? `-> ${transition.toForm}` : "idle");
       debug.set("paused", paused ?? "no");
       debug.set("too slow", tooSlow);
       debug.set("dpr", `${window.devicePixelRatio} (cap ${dprCap})`);
@@ -164,19 +166,33 @@ export function Backdrop() {
     };
     const reportTimer = debug ? window.setInterval(report, 1000) : 0;
 
-    // The 2D still: the sky and the palms in the gutters, at a fixed moment.
+    // The 2D still: matches home, masthead (compressed sky + horizon band), and card forms.
     const drawStill = () => {
       if (!still || disposed) return;
       measure();
       const { w, h } = size;
       const dpr = cappedDpr(w, h, Math.min(window.devicePixelRatio || 1, 2));
       const cell = Math.max(2, Math.round((w < 640 ? 4 : 5) * dpr)) / dpr;
-      palms = gutterPalms(w, h, cell);
+      currentState = formStateFor(form, w, h, cell, muteOverrides);
       const day = skyDay(true);
       let ok = false;
       try {
         const t0 = performance.now();
-        ok = still.draw({ w, h, day, time: STILL_TIME * SWAY_SPEED, palms: placePalms(palms, 1), lights: lightsAt(w, h, 1), sun: sunFor(w, h), mute });
+        ok = still.draw({
+          w,
+          h,
+          day,
+          time: STILL_TIME * SWAY_SPEED,
+          horizon: currentState.horizon,
+          skyline: currentState.skyline,
+          palms: placedPalmsFrom(currentState),
+          palmLift: currentState.palmLift,
+          mastheadCalm: currentState.mastheadCalm,
+          lights: currentState.lights,
+          sun: currentState.sun,
+          mute: currentState.mute,
+          scissorBottom: form === "masthead" ? mastheadHeight(w) : null,
+        });
         stillMs = performance.now() - t0;
         lastDay = day;
       } catch (error) {
@@ -184,7 +200,6 @@ export function Backdrop() {
         lastError = `still: ${error instanceof Error ? error.message : String(error)}`;
       }
       if (!ok) {
-        // Nothing can draw: the CSS gradient underneath shows.
         still.release();
         still = null;
       }
@@ -200,26 +215,30 @@ export function Backdrop() {
       lastError = `${why}${error instanceof Error ? `: ${error.message}` : ""}`;
       cancelAnimationFrame(raf);
       raf = 0;
-      settle = null;
+      transition = null;
       renderer.dispose();
       renderer = null;
       startStill();
     };
 
-    // One WebGL frame at the current settle and sway.
+    // One WebGL frame at the current state and sway clock.
     const draw = (instant = reducedMotion.matches) => {
       if (!renderer || disposed) return;
-      const { w, h } = size;
       try {
         const t0 = debug ? performance.now() : 0;
         const day = skyDay(instant);
         renderer.render({
           day,
           time: clock * SWAY_SPEED,
-          palms: placePalms(palms, s),
-          lights: lightsAt(w, h, s),
-          sun: sunFor(w, h),
-          mute,
+          horizon: currentState.horizon,
+          skyline: currentState.skyline,
+          palms: placedPalmsFrom(currentState),
+          palmLift: currentState.palmLift,
+          mastheadCalm: currentState.mastheadCalm,
+          lights: currentState.lights,
+          sun: currentState.sun,
+          mute: currentState.mute,
+          scissorBottom: scissorFor(),
         });
         lastDay = day;
         if (debug) {
@@ -244,13 +263,18 @@ export function Backdrop() {
         fail("resizing failed", error);
         return;
       }
-      palms = gutterPalms(size.w, size.h, renderer.size.cell);
+      const nextTarget = formStateFor(form, size.w, size.h, renderer.size.cell, muteOverrides);
+      if (transition) {
+        transition = { ...transition, to: nextTarget };
+      } else {
+        currentState = nextTarget;
+      }
     };
 
-    // Frames that keep arriving late step the work down (as the homepage's
-    // scene does): standard resolution, one sample per dot, then a still frame.
+    // Frames that keep arriving late step the work down: standard resolution,
+    // one sample per dot, then a still frame.
     const judge = (interval: number, now: number) => {
-      if (now - startedAt < 3000) return;    // ignore the busy first moments
+      if (now - startedAt < 3000) return;
       const late = interval > (1000 / FPS) * 1.8 + 10;
       slowFrames = late ? slowFrames + 1 : Math.max(0, slowFrames - 1);
       if (slowFrames < 40 || !renderer) return;
@@ -270,12 +294,12 @@ export function Backdrop() {
       }
     };
 
-    // The loop: every frame while the palms settle or the sky fades between
-    // day and night, else 15 fps while the palms sway, else nothing.
+    // The loop: every frame while gliding between forms or fading day/night,
+    // else 15 fps while the palms sway, else completely idle.
     const loop = (now: number) => {
       raf = 0;
       if (!renderer || disposed) return;
-      const busy = settle !== null || now < fadeUntil;
+      const busy = transition !== null || now < fadeUntil;
       const sway = blockedBy() === null;
       if (!busy && !sway) {
         lastFrame = 0;
@@ -297,31 +321,18 @@ export function Backdrop() {
         }
       }
       lastFrame = now;
-      if (settle) {
-        const k = Math.min(1, (now - settle.start) / SETTLE_MS);
-        s = settle.from + (settle.to - settle.from) * easeStandard(k);
-        if (k >= 1) settle = null;
+      if (transition) {
+        const k = Math.min(1, (now - transition.start) / SETTLE_MS);
+        currentState = lerpFormState(transition.from, transition.to, easeOut(k));
+        if (k >= 1) {
+          currentState = transition.to;
+          transition = null;
+        }
       }
       draw();
     };
     const start = () => {
       if (!raf && renderer && !disposed) raf = requestAnimationFrame(loop);
-    };
-
-    // Glide the palms to `to` (1: into the gutters, 0: out to the homepage's
-    // edge palms), or jump there when nothing should move.
-    const startSettle = (to: number) => {
-      if (!renderer) return;
-      const instant = reducedMotion.matches || renderer.software || tooSlow || !palms.length || document.hidden;
-      if (instant || (s === to && !settle)) {
-        settle = null;
-        s = to;
-        draw();
-        start();
-        return;
-      }
-      settle = { from: s, to, start: performance.now() };
-      start();
     };
 
     const init = () => {
@@ -336,14 +347,14 @@ export function Backdrop() {
         return;
       }
       applySize();
+      currentState = formStateFor(form, size.w, size.h, renderer.size.cell, muteOverrides);
       draw();
       if (renderer) setMode("live");
       start();
     };
 
-    // Under the homepage, set up when the browser is idle (the scene comes
-    // first), so the first frame is ready before the visitor leaves; anywhere
-    // else, right away, drawing the first frame now.
+    // Under the homepage, set up when idle (the homepage scene comes first), so
+    // the first frame is ready before the visitor leaves; elsewhere, right away.
     let idleId = 0;
     let idleTimer = 0;
     const cancelIdle = () => {
@@ -351,43 +362,81 @@ export function Backdrop() {
       window.clearTimeout(idleTimer);
       idleId = idleTimer = 0;
     };
-    if (!home) init();
+    if (form !== "home") init();
     else if (typeof window.requestIdleCallback === "function") idleId = window.requestIdleCallback(init, { timeout: IDLE_TIMEOUT_MS });
     else idleTimer = window.setTimeout(init, 600);
 
-    // The homepage mounting or unmounting. Read after the commit (a
-    // microtask), so a mount and unmount in the same commit (Strict Mode)
-    // changes nothing.
-    let homeQueued = false;
-    const applyHome = () => {
-      homeQueued = false;
+    // Subscribe to page-form transitions from lib/page-form.ts (runs inside
+    // PageForm's useLayoutEffect, synchronously within startViewTransition).
+    const onForm = (nextForm: PageFormKind, prev: PageFormKind | null) => {
       if (disposed) return;
-      const next = homeCount > 0;
-      if (next === home) return;
-      home = next;
-      if (!home) {
-        leftHome = true;
-        init();                        // if it hasn't yet: set up and draw now, at the homepage's pose
-        startSettle(1);
-      } else if (!leftHome && performance.now() - mountedAt < FIRST_LOAD_MS) {
-        // The first page is the homepage (it hydrated after the backdrop): no glide under it.
-        settle = null;
-        s = 0;
-        draw();
-      } else {
-        startSettle(0);
+      const prevForm = form;
+      wrap.dataset.form = nextForm;
+
+      if (!started) {
+        if (nextForm === "home") {
+          form = nextForm;
+          return;
+        }
+        // Navigating away from home before idle init ran: initialize in the
+        // departure ("home") pose first so the glide starts seamlessly.
+        form = prev ?? prevForm;
+        init();
       }
+
+      form = nextForm;
+      if (nextForm === prevForm && !transition) return;
+
+      if (!renderer) {
+        if (still) drawStill();
+        return;
+      }
+
+      measure();
+      const target = formStateFor(nextForm, size.w, size.h, currentCell(), muteOverrides);
+      const shouldGlide =
+        prev !== null &&
+        prev !== nextForm &&
+        !reducedMotion.matches &&
+        !renderer.software &&
+        !tooSlow &&
+        !document.hidden &&
+        isViewTransitionActive();
+
+      if (!shouldGlide) {
+        transition = null;
+        currentState = target;
+        draw();
+        start();
+        return;
+      }
+
+      transition = { from: currentState, to: target, toForm: nextForm, start: performance.now() };
+      draw();
+      start();
     };
-    const onHome = () => {
-      if (homeQueued) return;
-      homeQueued = true;
-      queueMicrotask(applyHome);
-    };
-    homeListeners.add(onHome);
+    const unsubscribeForm = subscribePageForm(onForm);
+
+    // Pause palm sway when the masthead band [0, H] scrolls out of view (never a scroll listener).
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (!entry || disposed) return;
+        const next = entry.isIntersecting;
+        if (next === mastheadVisible) return;
+        mastheadVisible = next;
+        if (next && form === "masthead") {
+          if (renderer && !raf && Math.abs(skyDay(true) - lastDay) > 0.002) draw();
+          start();
+        }
+      },
+      { threshold: 0 },
+    );
+    io.observe(sentinel);
 
     let resizeRaf = 0;
     let stillTimer = 0;
-    const observer = new ResizeObserver(() => {
+    const resizeObserver = new ResizeObserver(() => {
       if (!started) return;
       if (renderer) {
         cancelAnimationFrame(resizeRaf);
@@ -404,7 +453,7 @@ export function Backdrop() {
         stillTimer = window.setTimeout(drawStill, STILL_DEBOUNCE_MS);
       }
     });
-    observer.observe(canvas);
+    resizeObserver.observe(canvas);
 
     const onVisibility = () => {
       if (document.hidden) return;
@@ -413,9 +462,12 @@ export function Backdrop() {
     };
     const onMotion = () => {
       if (reducedMotion.matches) {
-        settle = null;
-        s = home ? 0 : 1;
-        if (renderer) draw();
+        transition = null;
+        if (renderer) {
+          measure();
+          currentState = formStateFor(form, size.w, size.h, renderer.size.cell, muteOverrides);
+          draw();
+        }
       } else {
         start();
       }
@@ -427,7 +479,7 @@ export function Backdrop() {
         drawStill();
         return;
       }
-      if (home || reducedMotion.matches || document.hidden) {
+      if (form === "home" || (form === "masthead" && !mastheadVisible) || reducedMotion.matches || document.hidden) {
         draw(true);
         return;
       }
@@ -436,13 +488,15 @@ export function Backdrop() {
     };
     document.addEventListener("visibilitychange", onVisibility);
     reducedMotion.addEventListener("change", onMotion);
-    const unsubscribe = subscribeSkyMode(onSkyMode);
+    const unsubscribeSky = subscribeSkyMode(onSkyMode);
+
     // While nothing animates, follow Stanford time (dawn and dusk drift slowly).
     const recheck = window.setInterval(() => {
       if (!started || raf || document.hidden || Math.abs(skyDay(true) - lastDay) < 0.002) return;
       if (renderer) draw(true);
       else drawStill();
     }, RECHECK_MS);
+
     // A paused sway looks now and then for its dialog or menu closing.
     const pauseCheck = window.setInterval(() => {
       if (!renderer || raf || !overlay) return;
@@ -475,6 +529,7 @@ export function Backdrop() {
       renderer = next;
       applied = { w: 0, h: 0, dpr: 0 };
       applySize();
+      currentState = formStateFor(form, size.w, size.h, renderer.size.cell, muteOverrides);
       draw();
       if (renderer) setMode("live");
       start();
@@ -485,7 +540,8 @@ export function Backdrop() {
     return () => {
       disposed = true;
       cancelIdle();
-      homeListeners.delete(onHome);
+      unsubscribeForm();
+      io.disconnect();
       cancelAnimationFrame(raf);
       cancelAnimationFrame(resizeRaf);
       window.clearTimeout(stillTimer);
@@ -494,10 +550,10 @@ export function Backdrop() {
       window.clearInterval(recheck);
       window.clearInterval(pauseCheck);
       debug?.dispose();
-      observer.disconnect();
+      resizeObserver.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       reducedMotion.removeEventListener("change", onMotion);
-      unsubscribe();
+      unsubscribeSky();
       canvas.removeEventListener("webglcontextlost", onLost);
       canvas.removeEventListener("webglcontextrestored", onRestored);
       renderer?.dispose();
@@ -506,19 +562,28 @@ export function Backdrop() {
   }, []);
 
   return (
-    <div
-      aria-hidden="true"
-      data-scene={mode}
-      className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh w-full overflow-hidden print:hidden"
-    >
-      <canvas
-        ref={stillRef}
-        className={cn("absolute inset-0 h-full w-full opacity-0 transition-opacity duration-[400ms]", mode === "still" && "opacity-100")}
+    <>
+      {/* In-flow top-of-document sentinel matching the masthead band [0, H] for IntersectionObserver. */}
+      <div
+        ref={sentinelRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-20 h-[var(--mh,280px)] print:hidden"
       />
-      <canvas
-        ref={glRef}
-        className={cn("absolute inset-0 h-full w-full opacity-0 transition-opacity duration-[400ms]", mode === "live" && "opacity-100")}
-      />
-    </div>
+      <div
+        ref={wrapRef}
+        aria-hidden="true"
+        data-scene={mode}
+        className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh w-full overflow-hidden print:hidden"
+      >
+        <canvas
+          ref={stillRef}
+          className={cn("absolute inset-0 h-full w-full opacity-0 transition-opacity duration-[400ms]", mode === "still" && "opacity-100")}
+        />
+        <canvas
+          ref={glRef}
+          className={cn("absolute inset-0 h-full w-full opacity-0 transition-opacity duration-[400ms]", mode === "live" && "opacity-100")}
+        />
+      </div>
+    </>
   );
 }

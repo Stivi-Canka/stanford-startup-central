@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, ViewTransition } from "react";
 import { AboutDialog } from "@/components/about/about-dialog";
 import { SignMark } from "@/components/about/sign-mark";
-import { TO_SHEET } from "@/components/nav/styles";
 import { buttonClass } from "@/components/paper/button";
 import { FOCUS_SCENE } from "@/components/paper/tokens";
 import { aboutSignRect, cellCssFor, type SignAvoid, type SignRect } from "@/components/skyline/renderer";
 import type { SceneMode } from "@/components/skyline/scene-mode";
 import { Skyline } from "@/components/skyline/skyline";
 import { cappedDpr } from "@/components/skyline/still";
+import { PageForm } from "@/lib/page-form";
 import { SITE_NAME, SITE_TAGLINE, STUDENT_LED } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -31,10 +31,6 @@ function estimateCell(w: number, h: number) {
 /** A touch target is at least this big, in CSS px. */
 const MIN_HIT = 44;
 
-/** View-transition classes for the scene and the text block (DESIGN.md §10; CSS in app/globals.css). */
-const SCENE_VT = { enter: { "to-home": "home-scene-in", default: "none" }, exit: { "to-sheet": "home-scene-out", default: "none" } };
-const COPY_VT = { enter: { "to-home": "home-copy-in", default: "none" }, exit: { "to-sheet": "home-copy-out", default: "none" } };
-
 /**
  * The landing page: the full-screen Stanford scene with the heading, tagline,
  * the two actions and the student-led line in the dark strip at the bottom
@@ -48,11 +44,10 @@ const COPY_VT = { enter: { "to-home": "home-copy-in", default: "none" }, exit: {
  * `addStartup` is the "Add your startup" link, resolved on the server;
  * `about` is the panel's content (AboutPanel with heading `aboutHeadingId`).
  *
- * Page transitions (DESIGN.md §10): the scene (with the dark fade behind the
- * text), the text block and the sign are view-transition layers. Leaving for
- * any other page ("to-sheet"), the text eases down and fades, and the scene
- * sinks away from the top down, leaving the muted sky backdrop behind;
- * coming back ("to-home") reverses it. The art itself is untouched.
+ * Page transitions (DESIGN.md §8): `scene` and `home-copy` are top-level named
+ * `<ViewTransition>` layers keyed by html[data-vt] via `<PageForm form="home" />`.
+ * Leaving for a masthead page collapses the scene into the masthead band while
+ * the shared Backdrop glides its horizon and palms in sync. The art itself is untouched.
  */
 
 export function Hero({
@@ -110,10 +105,12 @@ export function Hero({
 
   return (
     <>
-      {/* The scene, with a dark fade behind the text only. Its own layer at the
-          top of the page's tree, so it can sink away or rise in when the page
-          changes (DESIGN.md §10). */}
-      <ViewTransition {...SCENE_VT} default="none">
+      <PageForm form="home" />
+
+      {/* The scene, with a dark fade behind the text only. Top-level named
+          ViewTransition layer so it collapses into the masthead or fades into
+          a backdrop card on navigation (DESIGN.md §8). */}
+      <ViewTransition name="scene" enter="auto" exit="auto" default="none">
         <div className="home-scene absolute inset-x-0 top-0 -z-10 h-svh min-h-[560px] overflow-hidden">
           <Skyline className="absolute inset-0" onModeChange={setMode} onCell={setCell} signAvoid={box?.avoid} />
           <div
@@ -124,7 +121,7 @@ export function Hero({
       </ViewTransition>
 
       {/* The text block and the sign's button, over the scene, in the same box. */}
-      <ViewTransition {...COPY_VT} default="none">
+      <ViewTransition name="home-copy" enter="auto" exit="auto" default="none">
         <main ref={rootRef} className="relative flex h-svh min-h-[560px] flex-col overflow-hidden text-paper-board [color-scheme:dark]">
           {/* Compact, so it fits in the dark strip below the buildings; the sign keeps clear of it. */}
           <div className="home-copy mt-auto px-5 pb-6 sm:px-10 sm:pb-7 lg:px-14">
@@ -134,7 +131,7 @@ export function Hero({
               </h1>
               <p className="mt-4 max-w-xl text-lg leading-7 text-paper-board/[0.72]">{SITE_TAGLINE}</p>
               <div className="mt-6 flex flex-wrap items-center gap-3">
-                <Link href="/startups" transitionTypes={TO_SHEET} className={buttonClass({ scene: true })}>
+                <Link href="/startups" className={buttonClass({ scene: true })}>
                   Browse startups
                 </Link>
                 {addStartup}

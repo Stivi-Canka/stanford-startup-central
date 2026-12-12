@@ -2,10 +2,11 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { changePassword, updateAccountType, updateDisplayName, type AccountFormState } from "@/app/actions/account";
-import { PaperRoleChoice } from "@/components/auth/role-picker-form";
 import { PASSWORD_HINT, PASSWORD_MIN } from "@/components/auth/passwords";
-import { buttonClass } from "@/components/paper/button";
+import { PaperRoleChoice } from "@/components/auth/role-picker-form";
+import { Button } from "@/components/paper/button";
 import { Field, Input } from "@/components/paper/field";
+import { useToast } from "@/components/paper/toast";
 import { FOCUS, META } from "@/components/paper/tokens";
 import { DISPLAY_NAME_MAX, type Role } from "@/lib/profiles";
 import { charLength } from "@/lib/startups";
@@ -18,12 +19,6 @@ import { cn } from "@/lib/utils";
 
 const INITIAL: AccountFormState = { status: "idle" };
 
-/** While saving: the secondary look, faded, not the dashed disabled look (busy isn't unavailable). */
-const SAVE_BUTTON = buttonClass({
-  variant: "secondary",
-  className: "disabled:border-solid disabled:border-ink disabled:text-ink disabled:opacity-60",
-});
-
 function useSubmitInTransition(formAction: (data: FormData) => void) {
   const [, startTransition] = useTransition();
   return (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -31,6 +26,19 @@ function useSubmitInTransition(formAction: (data: FormData) => void) {
     const data = new FormData(e.currentTarget);
     startTransition(() => formAction(data));
   };
+}
+
+/** Fire an accessible ok toast whenever a settings Server Action returns status="ok". */
+function useToastOnSave(state: AccountFormState) {
+  const { toast } = useToast();
+  const lastState = useRef(state);
+  useEffect(() => {
+    if (lastState.current === state) return;
+    lastState.current = state;
+    if (state.status === "ok" && state.message) {
+      toast({ message: state.message, tone: "ok" });
+    }
+  }, [state, toast]);
 }
 
 /**
@@ -57,9 +65,9 @@ function SavedNote({ state, pending }: { state: AccountFormState; pending: boole
 function SaveRow({ label, state, pending }: { label: string; state: AccountFormState; pending: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <button type="submit" className={SAVE_BUTTON} disabled={pending}>
-        {pending ? "Saving…" : label}
-      </button>
+      <Button type="submit" variant="secondary" loading={pending} loadingLabel="Saving…">
+        {label}
+      </Button>
       <SavedNote state={state} pending={pending} />
     </div>
   );
@@ -68,6 +76,7 @@ function SaveRow({ label, state, pending }: { label: string; state: AccountFormS
 export function AccountTypeForm({ current }: { current: Role | null }) {
   const [state, formAction, pending] = useActionState(updateAccountType, INITIAL);
   const onSubmit = useSubmitInTransition(formAction);
+  useToastOnSave(state);
 
   return (
     <form action={formAction} onSubmit={onSubmit} className="flex flex-col gap-5">
@@ -91,6 +100,7 @@ export function DisplayNameForm({ current }: { current: string | null }) {
   const onSubmit = useSubmitInTransition(formAction);
   const [value, setValue] = useState(current ?? "");
   const error = state.status === "error" ? state.message : null;
+  useToastOnSave(state);
 
   // Show the name as saved (trimmed, spaces collapsed).
   useEffect(() => {
@@ -136,7 +146,7 @@ function PasswordInput({ id, ...props }: Omit<React.ComponentProps<"input">, "ty
         onClick={() => setVisible((v) => !v)}
         aria-controls={id}
         className={cn(
-          "absolute inset-y-px right-px flex min-w-14 items-center justify-center rounded-r-[5px] px-3 font-mono text-xs font-medium text-ink-2 transition-colors duration-120 ease-out hover:bg-paper-wash hover:text-ink",
+          "absolute inset-y-px right-px flex min-w-14 items-center justify-center rounded-r-[5px] px-3 font-mono text-xs font-medium text-ink-2 transition-colors duration-120 ease-out hover:bg-paper-wash hover:text-ink active:bg-paper-back",
           FOCUS,
           "focus-visible:outline-offset-0",
         )}
@@ -157,6 +167,7 @@ export function PasswordForm() {
   const passwordError = error && state.field !== "confirm" ? error : null;
   const confirmError = error && state.field === "confirm" ? error : null;
   const confirmInvalid = Boolean(error && state.field !== "password");
+  useToastOnSave(state);
 
   // Clear both fields once the new password is saved.
   useEffect(() => {

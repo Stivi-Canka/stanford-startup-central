@@ -55,7 +55,7 @@ export type OwnUpdates =
   | { status: "error" };
 
 /** The newest updates of the founder's own startup (scoped by its id, which came from created_by), with the total. */
-export async function loadOwnUpdates(startupId: string): Promise<OwnUpdates> {
+export const loadOwnUpdates = cache(async (startupId: string): Promise<OwnUpdates> => {
   const supabase = await createClient();
   const { data, error, count } = await supabase
     .from("startup_updates")
@@ -69,4 +69,4 @@ export async function loadOwnUpdates(startupId: string): Promise<OwnUpdates> {
     return { status: "error" };
   }
   return { status: "ok", updates: data, total: count ?? data.length };
-}
+});

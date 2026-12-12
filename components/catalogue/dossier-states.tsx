@@ -39,10 +39,11 @@ export function DossierLoadError({
 }) {
   return (
     <div role="alert" className={cn(DOSSIER_SHEET, className)}>
-      <DotPatch />
+      <DotPatch className="text-danger/70" />
       <Heading id={id} className={cn(H1, "mt-6")}>
         Couldn&apos;t load this startup
       </Heading>
+      <p className="mt-2 text-base leading-[26px] text-ink-2">Try again in a moment.</p>
       {retryHref && (
         <a href={retryHref} className={buttonClass({ variant: "secondary", className: "mt-6" })}>
           Try again

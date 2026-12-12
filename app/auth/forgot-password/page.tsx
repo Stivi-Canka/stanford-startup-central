@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CardPage } from "@/components/card-page";
 import { ForgotPasswordForm } from "@/components/forgot-password-form";
 
 export const metadata: Metadata = {
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <ForgotPasswordForm />;
+  return (
+    <CardPage maxWidth="sm">
+      <ForgotPasswordForm />
+    </CardPage>
+  );
 }

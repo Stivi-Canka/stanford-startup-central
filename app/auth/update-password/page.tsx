@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
 import { AUTH_EMAIL, AUTH_LINK, authButtonClass } from "@/components/auth/styles";
+import { CardPage } from "@/components/card-page";
 import { UpdatePasswordForm } from "@/components/update-password-form";
 import { getViewer } from "@/lib/auth";
 
@@ -21,7 +22,6 @@ async function NewPassword() {
     return (
       <AuthCard
         title="Open your reset link first"
-        size="message"
         description="To set a new password, open the link from your reset email in this browser. Links work once and expire after a while, so you may need a new one."
         footer={
           <p>
@@ -45,8 +45,7 @@ async function NewPassword() {
       description={
         viewer.email ? (
           <p>
-            For <span className={AUTH_EMAIL}>{viewer.email}</span>. You&apos;ll go to your
-            dashboard after saving.
+            For <span className={AUTH_EMAIL}>{viewer.email}</span>. You&apos;ll go to your dashboard after saving.
           </p>
         ) : (
           "You'll go to your dashboard after saving."
@@ -60,16 +59,18 @@ async function NewPassword() {
 
 export default function Page() {
   return (
-    <Suspense
-      fallback={
-        <AuthCard title="Set a new password">
-          <p role="status" className="text-sm leading-5 text-ink-2">
-            Checking your link...
-          </p>
-        </AuthCard>
-      }
-    >
-      <NewPassword />
-    </Suspense>
+    <CardPage maxWidth="sm">
+      <Suspense
+        fallback={
+          <AuthCard title="Set a new password">
+            <p role="status" className="text-sm leading-5 text-ink-2">
+              Checking your link…
+            </p>
+          </AuthCard>
+        }
+      >
+        <NewPassword />
+      </Suspense>
+    </CardPage>
   );
 }

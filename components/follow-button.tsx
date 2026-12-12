@@ -1,8 +1,8 @@
 "use client";
 
+import { Check, Plus } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, useTransition } from "react";
-import { Check, Plus } from "lucide-react";
 import { setFollowing } from "@/app/actions/follows";
 import { buttonClass } from "@/components/paper/button";
 import { cn } from "@/lib/utils";
@@ -18,19 +18,9 @@ export type FollowButtonProps = {
   initialFollowing: boolean;
   /** Where to come back to after signing in, e.g. "/startups/acme". */
   returnTo: string;
-  /** "marketing" on the dossier (DESIGN.md §1), "app" in the dashboards (§2). */
+  /** Kept for callers; unified M1 paper styling applies everywhere. */
   variant?: "marketing" | "app";
   className?: string;
-};
-
-// Paper buttons (DESIGN.md §6.2, §6.10): Follow is the primary action (ink
-// fill); Following is secondary with a check. The same in the dossier and the
-// dashboards (`variant` is kept for callers and no longer changes the look).
-const STYLE = {
-  off: buttonClass({ size: "sm" }),
-  on: buttonClass({ variant: "secondary", size: "sm" }),
-  note: "font-mono text-xs leading-4 text-ink-3",
-  error: "text-sm leading-5 text-danger",
 };
 
 /**
@@ -49,7 +39,6 @@ export function FollowButton({
   className,
 }: FollowButtonProps) {
   void variant;
-  const s = STYLE;
   const [following, setFollowingState] = useState(initialFollowing);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -60,8 +49,8 @@ export function FollowButton({
   if (viewer === "signed-out" || viewer === "no-role") {
     const href = viewer === "signed-out" ? `/auth/login?next=${encodeURIComponent(returnTo)}` : "/dashboard";
     return (
-      <Link href={href} className={cn(s.off, className)}>
-        <Plus aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
+      <Link href={href} className={buttonClass({ size: "sm", className })}>
+        <Plus aria-hidden="true" strokeWidth={1.5} />
         Follow
         <span className="sr-only">
           {viewer === "signed-out" ? ` ${startupName}: sign in first` : ` ${startupName}: choose an account type first`}
@@ -92,19 +81,24 @@ export function FollowButton({
         type="button"
         onClick={toggle}
         aria-disabled={pending || undefined}
+        aria-busy={pending || undefined}
         aria-pressed={following}
         aria-describedby={error ? messageId : undefined}
-        className={following ? s.on : s.off}
+        className={buttonClass({
+          variant: following ? "secondary" : "primary",
+          size: "sm",
+          loading: pending,
+        })}
       >
         {following ? (
-          <Check aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
+          <Check aria-hidden="true" strokeWidth={1.5} />
         ) : (
-          <Plus aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
+          <Plus aria-hidden="true" strokeWidth={1.5} />
         )}
         {following ? "Following" : "Follow"}
         <span className="sr-only"> {startupName}</span>
       </button>
-      <span id={messageId} aria-live="polite" className={error ? s.error : "sr-only"}>
+      <span id={messageId} aria-live="polite" className={error ? "text-sm leading-5 text-danger" : "sr-only"}>
         {error}
       </span>
     </span>

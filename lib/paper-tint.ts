@@ -1,13 +1,13 @@
-// The paper's time-of-day tint (DESIGN.md §2.1, §10): html[data-sky="day" |
-// "night"] follows the same rule as the scenes (lib/sky-time.ts): ?time=, then
-// the visitor's sun/moon switch for this visit (sessionStorage "sky-override"),
-// else daylight at Stanford. The script below runs before the first paint so
-// arriving from the night scene never flashes bright paper; PaperTint (a
-// client component) keeps it in step afterwards.
+// Paper's time-of-day tint (DESIGN.md §3.1): html[data-sky="day" | "night"]
+// follows the same rule as the sky scenes (lib/sky-time.ts): ?time=, then the
+// visitor's sun/moon switch for this visit (sessionStorage "sky-override"),
+// else daylight at Stanford (37.43° N, 122.17° W). Inlined in <head> before
+// first paint so arriving from the night sky never flashes bright day paper;
+// PaperTint (components/paper/tint.tsx) keeps it synchronized afterwards.
 
 /**
- * A static script (no user data), inlined in <head>. The sunrise equation is
- * the one in lib/sky-time.ts, simplified to "is the sun up at Stanford now".
+ * Static script (no user data), inlined in <head>. Mirrors the sunrise equation
+ * in lib/sky-time.ts to resolve day vs night before hydration.
  */
 export const PAPER_TINT_SCRIPT = `(function(){try{
 var v=null,q=new URLSearchParams(location.search).get("time");

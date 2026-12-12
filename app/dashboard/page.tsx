@@ -1,18 +1,22 @@
 import { Suspense } from "react";
+import { DashboardContext } from "@/components/dashboard/context";
 import { FounderHome } from "@/components/dashboard/founder/founder-home";
 import { InvestorHome } from "@/components/dashboard/investor/investor-home";
 import { RolePicker } from "@/components/dashboard/role-picker";
 import { DashboardSkeleton } from "@/components/dashboard/skeleton";
+import { MastheadPage } from "@/components/masthead-page";
 import { requireViewer } from "@/lib/auth";
 
-// /dashboard routes by account type: founders get their own dossier to edit
-// in place (or the same sheet empty, to create it), investors their follows
-// and feed, and accounts without a type (older ones) pick one first.
+// /dashboard routes by account type inside MastheadPage: founders edit their
+// startup dossier and updates, investors browse Following and Feed, and
+// accounts without a type choose one first.
 export default function DashboardPage() {
   return (
-    <Suspense fallback={<DashboardSkeleton />}>
-      <DashboardForViewer />
-    </Suspense>
+    <MastheadPage title="Dashboard" context={<DashboardContext />}>
+      <Suspense fallback={<DashboardSkeleton />}>
+        <DashboardForViewer />
+      </Suspense>
+    </MastheadPage>
   );
 }
 

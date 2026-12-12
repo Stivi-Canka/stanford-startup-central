@@ -2,16 +2,18 @@ import { cn } from "@/lib/utils";
 import { DotPatch } from "./empty";
 
 /**
- * A short page message on the sheet (DESIGN.md §6.15): a page not found, a page
- * that didn't load. A centred 480px column: a dot patch, the heading, one
- * sentence and its actions. No server-only imports, so error pages (client
- * components) can use it.
+ * A short page message on paper (DESIGN.md): a page not found, a page that
+ * didn't load, or a status confirmation. A centred 480px column: a dot patch,
+ * the heading, one sentence and its actions. No server-only imports, so error
+ * pages (client components) can use it.
  */
 export function Notice({
   title,
   children,
   actions,
   role,
+  tone = "default",
+  headingLevel = "h1",
   as: Tag = "main",
   className,
 }: {
@@ -20,18 +22,25 @@ export function Notice({
   actions?: React.ReactNode;
   /** "alert" for errors, so the message is announced. */
   role?: "alert";
-  /** "div" inside a layout that already has the page's <main> (the dashboard). */
+  /** Subtle tint on the decorative dot patch. Default: "default". */
+  tone?: "default" | "danger" | "ok";
+  /** Use "h2" inside a MastheadPage whose masthead already renders the page <h1>. */
+  headingLevel?: "h1" | "h2";
+  /** "div" inside a layout that already has the page's <main>. */
   as?: "main" | "div";
   className?: string;
 }) {
+  const Heading = headingLevel;
+  const dotTone = tone === "danger" ? "text-danger/70" : tone === "ok" ? "text-ok/80" : undefined;
+
   return (
     <Tag className={cn("flex flex-1 flex-col sm:pt-[6vh]", className)}>
       <div className="mx-auto w-full max-w-[480px]">
         <div role={role}>
-          <DotPatch />
-          <h1 className="mt-6 text-[30px] font-bold leading-[34px] tracking-[-0.02em] text-ink sm:text-[32px] sm:leading-[38px]">
+          <DotPatch className={dotTone} />
+          <Heading className="mt-6 text-[30px] font-bold leading-[34px] tracking-[-0.02em] text-ink sm:text-[32px] sm:leading-[38px]">
             {title}
-          </h1>
+          </Heading>
           {children && <div className="mt-3 text-base leading-[26px] text-ink-2">{children}</div>}
         </div>
         {actions && <div className="mt-8 flex flex-wrap gap-3">{actions}</div>}

@@ -6,16 +6,18 @@ import { cn } from "@/lib/utils";
 import { buttonClass } from "./button";
 import styles from "./dialog.module.css";
 
-// A paper sheet laid over the blurred page (DESIGN.md §6.10): a native modal
+// A paper sheet laid over the blurred page (DESIGN.md): a native modal
 // <dialog>, so everything behind is inert and focus stays inside. Esc, the
 // close button and a click outside the sheet ask to close; the sheet plays its
-// exit (180ms), then onClose runs. The dossier overlay uses the same styles
-// (dialog.module.css) with its own history handling.
+// exit (160ms), then onClose runs. The dossier overlay reuses dialogStyles
+// with its own route/history handling.
 
 export { styles as dialogStyles };
 
+export type PaperDialogSize = "dossier" | "md" | "sm";
+
 /** The close button: a quiet 40px icon button at the sheet's top right (sticky on phones). */
-export function SheetCloseButton({ onClick }: { onClick: () => void }) {
+export function SheetCloseButton({ onClick, label = "Close" }: { onClick: () => void; label?: string }) {
   return (
     <div className="sticky top-0 z-30 flex h-0 justify-end">
       <button
@@ -24,7 +26,7 @@ export function SheetCloseButton({ onClick }: { onClick: () => void }) {
         className={buttonClass({ variant: "quiet", size: "icon", className: "mr-3 mt-3 bg-paper-sheet/90 sm:mr-4 sm:mt-4" })}
       >
         <X aria-hidden="true" strokeWidth={1.5} />
-        <span className="sr-only">Close</span>
+        <span className="sr-only">{label}</span>
       </button>
     </div>
   );
@@ -34,12 +36,15 @@ export function PaperDialog({
   open,
   onClose,
   labelledBy,
+  size = "dossier",
   children,
 }: {
   open: boolean;
   onClose: () => void;
-  /** The id of the sheet's heading. */
+  /** The id of the dialog's heading. */
   labelledBy: string;
+  /** Width preset: "dossier" (880px, top-aligned), "md" (576px, centered), or "sm" (448px, centered). */
+  size?: PaperDialogSize;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -90,6 +95,8 @@ export function PaperDialog({
     timer.current = window.setTimeout(onClose, reduced ? 120 : 160);
   }, [onClose]);
 
+  const compact = size !== "dossier";
+
   return (
     <dialog
       ref={ref}
@@ -114,8 +121,14 @@ export function PaperDialog({
         pressedOutside.current = false;
       }}
     >
-      <div ref={stageRef} className={styles.stage}>
-        <div className={cn(styles.sheet)}>
+      <div ref={stageRef} className={cn(styles.stage, compact && styles.stageCentered)}>
+        <div
+          className={cn(
+            styles.sheet,
+            size === "sm" && styles.sheetSm,
+            size === "md" && styles.sheetMd,
+          )}
+        >
           <SheetCloseButton onClick={requestClose} />
           {children}
         </div>

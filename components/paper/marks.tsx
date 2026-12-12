@@ -1,9 +1,9 @@
 import { STAGES, stageLabel } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 
-// The Print's two marks (DESIGN.md §6.12, §6.14): the stage track and the
-// Raising label. Plain components: they render the same on the server and in
-// client components (the editor's live folder).
+// The Print's marks (DESIGN.md): the stage track, the solid gold Raising
+// label, and a quiet paper tag for inline statuses ("Soon", "Draft", "Hidden").
+// Plain components: identical on server and client.
 
 /**
  * The stage as four segments (Idea, Pre-seed, Seed, Series A+), inked up to
@@ -33,7 +33,11 @@ export function StageTrack({
         {STAGES.map((s, i) => (
           <span
             key={s.value}
-            className={cn("block shrink-0 rounded-[1px]", large ? "h-2 w-7 sm:w-9" : "h-[5px] w-4", i <= level ? "bg-ink" : "bg-rule-strong/60")}
+            className={cn(
+              "block shrink-0 rounded-[1px]",
+              large ? "h-2 w-7 sm:w-9" : "h-[5px] w-4",
+              i <= level ? "bg-ink" : "bg-rule-strong/60",
+            )}
           />
         ))}
       </span>
@@ -50,11 +54,43 @@ export function RaisingLabel({ label = "Raising", className }: { label?: string;
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center rounded-[2px] bg-gold px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-4 text-ink",
+        "inline-flex shrink-0 items-center rounded-paper bg-gold px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-4 text-ink",
         className,
       )}
     >
       {label}
+    </span>
+  );
+}
+
+export type PaperTagTone = "default" | "muted" | "ok" | "danger";
+
+const TAG_TONES: Record<PaperTagTone, string> = {
+  default: "border-rule-strong bg-paper-sheet text-ink-2",
+  muted: "border-rule bg-paper-wash text-ink-3",
+  ok: "border-ok/40 bg-paper-sheet text-ok",
+  danger: "border-danger/40 bg-paper-sheet text-danger",
+};
+
+/** Small mono status stamp on paper (sentence case, hairline border, 2px radius). */
+export function PaperTag({
+  tone = "default",
+  className,
+  children,
+}: {
+  tone?: PaperTagTone;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center rounded-paper border px-1.5 py-px font-mono text-[11px] font-medium leading-4",
+        TAG_TONES[tone],
+        className,
+      )}
+    >
+      {children}
     </span>
   );
 }

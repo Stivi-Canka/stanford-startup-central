@@ -1,38 +1,38 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/paper/button";
 import { EmptyState as PaperEmptyState } from "@/components/paper/empty";
-import { H1 } from "@/components/paper/tokens";
-import { Tabs } from "@/components/paper/tabs";
+import { Tabs, type Tab } from "@/components/paper/tabs";
 import { cn } from "@/lib/utils";
 
-// The investor dashboard's shared pieces (DESIGN.md §6.8, §6.15): the page
-// title with the Following / Feed tabs, and the empty and error states. Plain
-// components, so the client following grid can use them too.
+// The investor dashboard's shared pieces (DESIGN.md): tab definitions,
+// 2-column folder grid sized for the 8-column main workspace (~378px per folder
+// on desktop, matching the catalogue's 3-column grid), and designed empty/error states.
 
 export const FOLLOWING_PATH = "/dashboard/following";
 export const FEED_PATH = "/dashboard/feed";
 
-/** The grid of folders: 3 / 2 / 1 columns, 32px between columns, 40px between rows (DESIGN.md §6.9). */
-export const FOLDER_GRID = "grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3";
+/** Grid of followed folders inside the 8-col workspace: 2 cols from sm, 1 below. */
+export const FOLDER_GRID = "grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2";
 
-/** "Your startups", then the two tabs with the current one marked. Static: no session. */
-export function InvestorHeader({ current }: { current: "following" | "feed" }) {
-  return (
-    <header>
-      <h1 className={H1}>Your startups</h1>
-      <Tabs
-        label="Your startups"
-        className="mt-6"
-        tabs={[
-          { href: FOLLOWING_PATH, label: "Following", current: current === "following" },
-          { href: FEED_PATH, label: "Feed", current: current === "feed" },
-        ]}
-      />
-    </header>
-  );
+/** Following / Feed tabs shared across /dashboard, /dashboard/following, and /dashboard/feed. */
+export function investorTabs(current: "following" | "feed", followingCount?: number): Tab[] {
+  return [
+    {
+      href: FOLLOWING_PATH,
+      label: "Following",
+      current: current === "following",
+      count: followingCount !== undefined && followingCount > 0 ? followingCount : undefined,
+    },
+    { href: FEED_PATH, label: "Feed", current: current === "feed" },
+  ];
 }
 
-/** One sentence and one secondary action over a patch of dots. */
+/** Tab navigation header (no duplicate h1; MastheadPage owns the page <h1>). */
+export function InvestorHeader({ current, followingCount }: { current: "following" | "feed"; followingCount?: number }) {
+  return <Tabs label="Your startups" tabs={investorTabs(current, followingCount)} />;
+}
+
+/** One sentence and one secondary action over a patch of halftone dots. */
 export function EmptyState({ message, action }: { message: string; action: { href: string; label: string } }) {
   return (
     <PaperEmptyState
@@ -49,13 +49,15 @@ export function EmptyState({ message, action }: { message: string; action: { hre
 /** Something didn't load. "Try again" is a plain link, so it reloads the page for real. */
 export function LoadError({ message, retryHref, className }: { message: string; retryHref: string; className?: string }) {
   return (
-    <div className={cn("flex flex-col items-start", className)}>
-      <p role="alert" className="text-base leading-6 text-danger">
-        {message}
-      </p>
-      <a href={retryHref} className={cn(buttonClass({ variant: "secondary" }), "mt-4")}>
-        Try again
-      </a>
+    <div role="alert" className={cn("min-w-0", className)}>
+      <PaperEmptyState
+        message={message}
+        action={
+          <a href={retryHref} className={buttonClass({ variant: "secondary" })}>
+            Try again
+          </a>
+        }
+      />
     </div>
   );
 }

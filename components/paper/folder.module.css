@@ -1,8 +1,8 @@
 /*
- * The folder (DESIGN.md §6.9): paper stock with hairline edges in the rule
- * colour and a soft paper shadow. On hover and keyboard focus the edges turn
- * ink and the sheet inside slides up 5px (200ms, the site's out-easing).
- * Reduced motion: the edges still ink, the sheet doesn't move.
+ * The folder (DESIGN.md): paper stock with hairline edges in the rule colour
+ * and a soft paper shadow. On hover and keyboard focus the edges turn ink and
+ * the sheet inside slides up 5px (200ms, the site's out-easing); on active
+ * press it settles subtly to -2px. Reduced motion: edges ink, sheet stays still.
  */
 
 .folder {
@@ -31,12 +31,14 @@
 }
 
 .live:hover .edge,
-.live:focus-visible .edge {
+.live:focus-visible .edge,
+.live:active .edge {
   border-color: var(--ink);
 }
 
 .live:hover .shoulder,
-.live:focus-visible .shoulder {
+.live:focus-visible .shoulder,
+.live:active .shoulder {
   color: var(--ink);
 }
 
@@ -46,12 +48,18 @@
   transform: translateY(-5px) rotate(var(--tilt, 0deg));
 }
 
+.live:active .sheet {
+  border-color: rgb(28 27 25 / 0.55);
+  transform: translateY(-2px) rotate(var(--tilt, 0deg));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sheet {
     transition: border-color 120ms ease-out;
   }
   .live:hover .sheet,
-  .live:focus-visible .sheet {
+  .live:focus-visible .sheet,
+  .live:active .sheet {
     transform: rotate(var(--tilt, 0deg));
   }
 }

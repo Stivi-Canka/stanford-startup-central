@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
 import { AUTH_LINK, authButtonClass } from "@/components/auth/styles";
+import { CardPage } from "@/components/card-page";
 
 export const metadata: Metadata = {
   title: "Something went wrong",
@@ -101,7 +102,7 @@ async function ErrorDetails({ searchParams }: { searchParams: SearchParams }) {
 
   if (known) {
     return (
-      <AuthCard title={known.title} description={known.body[flow]} size="message">
+      <AuthCard title={known.title} description={known.body[flow]}>
         <Actions actions={known.actions[flow]} />
       </AuthCard>
     );
@@ -111,7 +112,6 @@ async function ErrorDetails({ searchParams }: { searchParams: SearchParams }) {
     <AuthCard
       title="Something went wrong"
       description="We couldn't finish that step. Open the link from the email again, or sign in."
-      size="message"
     >
       <Actions actions={[SIGN_IN]} />
     </AuthCard>
@@ -120,18 +120,20 @@ async function ErrorDetails({ searchParams }: { searchParams: SearchParams }) {
 
 export default function Page({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <Suspense
-      fallback={
-        <AuthCard title="Something went wrong" description="Loading the details..." size="message">
-          <p className="text-sm leading-5">
-            <Link href="/auth/login" className={AUTH_LINK}>
-              Sign in
-            </Link>
-          </p>
-        </AuthCard>
-      }
-    >
-      <ErrorDetails searchParams={searchParams} />
-    </Suspense>
+    <CardPage maxWidth="md">
+      <Suspense
+        fallback={
+          <AuthCard title="Something went wrong" description="Loading the details…">
+            <p className="text-sm leading-5">
+              <Link href="/auth/login" className={AUTH_LINK}>
+                Sign in
+              </Link>
+            </p>
+          </AuthCard>
+        }
+      >
+        <ErrorDetails searchParams={searchParams} />
+      </Suspense>
+    </CardPage>
   );
 }

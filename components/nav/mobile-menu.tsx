@@ -9,7 +9,7 @@ import { DISCLAIMER } from "@/lib/site";
 import { EASE_IN, EASE_OUT, prefersReducedMotion, useModalDialog } from "./dialog";
 import { NavLink } from "./nav-link";
 import { SiteName } from "./site-name";
-import { ICON_BUTTON, MENU_ITEM, MENU_ROW, type NavVariant } from "./styles";
+import { HEADER_ROW, ICON_BUTTON, MENU_ITEM, MENU_ROW, type NavVariant } from "./styles";
 
 /** Calls `onChange` when the path changes (not on first render). */
 function OnRouteChange({ onChange }: { onChange: () => void }) {
@@ -131,7 +131,7 @@ export function MobileMenu({
       >
         <div ref={bodyRef} className="absolute inset-0 flex flex-col overflow-y-auto overscroll-contain">
           {/* The header row again, so the close button sits where the menu button was. */}
-          <div className="flex h-16 shrink-0 items-center justify-between gap-3 px-5 sm:px-8">
+          <div className={`${HEADER_ROW} shrink-0`}>
             <SiteName variant="paper" />
             <button
               ref={closeRef}

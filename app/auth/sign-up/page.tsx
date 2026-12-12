@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { CardPage } from "@/components/card-page";
 import { SignUpForm, SignUpFormFromParams } from "@/components/sign-up-form";
 
 export const metadata: Metadata = {
@@ -10,9 +11,11 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    // Reading ?role= and ?next= needs a boundary; until then, the form with nothing preselected.
-    <Suspense fallback={<SignUpForm />}>
-      <SignUpFormFromParams />
-    </Suspense>
+    <CardPage maxWidth="md">
+      {/* Reading ?role= and ?next= needs a Suspense boundary; until then, nothing preselected. */}
+      <Suspense fallback={<SignUpForm />}>
+        <SignUpFormFromParams />
+      </Suspense>
+    </CardPage>
   );
 }

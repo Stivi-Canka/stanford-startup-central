@@ -4,7 +4,7 @@ import { AddStartupLink, HeaderAccount, MenuAccount } from "@/components/nav/acc
 import { MobileMenu } from "@/components/nav/mobile-menu";
 import { NavLink } from "@/components/nav/nav-link";
 import { SiteName } from "@/components/nav/site-name";
-import { HEADER_LINK, HEADER_ROW, TO_HOME, TO_SHEET } from "@/components/nav/styles";
+import { HEADER_LINK, HEADER_ROW } from "@/components/nav/styles";
 import { buttonClass } from "@/components/paper/button";
 import { SkyModeToggle } from "@/components/sky-mode-toggle";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,7 @@ const ABOUT_HEADING_ID = "about-title-menu";
  * is read. Below md: the menu button and its paper menu, which also holds
  * About and the sun/moon switch.
  */
-function HeaderActions({ home }: { home: boolean }) {
+function HeaderActions() {
   return (
     <div className="flex min-w-0 items-center">
       <ul className="flex min-w-0 items-center gap-1 max-md:hidden">
@@ -28,14 +28,13 @@ function HeaderActions({ home }: { home: boolean }) {
           <NavLink
             href="/startups"
             section="startups"
-            transitionTypes={home ? TO_SHEET : undefined}
             className={HEADER_LINK.base}
             currentClassName={HEADER_LINK.current}
           >
             Browse startups
           </NavLink>
         </li>
-        <HeaderAccount home={home} />
+        <HeaderAccount />
       </ul>
       <MobileMenu
         className="md:hidden"
@@ -50,22 +49,19 @@ function HeaderActions({ home }: { home: boolean }) {
 }
 
 /**
- * The site header (DESIGN.md §6.1): the site name on the left, the actions on
- * the right, in one 64px row in the sheet's frame. It sits on the sky on every
- * page, identical everywhere, so it never changes when you navigate: fixed
- * over the homepage's full-screen scene (`home`), in the flow above the sheet
- * elsewhere. It is the named view transition `site-header`, drawn above
- * everything that moves during a page transition (DESIGN.md §10). On the
- * homepage its links carry the "to-sheet" transition; elsewhere the site name
- * carries "to-home". The current section is marked with aria-current.
+ * The site header (DESIGN.md §6.1): the site name on the left, actions on the
+ * right, in one 64px row aligned to the 1200px content grid (HEADER_ROW).
+ * Sits light on the sky on every page, fixed over the homepage scene (`home`)
+ * and in-flow above masthead/card content elsewhere. Named view transition
+ * `site-header`, held rock-steady on top during every navigation (DESIGN.md §8).
  */
 export function SiteNav({ home = false }: { home?: boolean }) {
   return (
-    <ViewTransition name="site-header" share="site-header" default="none">
+    <ViewTransition name="site-header" share="auto" default="none">
       <header className={cn("z-30", home ? "fixed inset-x-0 top-0" : "relative")}>
         <nav aria-label="Main" className={HEADER_ROW}>
-          <SiteName variant="scene" transitionTypes={home ? undefined : TO_HOME} />
-          <HeaderActions home={home} />
+          <SiteName variant="scene" />
+          <HeaderActions />
         </nav>
       </header>
     </ViewTransition>

@@ -1,18 +1,19 @@
 // The backdrop's 2D still, for when WebGL is missing, fails or is lost
-// (DESIGN.md §4): the same muted sky and the same gutter palms in the same
-// dots, drawn in plain JavaScript on a 2D canvas. The palms exist as GLSL
-// (PALM_GLSL in components/skyline/shaders.ts), so this is a faithful port of
-// its palm(), and of the bits of SHARED_GLSL it needs, kept line for line so
-// the two can be compared; the sky and the dot pass follow ./shaders.ts.
+// (DESIGN.md §4): the same sky compressed to the horizon, faint halftone
+// Stanford skyline silhouette, and palms across all three page forms ("home",
+// "masthead", "card"), drawn in plain JavaScript on a 2D canvas.
 //
-// Fast enough to redraw on resize: the sky is sampled once per dot (it's a
-// smooth gradient) and four times only near the palms and the sun; each dot
-// is stamped from a cached mask for its radius, touching only its own pixels.
+// Faithful port of PALM_GLSL (components/skyline/shaders.ts) and ./shaders.ts
+// so ?backdrop=still matches WebGL closely. Fast enough to redraw on resize:
+// the sky is sampled once per dot where smooth, and four times only near the
+// sun, skyline silhouette, and palms; in masthead form rows below the horizon
+// band are skipped.
 
 import { cappedDpr } from "@/components/skyline/still";
-import { palmBox, type PlacedPalm, type Vec4 } from "./layout";
+import { palmBox, type PlacedPalm, type SkylinePose, type Vec4 } from "./layout";
 import {
-  G_DARK, G_LOW, G_MID, G_RIM, G_SUN, G_TOP, GAIN, GLOW, N_LOW, N_TOP, PALM, PALM_RIM, paperAt, STAR,
+  G_DARK, G_LOW, G_MID, G_RIM, G_SUN, G_TOP, GAIN, GLOW, GROUND_DARK, N_LOW, N_TOP, PALM, PALM_RIM, paperAt,
+  SIL_G_ARCH, SIL_G_BASE, SIL_G_RIM, SIL_N_ARCH, SIL_N_BASE, SIL_N_BELFRY, SIL_N_RIM, STAR,
   type Mute, type V3,
 } from "./palette";
 
@@ -22,10 +23,15 @@ export type StillFrame = {
   h: number;
   day: number;
   time: number;
+  horizon: number;
+  skyline: SkylinePose;
   palms: PlacedPalm[];
+  palmLift: number;
+  mastheadCalm: number;
   lights: Vec4;
   sun: [number, number, number];
   mute: Mute;
+  scissorBottom?: number | null;
 };
 
 const TAU = 6.2831853;
@@ -39,9 +45,30 @@ const smoothstep = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 const fill = (d: number, aa: number) => clamp(0.5 - d / aa, 0, 1);
-// GLSL's mod and sign.
 const mod = (x: number, y: number) => x - y * Math.floor(x / y);
 const sign = (x: number) => (x > 0 ? 1 : x < 0 ? -1 : 0);
+
+function sdBox(px: number, py: number, bx: number, by: number): number {
+  const dx = Math.abs(px) - bx;
+  const dy = Math.abs(py) - by;
+  return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0);
+}
+function sdCircle(px: number, py: number, r: number): number {
+  return Math.hypot(px, py) - r;
+}
+function sdEllipse(px: number, py: number, ax: number, ay: number): number {
+  return (Math.hypot(px / ax, py / ay) - 1) * Math.min(ax, ay);
+}
+function sdArch(px: number, py: number, w: number, h: number): number {
+  const body = sdBox(px, py - (h - w) * 0.5, w, (h - w) * 0.5);
+  return Math.min(body, sdCircle(px, py - (h - w), w));
+}
+function sdGable(px: number, py: number, halfBase: number, height: number): number {
+  const len = Math.hypot(height, halfBase);
+  const nx = height / len;
+  const ny = halfBase / len;
+  return Math.max((Math.abs(px) - halfBase) * nx + py * ny, -py);
+}
 
 /** SHARED_GLSL's hash12, in float32 as on the GPU, so the stars fall on the same dots. */
 export function hash12(x: number, y: number): number {
@@ -58,8 +85,8 @@ export function hash12(x: number, y: number): number {
 
 /** A palm with everything that doesn't depend on the sample worked out once (PALM_GLSL's palm(), first half). */
 type PalmPrep = {
-  bx: number; by: number; U: number; alpha: number;   // placement: base (CSS px), CSS px per unit
-  ix: number; iy: number; size: number;               // identity (palm units)
+  bx: number; by: number; U: number; alpha: number; depth: number;
+  ix: number; iy: number; size: number;
   L: number; amp: number; tip: number; lean: number; aa: number;
   crownX: number; crownY: number; reach: number;
   moonX: number; moonY: number; sunX: number; sunY: number;
@@ -73,7 +100,6 @@ function preparePalm(p: PlacedPalm, t: number, cell: number, lights: Vec4): Palm
   const [bx, by, U, alpha] = p.at;
   const [ix, iy, size, ph] = p.id;
   const L = 0.3 * size;
-  // Tip travel, peak to peak: about 4 dots on big palms, 3 on small ones; no gusts.
   const amp = (0.5 * mix(3, 4, smoothstep(40, 160, L * U)) * cell) / U;
   const w = TAU / (4 + 2 * fract(ph * 7.31));
   const osc = (Math.sin(t * w + ph) + 0.2 * Math.sin(t * w * 2.03 + ph * 2.3)) / 1.2;
@@ -99,24 +125,31 @@ function preparePalm(p: PlacedPalm, t: number, cell: number, lights: Vec4): Palm
     droops[k] = sign(Math.cos(th)) * (0.55 + 0.4 * Math.sin(th)) * 1.15;
   }
   return {
-    bx, by, U, alpha, ix, iy, size, L, amp, tip, lean, aa: (0.5 * cell) / U,
+    bx, by, U, alpha, depth: p.depth, ix, iy, size, L, amp, tip, lean, aa: (0.5 * cell) / U,
     crownX, crownY, reach: L * 1.15 + 2 * amp,
     moonX, moonY, sunX, sunY, lens, ths, droops,
     box: palmBox(p, cell),
   };
 }
 
+// Mirror of shaders.ts pick() lift constants.
+const LIFT_N: V3 = [0.036, 0.058, 0.064];
+const LIFT_G: V3 = [0.056, 0.052, 0.046];
+const LIFT_G_FAR: V3 = [0.035, 0.022, 0.012];
+const CALM_DAY: V3 = [0.34, 0.38, 0.56];
+
 // Scratch colours, to keep the inner loop free of allocations.
 const bark: V3 = [0, 0, 0];
 const frond: V3 = [0, 0, 0];
 
 /** PALM_GLSL's palm(), second half: one sample at CSS (x, y), mixed into col by the palm's alpha. */
-function shadePalm(P: PalmPrep, x: number, y: number, day: number, col: V3) {
+function shadePalm(P: PalmPrep, x: number, y: number, day: number, palmLift: number, col: V3) {
   const px = P.ix + (x - P.bx) / P.U, py = P.iy + (P.by - y) / P.U;
   const baseX = P.ix, baseY = P.iy;
   if (py < baseY || py > P.crownY + P.L + P.amp ||
       px < Math.min(baseX, P.crownX) - P.reach || px > Math.max(baseX, P.crownX) + P.reach) return;
   const r0c = col[0], g0c = col[1], b0c = col[2];
+  const nearF = 1 - 0.35 * P.depth;
 
   const ty = clamp((py - baseY) / (P.crownY - baseY), 0, 1);
   const cx = mix(baseX, P.crownX, ty * ty);
@@ -130,8 +163,10 @@ function shadePalm(P: PalmPrep, x: number, y: number, day: number, col: V3) {
     const kn = smoothstep(0.45, 0.95, side) * 0.8;
     const kg = smoothstep(0.7, 0.98, sideSun);
     for (let i = 0; i < 3; i++) {
-      const n = mix(PALM[i], PALM_RIM[i] * 0.7, kn) * rings;
-      const g = mix(G_DARK[i] * 0.5, G_RIM[i] * 0.5, kg);
+      const nRaw = mix(PALM[i], PALM_RIM[i] * 0.7, kn) * rings;
+      const gRaw = mix(G_DARK[i] * 0.5, G_RIM[i] * 0.5, kg);
+      const n = nRaw * (1 + 0.65 * palmLift) + LIFT_N[i] * palmLift * nearF;
+      const g = gRaw * (1 + 0.55 * palmLift) + LIFT_G[i] * palmLift * nearF + LIFT_G_FAR[i] * palmLift * P.depth;
       bark[i] = mix(n, g, day);
       col[i] = mix(col[i], bark[i], barkCover);
     }
@@ -141,7 +176,6 @@ function shadePalm(P: PalmPrep, x: number, y: number, day: number, col: V3) {
   const dy = py - P.crownY;
   const r0 = Math.hypot(dx, dy);
   if (r0 <= P.L * 1.1 + 2 * P.amp) {
-    // The fronds carry the rest of the sway, bending more toward their tips.
     dx -= (P.tip - P.lean) * Math.pow(Math.min(r0 / P.L, 1), 1.5);
     const r = Math.hypot(dx, dy);
     const phi = Math.atan2(dy, dx);
@@ -152,8 +186,6 @@ function shadePalm(P: PalmPrep, x: number, y: number, day: number, col: V3) {
       if (u > 1) continue;
       const a = P.ths[k] - P.droops[k] * u * u;
       const dA = mod(phi - a + PI, TAU) - PI;
-      // A frond at most 0.069 len wide either side can't beat the nearest so
-      // far: skip its width (the same result as the shader's full loop, faster).
       if (Math.abs(dA) * r - 0.069 * len >= best) continue;
       let halfW = len * (0.065 * Math.sin(PI * Math.pow(u, 0.7)) + 0.004);
       halfW *= 0.7 + 0.3 * Math.abs(Math.sin(u * 64 + k));
@@ -171,7 +203,11 @@ function shadePalm(P: PalmPrep, x: number, y: number, day: number, col: V3) {
       const rim = smoothstep(0.35, 1, edgeT) * Math.max(0, nx * P.moonX + ny * P.moonY);
       const rimSun = 0.9 * smoothstep(0.62, 1, edgeT) * Math.max(0, nx * P.sunX + ny * P.sunY);
       for (let i = 0; i < 3; i++) {
-        frond[i] = mix(mix(PALM[i], PALM_RIM[i], rim), mix(G_DARK[i] * 0.45, G_RIM[i], rimSun), day);
+        const nRaw = mix(PALM[i], PALM_RIM[i], rim);
+        const gRaw = mix(G_DARK[i] * 0.45, G_RIM[i], rimSun);
+        const n = nRaw * (1 + 0.65 * palmLift) + LIFT_N[i] * palmLift * nearF;
+        const g = gRaw * (1 + 0.55 * palmLift) + LIFT_G[i] * palmLift * nearF + LIFT_G_FAR[i] * palmLift * P.depth;
+        frond[i] = mix(n, g, day);
         col[i] = mix(col[i], frond[i], cover);
       }
     }
@@ -183,32 +219,122 @@ function shadePalm(P: PalmPrep, x: number, y: number, day: number, col: V3) {
   }
 }
 
-/** The sky at CSS (x, y): ./shaders.ts sky(). */
+/** Faint halftone Stanford skyline silhouette: ./shaders.ts skyline(). */
+function shadeSkyline(x: number, y: number, F: StillFrame, cell: number, col: V3) {
+  const { cx, y: horY, scale: sc, alpha, fadeLeft } = F.skyline;
+  if (alpha <= 0.002 || sc <= 1) return;
+  const qx = (x - cx) / sc;
+  const qy = (horY - y) / sc;
+  if (qy < -0.02 || qy > 1.06 || qx < fadeLeft[0] - 0.1) return;
+  const hMask = smoothstep(fadeLeft[0], fadeLeft[1], qx);
+  if (hMask <= 0.002) return;
+  const aa = (0.5 * cell) / sc;
+
+  const dArcade = Math.max(qy - 0.215, -qy);
+
+  const qcx = qx - 0.18;
+  const churchBody = sdBox(qcx, qy - 0.215, 0.3, 0.215);
+  const churchGable = sdGable(qcx, qy - 0.428, 0.325, 0.242);
+  const dChurch = Math.min(churchBody, churchGable);
+
+  const qhx = qx + 0.52;
+  const hooverShaft = sdBox(qhx, qy - 0.32, 0.105, 0.32);
+  const hooverBelfry = sdBox(qhx, qy - 0.71, 0.122, 0.072);
+  const hooverCornice = sdBox(qhx, qy - 0.792, 0.13, 0.014);
+  const hooverDome = Math.max(sdEllipse(qhx, qy - 0.805, 0.086, 0.115), 0.805 - qy);
+  const hooverSpire = Math.min(sdBox(qhx, qy - 0.952, 0.013, 0.034), sdCircle(qhx, qy - 0.992, 0.011));
+  const dHoover = Math.min(Math.min(hooverShaft, Math.min(hooverBelfry, hooverCornice)), Math.min(hooverDome, hooverSpire));
+
+  const dAll = Math.max(Math.min(dArcade, Math.min(dChurch, dHoover)), -qy);
+  const cov = fill(dAll, aa) * hMask;
+  if (cov <= 0.002) return;
+
+  let archMask = 0;
+  const detailFade = smoothstep(70, 140, sc);
+  if (qy < 0.14 && Math.abs(qcx) > 0.31) {
+    const ax = mod(qx + 0.5, 0.095) - 0.0475;
+    archMask = fill(sdArch(ax, qy, 0.028, 0.115), aa) * detailFade;
+  }
+  if (Math.abs(qcx) < 0.28 && qy < 0.41) {
+    const absQcx = Math.abs(qcx);
+    const cArch = Math.min(sdArch(qcx, qy, 0.068, 0.18), sdArch(absQcx - 0.165, qy, 0.052, 0.155));
+    const cWin = sdArch(qcx, qy - 0.245, 0.042, 0.135);
+    archMask = Math.max(archMask, fill(Math.min(cArch, cWin), aa) * 0.75 * detailFade);
+  }
+  let belfryOpen = 0;
+  if (Math.abs(qhx) < 0.12 && qy > 0.65 && qy < 0.77) {
+    const bo = Math.min(
+      Math.min(sdArch(qhx + 0.062, qy - 0.665, 0.019, 0.088), sdArch(qhx, qy - 0.665, 0.019, 0.088)),
+      sdArch(qhx - 0.062, qy - 0.665, 0.019, 0.088),
+    );
+    belfryOpen = fill(bo, aa);
+  }
+
+  const edgeBand = 1 - smoothstep(0, Math.max(aa * 2.5, 0.022), -dAll);
+  const nightRim = edgeBand * smoothstep(0.16, 0.65, qy);
+  const sunSide = dHoover < dChurch ? qhx : qcx;
+  const dayRim = edgeBand * (0.45 + 0.55 * smoothstep(-0.15, 0.15, sunSide)) * smoothstep(0.14, 0.55, qy);
+
+  const day = F.day;
+  const strength = mix(0.84, 0.66, day);
+  const mixAmt = cov * alpha * strength;
+  for (let i = 0; i < 3; i++) {
+    let silN = mix(SIL_N_BASE[i], SIL_N_RIM[i], nightRim * 0.75);
+    silN = mix(silN, SIL_N_ARCH[i], archMask * 0.65);
+    silN = mix(silN, SIL_N_BELFRY[i], belfryOpen * 0.72);
+
+    let silG = mix(SIL_G_BASE[i], SIL_G_RIM[i], dayRim * 0.65);
+    silG = mix(silG, SIL_G_ARCH[i], archMask * 0.45);
+    silG = mix(silG, SIL_G_ARCH[i] * 0.85, belfryOpen * 0.65);
+
+    const silCol = day <= 0 ? silN : day >= 1 ? silG : mix(silN, silG, day);
+    col[i] = mix(col[i], silCol, mixAmt);
+  }
+}
+
+/** The sky compressed vertically into [0, horizon]: ./shaders.ts sky(). */
 function skyAt(x: number, y: number, F: StillFrame, star: V3, aa: number, col: V3) {
-  const { w, h, day, mute } = F;
+  const { w, day, mute } = F;
+  const hor = Math.max(F.horizon, 1);
+  const ny = clamp(y / hor, 0, 1);
   if (day < 1) {
-    const k = smoothstep(0, 1, y / h);
-    for (let i = 0; i < 3; i++) col[i] = mix(N_TOP[i], N_LOW[i], k) + star[i];
+    const k = smoothstep(0, 1, ny);
+    const starMask = 1 - smoothstep(0.72, 0.98, ny);
+    for (let i = 0; i < 3; i++) col[i] = mix(N_TOP[i], N_LOW[i], k) + star[i] * starMask;
   } else {
     col[0] = col[1] = col[2] = 0;
   }
   if (day > 0) {
-    const t = 1 - y / h;
-    const k1 = smoothstep(0, 0.28, t), k2 = smoothstep(0.3, 1, t);
-    const [sx, sy, R] = F.sun;
-    const toward = Math.exp((-Math.abs(x - sx) / w) * 2.4) * (1 - smoothstep(0, 0.35, t)) * mute.glow;
+    const t = 1 - ny;
+    const k1 = smoothstep(0, 0.3, t), k2 = smoothstep(0.32, 1, t);
+    const [sx, sy, rawR] = F.sun;
+    const R = Math.max(rawR, 1);
+    const toward = Math.exp((-Math.abs(x - sx) / Math.max(w, 1)) * 2.4) * (1 - smoothstep(0, 0.38, t)) * mute.glow;
     const d = Math.hypot(x - sx, y - sy), beyond = Math.max(d - R, 0);
     const glow = mute.glow * (0.6 * Math.exp(-beyond / (R * 1.3)) + 0.2 * Math.exp(-beyond / (R * 6)));
     const disc = fill(d - R, aa);
+    let calm = 0;
+    if (F.mastheadCalm > 0.001) {
+      const nx = x / Math.max(w, 1);
+      const calmEnd = mix(0.84, 0.72, smoothstep(420, 1024, w));
+      const leftZone = 1 - smoothstep(calmEnd - 0.34, calmEnd, nx);
+      const lowBand = smoothstep(0.28, 0.95, ny);
+      calm = F.mastheadCalm * leftZone * lowBand * 0.92;
+    }
     const warm: V3 = [1.2, 1.02, 0.78], add: V3 = [0.12, 0.05, 0];
     for (let i = 0; i < 3; i++) {
-      let c = mix(G_LOW[i] * 0.85, G_MID[i], k1);
+      let c = mix(G_LOW[i] * 0.88, G_MID[i], k1);
       c = mix(c, G_TOP[i], k2);
       c = mix(c, c * warm[i] + add[i], toward);
       c += GLOW[i] * glow;
       c = mix(c, G_SUN[i], disc);
+      if (calm > 0) c = mix(c, c * CALM_DAY[i], calm);
       col[i] = mix(col[i], c, day);
     }
+  }
+  const below = smoothstep(hor, hor + 10, y);
+  if (below > 0) {
+    for (let i = 0; i < 3; i++) col[i] = mix(col[i], GROUND_DARK[i], below);
   }
 }
 
@@ -251,14 +377,18 @@ function stampFor(cellPx: number, key: number): Stamp {
 
 /**
  * Draws the still into an RGBA buffer W x H device px (dpr device px per CSS
- * px): the muted sky and palms as halftone dots. Pure, so it can be timed and
- * compared outside the browser.
+ * px): the muted sky, faint Stanford skyline silhouette, and palms as halftone
+ * dots. Pure, so it can be timed and compared outside the browser.
  */
 export function renderStillPixels(out: Uint8ClampedArray, W: number, H: number, dpr: number, F: StillFrame) {
   const cellPx = Math.max(2, Math.round((F.w < 640 ? 4 : 5) * dpr));
   const cell = cellPx / dpr;
   const cols = Math.ceil(W / cellPx), rows = Math.ceil(H / cellPx);
-  const { mute, day } = F;
+  const maxRow =
+    F.scissorBottom != null && F.scissorBottom < F.h
+      ? Math.min(rows, Math.ceil((F.scissorBottom + cell) / cell))
+      : rows;
+  const { mute, day, palmLift } = F;
   const bg = paperAt(mute, day).map((v) => v * 255) as V3;
   // The paper everywhere first.
   new Uint32Array(out.buffer, out.byteOffset, W * H).fill(
@@ -267,22 +397,29 @@ export function renderStillPixels(out: Uint8ClampedArray, W: number, H: number, 
   const t = F.time;
   const palms = F.palms.map((p) => preparePalm(p, t, cell, F.lights));
   const aa = 0.5 * cell;
-  // Four samples per dot (as the shader) only where edges are: the sun's disc
-  // (by day) and the palms. Elsewhere, and under the palms, the sky is a
-  // smooth gradient, so one sample at the dot's centre stands for the four.
+
+  // Four samples per dot (as the shader) only where sharp edges live: the sun's
+  // disc (by day), the skyline silhouette, and the palms.
   const [sunX, sunY, sunR] = F.sun;
-  const sunBox: Vec4 = day > 0 ? [sunX - sunR - 2 * cell, sunY - sunR - 2 * cell, sunX + sunR + 2 * cell, sunY + sunR + 2 * cell] : [1, 1, -1, -1];
+  const sunBox: Vec4 =
+    day > 0 ? [sunX - sunR - 2 * cell, sunY - sunR - 2 * cell, sunX + sunR + 2 * cell, sunY + sunR + 2 * cell] : [1, 1, -1, -1];
+  const sil = F.skyline;
+  const silBox: Vec4 =
+    sil.alpha > 0.002 && sil.scale > 1
+      ? [sil.cx + (sil.fadeLeft[0] - 0.1) * sil.scale - cell, sil.y - 1.06 * sil.scale - cell, F.w + cell, sil.y + cell]
+      : [1, 1, -1, -1];
+
   const touches = (b: Vec4, x0: number, y0: number, x1: number, y1: number) => x1 >= b[0] && x0 <= b[2] && y1 >= b[1] && y0 <= b[3];
   const star: V3 = [0, 0, 0];
   const col: V3 = [0, 0, 0];
   const sky: V3 = [0, 0, 0];
   const sum: V3 = [0, 0, 0];
   const S7 = f32(7.7), S3 = f32(3.1);
-  for (let row = 0; row < rows; row++) {
+
+  for (let row = 0; row < maxRow; row++) {
     const y0 = row * cell, y1 = y0 + cell;
     for (let c = 0; c < cols; c++) {
       const x0 = c * cell, x1 = x0 + cell;
-      // The homepage's stars, held still.
       star[0] = star[1] = star[2] = 0;
       if (day < 1 && hash12(c, row) > 0.9945) {
         const s2 = hash12(f32(c + S7), f32(row + S7)), s3 = hash12(f32(c + S3), f32(row + S3));
@@ -292,6 +429,7 @@ export function renderStillPixels(out: Uint8ClampedArray, W: number, H: number, 
         star[2] = STAR[2] * k;
       }
       const nearSun = touches(sunBox, x0, y0, x1, y1);
+      const nearSil = touches(silBox, x0, y0, x1, y1);
       let nearPalm = false;
       for (const P of palms) {
         if (touches(P.box, x0, y0, x1, y1)) {
@@ -299,7 +437,7 @@ export function renderStillPixels(out: Uint8ClampedArray, W: number, H: number, 
           break;
         }
       }
-      if (nearSun || nearPalm) {
+      if (nearSun || nearSil || nearPalm) {
         if (!nearSun) skyAt(x0 + 0.5 * cell, y0 + 0.5 * cell, F, star, aa, sky);
         sum[0] = sum[1] = sum[2] = 0;
         for (let j = 0; j < 2; j++) {
@@ -311,9 +449,10 @@ export function renderStillPixels(out: Uint8ClampedArray, W: number, H: number, 
               col[1] = sky[1];
               col[2] = sky[2];
             }
+            if (nearSil) shadeSkyline(x, y, F, cell, col);
             for (const P of palms) {
               if (x < P.box[0] || x > P.box[2] || y < P.box[1] || y > P.box[3]) continue;
-              shadePalm(P, x, y, day, col);
+              shadePalm(P, x, y, day, palmLift, col);
             }
             sum[0] += col[0];
             sum[1] += col[1];

@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
@@ -134,8 +135,14 @@ export function LoginForm({ next = null }: { next?: string | null }) {
             </button>
           )}
         </div>
-        <button type="submit" className={authButtonClass()} aria-disabled={pending || undefined}>
-          {pending ? "Signing in..." : "Sign in"}
+        <button
+          type="submit"
+          className={authButtonClass()}
+          aria-disabled={pending || undefined}
+          aria-busy={pending || undefined}
+        >
+          {pending && <Loader2 aria-hidden="true" className="motion-safe:animate-spin" strokeWidth={1.5} />}
+          {pending ? "Signing in…" : "Sign in"}
         </button>
       </form>
     </AuthCard>

@@ -1,61 +1,68 @@
 "use client";
 
-import { ImageUp, Trash2 } from "lucide-react";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { removeLogo, uploadLogo } from "@/app/dashboard/startup/logo/actions";
 import type { ActionState } from "@/components/dashboard/founder/startup-model";
 import { Button } from "@/components/paper/button";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/paper/menu";
-import { LOGO_ACCEPT, LOGO_MAX_BYTES, LOGO_TYPES } from "@/lib/logos";
-import { cn } from "@/lib/utils";
+import { FileUpload, type UploadedFileInfo } from "@/components/paper/file-upload";
+import { useToast } from "@/components/paper/toast";
+import { LOGO_ACCEPT, LOGO_MAX_BYTES, LOGO_TYPES, logoUrl } from "@/lib/logos";
 
-// "Change logo" under the mark: choosing a file uploads it at once (its own
-// Server Action call, never part of the record's save), showing it in the
-// mark and the folder while it goes. With a logo there, the button opens a
-// menu: upload a new one, or remove it (after an inline confirm). The browser
-// checks size and type first; the server checks again from the file's bytes.
+// Logo upload control powered by the shared Paper <FileUpload> component
+// (drag-and-drop + browse + preview + replace + inline remove confirmation).
+// Uploads and removals run immediately via app/dashboard/startup/logo/actions.ts
+// (preserving server-side byte sniffing, 1 MB cap, and storage cleanup), while
+// showing a live blob preview in StartupMark and StartupFolder as it uploads.
 
 const idle: ActionState = { status: "idle" };
-
-const sizeLabel = (bytes: number) =>
-  bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-
-/** A message when the chosen file can't be a logo, or null. An unknown type is left to the server. */
-function checkFile(file: File): string | null {
-  if (file.type && !Object.hasOwn(LOGO_TYPES, file.type)) {
-    return "That file isn't a PNG, JPEG or WebP image. Choose one of those (SVG isn't accepted).";
-  }
-  if (file.size > LOGO_MAX_BYTES) {
-    return `That image is ${sizeLabel(file.size)}; logos can be up to 1 MB. Export a smaller one and choose it again.`;
-  }
-  return null;
-}
+const ACCEPTED_LOGO_TYPES = Object.keys(LOGO_TYPES);
 
 export type LogoMessage = { tone: "error" | "ok"; text: string };
 
 export function useLogoControl() {
+  const { toast } = useToast();
   const [uploadState, uploadAction, uploading] = useActionState(uploadLogo, idle);
   const [removeState, removeAction, removing] = useActionState(removeLogo, idle);
-  const inputRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
-  const returnFocus = useRef<HTMLElement | null>(null);
-  const wantsConfirm = useRef(false);
   const [preview, setPreview] = useState<string | null>(null);
+  const [selectedMeta, setSelectedMeta] = useState<{ name: string; size: number } | null>(null);
   const [message, setMessage] = useState<LogoMessage | null>(null);
   const [confirming, setConfirming] = useState(false);
 
-  // A new answer from either action: drop the local preview (the stored logo
-  // takes over on success) and say what happened.
+  // Sync action responses cleanly (dropping local blob preview once the stored logo updates).
   const [seen, setSeen] = useState({ uploadState, removeState });
+  const [toastQueue, setToastQueue] = useState<LogoMessage | null>(null);
   if (seen.uploadState !== uploadState || seen.removeState !== removeState) {
     const answer = seen.uploadState !== uploadState ? uploadState : removeState;
     if (seen.uploadState !== uploadState) setPreview(null);
+    if (seen.removeState !== removeState && removeState.status === "success") {
+      setSelectedMeta(null);
+    }
     setSeen({ uploadState, removeState });
-    if (answer.status === "error") setMessage({ tone: "error", text: answer.message ?? "Couldn't change your logo. Please try again." });
-    else if (answer.status === "success" && answer.message) setMessage({ tone: "ok", text: answer.message });
+    if (answer.status === "error") {
+      const next: LogoMessage = {
+        tone: "error",
+        text: answer.message ?? "Couldn't change your logo. Please try again.",
+      };
+      setMessage(next);
+      setToastQueue(next);
+    } else if (answer.status === "success" && answer.message) {
+      const next: LogoMessage = { tone: "ok", text: answer.message };
+      setMessage(next);
+      setToastQueue(next);
+    }
   }
 
-  // The preview is a blob: URL, released when it's replaced.
+  useEffect(() => {
+    if (!toastQueue) return;
+    toast({
+      message: toastQueue.text,
+      tone: toastQueue.tone === "error" ? "danger" : "ok",
+    });
+    setToastQueue(null);
+  }, [toastQueue, toast]);
+
+  // Release blob preview URLs when replaced or unmounted.
   useEffect(() => {
     if (!preview) return;
     return () => URL.revokeObjectURL(preview);
@@ -67,144 +74,105 @@ export function useLogoControl() {
 
   const pending = uploading || removing;
 
-  function openPicker() {
-    setMessage(null);
-    inputRef.current?.click();
-  }
-
-  function onFile(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    const problem = checkFile(file);
-    if (problem) {
-      setMessage({ tone: "error", text: problem });
-      return;
-    }
+  function uploadFile(file: File) {
     setMessage(null);
     setConfirming(false);
+    setSelectedMeta({ name: file.name, size: file.size });
     setPreview(URL.createObjectURL(file));
     const formData = new FormData();
     formData.set("logo", file);
     startTransition(() => uploadAction(formData));
   }
 
-  /** `from`: where focus goes back to when the confirm closes (the menu's trigger). */
-  function askRemove(from: HTMLElement | null) {
-    returnFocus.current = from;
+  function handleReject(reason: string) {
+    setMessage({ tone: "error", text: reason });
+  }
+
+  function askRemove() {
     setMessage(null);
     setConfirming(true);
   }
 
   function cancelRemove() {
     setConfirming(false);
-    returnFocus.current?.focus();
   }
 
-  function remove() {
+  function confirmRemove() {
     setConfirming(false);
-    returnFocus.current?.focus();
     startTransition(() => removeAction(new FormData()));
   }
 
-  /** The hidden picker. Render it once. */
-  const input = (
-    <input
-      ref={inputRef}
-      type="file"
-      accept={LOGO_ACCEPT}
-      tabIndex={-1}
-      aria-hidden="true"
-      className="sr-only"
-      onChange={onFile}
-    />
-  );
-
   return {
     preview,
+    selectedMeta,
     message,
     pending,
     uploading,
     removing,
     confirming,
     confirmRef,
-    wantsConfirm,
-    input,
-    openPicker,
+    uploadFile,
+    handleReject,
     askRemove,
     cancelRemove,
-    remove,
+    confirmRemove,
   };
 }
 
 export type LogoControl = ReturnType<typeof useLogoControl>;
 
-/** "Add logo", or "Change logo" with a menu when there is one. Disabled until the startup exists. */
-export function LogoButton({
+/** Reusable paper FileUpload block for startup logos with inline remove confirmation. */
+export function LogoUploadField({
   logo,
-  hasLogo,
+  logoPath,
   disabled,
   className,
 }: {
   logo: LogoControl;
-  hasLogo: boolean;
+  logoPath: string | null | undefined;
   disabled?: boolean;
   className?: string;
 }) {
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const busy = logo.uploading ? "Uploading…" : logo.removing ? "Removing…" : null;
-  if (!hasLogo || disabled || busy) {
-    return (
-      <Button variant="quiet" size="xs" disabled={disabled || logo.pending} onClick={logo.openPicker} className={className}>
-        {busy ?? (hasLogo ? "Change logo" : "Add logo")}
-      </Button>
-    );
-  }
-  return (
-    <Menu>
-      <MenuTrigger asChild>
-        <Button ref={triggerRef} variant="quiet" size="xs" className={cn("data-[state=open]:bg-paper-wash", className)}>
-          Change logo
-        </Button>
-      </MenuTrigger>
-      <MenuContent
-        onCloseAutoFocus={(event) => {
-          // Removing asks first: focus goes to the confirm button instead.
-          if (logo.wantsConfirm.current) {
-            logo.wantsConfirm.current = false;
-            event.preventDefault();
-          }
-        }}
-      >
-        <MenuItem onSelect={logo.openPicker}>
-          <ImageUp aria-hidden="true" strokeWidth={1.5} />
-          Upload a new logo
-        </MenuItem>
-        <MenuItem
-          onSelect={() => {
-            logo.wantsConfirm.current = true;
-            logo.askRemove(triggerRef.current);
-          }}
-          className="text-danger [&>svg]:text-danger"
-        >
-          <Trash2 aria-hidden="true" strokeWidth={1.5} />
-          Remove logo
-        </MenuItem>
-      </MenuContent>
-    </Menu>
-  );
-}
+  const storedUrl = logoUrl(logoPath);
+  const previewUrl = logo.preview ?? storedUrl;
+  const hasLogo = Boolean(logoPath || logo.preview);
 
-/** Under the head: the remove confirm, and what the last logo action said. */
-export function LogoStatus({ logo }: { logo: LogoControl }) {
+  const fileInfo: UploadedFileInfo | null = hasLogo
+    ? {
+        name: logo.selectedMeta?.name ?? "Startup logo",
+        size: logo.selectedMeta?.size ?? null,
+        meta: storedUrl && !logo.preview ? "Uploaded" : null,
+        previewUrl,
+      }
+    : null;
+
   return (
-    <>
-      {logo.input}
+    <div className={className}>
+      <FileUpload
+        kind="image"
+        accept={LOGO_ACCEPT}
+        acceptedTypes={ACCEPTED_LOGO_TYPES}
+        maxBytes={LOGO_MAX_BYTES}
+        hint={disabled ? "Create your startup first to upload a logo." : "PNG, JPEG or WebP, up to 1 MB."}
+        file={fileInfo}
+        onSelect={logo.uploadFile}
+        onReject={logo.handleReject}
+        onRemove={logoPath ? logo.askRemove : undefined}
+        loading={logo.pending}
+        loadingLabel={logo.removing ? "Removing…" : "Uploading…"}
+        error={logo.message?.tone === "error" ? logo.message.text : null}
+        success={logo.message?.tone === "ok" ? logo.message.text : null}
+        disabled={disabled}
+        browseLabel="Add logo"
+        replaceLabel="Replace"
+        removeLabel="Remove"
+      />
+
       {logo.confirming && (
         <div
           role="group"
           aria-label="Remove the logo"
-          className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[2px] border border-rule bg-paper-board px-4 py-3 sm:ml-[112px]"
+          className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-paper border border-rule bg-paper-board px-4 py-3"
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.preventDefault();
@@ -217,22 +185,12 @@ export function LogoStatus({ logo }: { logo: LogoControl }) {
             <Button variant="quiet" size="xs" onClick={logo.cancelRemove}>
               Cancel
             </Button>
-            <Button ref={logo.confirmRef} variant="danger" size="xs" onClick={logo.remove}>
+            <Button ref={logo.confirmRef} variant="danger" size="xs" onClick={logo.confirmRemove}>
               Remove logo
             </Button>
           </span>
         </div>
       )}
-      <p
-        aria-live="polite"
-        className={cn(
-          "text-sm leading-5 sm:pl-[112px]",
-          logo.message ? "mt-3" : "sr-only",
-          logo.message?.tone === "error" ? "text-danger" : "text-ok",
-        )}
-      >
-        {logo.message?.text}
-      </p>
-    </>
+    </div>
   );
 }

@@ -1,12 +1,6 @@
-import { PageShell } from "@/components/page-shell";
-
-// Sign in, sign up, password and confirmation pages: one centred column on the
-// sheet, like every page but the homepage (DESIGN.md §6.17). Each page brings
-// its heading and form (components/auth/auth-card.tsx).
+// Thin layout: each auth route renders its own top-level <CardPage> so
+// navigating between auth pages fires <PageForm form="card" /> and cross-fades
+// the `card` <ViewTransition> cleanly over the persistent sky backdrop (DESIGN.md §8).
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <PageShell>
-      <main className="flex flex-1 flex-col sm:pt-[6vh]">{children}</main>
-    </PageShell>
-  );
+  return children;
 }

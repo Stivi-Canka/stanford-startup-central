@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useRef, useState } from "react";
@@ -163,8 +164,14 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
           {error?.message}
         </p>
         <div className="flex flex-col gap-3">
-          <button type="submit" className={authButtonClass()} aria-disabled={pending || undefined}>
-            {pending ? "Creating your account..." : "Create account"}
+          <button
+            type="submit"
+            className={authButtonClass()}
+            aria-disabled={pending || undefined}
+            aria-busy={pending || undefined}
+          >
+            {pending && <Loader2 aria-hidden="true" className="motion-safe:animate-spin" strokeWidth={1.5} />}
+            {pending ? "Creating your account…" : "Create account"}
           </button>
           <p className="text-[13px] leading-5 text-ink-3">
             We store your email and account type.{" "}

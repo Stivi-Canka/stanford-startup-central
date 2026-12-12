@@ -51,7 +51,11 @@ export function CopyLinkButton({ path, className }: { path: string; className?: 
   return (
     <span ref={wrapRef} className={cn("relative inline-flex flex-col items-start gap-2", className)}>
       <button type="button" onClick={copy} className={buttonClass({ variant: "quiet", size: "sm", className: "min-w-[8.25rem] justify-start" })}>
-        {state === "copied" ? <Check aria-hidden="true" strokeWidth={1.5} /> : <Link2 aria-hidden="true" strokeWidth={1.5} />}
+        {state === "copied" ? (
+          <Check aria-hidden="true" className="text-ok" strokeWidth={1.5} />
+        ) : (
+          <Link2 aria-hidden="true" strokeWidth={1.5} />
+        )}
         {state === "copied" ? "Link copied" : "Copy link"}
       </button>
       <span role="status" className="sr-only">

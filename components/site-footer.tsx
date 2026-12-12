@@ -4,9 +4,10 @@ import { DISCLAIMER } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 /**
- * The footer (DESIGN.md §6.19), at the foot of the sheet: a hairline, then the
- * disclaimer and a link to the privacy page in mono. The homepage has none
- * (the disclaimer is in its About panel).
+ * The footer (DESIGN.md §6.19): a 1px rule line, then the disclaimer and a
+ * Privacy link in IBM Plex Mono. Sits at the foot of paper pages (MastheadPage,
+ * and optionally inside CardPage). The homepage has none (the disclaimer is in
+ * its About panel).
  */
 export function SiteFooter({ className }: { className?: string }) {
   return (
@@ -16,7 +17,7 @@ export function SiteFooter({ className }: { className?: string }) {
         <Link
           href="/privacy"
           className={cn(
-            "-my-3 inline-flex min-h-11 w-fit items-center rounded-[2px] underline decoration-rule-strong underline-offset-[3px] transition-colors duration-120 ease-out hover:text-ink hover:decoration-gold-ink",
+            "-my-3 inline-flex min-h-11 w-fit items-center rounded-paper underline decoration-rule-strong underline-offset-[3px] transition-colors duration-120 ease-out hover:text-ink hover:decoration-gold-ink",
             FOCUS,
           )}
         >

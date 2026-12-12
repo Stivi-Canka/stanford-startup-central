@@ -82,7 +82,7 @@ export async function CatalogueResults({ searchParams }: { searchParams: Promise
     <div>
       <Announce key={catalogueHref(filters)} message={`${line}.`} />
       <ResultsLine line={line} clearHref={clearHref} />
-      <FolderGrid href={catalogueHref(filters)} className="mt-4">
+      <FolderGrid href={catalogueHref(filters)} className="mt-5">
         <ul className={FOLDER_GRID}>
           {startups.map((startup, index) => (
             <li key={startup.id}>

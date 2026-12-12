@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageShell } from "@/components/page-shell";
+import { MastheadPage } from "@/components/masthead-page";
 import { buttonClass } from "@/components/paper/button";
 import { Notice } from "@/components/paper/notice";
 
 // The site's 404, for unmatched URLs and notFound() anywhere without a closer
-// not-found file: a short message on the sheet, like every page but the
-// homepage. Next.js adds <meta name="robots" content="noindex">.
+// not-found file. Next.js adds <meta name="robots" content="noindex">.
 
 export const metadata: Metadata = {
   title: "Page not found",
@@ -15,15 +14,17 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <PageShell>
+    <MastheadPage title="Page not found" context="Error 404">
       <Notice
-        title="Page not found"
+        as="div"
+        headingLevel="h2"
+        title="There's no page at this address"
         actions={
           <>
             <Link href="/startups" className={buttonClass()}>
               Browse startups
             </Link>
-            <Link href="/" transitionTypes={["to-home"]} className={buttonClass({ variant: "secondary" })}>
+            <Link href="/" className={buttonClass({ variant: "secondary" })}>
               Go home
             </Link>
           </>
@@ -31,6 +32,6 @@ export default function NotFound() {
       >
         The link may be mistyped, or the page may have moved.
       </Notice>
-    </PageShell>
+    </MastheadPage>
   );
 }

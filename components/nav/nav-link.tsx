@@ -21,8 +21,6 @@ function currentFor(section: NavSection, path: string | null): "page" | "true" |
 
 type Props = {
   href: string;
-  /** View transition types for this navigation (["to-sheet"] from the homepage). */
-  transitionTypes?: string[];
   section: NavSection;
   className?: string;
   /** Added when this is the current section. */
@@ -30,10 +28,10 @@ type Props = {
   children: React.ReactNode;
 };
 
-function CurrentNavLink({ href, section, className, currentClassName, transitionTypes, children }: Props) {
+function CurrentNavLink({ href, section, className, currentClassName, children }: Props) {
   const current = currentFor(section, usePathname());
   return (
-    <Link href={href} transitionTypes={transitionTypes} aria-current={current} className={cn(className, current && currentClassName)}>
+    <Link href={href} aria-current={current} className={cn(className, current && currentClassName)}>
       {children}
     </Link>
   );
@@ -48,7 +46,7 @@ export function NavLink(props: Props) {
   return (
     <Suspense
       fallback={
-        <Link href={props.href} transitionTypes={props.transitionTypes} className={props.className}>
+        <Link href={props.href} className={props.className}>
           {props.children}
         </Link>
       }
@@ -58,36 +56,30 @@ export function NavLink(props: Props) {
   );
 }
 
-type SignInProps = { className?: string; transitionTypes?: string[]; children?: React.ReactNode };
+type SignInProps = { className?: string; children?: React.ReactNode };
 
-function CurrentSignInLink({ className, transitionTypes, children }: SignInProps) {
+function CurrentSignInLink({ className, children }: SignInProps) {
   const path = usePathname();
   // Come back here after signing in, except from the landing page and the auth pages.
   const back = path && path !== "/" && !path.startsWith("/auth") && path.startsWith("/") && !path.startsWith("//");
   return (
-    <Link
-      href={back ? `/auth/login?next=${encodeURIComponent(path)}` : "/auth/login"}
-      transitionTypes={transitionTypes}
-      className={className}
-    >
+    <Link href={back ? `/auth/login?next=${encodeURIComponent(path)}` : "/auth/login"} className={className}>
       {children}
     </Link>
   );
 }
 
 /** "Sign in", returning to the current page afterwards (a same-site ?next=). */
-export function SignInLink({ className, transitionTypes, children = "Sign in" }: SignInProps) {
+export function SignInLink({ className, children = "Sign in" }: SignInProps) {
   return (
     <Suspense
       fallback={
-        <Link href="/auth/login" transitionTypes={transitionTypes} className={className}>
+        <Link href="/auth/login" className={className}>
           {children}
         </Link>
       }
     >
-      <CurrentSignInLink className={className} transitionTypes={transitionTypes}>
-        {children}
-      </CurrentSignInLink>
+      <CurrentSignInLink className={className}>{children}</CurrentSignInLink>
     </Suspense>
   );
 }

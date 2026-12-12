@@ -7,12 +7,10 @@
     border-color: var(--rule);
   }
   html {
-    /* Printing keeps the paper fills, the folder stock and the gold. */
+    /* Printing keeps the paper fills, the folder stock, and the gold. */
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
-  }
-  html {
-    /* The sky, until the backdrop draws (and if it can't): the backdrop's muted colours (DESIGN.md §4). */
+    /* The sky stand-in until the WebGL/2D backdrop draws (DESIGN.md §3.4). */
     background-color: var(--sky-base);
     background-image: var(--sky-gradient);
     background-attachment: fixed;
@@ -22,25 +20,32 @@
   }
 }
 
-/* Design tokens as CSS variables, for inline styles and canvas code (DESIGN.md). */
+/* Design tokens as CSS variables, for inline styles and canvas code (DESIGN.md §3, §5). */
 :root {
+  /* Exclude the document root from View Transition snapshots so the live fixed
+     Backdrop canvas renders continuously underneath all page transitions. */
+  view-transition-name: none;
+
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
 
-  /* The Print (DESIGN.md §2). Paper surfaces are channels so Tailwind can add
-     alpha, and they take a slight tint by time of day (html[data-sky], set
-     before paint by lib/paper-tint.ts): brighter by day, warmer and dimmer at
-     night, always clearly light. */
-  --c-paper: 236 235 231;
-  --c-paper-board: 246 245 242;
-  --c-paper-back: 232 228 220;
-  --c-paper-sheet: 255 255 255;
-  --c-paper-wash: 243 242 238;
+  /* Masthead band height (includes the 64px header). Mirrors MASTHEAD_HEIGHT in lib/layout.ts. */
+  --mh: 176px;
+
+  /* Paper surface tokens (DESIGN.md §3.1) as RGB channels so Tailwind alpha modifiers
+     work cleanly. Day defaults here; night tint set via html[data-sky="night"] before paint
+     by lib/paper-tint.ts and kept synced by PaperTint. Always clearly light. */
+  --c-paper: 240 239 235;        /* #F0EFEB */
+  --c-paper-board: 248 247 244;  /* #F8F7F4 */
+  --c-paper-back: 231 228 221;   /* #E7E4DD */
+  --c-paper-sheet: 255 255 255;  /* #FFFFFF */
+  --c-paper-wash: 245 244 240;   /* #F5F4F0 */
   --paper: rgb(var(--c-paper));
   --paper-board: rgb(var(--c-paper-board));
   --paper-back: rgb(var(--c-paper-back));
   --paper-sheet: rgb(var(--c-paper-sheet));
   --paper-wash: rgb(var(--c-paper-wash));
+
   --rule: #d3cfc7;
   --rule-strong: #b7b2a9;
   --field: #7a756c;
@@ -52,51 +57,68 @@
   --danger: #a3301e;
   --ok: #3d6b3a;
 
-  /* The sky behind every page (golden hour; night below), muted like the backdrop. */
+  /* Muted sky stand-in (golden hour default; night below). */
   --sky-base: #0f1225;
-  --sky-gradient: linear-gradient(to bottom, #0f1225 0%, #131628 20%, #1b1c2f 40%, #222234 68%, #2d2937 80%, #362d32 88%, #3d3130 100%);
+  --sky-gradient: linear-gradient(
+    to bottom,
+    #0f1225 0%,
+    #131628 20%,
+    #1b1c2f 40%,
+    #222234 68%,
+    #2d2937 80%,
+    #362d32 88%,
+    #3d3130 100%
+  );
 
-  /* The faces by role (DESIGN.md §3, tailwind font-sans / font-mono). */
+  /* Font role bindings (DESIGN.md §4, Tailwind font-sans / font-mono / font-dots). */
   --font-sans: var(--font-grotesk);
   --font-mono: var(--font-plex-mono);
 }
 
-html[data-sky="night"] {
-  --c-paper: 226 222 214;
-  --c-paper-board: 237 233 226;
-  --c-paper-back: 220 215 206;
-  --c-paper-sheet: 251 249 245;
-  --c-paper-wash: 240 236 229;
-  --sky-base: #0e111e;
-  --sky-gradient: linear-gradient(to bottom, #0e111e 0%, #101320 40%, #121623 72%, #131724 100%);
+@media (min-width: 640px) {
+  :root {
+    --mh: 240px;
+  }
 }
 
+@media (min-width: 1024px) {
+  :root {
+    --mh: 280px;
+  }
+}
+
+html[data-sky="night"] {
+  --c-paper: 233 229 221;        /* #E9E5DD */
+  --c-paper-board: 242 239 233;  /* #F2EFE9 */
+  --c-paper-back: 224 219 210;   /* #E0DBD2 */
+  --c-paper-sheet: 253 251 247;  /* #FDFBF7 */
+  --c-paper-wash: 244 241 235;   /* #F4F1EB */
+  --sky-base: #0e111e;
+  --sky-gradient: linear-gradient(
+    to bottom,
+    #0e111e 0%,
+    #101320 40%,
+    #121623 72%,
+    #131724 100%
+  );
+}
 
 /*
- * Page transitions (DESIGN.md §10). The sky never moves or cuts: the backdrop
- * is one persistent element under everything (never captured, never
- * remounted), and the header is the named group "site-header", drawn above
- * everything that moves and never animated. Only the foreground changes.
- * React sets the classes from each <ViewTransition>'s enter/exit props:
- * - "to-sheet" (a link on the homepage): the homepage's text eases down and
- *   fades, its scene sinks away from the top down (a mask sweep, so no dot
- *   moves), leaving the muted sky; then the paper rises 24px and fades in with
- *   its content. About 560ms.
- * - "to-home" (a link back to the homepage): the reverse.
- * - no type (between two sheet pages): the sheet's content cross-fades in
- *   about 180ms; the paper, the sky and the header stay exactly where they are.
- *   Across layouts the two sheets pair ("sheet-swap"); inside one layout the
- *   sheet stays and its content layer swaps ("content-out", "content-in").
- * Browser history navigation (Back, Forward) skips view transitions: the page
- * changes at once, over the same sky. Without the API, or with reduced
- * motion, every change is instant.
+ * View Transitions (DESIGN.md §8).
+ * :root has view-transition-name: none, so the fixed Backdrop canvas stays live
+ * beneath the transition layer while its horizon, skyline silhouette, and palms
+ * glide in sync. Each page renders top-level named <ViewTransition>s:
+ *   site-header (z 10), masthead-text / page-content / card / home-copy (z 3),
+ *   scene (z 2), paper (z 1).
+ * <PageForm> sets html[data-vt="<from>-<to>"] inside React's layout flush
+ * (which runs inside document.startViewTransition's update callback).
+ * With prefers-reduced-motion: reduce or no API support, transitions are instant.
  */
 ::view-transition {
   pointer-events: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Anything else that is captured (the page as a whole, when it is): a quick, plain fade. */
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
@@ -104,11 +126,28 @@ html[data-sky="night"] {
     animation-timing-function: var(--ease-out);
   }
 
-  /* The header holds still, on top. */
+  /* Group stacking order and no automatic geometry morphs. */
+  ::view-transition-group(paper) {
+    animation: none;
+    z-index: 1;
+  }
+  ::view-transition-group(scene) {
+    animation: none;
+    z-index: 2;
+  }
+  ::view-transition-group(masthead-text),
+  ::view-transition-group(page-content),
+  ::view-transition-group(card),
+  ::view-transition-group(home-copy) {
+    animation: none;
+    z-index: 3;
+  }
   ::view-transition-group(site-header) {
     animation: none;
     z-index: 10;
   }
+
+  /* Header holds rock-steady on top across every navigation. */
   ::view-transition-old(site-header) {
     display: none;
   }
@@ -116,112 +155,185 @@ html[data-sky="night"] {
     animation: none;
   }
 
-  /* Between sheet pages: the content cross-fades over the paper. */
-  ::view-transition-old(.content-out) {
-    animation: vt-fade-out 120ms var(--ease-in) both;
+  /* 1. Home -> Masthead (~500ms):
+        Scene bottom edge rises to the masthead horizon (--mh) while buildings sink
+        ~14px and fade; paper rises cleanly in lockstep beneath the horizon;
+        masthead text and paper content fade up 8px. */
+  html[data-vt="home-masthead"]::view-transition-old(home-copy) {
+    animation:
+      vt-fade-out 160ms var(--ease-in) both,
+      vt-down-12 180ms var(--ease-in) both;
   }
-  ::view-transition-new(.content-in) {
-    animation: vt-fade-in 160ms var(--ease-out) 40ms both;
-  }
-
-  /* The homepage's foreground, leaving (to-sheet) and returning (to-home). */
-  ::view-transition-group(.home-scene-out),
-  ::view-transition-group(.home-copy-out),
-  ::view-transition-group(.home-scene-in),
-  ::view-transition-group(.home-copy-in) {
-    z-index: 1;
-  }
-  ::view-transition-old(.home-scene-out),
-  ::view-transition-new(.home-scene-in) {
-    /* A window onto a mask three bands tall: hidden, a soft edge, shown. Sliding
-       it sweeps the edge down the scene (leaving) or up it (returning). */
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, transparent 41.67%, #000 58.33%, #000 100%);
-    mask-image: linear-gradient(to bottom, transparent 0%, transparent 41.67%, #000 58.33%, #000 100%);
-    -webkit-mask-size: 100% 240%;
-    mask-size: 100% 240%;
+  html[data-vt="home-masthead"]::view-transition-old(scene) {
+    /* Soften the top 64px edge once the scene starts sinking so translating down
+       never exposes a hard horizontal cutoff across the header. */
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 64px, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0px, #000 64px, #000 100%);
+    -webkit-mask-size: 100% calc(100% + 64px);
+    mask-size: 100% calc(100% + 64px);
     -webkit-mask-repeat: no-repeat;
     mask-repeat: no-repeat;
+    animation: vt-scene-collapse 460ms var(--ease-out) both;
   }
-  ::view-transition-old(.home-scene-out) {
-    animation:
-      vt-scene-sink 400ms cubic-bezier(0.4, 0, 0.2, 1) both,
-      vt-fade-out 400ms var(--ease-in) both;
+  html[data-vt="home-masthead"]::view-transition-new(paper) {
+    animation: vt-paper-rise 460ms var(--ease-out) both;
   }
-  ::view-transition-new(.home-scene-in) {
-    animation:
-      vt-scene-rise 420ms var(--ease-out) 120ms both,
-      vt-fade-in 300ms var(--ease-out) 120ms both;
-  }
-  ::view-transition-old(.home-copy-out) {
-    animation:
-      vt-fade-out 180ms var(--ease-in) both,
-      vt-down-12 200ms var(--ease-in) both;
-  }
-  ::view-transition-new(.home-copy-in) {
-    animation:
-      vt-fade-in 220ms var(--ease-out) 280ms both,
-      vt-up-12 280ms var(--ease-out) 280ms both;
-  }
-
-  /* The sheet ("sheet"): between two sheet pages the old and new sheets pair
-     and cross-fade with one curve, so the identical paper doesn't change and
-     only the content fades; the frame doesn't move (no group animation). */
-  ::view-transition-group(.sheet-swap),
-  ::view-transition-group(.sheet-rise),
-  ::view-transition-group(.sheet-sink) {
-    z-index: 2;
-  }
-  ::view-transition-group(.sheet-swap) {
-    animation: none;
-  }
-  ::view-transition-old(.sheet-swap) {
-    animation: vt-fade-out 180ms var(--ease-out) both;
-  }
-  ::view-transition-new(.sheet-swap) {
-    animation: vt-fade-in 180ms var(--ease-out) both;
-  }
-  /* Chrome adds this blend with its own fade, which the fades above replace.
-     Adding the two images keeps what they share (the paper) fully opaque. */
-  ::view-transition-old(.sheet-swap),
-  ::view-transition-new(.sheet-swap) {
-    mix-blend-mode: plus-lighter;
-  }
-  /* From the homepage it rises in with its content; back to it, it sinks away. */
-  ::view-transition-new(.sheet-rise) {
+  html[data-vt="home-masthead"]::view-transition-new(masthead-text) {
     animation:
       vt-fade-in 220ms var(--ease-out) 200ms both,
-      vt-up-24 360ms var(--ease-out) 200ms both;
+      vt-up-8 260ms var(--ease-out) 200ms both;
   }
-  ::view-transition-old(.sheet-sink) {
+  html[data-vt="home-masthead"]::view-transition-new(page-content) {
     animation:
-      vt-fade-out 200ms var(--ease-in) both,
-      vt-down-16 220ms var(--ease-in) both;
+      vt-fade-in 240ms var(--ease-out) 240ms both,
+      vt-up-8 260ms var(--ease-out) 240ms both;
   }
-}
 
-/* Browser Back and Forward (no view transition): the same arrivals as plain
-   CSS animations, while html[data-arrive] is set (components/home/arrival.tsx). */
-@media (prefers-reduced-motion: no-preference) {
-  html[data-arrive="home"] .home-scene {
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, transparent 41.67%, #000 58.33%, #000 100%);
-    mask-image: linear-gradient(to bottom, transparent 0%, transparent 41.67%, #000 58.33%, #000 100%);
-    -webkit-mask-size: 100% 240%;
-    mask-size: 100% 240%;
+  /* 2. Masthead -> Home (~500ms):
+        Masthead text and content fade out fast; paper recedes down with the horizon;
+        the full scene expands from the masthead band and rises in; hero copy rises late. */
+  html[data-vt="masthead-home"]::view-transition-old(masthead-text),
+  html[data-vt="masthead-home"]::view-transition-old(page-content) {
+    animation: vt-fade-out 140ms var(--ease-in) both;
+  }
+  html[data-vt="masthead-home"]::view-transition-old(paper) {
+    animation:
+      vt-paper-sink 420ms var(--ease-out) both,
+      vt-fade-out 160ms var(--ease-in) 260ms both;
+  }
+  html[data-vt="masthead-home"]::view-transition-new(scene) {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 64px, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0px, #000 64px, #000 100%);
+    -webkit-mask-size: 100% calc(100% + 64px);
+    mask-size: 100% calc(100% + 64px);
     -webkit-mask-repeat: no-repeat;
     mask-repeat: no-repeat;
-    animation:
-      vt-scene-rise 420ms var(--ease-out) both,
-      vt-fade-in 300ms var(--ease-out) both;
+    animation: vt-scene-expand 440ms var(--ease-out) 40ms both;
   }
-  html[data-arrive="home"] .home-copy {
+  html[data-vt="masthead-home"]::view-transition-new(home-copy) {
     animation:
-      vt-fade-in 220ms var(--ease-out) 160ms both,
-      vt-up-12 280ms var(--ease-out) 160ms both;
+      vt-fade-in 220ms var(--ease-out) 240ms both,
+      vt-up-12 260ms var(--ease-out) 240ms both;
   }
-  html[data-arrive="sheet"] .sheet-frame {
+
+  /* 3. Masthead -> Masthead (~240ms):
+        Masthead backdrop and paper hold still; only title/context and content
+        cross-fade cleanly without stretching (full container width + height: auto). */
+  html[data-vt="masthead-masthead"]::view-transition-old(paper) {
+    display: none;
+  }
+  html[data-vt="masthead-masthead"]::view-transition-new(paper) {
+    animation: none;
+  }
+  html[data-vt="masthead-masthead"]::view-transition-old(masthead-text) {
+    width: 100%;
+    height: auto;
+    mix-blend-mode: plus-lighter;
+    animation: vt-fade-out 120ms var(--ease-in) both;
+  }
+  html[data-vt="masthead-masthead"]::view-transition-new(masthead-text) {
+    width: 100%;
+    height: auto;
+    mix-blend-mode: plus-lighter;
+    animation: vt-fade-in 170ms var(--ease-out) 60ms both;
+  }
+  html[data-vt="masthead-masthead"]::view-transition-old(page-content) {
+    width: 100%;
+    height: auto;
+    mix-blend-mode: plus-lighter;
+    animation: vt-fade-out 120ms var(--ease-in) both;
+  }
+  html[data-vt="masthead-masthead"]::view-transition-new(page-content) {
+    width: 100%;
+    height: auto;
+    mix-blend-mode: plus-lighter;
+    animation: vt-fade-in 180ms var(--ease-out) 60ms both;
+  }
+
+  /* 4. Masthead -> Card (~460ms):
+        Masthead text and content fade out; paper sinks with the descending horizon;
+        the compact card rises 16px into the muted sky. */
+  html[data-vt="masthead-card"]::view-transition-old(masthead-text),
+  html[data-vt="masthead-card"]::view-transition-old(page-content) {
+    animation: vt-fade-out 140ms var(--ease-in) both;
+  }
+  html[data-vt="masthead-card"]::view-transition-old(paper) {
     animation:
-      vt-fade-in 220ms var(--ease-out) both,
-      vt-up-24 360ms var(--ease-out) both;
+      vt-paper-sink 420ms var(--ease-out) both,
+      vt-fade-out 160ms var(--ease-in) 260ms both;
+  }
+  html[data-vt="masthead-card"]::view-transition-new(card) {
+    animation:
+      vt-fade-in 240ms var(--ease-out) 160ms both,
+      vt-up-16 300ms var(--ease-out) 160ms both;
+  }
+
+  /* 5. Card -> Masthead (~480ms):
+        Card fades out sinking 8px; paper rises with the horizon to --mh;
+        masthead text and page content fade up 8px. */
+  html[data-vt="card-masthead"]::view-transition-old(card) {
+    animation:
+      vt-fade-out 160ms var(--ease-in) both,
+      vt-down-8 180ms var(--ease-in) both;
+  }
+  html[data-vt="card-masthead"]::view-transition-new(paper) {
+    animation: vt-paper-rise 420ms var(--ease-out) 40ms both;
+  }
+  html[data-vt="card-masthead"]::view-transition-new(masthead-text) {
+    animation:
+      vt-fade-in 200ms var(--ease-out) 180ms both,
+      vt-up-8 240ms var(--ease-out) 180ms both;
+  }
+  html[data-vt="card-masthead"]::view-transition-new(page-content) {
+    animation:
+      vt-fade-in 220ms var(--ease-out) 220ms both,
+      vt-up-8 260ms var(--ease-out) 220ms both;
+  }
+
+  /* 6. Home -> Card (~460ms):
+        Hero copy fades down 12px; full scene dissolves into the muted backdrop sky;
+        compact card fades in rising 16px. */
+  html[data-vt="home-card"]::view-transition-old(home-copy) {
+    animation:
+      vt-fade-out 160ms var(--ease-in) both,
+      vt-down-12 180ms var(--ease-in) both;
+  }
+  html[data-vt="home-card"]::view-transition-old(scene) {
+    animation: vt-fade-out 360ms var(--ease-out) both;
+  }
+  html[data-vt="home-card"]::view-transition-new(card) {
+    animation:
+      vt-fade-in 240ms var(--ease-out) 160ms both,
+      vt-up-16 300ms var(--ease-out) 160ms both;
+  }
+
+  /* 7. Card -> Home (~500ms):
+        Card fades out sinking 8px; full scene fades in; hero copy rises 12px. */
+  html[data-vt="card-home"]::view-transition-old(card) {
+    animation:
+      vt-fade-out 160ms var(--ease-in) both,
+      vt-down-8 180ms var(--ease-in) both;
+  }
+  html[data-vt="card-home"]::view-transition-new(scene) {
+    animation: vt-fade-in 360ms var(--ease-out) 80ms both;
+  }
+  html[data-vt="card-home"]::view-transition-new(home-copy) {
+    animation:
+      vt-fade-in 220ms var(--ease-out) 240ms both,
+      vt-up-12 260ms var(--ease-out) 240ms both;
+  }
+
+  /* 8. Card -> Card (~240ms):
+        Sky holds steady; cards cross-fade cleanly in place with no size morph. */
+  html[data-vt="card-card"]::view-transition-old(card) {
+    width: 100%;
+    height: auto;
+    animation: vt-fade-out 120ms var(--ease-in) both;
+  }
+  html[data-vt="card-card"]::view-transition-new(card) {
+    width: 100%;
+    height: auto;
+    animation: vt-fade-in 180ms var(--ease-out) 60ms both;
   }
 }
 
@@ -230,6 +342,8 @@ html[data-sky="night"] {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 }
 
@@ -243,9 +357,9 @@ html[data-sky="night"] {
     opacity: 0;
   }
 }
-@keyframes vt-up-24 {
+@keyframes vt-up-8 {
   from {
-    transform: translateY(24px);
+    transform: translateY(8px);
   }
 }
 @keyframes vt-up-12 {
@@ -253,9 +367,14 @@ html[data-sky="night"] {
     transform: translateY(12px);
   }
 }
-@keyframes vt-down-16 {
-  to {
+@keyframes vt-up-16 {
+  from {
     transform: translateY(16px);
+  }
+}
+@keyframes vt-down-8 {
+  to {
+    transform: translateY(8px);
   }
 }
 @keyframes vt-down-12 {
@@ -263,23 +382,62 @@ html[data-sky="night"] {
     transform: translateY(12px);
   }
 }
-@keyframes vt-scene-sink {
-  from {
-    -webkit-mask-position: 0 100%;
-    mask-position: 0 100%;
+@keyframes vt-scene-collapse {
+  0% {
+    -webkit-mask-position: 0 -64px;
+    mask-position: 0 -64px;
+    clip-path: inset(0 0 0% 0);
+    transform: translateY(0);
+    opacity: 1;
   }
-  to {
-    -webkit-mask-position: 0 0%;
-    mask-position: 0 0%;
+  15% {
+    -webkit-mask-position: 0 0px;
+    mask-position: 0 0px;
+  }
+  45% {
+    opacity: 0.9;
+  }
+  100% {
+    -webkit-mask-position: 0 0px;
+    mask-position: 0 0px;
+    clip-path: inset(0 0 calc(100% - var(--mh) + 12px) 0);
+    transform: translateY(12px);
+    opacity: 0;
   }
 }
-@keyframes vt-scene-rise {
+@keyframes vt-scene-expand {
+  0% {
+    -webkit-mask-position: 0 0px;
+    mask-position: 0 0px;
+    clip-path: inset(0 0 calc(100% - var(--mh) + 12px) 0);
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  85% {
+    -webkit-mask-position: 0 0px;
+    mask-position: 0 0px;
+  }
+  100% {
+    -webkit-mask-position: 0 -64px;
+    mask-position: 0 -64px;
+    clip-path: inset(0 0 0% 0);
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes vt-paper-rise {
   from {
-    -webkit-mask-position: 0 0%;
-    mask-position: 0 0%;
+    clip-path: inset(calc(100svh - var(--mh)) 0 0 0);
   }
   to {
-    -webkit-mask-position: 0 100%;
-    mask-position: 0 100%;
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes vt-paper-sink {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(calc(100svh - var(--mh)) 0 0 0);
   }
 }

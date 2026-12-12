@@ -2,34 +2,38 @@
 
 import { useEffect } from "react";
 import { PAPER_FONT_VARS } from "@/lib/fonts";
+import { SITE_NAME } from "@/lib/site";
 
-// The last-resort error page, shown when the root layout itself fails. It
-// replaces the whole document, so it brings everything it needs: the faces
-// (next/font, as CSS variables on <html>) and its own inline styles: the
-// backdrop's muted night as a still CSS dot field (no canvas) with a paper
-// sheet on it (DESIGN.md §1, §4). It never shows the error itself.
+// Last-resort error screen shown when the root layout itself fails. Replaces
+// the whole document, so it carries its own self-contained CSS matching the M1
+// CardPage visual tokens (DESIGN.md §2.3, §3, §5): muted night CSS sky +
+// halftone dots behind a centered compact board-stock card (`#f2efe9`, 2px
+// paper radius, `shadow-card`, 6px control buttons). Never exposes raw errors.
 
 const CSS = `
   .ge-body { margin: 0; min-height: 100svh; display: flex; align-items: center; justify-content: center;
-    padding: 64px 20px; box-sizing: border-box; color: #1c1b19; color-scheme: dark;
+    padding: 48px 20px; box-sizing: border-box; color: #1c1b19; color-scheme: dark;
     background-color: #0e111e;
     background-image: radial-gradient(circle at 4px 4px, rgb(150 165 210 / 0.1) 1px, transparent 1.5px),
       linear-gradient(180deg, #0e111e 0%, #101320 40%, #121623 72%, #131724 100%);
     background-size: 8px 8px, 100% 100%;
     font: 15px/22px var(--font-grotesk), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-  .ge-card { width: 100%; max-width: 480px; box-sizing: border-box; padding: 32px; border-radius: 2px;
-    background: #fff; color-scheme: light; box-shadow: 0 24px 64px -24px rgb(0 0 0 / 0.6); }
-  .ge-title { margin: 0; font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.02em; color: #1c1b19; }
-  .ge-text { margin: 12px 0 0; color: #56524b; }
+  .ge-card { width: 100%; max-width: 440px; box-sizing: border-box; padding: 32px; border-radius: 2px;
+    background: #f2efe9; color: #1c1b19; color-scheme: light;
+    box-shadow: 0 1px 1px rgb(2 3 8 / 0.28), 0 4px 12px -4px rgb(2 3 8 / 0.36), 0 28px 64px -24px rgb(2 3 8 / 0.72); }
+  .ge-title { margin: 0; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.02em; color: #1c1b19; }
+  .ge-text { margin: 10px 0 0; color: #56524b; }
   .ge-actions { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 12px; }
   .ge-button { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 16px;
     box-sizing: border-box; border-radius: 6px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
     text-decoration: none; transition: background-color 120ms ease-out; }
-  .ge-primary { border: 0; background: #1c1b19; color: #f3f1ec; }
+  .ge-primary { border: 0; background: #1c1b19; color: #f2efe9; }
   .ge-primary:hover { background: #33312d; }
+  .ge-primary:active { background: #0e0d0c; }
   .ge-secondary { border: 1px solid #1c1b19; background: transparent; color: #1c1b19; }
   .ge-secondary:hover { background: rgb(28 27 25 / 0.05); }
+  .ge-secondary:active { background: rgb(28 27 25 / 0.10); }
   .ge-button:focus-visible { outline: 2px solid #7a5a12; outline-offset: 2px; }
   @media (pointer: coarse) { .ge-button { height: 44px; } }
   @media (max-width: 639px) { .ge-card { padding: 24px; } }
@@ -44,7 +48,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
   return (
     <html lang="en" className={PAPER_FONT_VARS}>
       <head>
-        <title>Something went wrong | Stanford Startup Central</title>
+        <title>Something went wrong | {SITE_NAME}</title>
         <meta name="robots" content="noindex" />
         <style>{CSS}</style>
       </head>
@@ -52,13 +56,13 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
         <main className="ge-card">
           <div role="alert">
             <h1 className="ge-title">Something went wrong</h1>
-            <p className="ge-text">Stanford Startup Central couldn&apos;t load this page.</p>
+            <p className="ge-text">{SITE_NAME} couldn&apos;t load this page.</p>
           </div>
           <div className="ge-actions">
             <button type="button" className="ge-button ge-primary" onClick={() => retry()}>
               Try again
             </button>
-            {/* A full page load, not a client navigation: the app around this page failed. */}
+            {/* Full page load, not a client navigation: the root layout failed. */}
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a href="/" className="ge-button ge-secondary">
               Go home

@@ -1,10 +1,11 @@
 import { cn } from "@/lib/utils";
 
 /**
- * The column every auth page sits in, centred on the sheet (DESIGN.md §6.17):
- * the page's heading, an optional line of context, the form, and a footer row
- * of links. Forms are 400px wide, messages 480. No server-only imports, so
- * client forms can render it too.
+ * Inner content frame for auth pages inside <CardPage> (DESIGN.md §2.3, §6.2):
+ * page heading, optional context copy, form or actions, and a hairlined footer
+ * of secondary links. CardPage owns the outer paper card, shadow, padding, and
+ * responsive max-width (`sm` 440px / `md` 520px / `lg` 640px). No server-only
+ * imports, so client forms can render it directly.
  */
 export function AuthCard({
   title,
@@ -12,6 +13,8 @@ export function AuthCard({
   description,
   children,
   footer,
+  // Kept for backwards compatibility; outer card width is governed by <CardPage maxWidth>.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   size = "form",
   className,
 }: {
@@ -21,20 +24,20 @@ export function AuthCard({
   description?: React.ReactNode;
   children?: React.ReactNode;
   footer?: React.ReactNode;
-  /** "form" (400px) or "message" (480px). */
+  /** @deprecated Width is now controlled by <CardPage maxWidth="sm" | "md" | "lg">. */
   size?: "form" | "message";
   className?: string;
 }) {
   return (
-    <div className={cn("mx-auto w-full text-ink", size === "form" ? "max-w-[400px]" : "max-w-[480px]", className)}>
+    <div className={cn("w-full text-ink", className)}>
       <h1
         id={titleId}
         tabIndex={titleId ? -1 : undefined}
-        className="text-[30px] font-bold leading-[34px] tracking-[-0.02em] text-ink focus:outline-none sm:text-[32px] sm:leading-[38px]"
+        className="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-ink focus:outline-none sm:text-[30px] sm:leading-[34px]"
       >
         {title}
       </h1>
-      {description && <div className="mt-3 space-y-2 text-[15px] leading-[22px] text-ink-2">{description}</div>}
+      {description && <div className="mt-2.5 space-y-2 text-[15px] leading-[22px] text-ink-2">{description}</div>}
       {children && <div className="mt-6">{children}</div>}
       {footer && (
         <div className="mt-6 flex flex-col gap-2 border-t border-rule pt-5 text-sm leading-5 text-ink-2">{footer}</div>
@@ -46,7 +49,7 @@ export function AuthCard({
 /**
  * The honest note under "Check your email": confirmation and reset emails come
  * from Supabase's built-in email service, which only delivers to a small set
- * of addresses. Change this note when the site sends its own email.
+ * of addresses. Update when custom SMTP is configured.
  */
 export function EmailDeliveryNote({ className }: { className?: string }) {
   return (

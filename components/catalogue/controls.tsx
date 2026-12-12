@@ -22,24 +22,24 @@ import {
 import { SECTORS, STAGES, sectorLabel, stageLabel, type Sector, type Stage } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 
-// The catalogue's one quiet filter row (DESIGN.md §6.6): the search, which
-// filters as you type, the Sector and Stage menus and the Raising toggle. The
-// sort sits on the results line (SortMenu). Every view has a shareable URL
-// (lib/catalogue.ts); without JavaScript the search is a GET form and Raising
-// is a link, and the menus need the script.
+// The catalogue's one quiet filter row (DESIGN.md §6): search-as-you-type,
+// Sector and Stage menus, the gold Raising toggle, and an optional right-side
+// action slot ("Add your startup") aligned on the 1200px grid. The sort sits
+// on the results line (SortMenu). Every view has a shareable URL; without
+// JavaScript the search is a GET form and Raising is a link.
 
-/** The controls for the current URL. Reads search params, so render it inside <Suspense>. */
-export function CatalogueControls() {
+/** The controls for the current URL. Reads search params, so render inside <Suspense>. */
+export function CatalogueControls({ action }: { action?: React.ReactNode }) {
   const filters = parseCatalogueSearch(useSearchParams());
-  return <ControlsLayout filters={filters} />;
+  return <ControlsLayout filters={filters} action={action} />;
 }
 
 /** The same controls with nothing selected: the static fallback while the URL is read. */
-export function CatalogueControlsFallback() {
-  return <ControlsLayout filters={DEFAULT_FILTERS} />;
+export function CatalogueControlsFallback({ action }: { action?: React.ReactNode }) {
+  return <ControlsLayout filters={DEFAULT_FILTERS} action={action} />;
 }
 
-function ControlsLayout({ filters }: { filters: CatalogueFilters }) {
+function ControlsLayout({ filters, action }: { filters: CatalogueFilters; action?: React.ReactNode }) {
   const href = catalogueHref(filters);
   // After "Clear filters", the link that had focus may be gone: continue from the search field.
   useEffect(() => {
@@ -47,7 +47,7 @@ function ControlsLayout({ filters }: { filters: CatalogueFilters }) {
   }, [href]);
 
   return (
-    <div className="mt-10 flex flex-col gap-3 lg:flex-row lg:items-center">
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
       <SearchBox filters={filters} />
       <div className="-mx-5 flex items-center gap-2 overflow-x-auto px-5 pb-1 sm:-mx-8 sm:px-8 lg:mx-0 lg:overflow-visible lg:px-0 lg:pb-0">
         <FilterMenu
@@ -66,6 +66,7 @@ function ControlsLayout({ filters }: { filters: CatalogueFilters }) {
         />
         <RaisingLink filters={filters} />
       </div>
+      {action ? <div className="flex shrink-0 items-center lg:ml-auto">{action}</div> : null}
     </div>
   );
 }
@@ -106,7 +107,7 @@ function FilterMenu<T extends string>({
   );
 }
 
-/** Raising: outlined when off, the gold Raising label when on. A link, so it works without JavaScript. */
+/** Raising: outlined when off, solid gold Raising fill when on. A link, so it works without JavaScript. */
 function RaisingLink({ filters }: { filters: CatalogueFilters }) {
   const on = filters.raising;
   return (
@@ -115,12 +116,14 @@ function RaisingLink({ filters }: { filters: CatalogueFilters }) {
       scroll={false}
       aria-current={on ? "true" : undefined}
       className={cn(
-        "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border px-3 text-[15px] font-semibold transition-colors duration-120 ease-out [@media(pointer:coarse)]:h-11",
-        on ? "border-gold bg-gold text-ink hover:border-gold-ink" : "border-field bg-paper-sheet text-ink-2 hover:border-ink-2 hover:text-ink",
+        "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-control border px-3 text-[15px] font-semibold transition-colors duration-120 ease-out [@media(pointer:coarse)]:h-11",
+        on
+          ? "border-gold bg-gold text-ink hover:border-gold-ink active:bg-gold/90"
+          : "border-field bg-paper-sheet text-ink-2 hover:border-ink-2 hover:text-ink active:bg-paper-wash",
         FOCUS,
       )}
     >
-      {on && <Check aria-hidden="true" className="-ml-0.5 h-3.5 w-3.5" strokeWidth={2} />}
+      {on && <Check aria-hidden="true" className="-ml-0.5 h-3.5 w-3.5" strokeWidth={1.5} />}
       <span className="sr-only">Only startups that are </span>
       Raising
     </Link>
@@ -207,7 +210,7 @@ function SearchBox({ filters }: { filters: CatalogueFilters }) {
         event.preventDefault();
         apply(value, "push");
       }}
-      className="relative w-full lg:max-w-[420px]"
+      className="relative w-full lg:max-w-[400px] lg:flex-1"
     >
       <label htmlFor={inputId} className="sr-only">
         Search startups

@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useActionState, useId, useTransition } from "react";
 import { setNewPassword, type AccountFormState } from "@/app/actions/account";
 import { PasswordInput } from "@/components/auth/password-input";
@@ -70,8 +71,14 @@ export function UpdatePasswordForm() {
       <p id={errorId} aria-live="polite" className={authErrorClass(error)}>
         {error}
       </p>
-      <button type="submit" className={authButtonClass()} aria-disabled={pending || undefined}>
-        {pending ? "Saving..." : "Save new password"}
+      <button
+        type="submit"
+        className={authButtonClass()}
+        aria-disabled={pending || undefined}
+        aria-busy={pending || undefined}
+      >
+        {pending && <Loader2 aria-hidden="true" className="motion-safe:animate-spin" strokeWidth={1.5} />}
+        {pending ? "Saving…" : "Save new password"}
       </button>
     </form>
   );

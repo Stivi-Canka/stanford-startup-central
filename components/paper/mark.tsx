@@ -3,9 +3,9 @@ import { emblemDots } from "./emblem-dots";
 import { logoUrl } from "@/lib/logos";
 import { cn } from "@/lib/utils";
 
-// A startup's mark (DESIGN.md §6.13): its uploaded logo in a white frame over
-// a soft, blurred copy of itself, or its emblem, a mirror-symmetric halftone
-// drawn from its id in ink and gold. Square, `size` px. Pure markup: no client JS.
+// A startup's mark (DESIGN.md): its uploaded logo in a white 2px-radius frame
+// over a soft, blurred copy of itself, or its emblem, a mirror-symmetric
+// halftone drawn from its id in ink and gold. Square, `size` px. Pure markup.
 
 const VIEW = 110; // emblemDots draws on an 11 x 11 grid of 10-unit cells
 
@@ -25,9 +25,11 @@ export type StartupMarkProps = {
   className?: string;
 };
 
-const FRAME = "relative inline-block shrink-0 overflow-hidden rounded-[2px] bg-paper-sheet";
+const FRAME = "relative inline-block shrink-0 overflow-hidden rounded-paper bg-paper-sheet";
 /** The frame's 1px rule border, drawn over the content so the blurred copy can't cover it. */
-const EDGE = <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[2px] ring-1 ring-inset ring-rule" />;
+const EDGE = (
+  <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-paper ring-1 ring-inset ring-rule" />
+);
 
 export function StartupMark({ id, name, logoPath, src, size = 72, priority, className }: StartupMarkProps) {
   const url = src ?? logoUrl(logoPath);

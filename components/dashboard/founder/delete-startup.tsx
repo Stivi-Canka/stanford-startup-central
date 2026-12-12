@@ -66,7 +66,7 @@ export function DeleteStartup({ name, className }: { name: string; className?: s
                 close();
               }
             }}
-            className="max-w-[640px] space-y-4 rounded-[2px] border border-danger/40 bg-paper-sheet p-5"
+            className="max-w-[640px] space-y-4 rounded-paper border border-danger/40 bg-paper-sheet p-5"
           >
             <p className="text-[15px] leading-[22px] text-ink">
               This deletes {shownName}, its updates and its logo, and takes it out of everyone&apos;s follows. It can&apos;t be undone.
@@ -94,8 +94,14 @@ export function DeleteStartup({ name, className }: { name: string; className?: s
               )}
             </Field>
             <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" variant="danger" disabled={pending || (hydrated && !matches)}>
-                {pending ? "Deleting…" : "Delete startup"}
+              <Button
+                type="submit"
+                variant="danger"
+                loading={pending}
+                loadingLabel="Deleting…"
+                disabled={hydrated && !matches}
+              >
+                Delete startup
               </Button>
               <Button variant="quiet" disabled={pending} onClick={close} className={cn(pending && "invisible")}>
                 Cancel

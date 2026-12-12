@@ -1,12 +1,13 @@
 // The backdrop's WebGL renderer: the field pass (one texel per dot) into a
 // texture, then the muted dot pass to the canvas (shaders.ts). Sizes follow
 // the homepage's renderer exactly (components/skyline/renderer.ts), so the
-// dots fall on the same grid.
+// dots fall on the same grid. In settled masthead form, both passes scissor
+// to the masthead band [0, H] to save fragment work.
 
 import { createContext, maxCanvasSide, type GL } from "@/components/skyline/renderer";
 import { VERT } from "@/components/skyline/shaders";
 import { cappedDpr } from "@/components/skyline/still";
-import type { PlacedPalm, Vec4 } from "./layout";
+import type { PlacedPalm, SkylinePose, Vec4 } from "./layout";
 import { GAIN, paperAt, type Mute } from "./palette";
 import { BACKDROP_DRAW_FRAG, backdropFieldFrag, MAX_BACKDROP_PALMS } from "./shaders";
 
@@ -18,17 +19,44 @@ export type BackdropFrame = {
   day: number;
   /** The palms' sway clock, s (already slowed). */
   time: number;
+  /** Horizon y from top of viewport, CSS px. */
+  horizon: number;
+  /** Faint halftone Stanford skyline silhouette standing on the horizon. */
+  skyline: SkylinePose;
   palms: PlacedPalm[];
+  /** Palm silhouette lift: 0 on home, ~0.62 on masthead, 1 on card. */
+  palmLift: number;
+  /** 1 in masthead form (calms golden-hour lower-left text zone), 0 elsewhere. */
+  mastheadCalm: number;
   /** Moon x, y and sun x, y (CSS px), for the palms' rims. */
   lights: Vec4;
   /** Golden hour's sun: x, y, radius (CSS px). */
   sun: [number, number, number];
   mute: Mute;
+  /** Optional masthead band bottom in CSS px; when set, scissor both passes to [0, scissorBottom]. */
+  scissorBottom?: number | null;
 };
 
 export type BackdropSize = { w: number; h: number; dpr: number; cellPx: number; cell: number; cols: number; rows: number };
 
-const FIELD_UNIFORMS = ["uCell", "uSize", "uDay", "uSun", "uGlow", "uTime", "uPalmId", "uPalmAt", "uPalmCount", "uLights"];
+const FIELD_UNIFORMS = [
+  "uCell",
+  "uSize",
+  "uHorizon",
+  "uDay",
+  "uSun",
+  "uGlow",
+  "uTime",
+  "uPalmId",
+  "uPalmAt",
+  "uPalmDepth",
+  "uPalmCount",
+  "uPalmLift",
+  "uCalm",
+  "uLights",
+  "uSkyline",
+  "uSkylineFade",
+];
 const DRAW_UNIFORMS = ["uField", "uGrid", "uCellPx", "uHeight", "uBg", "uGain", "uMute", "uInk"];
 
 export class BackdropRenderer {
@@ -47,6 +75,7 @@ export class BackdropRenderer {
   private attached = false;
   private palmId = new Float32Array(MAX_BACKDROP_PALMS * 4);
   private palmAt = new Float32Array(MAX_BACKDROP_PALMS * 4);
+  private palmDepth = new Float32Array(MAX_BACKDROP_PALMS);
 
   /** A renderer, or null without WebGL or if setup fails. `light`: one sample per dot instead of four. */
   static create(canvas: HTMLCanvasElement, light: boolean): BackdropRenderer | null {
@@ -126,13 +155,28 @@ export class BackdropRenderer {
     if (gl.isContextLost()) return;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
 
-    // Pass 1: the sky and the palms, one texel per dot.
+    const scissored = frame.scissorBottom != null && frame.scissorBottom < size.h;
+    const bandPx = scissored
+      ? Math.min(gl.drawingBufferHeight, Math.ceil((frame.scissorBottom! / size.h) * gl.drawingBufferHeight) + size.cellPx)
+      : gl.drawingBufferHeight;
+    const bandRows = scissored ? Math.min(size.rows, Math.floor(bandPx / size.cellPx) + 1) : size.rows;
+
+    // Pass 1: sky, faint Stanford skyline silhouette, and palms, one texel per dot.
+    // Note: FBO row 0 (bottom in GL coords) stores screen top y = 0, so scissoring
+    // rows [0, bandRows) renders only the masthead band.
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.viewport(0, 0, size.cols, size.rows);
+    if (scissored) {
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0, 0, size.cols, bandRows);
+    } else {
+      gl.disable(gl.SCISSOR_TEST);
+    }
     this.use(this.field);
     const f = this.field.u;
     gl.uniform1f(f.uCell, size.cell);
     gl.uniform2f(f.uSize, size.w, size.h);
+    gl.uniform1f(f.uHorizon, frame.horizon);
     gl.uniform1f(f.uDay, Math.min(1, Math.max(0, frame.day)));
     gl.uniform3f(f.uSun, frame.sun[0], frame.sun[1], frame.sun[2]);
     gl.uniform1f(f.uGlow, frame.mute.glow);
@@ -140,20 +184,38 @@ export class BackdropRenderer {
     const palms = frame.palms.slice(0, MAX_BACKDROP_PALMS);
     this.palmId.fill(0);
     this.palmAt.fill(0);
+    this.palmDepth.fill(0);
     palms.forEach((p, i) => {
       this.palmId.set(p.id, i * 4);
       this.palmAt.set(p.at, i * 4);
+      this.palmDepth[i] = p.depth;
     });
     gl.uniform4fv(f.uPalmId, this.palmId);
     gl.uniform4fv(f.uPalmAt, this.palmAt);
+    gl.uniform1fv(f.uPalmDepth, this.palmDepth);
     gl.uniform1f(f.uPalmCount, palms.length);
+    gl.uniform1f(f.uPalmLift, frame.palmLift);
+    gl.uniform1f(f.uCalm, frame.mastheadCalm);
     gl.uniform4f(f.uLights, frame.lights[0], frame.lights[1], frame.lights[2], frame.lights[3]);
+    gl.uniform4f(f.uSkyline, frame.skyline.cx, frame.skyline.y, frame.skyline.scale, frame.skyline.alpha);
+    gl.uniform2f(f.uSkylineFade, frame.skyline.fadeLeft[0], frame.skyline.fadeLeft[1]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // Pass 2: the muted dots, at full resolution. The drawing buffer can be
     // smaller than the canvas if the browser had to cap it.
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    const bg = paperAt(frame.mute, frame.day);
+    if (scissored) {
+      // Fast-clear below the masthead band to the dark sky paper, then shade only [0, H].
+      gl.disable(gl.SCISSOR_TEST);
+      gl.clearColor(bg[0], bg[1], bg[2], 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0, gl.drawingBufferHeight - bandPx, gl.drawingBufferWidth, bandPx);
+    } else {
+      gl.disable(gl.SCISSOR_TEST);
+    }
     this.use(this.draw);
     const d = this.draw.u;
     gl.activeTexture(gl.TEXTURE0);
@@ -162,11 +224,12 @@ export class BackdropRenderer {
     gl.uniform2f(d.uGrid, size.cols, size.rows);
     gl.uniform1f(d.uCellPx, size.cellPx);
     gl.uniform1f(d.uHeight, gl.drawingBufferHeight);
-    gl.uniform3f(d.uBg, ...paperAt(frame.mute, frame.day));
+    gl.uniform3f(d.uBg, bg[0], bg[1], bg[2]);
     gl.uniform1f(d.uGain, GAIN);
     gl.uniform3f(d.uMute, frame.mute.sat, frame.mute.lift, frame.mute.knee);
     gl.uniform2f(d.uInk, frame.mute.inkLo, frame.mute.inkHi);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (scissored) gl.disable(gl.SCISSOR_TEST);
   }
 
   /** Waits for the GPU to finish (one pixel read back): for the ?debug=sky timing only. */

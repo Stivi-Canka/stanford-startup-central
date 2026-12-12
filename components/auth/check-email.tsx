@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, useSyncExternalStore } from "react";
 import { AuthCard, EmailDeliveryNote } from "@/components/auth/auth-card";
@@ -103,10 +104,12 @@ export function CheckEmail() {
             type="button"
             className={authButtonClass("secondary")}
             aria-disabled={sending || undefined}
+            aria-busy={sending || undefined}
             aria-describedby={statusId}
             onClick={() => resend(pending.email, pending.next, true)}
           >
-            {sending ? "Sending..." : "Resend the email"}
+            {sending && <Loader2 aria-hidden="true" className="motion-safe:animate-spin" strokeWidth={1.5} />}
+            {sending ? "Sending…" : "Resend the email"}
           </button>
           {statusLine}
           <EmailDeliveryNote />
@@ -161,8 +164,14 @@ export function CheckEmail() {
           )}
         </Field>
         {statusLine}
-        <button type="submit" className={authButtonClass()} aria-disabled={sending || undefined}>
-          {sending ? "Sending..." : "Resend the email"}
+        <button
+          type="submit"
+          className={authButtonClass()}
+          aria-disabled={sending || undefined}
+          aria-busy={sending || undefined}
+        >
+          {sending && <Loader2 aria-hidden="true" className="motion-safe:animate-spin" strokeWidth={1.5} />}
+          {sending ? "Sending…" : "Resend the email"}
         </button>
         <EmailDeliveryNote />
       </form>

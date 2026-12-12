@@ -5,17 +5,18 @@ import { deleteUpdate, postUpdate, saveUpdate } from "@/app/dashboard/startup/up
 import type { ActionState } from "@/components/dashboard/founder/startup-model";
 import { normalizeBody, type UpdateFormState } from "@/components/dashboard/founder/update-model";
 import { Button } from "@/components/paper/button";
+import { EmptyState } from "@/components/paper/empty";
 import { Field, Input, Textarea } from "@/components/paper/field";
-import { BODY, H2, H3, META } from "@/components/paper/tokens";
+import { useToast } from "@/components/paper/toast";
+import { BODY, H3, META } from "@/components/paper/tokens";
 import { charLength, formatDate } from "@/lib/startups";
 import { UPDATE_BODY_MAX, UPDATE_TITLE_MAX, wasEdited } from "@/lib/updates";
 import { cn } from "@/lib/utils";
 import { submitWithoutReset, useFocusFirstError } from "./fields";
 
-// The sheet's Updates (DESIGN.md §6.11): the composer on folder stock, then
-// the founder's updates as the dossier lists them, each with Edit (the row
-// turns into its form) and Delete (with an inline confirm). The actions answer
-// with a state, so nothing here reloads the page or drops unsaved record edits.
+// Founder's Updates tab (DESIGN.md): composer on board stock, then the
+// founder's updates newest first, each with inline Edit and Delete confirm.
+// Actions answer with state rather than redirecting so interactions stay fluid.
 
 export type EditorUpdate = { id: string; title: string; body: string; created_at: string; updated_at: string };
 
@@ -25,34 +26,42 @@ const idle: ActionState = { status: "idle" };
 const titleLength = (value: string) => charLength(value.replace(/\s+/g, " ").trim());
 const bodyLength = (value: string) => charLength(normalizeBody(value));
 
-/** The date column of a row, as the dossier has it. From 560px of sheet the date takes its own column. */
-const ROW = "grid scroll-mt-24 gap-1.5 border-b border-rule py-5 [@container(min-width:560px)]:grid-cols-[120px_minmax(0,1fr)] [@container(min-width:560px)]:gap-4";
+/** The date column of a row, as the dossier has it. From 560px the date takes its own column. */
+const ROW =
+  "grid scroll-mt-24 gap-1.5 border-b border-rule py-5 sm:grid-cols-[120px_minmax(0,1fr)] sm:gap-4";
 
 export function UpdatesSection({
   enabled,
   updates,
   total,
   failed,
+  className,
 }: {
   /** False until the startup exists: the composer is shown, disabled. */
   enabled: boolean;
   updates: EditorUpdate[];
   total: number;
   failed?: boolean;
+  className?: string;
 }) {
   const headingId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
+
   return (
-    <section aria-labelledby={headingId} className="pt-12">
-      <h2 id={headingId} ref={headingRef} tabIndex={-1} className={cn(H2, "outline-none")}>
+    <section aria-labelledby={headingId} className={cn("min-w-0", className)}>
+      <h2 id={headingId} ref={headingRef} tabIndex={-1} className="sr-only outline-none">
         Updates
       </h2>
       <Composer disabled={!enabled} />
       {enabled &&
         (failed ? (
-          <p className="mt-6 border-t border-rule pt-4 text-[15px] text-ink-2">Couldn&apos;t load your updates. Reload the page to try again.</p>
+          <div role="alert" className="mt-8 border-t border-rule pt-8">
+            <EmptyState message="Couldn't load your updates. Reload the page to try again." />
+          </div>
         ) : updates.length === 0 ? (
-          <p className="mt-6 border-t border-rule pt-4 text-[15px] text-ink-2">No updates yet.</p>
+          <div className="mt-8 border-t border-rule pt-8">
+            <EmptyState message="No updates yet. Post your first progress update above." />
+          </div>
         ) : (
           <UpdatesList updates={updates} total={total} headingRef={headingRef} />
         ))}
@@ -61,6 +70,7 @@ export function UpdatesSection({
 }
 
 function Composer({ disabled }: { disabled: boolean }) {
+  const { toast } = useToast();
   const [state, formAction, pending] = useActionState(postUpdate, idleUpdate);
   const ids = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -69,7 +79,7 @@ function Composer({ disabled }: { disabled: boolean }) {
   const [posted, setPosted] = useState(false);
   useFocusFirstError(formRef, state);
 
-  // Posted: clear the composer and say so for 3 seconds.
+  // Posted: clear the composer and announce briefly.
   const [seen, setSeen] = useState(state);
   if (seen !== state) {
     setSeen(state);
@@ -81,9 +91,10 @@ function Composer({ disabled }: { disabled: boolean }) {
   }
   useEffect(() => {
     if (!posted) return;
+    toast({ message: "Update posted.", tone: "ok" });
     const timer = window.setTimeout(() => setPosted(false), 3000);
     return () => window.clearTimeout(timer);
-  }, [posted]);
+  }, [posted, toast]);
 
   const errors = state.status === "error" ? (state.errors ?? {}) : {};
   const formError = state.status === "error" && !errors.title && !errors.body ? state.message : null;
@@ -95,11 +106,15 @@ function Composer({ disabled }: { disabled: boolean }) {
       onSubmit={submitWithoutReset(formAction)}
       noValidate
       aria-busy={pending || undefined}
-      className="mt-5 rounded-[2px] border border-rule bg-paper-board p-5"
+      className="rounded-paper border border-rule-strong bg-paper-board p-5"
     >
       <fieldset disabled={disabled} className="min-w-0 space-y-4">
         <legend className="sr-only">New update</legend>
-        {disabled && <p className="text-[15px] leading-[22px] text-ink-2">Create your startup first to add a logo and post updates.</p>}
+        {disabled && (
+          <p className="text-[15px] leading-[22px] text-ink-2">
+            Create your startup on the Startup tab first to post updates.
+          </p>
+        )}
         <Field id={`${ids}-title`} label="New update" count={titleLength(title)} max={UPDATE_TITLE_MAX} error={errors.title}>
           {(control) => (
             <Input
@@ -126,13 +141,13 @@ function Composer({ disabled }: { disabled: boolean }) {
               name="body"
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              className="min-h-28 disabled:cursor-not-allowed disabled:opacity-45"
+              className="min-h-28"
             />
           )}
         </Field>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Button type="submit" variant="secondary" disabled={disabled || pending}>
-            {pending ? "Posting…" : "Post update"}
+          <Button type="submit" variant="primary" disabled={disabled} loading={pending} loadingLabel="Posting…">
+            Post update
           </Button>
           <p aria-live="polite" className={cn("text-sm leading-5", formError ? "text-danger" : "text-ok")}>
             {formError ?? (posted ? "Posted" : "")}
@@ -152,6 +167,7 @@ function UpdatesList({
   total: number;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
 }) {
+  const { toast } = useToast();
   const [deleteState, deleteAction, deleting] = useActionState(deleteUpdate, idle);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -163,17 +179,28 @@ function UpdatesList({
   const [deleted, setDeleted] = useState(0);
 
   const [seen, setSeen] = useState(deleteState);
+  const [toastMsg, setToastMsg] = useState<{ tone: "ok" | "danger"; text: string } | null>(null);
   if (seen !== deleteState) {
     setSeen(deleteState);
     setDeletingId(null);
     if (deleteState.status === "success") {
       setConfirmId(null);
-      setNotice({ tone: "ok", text: deleteState.message ?? "Update deleted." });
+      const text = deleteState.message ?? "Update deleted.";
+      setNotice({ tone: "ok", text });
+      setToastMsg({ tone: "ok", text });
       setDeleted((n) => n + 1);
     } else if (deleteState.status === "error") {
-      setNotice({ tone: "error", text: deleteState.message ?? "Couldn't delete the update. Please try again." });
+      const text = deleteState.message ?? "Couldn't delete the update. Please try again.";
+      setNotice({ tone: "error", text });
+      setToastMsg({ tone: "danger", text });
     }
   }
+
+  useEffect(() => {
+    if (!toastMsg) return;
+    toast({ message: toastMsg.text, tone: toastMsg.tone });
+    setToastMsg(null);
+  }, [toastMsg, toast]);
 
   // The deleted row is gone: put focus on the section's heading.
   useEffect(() => {
@@ -220,16 +247,16 @@ function UpdatesList({
       >
         {notice?.text}
       </p>
-      <ol ref={listRef} className="mt-6 border-t border-rule">
+      <ol ref={listRef} className="mt-8 border-t border-rule">
         {updates.map((update) => {
           const editing = editingId === update.id;
           const confirming = confirmId === update.id;
           const busy = deleting && deletingId === update.id;
           return (
             <li key={update.id} id={`update-${update.id}`} className={ROW}>
-              <p className={cn(META, "[@container(min-width:560px)]:pt-[5px]")}>
+              <p className={cn(META, "sm:pt-[5px]")}>
                 <time dateTime={update.created_at}>{formatDate(update.created_at)}</time>
-                {wasEdited(update) && <span className="ml-3 [@container(min-width:560px)]:ml-0 [@container(min-width:560px)]:mt-1 [@container(min-width:560px)]:block">Edited</span>}
+                {wasEdited(update) && <span className="ml-3 sm:ml-0 sm:mt-1 sm:block">Edited</span>}
               </p>
               <div className="min-w-0">
                 {editing ? (
@@ -242,7 +269,7 @@ function UpdatesList({
                       <div
                         role="group"
                         aria-label={`Delete “${update.title}”`}
-                        className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[2px] border border-rule bg-paper-board px-4 py-3"
+                        className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-paper border border-rule bg-paper-board px-4 py-3"
                         onKeyDown={(event) => {
                           if (event.key === "Escape" && !busy) {
                             event.preventDefault();
@@ -314,13 +341,21 @@ function ConfirmButton({ busy, onClick }: { busy: boolean; onClick: () => void }
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (
-    <Button ref={ref} variant="danger" size="xs" aria-disabled={busy || undefined} onClick={() => !busy && onClick()}>
-      {busy ? "Deleting…" : "Delete update"}
+    <Button
+      ref={ref}
+      variant="danger"
+      size="xs"
+      loading={busy}
+      loadingLabel="Deleting…"
+      onClick={() => !busy && onClick()}
+    >
+      Delete update
     </Button>
   );
 }
 
 function EditUpdateForm({ update, onClose }: { update: EditorUpdate; onClose: (id: string) => void }) {
+  const { toast } = useToast();
   const [state, formAction, pending] = useActionState(saveUpdate, idleUpdate);
   const ids = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -331,8 +366,11 @@ function EditUpdateForm({ update, onClose }: { update: EditorUpdate; onClose: (i
 
   useEffect(() => titleRef.current?.focus(), []);
   useEffect(() => {
-    if (state.status === "saved") onClose(update.id);
-  }, [state, onClose, update.id]);
+    if (state.status === "saved") {
+      toast({ message: "Update saved.", tone: "ok" });
+      onClose(update.id);
+    }
+  }, [state, onClose, update.id, toast]);
 
   const errors = state.status === "error" ? (state.errors ?? {}) : {};
   const formError = state.status === "error" && !errors.title && !errors.body ? state.message : null;
@@ -356,15 +394,24 @@ function EditUpdateForm({ update, onClose }: { update: EditorUpdate; onClose: (i
       <input type="hidden" name="update_id" value={update.id} />
       <Field id={`${ids}-title`} label="Title" count={titleLength(title)} max={UPDATE_TITLE_MAX} error={errors.title}>
         {(control) => (
-          <Input {...control} ref={titleRef} name="title" value={title} onChange={(e) => setTitle(e.target.value)} autoComplete="off" />
+          <Input
+            {...control}
+            ref={titleRef}
+            name="title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            autoComplete="off"
+          />
         )}
       </Field>
       <Field id={`${ids}-body`} label="Details" count={bodyLength(body)} max={UPDATE_BODY_MAX} error={errors.body}>
-        {(control) => <Textarea {...control} name="body" value={body} onChange={(e) => setBody(e.target.value)} className="min-h-36" />}
+        {(control) => (
+          <Textarea {...control} name="body" value={body} onChange={(e) => setBody(e.target.value)} className="min-h-36" />
+        )}
       </Field>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Button type="submit" size="sm" disabled={pending}>
-          {pending ? "Saving…" : "Save update"}
+        <Button type="submit" size="sm" loading={pending} loadingLabel="Saving…">
+          Save update
         </Button>
         <Button variant="quiet" size="sm" disabled={pending} onClick={() => onClose(update.id)}>
           Cancel

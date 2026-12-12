@@ -1,21 +1,20 @@
 import { StartupFolderSkeleton } from "@/components/paper/folder";
+import { Skeleton, SkeletonCard, SkeletonRow } from "@/components/paper/skeleton";
 import { cn } from "@/lib/utils";
 import { FOLDER_GRID } from "./states";
 
-// Static loading states for the investor pages (no shimmer): the same
-// geometry as what they stand in for, with rule bars in place of text.
+// Static loading states for the investor dashboard (no shimmer): composed from
+// Paper skeleton primitives matching the 8-col workspace and 4-col aside.
 
-const BAR = "rounded-[1px] bg-rule/80";
-
-/** Following: a row of folder frames. */
+/** Following: a 2-column row of folder frames inside the 8-col workspace. */
 export function FollowingSkeleton() {
   return (
     <div role="status" aria-label="Loading the startups you follow">
       <ul aria-hidden="true" className={FOLDER_GRID}>
-        {[0, 1, 2].map((i) => (
-          <li key={i} className={cn("flex flex-col", i === 2 && "max-lg:hidden", i === 1 && "max-sm:hidden")}>
+        {[0, 1].map((i) => (
+          <li key={i} className={cn("flex flex-col", i === 1 && "max-sm:hidden")}>
             <StartupFolderSkeleton index={i} />
-            <span className={cn(BAR, "mt-4 h-8 w-[86px] rounded-md bg-rule/60 [@media(pointer:coarse)]:h-11")} />
+            <Skeleton radius="control" className="mt-4 h-8 w-[86px] [@media(pointer:coarse)]:h-11" />
           </li>
         ))}
       </ul>
@@ -27,23 +26,20 @@ export function FollowingSkeleton() {
 export function FeedSkeleton() {
   return (
     <div role="status" aria-label="Loading updates">
-      <ol aria-hidden="true" className="max-w-[880px] divide-y divide-rule border-b border-rule">
-        {[0, 1, 2].map((i) => (
-          <li key={i} className="py-6">
-            <div className="flex items-center gap-3">
-              <span className="h-10 w-10 shrink-0 rounded-[2px] bg-rule/60" />
-              <span className={cn(BAR, "h-3.5", i % 2 ? "w-28" : "w-40")} />
-              <span className={cn(BAR, "ml-auto h-3 w-20")} />
-            </div>
-            <div className={cn(BAR, "mt-5 h-4", i % 2 ? "w-1/2" : "w-2/3")} />
-            <div className="mt-4 max-w-[66ch] space-y-3">
-              <div className="h-3 w-full rounded-[1px] bg-rule/60" />
-              <div className="h-3 w-5/6 rounded-[1px] bg-rule/60" />
-              <div className="h-3 w-2/5 rounded-[1px] bg-rule/60" />
-            </div>
-          </li>
-        ))}
-      </ol>
+      <div aria-hidden="true" className="max-w-[880px] border-t border-rule">
+        <SkeletonRow variant="list" showMedia />
+        <SkeletonRow variant="list" showMedia />
+        <SkeletonRow variant="list" showMedia />
+      </div>
+    </div>
+  );
+}
+
+/** Aside ProfileCard placeholder while the viewer resolves. */
+export function InvestorAsideSkeleton() {
+  return (
+    <div role="status" aria-label="Loading account summary">
+      <SkeletonCard showMedia lines={2} showFooter />
     </div>
   );
 }

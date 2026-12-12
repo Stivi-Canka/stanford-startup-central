@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { CardPage } from "@/components/card-page";
 import { LoginForm, LoginFormFromParams } from "@/components/login-form";
 
 export const metadata: Metadata = {
@@ -9,9 +10,11 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    // Reading ?next= needs a boundary; until then, the same form without it.
-    <Suspense fallback={<LoginForm />}>
-      <LoginFormFromParams />
-    </Suspense>
+    <CardPage maxWidth="sm">
+      {/* Reading ?next= needs a Suspense boundary; until then, the same form without it. */}
+      <Suspense fallback={<LoginForm />}>
+        <LoginFormFromParams />
+      </Suspense>
+    </CardPage>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { AuthCard, EmailDeliveryNote } from "@/components/auth/auth-card";
@@ -109,9 +110,11 @@ export function ForgotPasswordForm() {
             type="button"
             className={authButtonClass("secondary")}
             aria-disabled={pending || undefined}
+            aria-busy={pending || undefined}
             onClick={sendAgain}
           >
-            {pending ? "Sending..." : "Send the link again"}
+            {pending && <Loader2 aria-hidden="true" className="motion-safe:animate-spin" strokeWidth={1.5} />}
+            {pending ? "Sending…" : "Send the link again"}
           </button>
           <p id={statusId} aria-live="polite" className={authStatusClass(error ? "error" : resent ? "ok" : null)}>
             {error ?? (resent ? "Sent again. It can take a few minutes to arrive." : null)}
@@ -158,8 +161,14 @@ export function ForgotPasswordForm() {
         <p id={errorId} aria-live="polite" className={authErrorClass(error)}>
           {error}
         </p>
-        <button type="submit" className={authButtonClass()} aria-disabled={pending || undefined}>
-          {pending ? "Sending..." : "Send reset link"}
+        <button
+          type="submit"
+          className={authButtonClass()}
+          aria-disabled={pending || undefined}
+          aria-busy={pending || undefined}
+        >
+          {pending && <Loader2 aria-hidden="true" className="motion-safe:animate-spin" strokeWidth={1.5} />}
+          {pending ? "Sending…" : "Send reset link"}
         </button>
       </form>
     </AuthCard>

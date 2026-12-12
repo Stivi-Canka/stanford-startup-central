@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 
-// The founder edits everything on /dashboard now (their dossier, edited in
-// place), so this older address leads there.
+// New updates are composed directly on the Updates tab (/dashboard/startup/updates).
 export default function Page() {
-  redirect("/dashboard");
+  redirect("/dashboard/startup/updates");
 }

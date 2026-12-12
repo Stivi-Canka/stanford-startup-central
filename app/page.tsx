@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { AboutPanel } from "@/components/about/about-panel";
-import { BackdropHome } from "@/components/backdrop/backdrop";
-import { HomeArrival } from "@/components/home/arrival";
 import { Hero } from "@/components/home/hero";
 import { AddStartupLink } from "@/components/nav/account";
 import { buttonClass } from "@/components/paper/button";
@@ -17,22 +15,20 @@ export const viewport: Viewport = { themeColor: "#04060b", colorScheme: "dark" }
 
 const ABOUT_HEADING_ID = "about-title-hero";
 
-// The landing page is the scene and nothing else: the full-screen hero with
-// its heading and actions, the About sign on the plaza, and the shared header
-// (fixed over the scene). No sections below and no footer; the disclaimer is
-// in the About panel. There's no background of its own: until the scene
-// draws, and while it fades in or out on a page transition, the shared sky
-// backdrop shows through (BackdropHome keeps it paused under the scene).
+// The landing page is the full scene and nothing else (DESIGN.md §2.1): the
+// full-screen Stanford dot-art hero with its heading and actions, the About
+// sign on the plaza, and the shared header fixed over the scene. No sections
+// below and no footer (the disclaimer lives in the About panel). Hero mounts
+// <PageForm form="home" /> so the shared Backdrop pauses behind the scene and
+// glides cleanly into masthead or card form on navigation.
 export default function Home() {
-  // No wrapping element: the hero's scene and text are view-transition layers,
-  // which only animate at the top of the page's tree (DESIGN.md §10).
+  // No wrapping DOM element: `site-header`, `scene`, and `home-copy` must be
+  // top-level <ViewTransition>s in the page tree (DESIGN.md §8).
   return (
     <>
-      <BackdropHome />
-      <HomeArrival />
       <SiteNav home />
       <Hero
-        addStartup={<AddStartupLink fromHome className={buttonClass({ variant: "secondary", scene: true })} />}
+        addStartup={<AddStartupLink className={buttonClass({ variant: "secondary", scene: true })} />}
         aboutHeadingId={ABOUT_HEADING_ID}
         about={<AboutPanel headingId={ABOUT_HEADING_ID} addStartup={<AddStartupLink className={buttonClass({ variant: "secondary" })} />} />}
       />
