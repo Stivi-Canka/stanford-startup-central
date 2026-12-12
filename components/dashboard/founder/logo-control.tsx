@@ -5,7 +5,6 @@ import { removeLogo, uploadLogo } from "@/app/dashboard/startup/logo/actions";
 import type { ActionState } from "@/components/dashboard/founder/startup-model";
 import { Button } from "@/components/paper/button";
 import { FileUpload, type UploadedFileInfo } from "@/components/paper/file-upload";
-import { useToast } from "@/components/paper/toast";
 import { LOGO_ACCEPT, LOGO_MAX_BYTES, LOGO_TYPES, logoUrl } from "@/lib/logos";
 
 // Logo upload control powered by the shared Paper <FileUpload> component
@@ -20,7 +19,6 @@ const ACCEPTED_LOGO_TYPES = Object.keys(LOGO_TYPES);
 export type LogoMessage = { tone: "error" | "ok"; text: string };
 
 export function useLogoControl() {
-  const { toast } = useToast();
   const [uploadState, uploadAction, uploading] = useActionState(uploadLogo, idle);
   const [removeState, removeAction, removing] = useActionState(removeLogo, idle);
   const confirmRef = useRef<HTMLButtonElement>(null);
@@ -31,7 +29,6 @@ export function useLogoControl() {
 
   // Sync action responses cleanly (dropping local blob preview once the stored logo updates).
   const [seen, setSeen] = useState({ uploadState, removeState });
-  const [toastQueue, setToastQueue] = useState<LogoMessage | null>(null);
   if (seen.uploadState !== uploadState || seen.removeState !== removeState) {
     const answer = seen.uploadState !== uploadState ? uploadState : removeState;
     if (seen.uploadState !== uploadState) setPreview(null);
@@ -45,22 +42,11 @@ export function useLogoControl() {
         text: answer.message ?? "Couldn't change your logo. Please try again.",
       };
       setMessage(next);
-      setToastQueue(next);
     } else if (answer.status === "success" && answer.message) {
       const next: LogoMessage = { tone: "ok", text: answer.message };
       setMessage(next);
-      setToastQueue(next);
     }
   }
-
-  useEffect(() => {
-    if (!toastQueue) return;
-    toast({
-      message: toastQueue.text,
-      tone: toastQueue.tone === "error" ? "danger" : "ok",
-    });
-    setToastQueue(null);
-  }, [toastQueue, toast]);
 
   // Release blob preview URLs when replaced or unmounted.
   useEffect(() => {

@@ -27,7 +27,12 @@ export function DashboardWorkspace({
 }) {
   return (
     <div className={cn(GRID_12, "items-start gap-y-10 lg:gap-y-0", className)}>
-      <div className="col-span-4 min-w-0 sm:col-span-8 lg:col-span-8">
+      <div
+        className={cn(
+          "col-span-4 min-w-0 sm:col-span-8 lg:col-span-8",
+          !tabs?.length && "lg:rounded-paper lg:border lg:border-rule-strong lg:bg-paper-board lg:p-5",
+        )}
+      >
         {tabs && tabs.length > 0 && <Tabs tabs={tabs} label={tabsLabel} className="mb-8" />}
         {main}
       </div>

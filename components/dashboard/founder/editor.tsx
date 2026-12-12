@@ -48,7 +48,7 @@ import {
 } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 import { DeleteStartup } from "./delete-startup";
-import { describedBy, submitWithoutReset, useFocusFirstError } from "./fields";
+import { describedBy, submitWithoutReset, useFocusFirstError } from "@/components/paper/form";
 import { FoundersField, type KeyedFounder } from "./founders-field";
 import { EditRow, GrowingLine, INLINE, INLINE_NUMBER, INLINE_VALUE, InlineError } from "./inline";
 import { LogoUploadField, useLogoControl } from "./logo-control";
@@ -133,11 +133,9 @@ const snapshot = (v: StartupValues) =>
 
 /**
  * The record's padding from 640px, where it sits on a white paper sheet; on
- * phones it blends onto the page paper with no extra padding. BLEED matches
- * those horizontal edges for the sticky save bar.
+ * phones it blends onto the page paper with no extra padding.
  */
 const SHEET_PAD = "sm:px-10 lg:px-8 xl:px-10";
-const BLEED = "-mx-5 px-5 sm:-mx-10 sm:px-10 lg:-mx-8 lg:px-8 xl:-mx-10 xl:px-10";
 
 export function FounderEditor({
   startup,
@@ -198,15 +196,14 @@ export function FounderEditor({
     if (!url.searchParams.has("created")) return;
     url.searchParams.delete("created");
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-    if (!creating) setNote({ text: "Startup created" });
-  }, [creating]);
+    if (!creating) toast({ message: "Startup created.", tone: "ok" });
+  }, [creating, toast]);
 
   useEffect(() => {
     if (!note) return;
-    toast({ message: note.text, tone: "ok" });
     const timer = window.setTimeout(() => setNote(null), 3000);
     return () => window.clearTimeout(timer);
-  }, [note, toast]);
+  }, [note]);
 
   // Leaving the page with unsaved changes asks first.
   const guard = creating ? snapshot(values) !== snapshot(EMPTY_STARTUP_VALUES) : dirty;
@@ -236,22 +233,6 @@ export function FounderEditor({
   const [listedNew, setListedNew] = useState(true);
   const listed = creating ? listedNew : listedSaved;
 
-  const [seenVisibility, setSeenVisibility] = useState(visibilityState);
-  const [visToast, setVisToast] = useState<{ tone: "ok" | "danger"; text: string } | null>(null);
-  if (seenVisibility !== visibilityState) {
-    setSeenVisibility(visibilityState);
-    if (visibilityState.status === "success" && visibilityState.message) {
-      setVisToast({ tone: "ok", text: visibilityState.message });
-    } else if (visibilityState.status === "error" && visibilityState.message) {
-      setVisToast({ tone: "danger", text: visibilityState.message });
-    }
-  }
-  useEffect(() => {
-    if (!visToast) return;
-    toast({ message: visToast.text, tone: visToast.tone });
-    setVisToast(null);
-  }, [visToast, toast]);
-
   function toggleListed(next: boolean) {
     if (creating) {
       setListedNew(next);
@@ -280,19 +261,7 @@ export function FounderEditor({
   const team = draft.team_size.trim();
 
   const barShown = creating || dirty || pending || note !== null || formError !== null;
-  const barText = pending
-    ? creating
-      ? "Creating…"
-      : "Saving…"
-    : formError
-      ? formError
-      : dirty
-        ? "Unsaved changes"
-        : note
-          ? note.text
-          : creating
-            ? "Name and one-liner are required"
-            : "";
+  const barText = dirty ? "Unsaved changes" : creating ? "Name and one-liner are required" : "";
 
   return (
     <DashboardWorkspace
@@ -367,7 +336,7 @@ export function FounderEditor({
               </div>
 
               {/* Under the head: Listed switch and public dossier link. */}
-              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 sm:pl-[112px]">
+              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
                 <Switch
                   checked={listed}
                   onCheckedChange={toggleListed}
@@ -386,11 +355,11 @@ export function FounderEditor({
               <p
                 aria-live="polite"
                 className={cn(
-                  "text-sm leading-5 sm:pl-[112px]",
-                  visibilityState.status === "error" ? "mt-3 text-danger" : "sr-only",
+                  "text-sm leading-5",
+                  visibilityState.status === "error" ? "mt-3 text-danger" : "mt-3 text-ok empty:sr-only",
                 )}
               >
-                {visibilityState.message}
+                {!visibilityPending && visibilityState.message}
               </p>
 
               {/* Description (optional, max 200 words, live word count). */}
@@ -587,32 +556,20 @@ export function FounderEditor({
                 </div>
               </div>
 
-              {/* The save bar: sticks to the bottom of the sheet while there's something to save. */}
-              <div
-                className={cn(
-                  "sticky bottom-0 z-10 -mt-px min-h-16 flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-rule bg-paper py-3 max-sm:flex-nowrap sm:bg-paper-sheet",
-                  BLEED,
-                  barShown ? "flex" : "hidden",
-                )}
-              >
-                <p
-                  className={cn(
-                    "mr-auto min-w-0 truncate font-mono text-xs leading-4",
-                    formError ? "text-danger" : dirty || pending ? "text-ink-2" : note ? "text-ok" : "text-ink-3",
-                  )}
-                >
-                  {barText}
+              {/* The last row shares the record inset and never covers an input. */}
+              <div className={cn("flex-wrap items-center gap-3 pt-5", barShown ? "flex" : "hidden")}>
+                <p className={cn(META, "mr-auto min-w-0 empty:hidden", formError && "text-danger", !dirty && note && "text-ok")}>
+                  {!pending && (formError || barText || note?.text)}
                 </p>
                 {(creating || dirty || pending) && (
                   <span className="flex shrink-0 gap-3">
                     {!creating && (
-                      <Button variant="quiet" size="sm" onClick={discard} disabled={pending}>
+                      <Button variant="quiet" onClick={discard} disabled={pending}>
                         Discard
                       </Button>
                     )}
                     <Button
                       type="submit"
-                      size="sm"
                       loading={pending}
                       loadingLabel={creating ? "Creating…" : "Saving…"}
                     >
@@ -622,7 +579,7 @@ export function FounderEditor({
                 )}
               </div>
               <p aria-live="polite" className="sr-only">
-                {formError ?? note?.text ?? ""}
+                {!pending && (formError ?? note?.text ?? "")}
               </p>
             </form>
 

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
-import { authErrorMessage } from "@/components/auth/auth-errors";
+import { authErrorMessage, emailProblem } from "@/components/auth/auth-errors";
 import { authHref, destinationAfterAuth } from "@/components/auth/landing";
 import { PasswordInput } from "@/components/auth/password-input";
 import { rememberSignUp } from "@/components/auth/pending-sign-up";
@@ -34,13 +34,23 @@ export function LoginForm({ next = null }: { next?: string | null }) {
   const errorId = useId();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<{ message: string; unconfirmed: boolean } | null>(null);
+  const [error, setError] = useState<{ message: string; unconfirmed: boolean; field?: "email" | "password" } | null>(null);
   const [pending, setPending] = useState(false);
   const destination = destinationAfterAuth(next);
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (pending) return;
+    const message = emailProblem(e.currentTarget);
+    if (message) {
+      setError({ message, field: "email", unconfirmed: false });
+      return;
+    }
+    if (!password) {
+      setError({ message: "Enter your password.", field: "password", unconfirmed: false });
+      e.currentTarget.querySelector<HTMLInputElement>('[name="password"]')?.focus();
+      return;
+    }
     setPending(true);
     setError(null);
 
@@ -69,7 +79,8 @@ export function LoginForm({ next = null }: { next?: string | null }) {
     router.push("/auth/sign-up-success");
   }
 
-  const describedBy = error ? errorId : undefined;
+  const emailInvalid = error && error.field !== "password";
+  const passwordInvalid = error && error.field !== "email";
 
   return (
     <AuthCard
@@ -83,8 +94,8 @@ export function LoginForm({ next = null }: { next?: string | null }) {
         </p>
       }
     >
-      {/* method="post": if it's submitted before the page's script runs, nothing lands in the URL. */}
-      <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-5">
+      {/* method="post" noValidate: if it's submitted before the page's script runs, nothing lands in the URL. */}
+      <form method="post" noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
         <div>
           <label htmlFor="email" className={cn(LABEL, "mb-1.5 block")}>
             Email
@@ -100,8 +111,8 @@ export function LoginForm({ next = null }: { next?: string | null }) {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={describedBy}
+            aria-invalid={emailInvalid ? true : undefined}
+            aria-describedby={emailInvalid ? errorId : undefined}
           />
         </div>
         <div>
@@ -120,8 +131,8 @@ export function LoginForm({ next = null }: { next?: string | null }) {
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={describedBy}
+            aria-invalid={passwordInvalid ? true : undefined}
+            aria-describedby={passwordInvalid ? errorId : undefined}
           />
         </div>
         {/* Empty, it takes no room: the -mt cancels the gap it would add. */}

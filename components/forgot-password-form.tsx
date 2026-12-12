@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { AuthCard, EmailDeliveryNote } from "@/components/auth/auth-card";
-import { authErrorMessage } from "@/components/auth/auth-errors";
+import { authErrorMessage, emailProblem } from "@/components/auth/auth-errors";
 import { confirmUrl } from "@/components/auth/landing";
 import { AUTH_EMAIL, AUTH_LINK, AUTH_LINK_BLOCK, authButtonClass, authErrorClass, authStatusClass } from "@/components/auth/styles";
 import { Input } from "@/components/paper/field";
@@ -57,6 +57,11 @@ export function ForgotPasswordForm() {
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (pending) return;
+    const problem = emailProblem(e.currentTarget);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     const address = email.trim();
     if (await send(address)) setSentTo(address);
   }
@@ -138,7 +143,7 @@ export function ForgotPasswordForm() {
         </p>
       }
     >
-      <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <form method="post" noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
         <div>
           <label htmlFor="email" className={cn(LABEL, "mb-1.5 block")}>
             Email

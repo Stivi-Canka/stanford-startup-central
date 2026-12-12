@@ -14,17 +14,10 @@ const ICONS: Record<Role, ChoiceIcon> = {
   investor: BookOpen,
 };
 
-/** Concise one-line descriptions sized for 3-column sign-up cards. */
-const LINES: Record<Role, string> = {
-  student: "Explore startups and build your profile.",
-  founder: "List your startup and post updates.",
-  investor: "Follow startups and read updates.",
-};
-
 const ROLE_OPTIONS: readonly ChoiceOption<Role>[] = ROLES.map((role) => ({
   value: role.value,
   title: role.label,
-  description: LINES[role.value],
+  description: role.description,
   icon: ICONS[role.value],
 }));
 

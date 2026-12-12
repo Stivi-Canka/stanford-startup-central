@@ -36,7 +36,7 @@ export function UpdatePasswordForm() {
   }
 
   return (
-    <form action={formAction} onSubmit={handleSubmit} className="flex flex-col gap-5">
+    <form noValidate action={formAction} onSubmit={handleSubmit} className="flex flex-col gap-5">
       <div>
         <label htmlFor="password" className={cn(LABEL, "mb-1.5 block")}>
           New password

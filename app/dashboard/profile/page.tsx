@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 export default function ProfilePage() {
   return (
     <MastheadPage title="Profile" context={<DashboardContext />}>
-      <Suspense fallback={<DashboardSkeleton />}>
+      <Suspense fallback={<DashboardSkeleton profile />}>
         <ProfileForViewer />
       </Suspense>
     </MastheadPage>
@@ -96,6 +96,7 @@ async function ProfileForViewer() {
         aside={
           <DashboardProfileCard
             viewer={viewer}
+            badge={<PaperTag tone="muted">Private</PaperTag>}
             meta={[
               ...(role ? [{ label: "Role", value: role }] : []),
               ...(affiliation ? [{ label: "Affiliation", value: affiliation }] : []),

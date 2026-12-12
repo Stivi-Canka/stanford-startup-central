@@ -13,7 +13,7 @@ import { BODY, H3, META } from "@/components/paper/tokens";
 import { charLength, formatDate } from "@/lib/startups";
 import { UPDATE_BODY_MAX, UPDATE_TITLE_MAX, wasEdited } from "@/lib/updates";
 import { cn } from "@/lib/utils";
-import { submitWithoutReset, useFocusFirstError } from "./fields";
+import { submitWithoutReset, useFocusFirstError } from "@/components/paper/form";
 
 // Founder's Updates tab (DESIGN.md): composer on board stock, then the
 // founder's updates newest first, each with inline Edit and Delete confirm.
@@ -57,10 +57,10 @@ export function UpdatesSection({
         <Composer disabled={false} />
       ) : (
         <EmptyState
-          title="Create your startup first"
-          message="Updates appear on your startup's dossier. Add your startup, then post your first update here."
+          title="Start with your listing"
+          message="Once you list your startup, you can post progress updates here."
           action={
-            <Link href="/dashboard" className={buttonClass({ variant: "secondary" })}>
+            <Link href="/dashboard" className={buttonClass()}>
               Create your startup
             </Link>
           }
@@ -83,7 +83,6 @@ export function UpdatesSection({
 }
 
 function Composer({ disabled }: { disabled: boolean }) {
-  const { toast } = useToast();
   const [state, formAction, pending] = useActionState(postUpdate, idleUpdate);
   const ids = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -104,10 +103,9 @@ function Composer({ disabled }: { disabled: boolean }) {
   }
   useEffect(() => {
     if (!posted) return;
-    toast({ message: "Update posted.", tone: "ok" });
     const timer = window.setTimeout(() => setPosted(false), 3000);
     return () => window.clearTimeout(timer);
-  }, [posted, toast]);
+  }, [posted]);
 
   const errors = state.status === "error" ? (state.errors ?? {}) : {};
   const formError = state.status === "error" && !errors.title && !errors.body ? state.message : null;
@@ -180,7 +178,6 @@ function UpdatesList({
   total: number;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
 }) {
-  const { toast } = useToast();
   const [deleteState, deleteAction, deleting] = useActionState(deleteUpdate, idle);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -192,7 +189,6 @@ function UpdatesList({
   const [deleted, setDeleted] = useState(0);
 
   const [seen, setSeen] = useState(deleteState);
-  const [toastMsg, setToastMsg] = useState<{ tone: "ok" | "danger"; text: string } | null>(null);
   if (seen !== deleteState) {
     setSeen(deleteState);
     setDeletingId(null);
@@ -200,20 +196,12 @@ function UpdatesList({
       setConfirmId(null);
       const text = deleteState.message ?? "Update deleted.";
       setNotice({ tone: "ok", text });
-      setToastMsg({ tone: "ok", text });
       setDeleted((n) => n + 1);
     } else if (deleteState.status === "error") {
       const text = deleteState.message ?? "Couldn't delete the update. Please try again.";
       setNotice({ tone: "error", text });
-      setToastMsg({ tone: "danger", text });
     }
   }
-
-  useEffect(() => {
-    if (!toastMsg) return;
-    toast({ message: toastMsg.text, tone: toastMsg.tone });
-    setToastMsg(null);
-  }, [toastMsg, toast]);
 
   // The deleted row is gone: put focus on the section's heading.
   useEffect(() => {

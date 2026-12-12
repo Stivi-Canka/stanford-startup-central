@@ -5,7 +5,6 @@ import { startTransition, useActionState, useEffect, useRef, useState } from "re
 import { getResumeSignedUrl, type ResumeActionState } from "@/app/actions/resumes";
 import { Button } from "@/components/paper/button";
 import { FileUpload, type UploadedFileInfo } from "@/components/paper/file-upload";
-import { useToast } from "@/components/paper/toast";
 import { H2, META } from "@/components/paper/tokens";
 import { RESUME_ACCEPT, RESUME_MAX_BYTES, RESUME_MIME } from "@/lib/resumes";
 import { removeResumeFile, uploadResumeFile } from "@/lib/resume-upload";
@@ -28,7 +27,6 @@ export function ResumeControl({
   initialName: string | null;
   initialUploadedAt: string | null;
 }) {
-  const { toast } = useToast();
   const [uploadState, uploadAction, uploading] = useActionState(uploadStep, INITIAL);
   const [removeState, removeAction, removing] = useActionState(removeStep, INITIAL);
   const [resumeName, setResumeName] = useState<string | null>(initialName);
@@ -40,7 +38,6 @@ export function ResumeControl({
   const confirmRef = useRef<HTMLButtonElement>(null);
 
   const [seen, setSeen] = useState({ uploadState, removeState });
-  const [toastQueue, setToastQueue] = useState<{ tone: "ok" | "danger"; text: string } | null>(null);
   if (seen.uploadState !== uploadState || seen.removeState !== removeState) {
     const isUpload = seen.uploadState !== uploadState;
     const answer = isUpload ? uploadState : removeState;
@@ -56,21 +53,13 @@ export function ResumeControl({
       }
       const text = answer.message ?? (isUpload ? "Resume uploaded." : "Resume removed.");
       setMessage({ tone: "ok", text });
-      setToastQueue({ tone: "ok", text });
     } else if (answer.status === "error") {
       // The stored file didn't change, so drop the size of the rejected one.
       if (isUpload) setLocalSize(null);
       const text = answer.message ?? "Couldn't update your resume. Please try again.";
       setMessage({ tone: "error", text });
-      setToastQueue({ tone: "danger", text });
     }
   }
-
-  useEffect(() => {
-    if (!toastQueue) return;
-    toast({ message: toastQueue.text, tone: toastQueue.tone });
-    setToastQueue(null);
-  }, [toastQueue, toast]);
 
   useEffect(() => {
     if (confirming) confirmRef.current?.focus();
@@ -104,7 +93,6 @@ export function ResumeControl({
       );
       if (!result.ok) {
         setMessage({ tone: "error", text: result.error });
-        toast({ message: result.error, tone: "danger" });
         return;
       }
       // The signed URL is served as an attachment, so the page stays put.

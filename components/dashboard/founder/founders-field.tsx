@@ -9,7 +9,7 @@ import { Select } from "@/components/paper/select";
 import { META } from "@/components/paper/tokens";
 import { FOUNDER_AFFILIATIONS, FOUNDER_ROLES, MAX_FOUNDERS } from "@/lib/startups";
 import { cn } from "@/lib/utils";
-import { describedBy } from "./fields";
+import { describedBy } from "@/components/paper/form";
 import { InlineError } from "./inline";
 
 // The record's Founders section: structured M2 founder entries (name, role,

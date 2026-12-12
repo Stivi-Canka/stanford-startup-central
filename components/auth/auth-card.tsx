@@ -55,9 +55,8 @@ export function AuthCard({
 export function EmailDeliveryNote({ className }: { className?: string }) {
   return (
     <p className={cn("text-[13px] leading-5 text-ink-3", className)}>
-      Nothing after a few minutes? Check your spam folder. These emails come from Supabase&apos;s built-in email
-      service, which only delivers to a small set of addresses and sends a few emails an hour, so yours may not
-      arrive.
+      Check your spam folder after a few minutes. Email delivery is currently limited to project team addresses
+      and a few messages per hour.
     </p>
   );
 }

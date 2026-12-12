@@ -36,18 +36,12 @@ export function StepTrack({
 }: StepTrackProps) {
   if (steps.length === 0) return null;
   const active = Math.max(0, Math.min(current, steps.length - 1));
-  const currentStep = steps[active];
 
   return (
     <nav aria-label={ariaLabel} className={cn("min-w-0", className)}>
-      <div className="mb-2 flex items-baseline justify-between gap-3">
-        <span className="min-w-0 truncate text-sm font-semibold leading-5 text-ink">
-          {currentStep?.label}
-        </span>
-        <span className={cn(META, "shrink-0 tabular-nums")}>
-          Step {active + 1} of {steps.length}
-        </span>
-      </div>
+      <p className={cn(META, "mb-2 tabular-nums")} aria-live="polite">
+        Step {active + 1} of {steps.length}
+      </p>
 
       <ol
         className="grid gap-2"
@@ -80,7 +74,7 @@ export function StepTrack({
               {state === "completed" && (
                 <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink" strokeWidth={1.5} />
               )}
-              <span className="truncate">{step.label}</span>
+              <span className="min-w-0">{step.label}</span>
             </span>
           );
 
@@ -98,7 +92,7 @@ export function StepTrack({
                   type="button"
                   onClick={() => onStepSelect?.(index)}
                   className={cn(
-                    "group block w-full rounded-paper text-left hover:opacity-80 active:opacity-65",
+                    "group flex min-h-11 w-full flex-col rounded-paper text-left hover:opacity-80 active:opacity-65",
                     EASE,
                     FOCUS,
                   )}

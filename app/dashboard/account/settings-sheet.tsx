@@ -2,7 +2,7 @@ import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
 import { buttonClass } from "@/components/paper/button";
 import { Skeleton } from "@/components/paper/skeleton";
-import { META } from "@/components/paper/tokens";
+import { GRID_12, H2, META } from "@/components/paper/tokens";
 import type { Viewer } from "@/lib/auth";
 import { roleLabel } from "@/lib/profiles";
 import { cn } from "@/lib/utils";
@@ -11,22 +11,20 @@ import { AccountTypeForm, DisplayNameForm, PasswordForm } from "./settings-forms
 // Settings page content (MastheadPage owns the <h1> "Settings"). No session
 // reads here: AccountPage streams the viewer in under <Suspense>.
 
-/** One focused form column aligned to the 1200px container edge (640px measure). */
-export function SettingsSheet({ children }: { children: React.ReactNode }) {
-  return <div className="w-full max-w-[640px]">{children}</div>;
-}
+/** Align each section with the first-visit account picker. */
+const ROW = cn(GRID_12, "items-start border-t border-rule py-8 first:border-t-0 first:pt-0 last:pb-0 lg:py-10");
 
 /** A settings section: its title, then its content, separated by a 1px rule. */
 function SettingsSection({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className="border-t border-rule py-8 first:border-t-0 first:pt-0 last:pb-0"
+      className={ROW}
     >
-      <h2 id={`${id}-title`} className="text-lg font-semibold leading-6 tracking-[-0.01em] text-ink">
+      <h2 id={`${id}-title`} className={cn(H2, "col-span-full lg:col-span-4")}>
         {title}
       </h2>
-      <div className="mt-4">{children}</div>
+      <div className="col-span-full min-w-0 lg:col-span-8">{children}</div>
     </section>
   );
 }
@@ -85,7 +83,7 @@ export function SettingsContent({
           <button type="submit" className={buttonClass({ variant: "secondary" })}>
             Sign out
           </button>
-          <p className={META}>Signs you out on every device.</p>
+          <p className={META}>Ends your session on every device.</p>
         </form>
       </SettingsSection>
     </div>
@@ -95,9 +93,9 @@ export function SettingsContent({
 /** Static paper blocks while the session loads (no shimmer). */
 export function SettingsSkeleton() {
   const section = (titleWidth: string, body: React.ReactNode) => (
-    <div className="border-t border-rule py-8 first:border-t-0 first:pt-0 last:pb-0">
-      <Skeleton className={cn("h-4", titleWidth)} />
-      <div className="mt-5">{body}</div>
+    <div className={ROW}>
+      <Skeleton className={cn("col-span-full h-6 lg:col-span-4", titleWidth)} />
+      <div className="col-span-full lg:col-span-8">{body}</div>
     </div>
   );
   const field = (
@@ -114,9 +112,9 @@ export function SettingsSkeleton() {
           "w-32",
           <>
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="h-[140px] rounded-paper border border-rule bg-paper-board" />
-              <div className="h-[140px] rounded-paper border border-rule bg-paper-board" />
-              <div className="h-[140px] rounded-paper border border-rule bg-paper-board" />
+              <div className="h-20 rounded-control sm:h-32 border border-rule bg-paper-board" />
+              <div className="h-20 rounded-control sm:h-32 border border-rule bg-paper-board" />
+              <div className="h-20 rounded-control sm:h-32 border border-rule bg-paper-board" />
             </div>
             {button("w-40")}
           </>,

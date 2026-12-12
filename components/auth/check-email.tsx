@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, useSyncExternalStore } from "react";
 import { AuthCard, EmailDeliveryNote } from "@/components/auth/auth-card";
-import { authErrorMessage } from "@/components/auth/auth-errors";
+import { authErrorMessage, emailProblem } from "@/components/auth/auth-errors";
 import { DEFAULT_DESTINATION, confirmUrl } from "@/components/auth/landing";
 import { parsePending, readPendingRaw, subscribePending } from "@/components/auth/pending-sign-up";
 import { AUTH_EMAIL, AUTH_LINK, authButtonClass, authStatusClass } from "@/components/auth/styles";
@@ -138,9 +138,14 @@ export function CheckEmail() {
       footer={footer}
     >
       <form
-        method="post"
+        method="post" noValidate
         onSubmit={(e) => {
           e.preventDefault();
+          const message = emailProblem(e.currentTarget);
+          if (message) {
+            setStatus({ kind: "error", message });
+            return;
+          }
           void resend(typedEmail.trim(), DEFAULT_DESTINATION, false);
         }}
         className="flex flex-col gap-5"

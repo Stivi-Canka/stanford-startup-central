@@ -38,3 +38,11 @@ export function authErrorMessage(error: AuthErrorLike, fallback = "Something wen
   }
   return fallback;
 }
+
+/** Use the browser's email syntax check without opening its validation bubble. */
+export function emailProblem(form: HTMLFormElement) {
+  const input = form.elements.namedItem("email");
+  if (!(input instanceof HTMLInputElement) || input.validity.valid) return null;
+  input.focus();
+  return input.validity.valueMissing ? "Enter your email address." : "Enter an email address like you@example.com.";
+}

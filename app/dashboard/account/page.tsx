@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { DashboardContext } from "@/components/dashboard/context";
 import { MastheadPage } from "@/components/masthead-page";
 import { hasProfileForRole, requireViewer } from "@/lib/auth";
-import { SettingsContent, SettingsSheet, SettingsSkeleton } from "./settings-sheet";
+import { SettingsContent, SettingsSkeleton } from "./settings-sheet";
 
 export const metadata: Metadata = {
   title: "Settings",
@@ -16,11 +16,9 @@ export const metadata: Metadata = {
 export default function AccountPage() {
   return (
     <MastheadPage title="Settings" context={<DashboardContext fallback="Account settings" />}>
-      <SettingsSheet>
-        <Suspense fallback={<SettingsSkeleton />}>
-          <SettingsSections />
-        </Suspense>
-      </SettingsSheet>
+      <Suspense fallback={<SettingsSkeleton />}>
+        <SettingsSections />
+      </Suspense>
     </MastheadPage>
   );
 }

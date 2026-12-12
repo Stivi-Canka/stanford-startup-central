@@ -7,10 +7,7 @@ export function OnboardingSkeleton() {
       <span className="sr-only">Loading onboarding</span>
       <div aria-hidden="true" className="space-y-6">
         <div className="space-y-2">
-          <div className="flex items-baseline justify-between gap-3">
-            <Skeleton className="h-4 w-28" />
-            <Skeleton className="h-3 w-20" />
-          </div>
+          <Skeleton className="h-4 w-20" />
           <div className="grid grid-cols-3 gap-2">
             <Skeleton className="h-1.5 w-full" tone="strong" />
             <Skeleton className="h-1.5 w-full" />

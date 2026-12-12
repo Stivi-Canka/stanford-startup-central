@@ -1,14 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { saveInvestorProfile, type ProfileActionState } from "@/app/actions/profiles";
-import { submitWithoutReset, useFocusFirstError } from "@/components/dashboard/founder/fields";
-import { Button } from "@/components/paper/button";
+import { submitWithoutReset, useFocusFirstError } from "@/components/paper/form";
+import { SaveRow } from "@/components/paper/save-row";
 import { ChipGroup } from "@/components/paper/chips";
 import { Field, Input, Textarea } from "@/components/paper/field";
 import { Select } from "@/components/paper/select";
-import { useToast } from "@/components/paper/toast";
-import { H2, META } from "@/components/paper/tokens";
+import { H2 } from "@/components/paper/tokens";
 import {
   DISPLAY_NAME_MAX,
   FIRM_DESCRIPTION_MAX,
@@ -19,7 +18,6 @@ import {
   type InvestorProfile,
 } from "@/lib/profiles";
 import { charLength, SECTORS } from "@/lib/startups";
-import { cn } from "@/lib/utils";
 
 const INITIAL: ProfileActionState = { status: "idle" };
 
@@ -30,7 +28,6 @@ export function InvestorProfileForm({
   initialDisplayName: string | null;
   profile: InvestorProfile;
 }) {
-  const { toast } = useToast();
   const [state, formAction, pending] = useActionState(saveInvestorProfile, INITIAL);
   const formRef = useRef<HTMLFormElement>(null);
   useFocusFirstError(formRef, state);
@@ -45,17 +42,6 @@ export function InvestorProfileForm({
   const [linkedinUrl, setLinkedinUrl] = useState(profile.linkedin_url ?? "");
   const [firmWebsite, setFirmWebsite] = useState(profile.firm_website ?? "");
 
-  const lastState = useRef(state);
-  useEffect(() => {
-    if (lastState.current === state) return;
-    lastState.current = state;
-    if (state.status === "ok" && state.message) {
-      toast({ message: state.message, tone: "ok" });
-    } else if (state.status === "error" && state.message && !state.errors) {
-      toast({ message: state.message, tone: "danger" });
-    }
-  }, [state, toast]);
-
   const errors = state.status === "error" ? (state.errors ?? {}) : {};
   const formError = state.status === "error" && Object.keys(errors).length === 0 ? state.message : null;
 
@@ -66,14 +52,14 @@ export function InvestorProfileForm({
       onSubmit={submitWithoutReset(formAction)}
       noValidate
       aria-busy={pending || undefined}
-      className="w-full max-w-[640px] space-y-8"
+      className="w-full space-y-8"
     >
       <section aria-labelledby="investor-basics-heading" className="space-y-5">
         <div>
           <h2 id="investor-basics-heading" className={H2}>
-            Investor profile
+            Personal details
           </h2>
-          <p className={cn(META, "mt-1.5")}>Private to your account for now.</p>
+          <p className="mt-2 text-sm text-ink-2">Only you can see this profile.</p>
         </div>
 
         <Field
@@ -240,20 +226,13 @@ export function InvestorProfileForm({
         </Field>
       </section>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-6">
-        <Button type="submit" loading={pending} loadingLabel="Saving…">
-          Save profile
-        </Button>
-        <p
-          aria-live="polite"
-          className={cn(
-            "text-sm leading-5",
-            formError ? "text-danger" : state.status === "ok" ? "text-ok" : "sr-only",
-          )}
-        >
-          {formError ?? (state.status === "ok" ? state.message : "")}
-        </p>
-      </div>
+      <SaveRow
+        label="Save profile"
+        pending={pending}
+        error={formError}
+        success={state.status === "ok" ? state.message : null}
+        className="border-t border-rule pt-6"
+      />
     </form>
   );
 }

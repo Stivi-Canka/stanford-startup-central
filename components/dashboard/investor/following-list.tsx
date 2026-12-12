@@ -7,7 +7,6 @@ import { EmptyState, FOLDER_GRID } from "@/components/dashboard/investor/states"
 import { Button } from "@/components/paper/button";
 import { StartupFolder } from "@/components/paper/folder";
 import folderStyles from "@/components/paper/folder.module.css";
-import { useToast } from "@/components/paper/toast";
 import { FOCUS, META } from "@/components/paper/tokens";
 import { startupHref, type FolderStartup } from "@/lib/startups";
 import { cn } from "@/lib/utils";
@@ -82,7 +81,6 @@ function FollowedFolder({
   following: boolean;
   onChange: (id: string, following: boolean, message?: string) => void;
 }) {
-  const { toast } = useToast();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const errorId = useId();
@@ -99,11 +97,9 @@ function FollowedFolder({
       if (result.ok) {
         const message = next ? `Following ${name} again.` : `Unfollowed ${name}.`;
         onChange(startup.id, next, message);
-        toast({ message, tone: next ? "ok" : "default" });
       } else {
         onChange(startup.id, !next);
         setError(result.error);
-        toast({ message: result.error, tone: "danger" });
       }
     });
   };

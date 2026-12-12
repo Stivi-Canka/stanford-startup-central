@@ -2,7 +2,7 @@
 
 import { startTransition, useEffect, useSyncExternalStore, type RefObject } from "react";
 
-// Small form helpers shared by the founder's editor (and the role picker).
+// Shared helpers for forms backed by server actions.
 
 const noop = () => () => {};
 

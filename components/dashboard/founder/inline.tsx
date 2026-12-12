@@ -10,14 +10,14 @@ import { cn } from "@/lib/utils";
 // solid danger.
 
 export const INLINE =
-  "block w-full min-w-0 rounded-paper border-0 border-b border-dashed border-rule-strong bg-transparent px-0 py-0.5 text-ink placeholder:text-ink-3 transition-colors duration-120 ease-out hover:border-field focus-visible:border-solid focus-visible:border-ink aria-[invalid=true]:border-solid aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:text-ink-3 [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:py-2.5 " +
+  "block w-full min-w-0 rounded-paper border-0 border-b border-dashed border-field bg-transparent px-0 py-0.5 text-ink placeholder:text-ink-3 transition-colors duration-120 ease-out hover:border-ink-2 focus-visible:border-solid focus-visible:border-ink aria-[invalid=true]:border-solid aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:text-ink-3 [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:py-2.5 " +
   FOCUS +
   " focus-visible:outline-offset-4";
 
 /** Record values: UI 15/22. */
-export const INLINE_VALUE = cn("text-[15px] leading-[22px]", INLINE);
+export const INLINE_VALUE = cn("text-base sm:text-[15px] leading-[22px]", INLINE);
 /** Numbers in the record: mono 13. */
-export const INLINE_NUMBER = cn("font-mono text-[13px] leading-[22px] tabular-nums", INLINE);
+export const INLINE_NUMBER = cn("font-mono text-base sm:text-[13px] leading-[22px] tabular-nums", INLINE);
 
 /**
  * A one-line value that wraps like the text it becomes (the name, the

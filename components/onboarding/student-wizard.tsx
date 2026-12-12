@@ -200,7 +200,6 @@ export function StudentOnboarding({
       }
       setResumeFile({ name: res.resumeName || file.name, size: file.size, meta: "Uploaded" });
       setResumeSuccess(res.message ?? "Resume uploaded.");
-      toast({ tone: "ok", message: res.message ?? "Resume uploaded." });
     });
   }
 
@@ -214,7 +213,7 @@ export function StudentOnboarding({
         return;
       }
       setResumeFile(null);
-      toast({ tone: "default", message: "Resume removed." });
+      setResumeSuccess(res.message ?? "Resume removed.");
     });
   }
 

@@ -1,13 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { saveFounderProfile, type ProfileActionState } from "@/app/actions/profiles";
-import { submitWithoutReset, useFocusFirstError } from "@/components/dashboard/founder/fields";
-import { Button } from "@/components/paper/button";
+import { submitWithoutReset, useFocusFirstError } from "@/components/paper/form";
+import { SaveRow } from "@/components/paper/save-row";
 import { Field, Input } from "@/components/paper/field";
 import { Select } from "@/components/paper/select";
-import { useToast } from "@/components/paper/toast";
-import { H2, META } from "@/components/paper/tokens";
+import { H2 } from "@/components/paper/tokens";
 import {
   DISPLAY_NAME_MAX,
   FOUNDER_AFFILIATIONS,
@@ -15,7 +14,6 @@ import {
   type FounderProfile,
 } from "@/lib/profiles";
 import { charLength } from "@/lib/startups";
-import { cn } from "@/lib/utils";
 
 const INITIAL: ProfileActionState = { status: "idle" };
 
@@ -26,7 +24,6 @@ export function FounderProfileForm({
   initialDisplayName: string | null;
   profile: FounderProfile;
 }) {
-  const { toast } = useToast();
   const [state, formAction, pending] = useActionState(saveFounderProfile, INITIAL);
   const formRef = useRef<HTMLFormElement>(null);
   useFocusFirstError(formRef, state);
@@ -36,17 +33,6 @@ export function FounderProfileForm({
   const [currentRole, setCurrentRole] = useState(profile.founder_role);
   const [linkedinUrl, setLinkedinUrl] = useState(profile.linkedin_url ?? "");
   const [websiteUrl, setWebsiteUrl] = useState(profile.website_url ?? "");
-
-  const lastState = useRef(state);
-  useEffect(() => {
-    if (lastState.current === state) return;
-    lastState.current = state;
-    if (state.status === "ok" && state.message) {
-      toast({ message: state.message, tone: "ok" });
-    } else if (state.status === "error" && state.message && !state.errors) {
-      toast({ message: state.message, tone: "danger" });
-    }
-  }, [state, toast]);
 
   const errors = state.status === "error" ? (state.errors ?? {}) : {};
   const formError = state.status === "error" && Object.keys(errors).length === 0 ? state.message : null;
@@ -58,12 +44,12 @@ export function FounderProfileForm({
       onSubmit={submitWithoutReset(formAction)}
       noValidate
       aria-busy={pending || undefined}
-      className="w-full max-w-[640px] space-y-6"
+      className="w-full space-y-5"
     >
       <div>
-        <h2 className={H2}>Founder profile</h2>
-        <p className={cn(META, "mt-1.5")}>
-          Your personal founder details. Manage your startup dossier from the Dashboard.
+        <h2 className={H2}>Personal details</h2>
+        <p className="mt-2 text-sm text-ink-2">
+          Only you can see this profile. Edit public founder details on your dashboard.
         </p>
       </div>
 
@@ -154,20 +140,13 @@ export function FounderProfileForm({
         )}
       </Field>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-6">
-        <Button type="submit" loading={pending} loadingLabel="Saving…">
-          Save profile
-        </Button>
-        <p
-          aria-live="polite"
-          className={cn(
-            "text-sm leading-5",
-            formError ? "text-danger" : state.status === "ok" ? "text-ok" : "sr-only",
-          )}
-        >
-          {formError ?? (state.status === "ok" ? state.message : "")}
-        </p>
-      </div>
+      <SaveRow
+        label="Save profile"
+        pending={pending}
+        error={formError}
+        success={state.status === "ok" ? state.message : null}
+        className="border-t border-rule pt-6"
+      />
     </form>
   );
 }

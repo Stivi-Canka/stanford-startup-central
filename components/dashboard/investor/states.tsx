@@ -32,7 +32,7 @@ export function InvestorHeader({ current, followingCount }: { current: "followin
   return <Tabs label="Your startups" tabs={investorTabs(current, followingCount)} />;
 }
 
-/** One sentence and one secondary action over a patch of halftone dots. */
+/** One sentence and one primary action over a patch of halftone dots. */
 export function EmptyState({
   title,
   message,
@@ -47,7 +47,7 @@ export function EmptyState({
       title={title}
       message={message}
       action={
-        <Link href={action.href} className={buttonClass({ variant: "secondary" })}>
+        <Link href={action.href} className={buttonClass()}>
           {action.label}
         </Link>
       }

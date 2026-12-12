@@ -12,9 +12,9 @@ export type FounderProfile = Tables<"founder_profiles">;
 export type InvestorProfile = Tables<"investor_profiles">;
 
 export const ROLES = [
-  { value: "student", label: "Student", description: "Explore startups, follow updates, and build your profile." },
-  { value: "founder", label: "Founder", description: "List your startup and share progress updates." },
-  { value: "investor", label: "Investor", description: "Follow startups and read their updates in one feed." },
+  { value: "student", label: "Student", description: "Explore startups and build your profile." },
+  { value: "founder", label: "Founder", description: "List your startup and post updates." },
+  { value: "investor", label: "Investor", description: "Follow startups and read updates." },
 ] as const;
 export type Role = (typeof ROLES)[number]["value"];
 

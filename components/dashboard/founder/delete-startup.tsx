@@ -6,7 +6,7 @@ import { oneLine, type ActionState } from "@/components/dashboard/founder/startu
 import { Button } from "@/components/paper/button";
 import { Field, Input } from "@/components/paper/field";
 import { cn } from "@/lib/utils";
-import { submitWithoutReset, useHydrated } from "./fields";
+import { submitWithoutReset, useHydrated } from "@/components/paper/form";
 
 // Delete startup, under the sheet: a quiet button that opens the confirm,
 // where the founder types the name. The button stays off until it matches
