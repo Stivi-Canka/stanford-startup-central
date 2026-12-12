@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { forwardRef } from "react";
 import { cn } from "@/lib/utils";
-import { FOCUS, FOCUS_WITHIN, LABEL, META } from "./tokens";
+import { FOCUS, LABEL, META } from "./tokens";
 
 // Inputs and forms (DESIGN.md): mono labels above, white fields with a 1px
 // field border and 6px control radius, hints, character/word counters, errors
@@ -175,110 +175,5 @@ export function CharCount({
       {count.toLocaleString("en-US")} / {max.toLocaleString("en-US")}
       {unit === "words" ? " words" : <span className="sr-only"> characters</span>}
     </p>
-  );
-}
-
-/**
- * Choice chips: real checkboxes drawn as 36px chips; chosen ones are inked
- * with a check. `limit` disables the unchosen ones once that many are chosen.
- * For arrow-key navigation, error/loading states and "Soon" tags, see `ChipGroup` in `chips.tsx`.
- */
-export function ChoiceChips<T extends string>({
-  name,
-  legend,
-  options,
-  value,
-  onChange,
-  limit,
-  hint,
-  error,
-  className,
-}: {
-  name: string;
-  legend: string;
-  options: readonly { value: T; label: string; disabled?: boolean; soon?: boolean }[];
-  value: readonly T[];
-  onChange?: (next: T[]) => void;
-  limit?: number;
-  hint?: string;
-  error?: string | null;
-  className?: string;
-}) {
-  const soonValues = new Set(options.filter((o) => o.soon).map((o) => o.value));
-  const cleanValue = value.filter((v) => !soonValues.has(v));
-  const full = limit !== undefined && cleanValue.length >= limit;
-  const errorId = `${name}-error`;
-  const hintId = hint && !error ? `${name}-hint` : undefined;
-  const describedBy = [error ? errorId : null, hintId].filter(Boolean).join(" ") || undefined;
-
-  return (
-    <fieldset className={className} aria-describedby={describedBy}>
-      <legend className={cn(LABEL, "mb-1.5")}>{legend}</legend>
-      <div className="flex flex-wrap gap-2">
-        {options.map((option) => {
-          if (option.soon) {
-            return (
-              <span
-                key={option.value}
-                aria-disabled="true"
-                className="inline-flex h-9 cursor-not-allowed select-none items-center gap-1.5 rounded-control border border-dashed border-rule-strong bg-paper-board/60 px-3 text-sm font-medium text-ink-3 [@media(pointer:coarse)]:h-11"
-              >
-                <span>{option.label}</span>
-                <span className="rounded-paper border border-rule bg-paper-wash px-1.5 py-px font-mono text-[11px] font-medium leading-4 text-ink-3">
-                  Soon
-                </span>
-              </span>
-            );
-          }
-
-          const checked = cleanValue.includes(option.value);
-          const disabled = Boolean(option.disabled) || (!checked && full);
-          return (
-            <label
-              key={option.value}
-              className={cn(
-                "relative inline-flex h-9 select-none items-center gap-1.5 rounded-control border px-3 text-sm font-semibold transition-colors duration-120 ease-out [@media(pointer:coarse)]:h-11",
-                FOCUS_WITHIN,
-                disabled
-                  ? "cursor-not-allowed border-dashed border-rule-strong bg-paper-wash text-ink-3"
-                  : checked
-                    ? "cursor-pointer border-ink bg-ink text-paper-board hover:bg-ink-hover active:bg-ink-pressed"
-                    : cn(
-                        "cursor-pointer bg-paper-sheet text-ink hover:border-ink-2 hover:bg-paper-wash active:bg-paper-back",
-                        error ? "border-danger" : "border-field",
-                      ),
-              )}
-            >
-              <input
-                type="checkbox"
-                name={name}
-                value={option.value}
-                checked={checked}
-                disabled={disabled}
-                aria-invalid={error ? true : undefined}
-                onChange={(event) =>
-                  onChange?.(
-                    event.target.checked
-                      ? [...cleanValue, option.value]
-                      : cleanValue.filter((v) => v !== option.value),
-                  )
-                }
-                className="sr-only"
-              />
-              {checked && <Check aria-hidden="true" className="-ml-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />}
-              {option.label}
-            </label>
-          );
-        })}
-      </div>
-      <p id={errorId} aria-live="polite" className={cn("text-sm leading-5 text-danger", error ? "mt-1.5" : "hidden")}>
-        {error}
-      </p>
-      {hintId && (
-        <p id={hintId} className={cn(META, "mt-1.5")}>
-          {hint}
-        </p>
-      )}
-    </fieldset>
   );
 }

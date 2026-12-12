@@ -1,43 +1,7 @@
 "use client";
 
-import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FOCUS } from "./tokens";
-
-// Toggles (DESIGN.md).
-
-/** The catalogue's Raising filter: outlined when off, the gold Raising label when on. */
-export function RaisingToggle({
-  pressed,
-  onPressedChange,
-  disabled = false,
-  className,
-}: {
-  pressed: boolean;
-  onPressedChange: (pressed: boolean) => void;
-  disabled?: boolean;
-  className?: string;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      disabled={disabled}
-      onClick={() => onPressedChange(!pressed)}
-      className={cn(
-        "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-control border px-3 text-[15px] font-semibold transition-colors duration-120 ease-out disabled:pointer-events-none disabled:border-dashed disabled:border-rule-strong disabled:bg-paper-wash disabled:text-ink-3 [@media(pointer:coarse)]:h-11",
-        pressed
-          ? "border-gold bg-gold text-ink hover:border-gold-ink active:bg-[#c59f3f]"
-          : "border-field bg-paper-sheet text-ink-2 hover:border-ink-2 hover:bg-paper-wash hover:text-ink active:bg-paper-back",
-        FOCUS,
-        className,
-      )}
-    >
-      {pressed && <Check aria-hidden="true" className="-ml-0.5 h-3.5 w-3.5" strokeWidth={1.5} />}
-      Raising
-    </button>
-  );
-}
 
 /** A switch with its state spelled out beside it ("Listed" / "Hidden"). */
 export function Switch({

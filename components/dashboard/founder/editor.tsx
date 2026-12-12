@@ -17,7 +17,7 @@ import { DashboardWorkspace } from "@/components/dashboard/workspace";
 import { Button } from "@/components/paper/button";
 import { ChipGroup } from "@/components/paper/chips";
 import { DOSSIER_MARK_SIZE } from "@/components/paper/dossier";
-import { CharCount, ChoiceChips, Field, Textarea } from "@/components/paper/field";
+import { CharCount, Field, Textarea } from "@/components/paper/field";
 import { StartupFolder } from "@/components/paper/folder";
 import { StartupMark } from "@/components/paper/mark";
 import {
@@ -516,17 +516,15 @@ export function FounderEditor({
                   </span>
                 </EditRow>
                 <div className="border-b border-rule py-3 [@container(min-width:680px)]:col-span-2">
-                  <ChoiceChips
+                  <ChipGroup
                     name="sectors"
                     legend="Sectors"
                     options={SECTORS}
                     value={draft.sectors as Sector[]}
                     onChange={(next) => set("sectors", next)}
                     limit={MAX_SECTORS}
-                    hint={`Up to ${MAX_SECTORS}.`}
-                    className="[&>legend]:font-normal [&>legend]:text-ink-3"
+                    error={errors.sectors}
                   />
-                  <InlineError id={err("sectors")}>{errors.sectors}</InlineError>
                 </div>
                 <div className="border-b border-rule py-3 [@container(min-width:680px)]:col-span-2">
                   {/* Marker ensures clearing all chips still sends looking_for_present so server saves []. */}

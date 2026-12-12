@@ -113,8 +113,8 @@ export function ChipGroup<T extends string = string>({
       aria-busy={loading || undefined}
       aria-describedby={describedBy}
     >
-      <div className={cn("mb-1.5 flex items-baseline justify-between gap-2", hideLegend && "sr-only")}>
-        <legend className={LABEL}>{legend}</legend>
+      <legend className={cn("mb-1.5 flex w-full items-baseline justify-between gap-2", hideLegend && "sr-only")}>
+        <span className={LABEL}>{legend}</span>
         <span className="inline-flex items-center gap-2">
           {loading && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 text-ink-3 motion-safe:animate-spin" strokeWidth={1.5} />}
           {limit !== undefined && (
@@ -123,7 +123,7 @@ export function ChipGroup<T extends string = string>({
             </span>
           )}
         </span>
-      </div>
+      </legend>
 
       <div role="group" onKeyDown={handleKeyDown} className="flex flex-wrap gap-2">
         {options.map((option) => {
@@ -172,6 +172,7 @@ export function ChipGroup<T extends string = string>({
                 checked={checked}
                 disabled={itemDisabled}
                 aria-invalid={error ? true : undefined}
+                aria-describedby={error ? errorId : undefined}
                 onChange={(event) => toggle(option.value, event.target.checked)}
                 className="sr-only"
               />
