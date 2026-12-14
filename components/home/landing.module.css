@@ -5,11 +5,14 @@
  *
  * Motion rules: GPU-composited transform and opacity only, once per element.
  * Everything is rendered in its resting state; LandingReveal (and DotReadout
- * for $5T+) holds back only what is still below the fold (data-state="waiting")
- * and lets it settle (data-state="lit"). Per-dot scatter fly-in is reserved for
- * the focal dot-matrix boards ("20__", "$5T+", and the four Paper club stats)
- * so the 20-card plaque wall scrolls at a steady 60fps. Reduced motion and no
- * JavaScript get the page at rest.
+ * for $5T+) holds back only what is still below the fold (data-state="waiting"),
+ * animates it on entry (data-state="lit"), and flips plaques to
+ * data-state="settled" once complete so compositor promotions are released.
+ * Company plaque years assemble on a short-lived DPR-scaled canvas before
+ * handing off cleanly to the static SVG, while each brand name flashes a
+ * GPU-composited ember glow (.nameGlow). Focal dot-matrix boards ("20__",
+ * "$5T+", and the four Paper club stats) keep SVG dot fly-in. Reduced motion
+ * and no JavaScript get the page at rest.
  */
 
 .story,
@@ -109,6 +112,16 @@
   background-color: var(--plaque-dot-mid);
 }
 
+.yearWrap {
+  position: relative;
+  display: block;
+}
+
+.yearCanvas {
+  position: absolute;
+  pointer-events: none;
+}
+
 .year {
   --fig-color: var(--plaque-year);
   height: 22px;
@@ -175,7 +188,7 @@
   }
 }
 
-/* Unlit etched copy for cheap opacity-only crossfade on reveal (zero text-shadow repaint). */
+/* Unlit etched copy for opacity crossfade on reveal. */
 .nameDim {
   position: absolute;
   inset: 0;
@@ -183,6 +196,35 @@
   opacity: 0;
   pointer-events: none;
   user-select: none;
+}
+
+/* Warm ember glow copy: static text-shadow promoted to its own compositor layer
+   ONLY during waiting/lit so the ember flash animates opacity 100% on the GPU. */
+.nameGlow {
+  position: absolute;
+  inset: 0;
+  color: var(--brand);
+  text-shadow:
+    0 0 6px var(--brand),
+    0 0 18px var(--brand);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.nameLetters .nameGlow {
+  color: #fff8ec;
+  text-shadow:
+    0 0 6px rgb(255 248 236 / 0.85),
+    0 0 20px rgb(255 248 236 / 0.55);
+}
+
+.nameGradient .nameGlow {
+  color: #e88ab4;
+  text-shadow:
+    0 0 6px #e88ab4,
+    0 0 20px #b66fd6;
 }
 
 .tie {
@@ -389,8 +431,14 @@
     transition: none;
   }
 
-  /* Revealed plaques (LandingReveal): cheap GPU-composited opacity + translateY
-     plus clean opacity crossfade from etched dim lettering into brand colour. */
+  /* Revealed plaques (LandingReveal): GPU-composited settle + canvas particle
+     assembly for years + GPU-composited ember glow (.nameGlow) as each brand
+     name ignites, releasing will-change once flipped to data-state="settled". */
+  .slot[data-state="waiting"] .plaque,
+  .slot[data-state="lit"] .plaque {
+    will-change: transform, opacity;
+  }
+
   .slot[data-state="waiting"] .plaque {
     opacity: 0;
     transform: translateY(14px);
@@ -398,8 +446,23 @@
 
   .slot[data-state="lit"] .plaque {
     transition:
-      opacity 380ms ease-out var(--stagger, 0ms),
-      transform 520ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--stagger, 0ms);
+      opacity 360ms ease-out var(--stagger, 0ms),
+      transform 480ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--stagger, 0ms);
+  }
+
+  /* Keep the static year SVG hidden while waiting or while the particle canvas is assembling. */
+  .slot[data-state="waiting"] .year,
+  .yearWrap[data-assembling="true"] .year {
+    opacity: 0;
+  }
+
+  /* Pre-promote .nameGlow while waiting/lit so text-shadow is rasterized once on GPU
+     and only opacity animates; data-state="settled" drops back to hidden / will-change: auto. */
+  .slot[data-state="waiting"] .nameGlow,
+  .slot[data-state="lit"] .nameGlow {
+    visibility: visible;
+    will-change: opacity;
+    transform: translateZ(0);
   }
 
   /* Focal animated DotFigure boards ("20__" and the 4 Paper club stats). */
@@ -433,14 +496,22 @@
     opacity: 1;
   }
 
+  /* Ignite brand colour + warm ember glow right as the year particles lock into place (~720ms). */
   .slot[data-state="lit"] .nameLit,
   .slot[data-state="lit"] .nameDim {
-    transition: opacity 420ms ease-out calc(var(--stagger, 0ms) + 220ms);
+    transition: opacity 440ms ease-out calc(var(--stagger, 0ms) + 720ms);
   }
 
-  .slot[data-state="lit"] .tie,
+  .slot[data-state="lit"] .nameGlow {
+    animation: ember-glow 1250ms ease-out calc(var(--stagger, 0ms) + 720ms) both;
+  }
+
   .slot[data-state="lit"] .foundedAs {
-    transition: opacity 380ms ease-out calc(var(--stagger, 0ms) + 280ms);
+    transition: opacity 380ms ease-out calc(var(--stagger, 0ms) + 560ms);
+  }
+
+  .slot[data-state="lit"] .tie {
+    transition: opacity 420ms ease-out calc(var(--stagger, 0ms) + 800ms);
   }
 
   .slot[data-state="lit"] .blankCopy {
@@ -474,5 +545,23 @@
   55%,
   100% {
     opacity: 0.12;
+  }
+}
+
+@keyframes ember-glow {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.95;
+  }
+  38% {
+    opacity: 0.74;
+  }
+  54% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
   }
 }

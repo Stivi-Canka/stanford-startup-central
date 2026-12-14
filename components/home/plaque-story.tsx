@@ -29,7 +29,9 @@ const pins = (
 function BrandName({ company }: { company: StanfordCompany }) {
   const vars: Record<string, string> = { "--brand": plaqueColor(company.brand) };
   let lit: React.ReactNode = company.name;
+  let variantClass: string | undefined;
   if (company.letters) {
+    variantClass = styles.nameLetters;
     const letters = company.letters;
     // One label for assistive tech, so the per-letter colours aren't read letter by letter.
     lit = (
@@ -45,6 +47,7 @@ function BrandName({ company }: { company: StanfordCompany }) {
       </>
     );
   } else if (company.gradient) {
+    variantClass = styles.nameGradient;
     // Interpolated in OKLCH, so the tones between the stops keep the stops' contrast.
     vars["--brand-gradient"] = `linear-gradient(in oklch 90deg, ${company.gradient
       .map((stop) => plaqueColor(stop, GRADIENT_STOP_CONTRAST))
@@ -53,11 +56,15 @@ function BrandName({ company }: { company: StanfordCompany }) {
   return (
     <h3
       style={vars as CSSProperties}
-      className={cn(styles.name, company.gradient && styles.nameGradient)}
+      className={cn(styles.name, variantClass)}
     >
       <span className={styles.nameLit}>{lit}</span>
-      {/* Unlit etched copy for cheap opacity-only crossfade on reveal. Hidden from assistive tech. */}
+      {/* Unlit etched copy for opacity crossfade on reveal. Hidden from assistive tech. */}
       <span aria-hidden="true" className={styles.nameDim}>
+        {company.name}
+      </span>
+      {/* Warm ember glow copy, GPU-composited via opacity only during reveal. Hidden from assistive tech. */}
+      <span aria-hidden="true" className={styles.nameGlow}>
         {company.name}
       </span>
     </h3>
@@ -68,8 +75,9 @@ function BrandName({ company }: { company: StanfordCompany }) {
  * The plaque story (DESIGN.md §6.17): a full-measure editorial opening and
  * the wall of twenty plaques, oldest first, closing on a full-width blank
  * "20__" plaque that leads into the catalogue. Each plaque reveals once as
- * its row enters (LandingReveal) using cheap GPU-composited opacity and
- * transform transitions only.
+ * its row enters (LandingReveal): year dots assemble on a short-lived
+ * DPR-scaled canvas before handing off to the static SVG, then the company
+ * name ignites with a GPU-composited ember glow.
  */
 export function PlaqueStory() {
   return (
@@ -107,7 +115,9 @@ export function PlaqueStory() {
                 <div className="flex items-center gap-2.5">
                   <p className="shrink-0">
                     <span className="sr-only">{company.year}</span>
-                    <DotFigure text={String(company.year)} className={styles.year} />
+                    <span className={styles.yearWrap} data-plaque-year={String(company.year)}>
+                      <DotFigure text={String(company.year)} className={styles.year} />
+                    </span>
                   </p>
                   {company.foundedAs && <p className={styles.foundedAs}>as {company.foundedAs}</p>}
                 </div>

@@ -21,9 +21,10 @@ function figureBoard(text: string, withOff: boolean): Board {
  * Club numbers). When `animate` is true, its dots use the same fly-in-and-settle
  * technique as the $5T+ readout when an ancestor transitions from
  * `data-state="waiting"` to `data-state="lit"`. Compact plaque years leave
- * `animate` false so scrolling the 20-plaque wall stays 60fps with zero
- * per-circle SVG transform animations. Decorative: give the figure's text to
- * assistive tech next to it.
+ * `animate` false so the SVG stays static at rest (SSR, reduced motion, no-JS,
+ * settled) while LandingReveal overlays a short-lived DPR-scaled canvas
+ * particle assembly on reveal, avoiding per-circle SVG animation storms.
+ * Decorative: give the figure's text to assistive tech next to it.
  */
 export function DotFigure({
   text,
