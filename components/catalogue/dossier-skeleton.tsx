@@ -1,38 +1,46 @@
-import { DOSSIER_MARK_SIZE, DOSSIER_SHEET } from "@/components/paper/dossier";
-import { Skeleton, SkeletonRow, SkeletonText } from "@/components/paper/skeleton";
+import { DOSSIER_MARK_SIZE, DOSSIER_SPREAD } from "@/components/paper/dossier";
+import styles from "@/components/paper/dossier.module.css";
+import { Skeleton, SkeletonText } from "@/components/paper/skeleton";
 import { cn } from "@/lib/utils";
 
-/** A dossier while it loads: the same white sheet with halftone dot-matrix placeholders. */
+/** Reserve the same cover, spine and timeline columns while the record streams in. */
 export function DossierSkeleton({ className }: { className?: string }) {
   return (
-    <div role="status" className={cn(DOSSIER_SHEET, className)}>
+    <div role="status" className={cn(DOSSIER_SPREAD, className)}>
       <span className="sr-only">Loading startup</span>
-      <div aria-hidden="true">
-        <div className="flex items-start gap-4 sm:gap-6">
-          <Skeleton
-            radius="paper"
-            tone="strong"
-            className="max-sm:!h-16 max-sm:!w-16"
-            style={{ width: DOSSIER_MARK_SIZE, height: DOSSIER_MARK_SIZE }}
-          />
-          <div className="min-w-0 flex-1 pt-1">
-            <Skeleton tone="strong" className="h-7 w-1/2 sm:h-9" />
-            <SkeletonText lines={2} lastLineWidth="78%" lineHeight="md" className="mt-3 max-w-[44ch]" />
+      <div aria-hidden="true" className={styles.spread}>
+        <div className={styles.jacket}>
+          <div className={styles.identity}>
+            <Skeleton radius="paper" tone="strong" className={styles.logo} style={{ width: DOSSIER_MARK_SIZE, height: DOSSIER_MARK_SIZE }} />
+            <SkeletonText lines={2} className="w-28" />
           </div>
+          <Skeleton tone="strong" className="my-5 h-10 w-2/3" />
+          <SkeletonText lines={2} lineHeight="lg" />
+          <div className={styles.actions}>
+            <Skeleton radius="control" tone="strong" className="h-9 w-24" />
+            <Skeleton radius="control" className="h-9 w-28" />
+          </div>
+          <SkeletonText lines={4} className="mt-6 border-t border-rule pt-5" />
+          <div className={styles.founders}>
+            <Skeleton className="mb-4 h-4 w-24" />
+            <SkeletonText lines={4} className="w-2/3" />
+          </div>
+          <div className={styles.quad} />
         </div>
-        <div className="mt-5 flex gap-2 sm:mt-6 sm:gap-3">
-          <Skeleton radius="control" tone="strong" className="h-9 w-24" />
-          <Skeleton radius="control" className="h-9 w-28" />
-        </div>
-        <div className="mt-6 grid border-t border-rule sm:mt-8 lg:grid-cols-2 lg:gap-x-8">
-          {Array.from({ length: 6 }, (_, i) => (
-            <SkeletonRow key={i} variant="record" />
-          ))}
-        </div>
-        <div className="mt-8 sm:mt-10">
-          <Skeleton tone="strong" className="h-6 w-24" />
-          <div className="mt-4 border-t border-rule">
-            <SkeletonRow variant="list" showMedia={false} />
+        <div className={styles.story}>
+          <Skeleton tone="strong" className="mb-5 h-5 w-40" />
+          <SkeletonText lines={4} />
+          <div className={cn(styles.feedHead, "mt-6")}><Skeleton className="h-5 w-24" /></div>
+          <div className={styles.timeline}>
+            {[0, 1].map((i) => (
+              <div key={i} className={styles.post}>
+                <Skeleton radius="paper" className="aspect-square w-full" />
+                <div>
+                  <SkeletonText lines={2} className="mb-4 w-28" />
+                  <SkeletonText lines={4} />
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>

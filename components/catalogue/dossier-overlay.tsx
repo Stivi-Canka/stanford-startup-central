@@ -124,7 +124,7 @@ export function DossierOverlay({ children }: { children: React.ReactNode }) {
           Startup dossier
         </span>
         <div ref={stageRef} className={styles.stage}>
-          <div className={styles.sheet}>
+          <div className={styles.sheet} data-catalogue-sheet="">
             <SheetCloseButton onClick={close} />
             {children}
           </div>

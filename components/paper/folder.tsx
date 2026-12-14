@@ -3,7 +3,7 @@ import { isSector, sectorLabel, startupHref, type FolderStartup } from "@/lib/st
 import { cn } from "@/lib/utils";
 import { buttonClass } from "./button";
 import styles from "./folder.module.css";
-import { LogoWash, StartupMark } from "./mark";
+import { StartupMark } from "./mark";
 import { RaisingLabel, StageTrack } from "./marks";
 import { RelativeTime } from "./relative-time";
 import { Skeleton } from "./skeleton";
@@ -12,7 +12,7 @@ import { FOCUS, META } from "./tokens";
 // The folder (DESIGN.md): a real letter folder lying closed, in paper stock.
 // A back panel in a deeper stock carries the cut tab with the name printed on
 // it, a white sheet peeks out above the shorter front cover, and the cover
-// holds the mark over a soft wash of it, the one-liner, then the stage, the
+// holds the mark with a halftone imprint, the one-liner, then the stage, the
 // sectors and the date of the last change. Edges are hairlines in the rule
 // colour with a soft paper shadow; ink lines appear only on hover and focus.
 // Plain component (renders on server and client).
@@ -70,15 +70,15 @@ export function FolderFrame({
   index = 0,
   label,
   chars = 0,
-  wash,
+  imprint,
   children,
 }: {
   index?: number;
   label?: React.ReactNode;
   /** The name's length: the tab widens to fit it. */
   chars?: number;
-  /** A decorative layer behind the cover's content (LogoWash). */
-  wash?: React.ReactNode;
+  /** A decorative layer behind the cover's content. */
+  imprint?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   const width = tabWidth(chars);
@@ -86,11 +86,11 @@ export function FolderFrame({
     <>
       {/* The cut tab on the back panel, with the name printed on it. */}
       <span
-        className="relative z-[1] -mb-px flex min-h-8 text-[15px]"
+        className="relative z-[1] -mb-px flex min-h-10 text-[20px]"
         style={{ width, marginLeft: `calc((100% - ${width}) * ${tabOffset(index)})` }}
       >
         <Shoulder side="left" />
-        <span className={cn(EDGE, "flex min-w-0 flex-1 items-center border-t bg-paper-back py-1 pl-1 pr-0.5")}>{label}</span>
+        <span className={cn(EDGE, "flex min-w-0 flex-1 items-center border-t bg-paper-back py-1.5 px-2")}>{label}</span>
         <Shoulder side="right" />
       </span>
       <span className="relative flex flex-1 flex-col">
@@ -102,9 +102,9 @@ export function FolderFrame({
           className={cn(styles.sheet, "absolute inset-x-3 bottom-3 top-1.5 rounded-[1px] border bg-paper-sheet")}
           style={{ ["--tilt" as string]: `${TILTS[wrap(index, TILTS.length)]}deg` }}
         />
-        {/* The front cover (a stacking context, so the wash stays behind its content). */}
-        <span className={cn(EDGE, "relative z-10 mt-4 flex flex-1 flex-col rounded-paper border bg-paper-board p-5")}>
-          {wash}
+        {/* The front cover (a stacking context, so the imprint stays behind its content). */}
+        <span className={cn(EDGE, "relative z-10 mt-6 flex flex-1 flex-col rounded-paper border bg-paper-board p-5")}>
+          {imprint}
           {children}
         </span>
       </span>
@@ -112,7 +112,7 @@ export function FolderFrame({
   );
 }
 
-const TAB_NAME = "block min-w-0 break-words text-[15px] font-[650] leading-5 tracking-[-0.005em] text-ink [text-wrap:balance]";
+const TAB_NAME = "block min-w-0 break-words text-[20px] font-[675] leading-6 tracking-[-0.025em] text-ink [text-wrap:balance]";
 
 /** The name printed on the tab: the whole name, wrapping to a second line if it must. A heading in lists of folders. */
 function TabName({ as: Tag = "h2", children }: { as?: "h2" | "h3" | "span"; children: React.ReactNode }) {
@@ -152,36 +152,30 @@ export function StartupFolder({
   const sectors = startup.sectors.filter(isSector).map(sectorLabel);
   const updatedAt = startup.updated_at;
 
+  const mark = { id: startup.id, name, logoPath: startup.logo_path, src: logoSrc, size: FOLDER_MARK_SIZE };
   const body = (
     <FolderFrame
       index={index}
       chars={name.length}
       label={<TabName as={nameAs}>{name}</TabName>}
-      wash={<LogoWash logoPath={startup.logo_path} src={logoSrc} markSize={FOLDER_MARK_SIZE} />}
+      imprint={
+        <span className={styles.imprint} aria-hidden="true">
+          <StartupMark {...mark} decorative className={styles.printedMark} />
+        </span>
+      }
     >
-      <span className="flex items-start justify-between gap-3">
-        {/* The name is on the tab, so the logo needs no alt text of its own. */}
-        <StartupMark
-          id={startup.id}
-          name={name}
-          logoPath={startup.logo_path}
-          src={logoSrc}
-          size={FOLDER_MARK_SIZE}
-          preload={preload}
-          decorative
-        />
-        {startup.raising === true && <RaisingLabel />}
-      </span>
+      <StartupMark {...mark} decorative preload={preload} />
       {startup.one_liner && (
-        <span className="mt-4 block break-words text-base leading-6 text-ink [text-wrap:pretty]">
+        <span className="mt-5 block break-words text-base leading-6 text-ink [text-wrap:pretty]">
           {startup.one_liner}
         </span>
       )}
-      {(startup.stage || sectors.length > 0 || updatedAt) && (
+      {(startup.stage || sectors.length > 0 || updatedAt || startup.raising) && (
         <span className="mt-auto block pt-5">
-          <span className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-3">
-            <StageTrack stage={startup.stage} label="Stage: " />
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-rule pt-3">
+            <StageTrack stage={startup.stage} label="Stage: " className="[&>span:first-child>span]:w-3" />
             {sectors.length > 0 && <span className={META}>{sectors.join(", ")}</span>}
+            {startup.raising === true && <RaisingLabel className="ml-auto" />}
           </span>
           {/* Always its own line, so every folder in a row keeps the same baseline. */}
           {updatedAt && (
@@ -228,7 +222,7 @@ export function StartupFolderSkeleton({ index = 0, className }: { index?: number
             style={{ width: FOLDER_MARK_SIZE, height: FOLDER_MARK_SIZE }}
           />
         </span>
-        <span className="mt-4 block space-y-2.5">
+        <span className="mt-5 block space-y-2.5">
           <Skeleton className="h-3.5 w-full" />
           <Skeleton className="h-3.5 w-4/5" />
         </span>
@@ -268,7 +262,7 @@ export function EmptyFolder() {
 export function InviteFolder({ href, label, className }: { href: string; label: string; className?: string }) {
   return (
     <div className={cn(FRAME_BOX, className)}>
-      <span className="relative z-[1] -mb-px flex min-h-8 w-[min(100%,max(46%,11rem))]" style={{ marginLeft: "3%" }}>
+      <span className="relative z-[1] -mb-px flex min-h-10 w-[min(100%,max(46%,11rem))]" style={{ marginLeft: "3%" }}>
         <Shoulder side="left" dashed filled />
         <span className="flex min-w-0 flex-1 items-center border-t border-dashed border-rule-strong bg-paper-back py-1 pl-1 pr-0.5">
           <span className={cn(TAB_NAME, "font-semibold text-ink-2")}>Your startup</span>
@@ -277,7 +271,7 @@ export function InviteFolder({ href, label, className }: { href: string; label: 
       </span>
       <span className="relative flex flex-1 flex-col">
         <span aria-hidden="true" className="absolute inset-0 rounded-paper border border-dashed border-rule-strong bg-paper-back" />
-        <span className="relative mt-4 flex flex-1 flex-col items-start gap-4 rounded-paper border border-dashed border-rule-strong bg-paper-board p-5">
+        <span className="relative mt-6 flex flex-1 flex-col items-start gap-4 rounded-paper border border-dashed border-rule-strong bg-paper-board p-5">
           <span className="block text-base leading-6 text-ink-2 [text-wrap:pretty]">List your startup and post updates.</span>
           <Link href={href} className={buttonClass({ variant: "secondary", size: "sm", className: "mt-auto" })}>
             {label}

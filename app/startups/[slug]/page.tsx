@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { dossierMetadata, loadDossier } from "@/app/startups/_lib/dossier";
-import { DossierActions } from "@/components/catalogue/dossier-actions";
+import { DossierFollow } from "@/components/catalogue/dossier-follow";
 import { dossierTitleId } from "@/components/catalogue/dossier-ids";
 import { DossierSkeleton } from "@/components/catalogue/dossier-skeleton";
 import { DossierLoadError } from "@/components/catalogue/dossier-states";
@@ -23,10 +23,10 @@ import { cn } from "@/lib/utils";
 type Props = { params: Promise<{ slug: string }> };
 
 /** The record's column; "More startups" below it uses the full grid. */
-const RECORD_COLUMN = "mx-auto w-full max-w-[880px]";
+const RECORD_COLUMN = "mx-auto w-full max-w-[1116px]";
 
 /** Full-bleed white record on phones aligned to the 20px container edge; lifted paper sheet from 640px. */
-const ON_PAPER = "max-sm:-mx-5 max-sm:rounded-none max-sm:border-y max-sm:border-rule max-sm:px-5 max-sm:shadow-none";
+const ON_PAPER = "max-sm:-mx-5 max-sm:rounded-none max-sm:border-y max-sm:border-rule max-sm:shadow-none";
 
 const MASTHEAD_BACK_LINK = cn(
   "inline-flex items-center gap-1.5 rounded-paper text-paper-board/90 underline decoration-paper-board/45 underline-offset-[3px] [text-shadow:0_1px_8px_rgb(4_6_11/0.85)] transition-colors duration-120 ease-out hover:text-paper-board hover:decoration-paper-board",
@@ -95,7 +95,7 @@ async function DossierPage({ slug }: { slug: string }) {
           startup={startup}
           updates={updates}
           headingId={dossierTitleId("page", startup.slug)}
-          actions={<DossierActions startup={startup} />}
+          follow={<DossierFollow startup={startup} />}
           className={ON_PAPER}
         />
       </div>

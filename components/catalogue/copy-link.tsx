@@ -26,7 +26,18 @@ const noShare = () => false;
  * shows the link selected in a field so it can be copied by hand. Announces
  * "Link copied" to screen readers.
  */
-export function CopyLinkButton({ path, title, className }: { path: string; title?: string; className?: string }) {
+export function CopyLinkButton({
+  path,
+  title,
+  className,
+  iconLabel,
+}: {
+  path: string;
+  title?: string;
+  className?: string;
+  /** Name the link destination when showing only the icon, e.g. "<startup name> profile". */
+  iconLabel?: string;
+}) {
   const { toast } = useToast();
   const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
   const [url, setUrl] = useState("");
@@ -74,9 +85,20 @@ export function CopyLinkButton({ path, title, className }: { path: string; title
     }
   };
 
+  const action = state === "copied" ? "Link copied" : share ? "Share" : "Copy link";
+  const label = iconLabel && state !== "copied" ? (share ? "Share " : "Copy link to ") + iconLabel : action;
   return (
     <span ref={wrapRef} data-quiet-action="" className={cn("relative inline-flex min-w-0 max-w-full flex-col items-start gap-2", className)}>
-      <button type="button" onClick={copy} className={buttonClass({ variant: "quiet", size: "sm", className: "min-w-[8.25rem] justify-start" })}>
+      <button
+        type="button"
+        onClick={copy}
+        title={iconLabel ? label : undefined}
+        className={buttonClass({
+          variant: "quiet",
+          size: iconLabel ? "icon" : "sm",
+          className: iconLabel ? "[&_svg]:size-[18px]" : "min-w-[8.25rem] justify-start",
+        })}
+      >
         {state === "copied" ? (
           <Check aria-hidden="true" className="text-ok" strokeWidth={1.5} />
         ) : share ? (
@@ -84,7 +106,7 @@ export function CopyLinkButton({ path, title, className }: { path: string; title
         ) : (
           <Link2 aria-hidden="true" strokeWidth={1.5} />
         )}
-        {state === "copied" ? "Link copied" : share ? "Share" : "Copy link"}
+        {iconLabel ? <span className="sr-only">{label}</span> : action}
       </button>
       {state === "manual" && (
         <span className="flex max-w-full flex-col gap-1.5">

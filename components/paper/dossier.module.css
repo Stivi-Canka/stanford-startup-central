@@ -1,0 +1,337 @@
+/* Two faces of one folder, with a single scroll surface. */
+.spread {
+  --inset: clamp(24px, 3.5vw, 44px);
+  --top: 34px;
+  --board: color-mix(in srgb, var(--paper-board) 94%, var(--gold));
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  overflow-wrap: anywhere;
+  border-radius: inherit;
+}
+
+.jacket,
+.story {
+  min-width: 0;
+  border-radius: inherit;
+  padding: var(--top) var(--inset) 0;
+}
+
+.jacket {
+  background: var(--board);
+  box-shadow: inset -1px 0 var(--rule-strong), inset -17px 0 22px -22px rgb(61 46 20 / 40%);
+}
+
+.story {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 24px;
+  box-shadow: inset 14px 0 18px -19px rgb(61 46 20 / 38%);
+}
+
+.identity,
+.actions,
+.byline,
+.feedHead,
+.dates {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.identity {
+  gap: 14px;
+}
+
+.name {
+  margin-top: 20px;
+  font-size: clamp(46px, 4.6vw, 64px);
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.name[data-length="medium"] { font-size: clamp(36px, 3.2vw, 48px); }
+.name[data-length="long"] { font-size: 34px; }
+
+.pitch {
+  margin-top: 10px;
+  font-size: clamp(18px, 1.52vw, 21px);
+  line-height: 1.34;
+  letter-spacing: -.018em;
+  text-wrap: pretty;
+}
+
+.actions {
+  flex-wrap: wrap;
+  margin-top: 18px;
+  gap: 8px;
+}
+
+.actions .website {
+  border: 1px solid var(--field);
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 6px;
+  padding-inline: 12px;
+  text-decoration: none;
+}
+
+.actions .website:hover {
+  border-color: var(--ink);
+  background: var(--paper-sheet);
+}
+
+.metadata {
+  display: grid;
+  row-gap: 7px;
+}
+
+.metadata:has(> div:not(:global(.hidden))),
+.founders {
+  margin-top: 21px;
+  border-top: 1px solid var(--rule);
+  padding-top: 17px;
+}
+
+.sectionTitle {
+  font: 500 20px/1.3 var(--font-plex-mono), monospace;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+
+.founders .sectionTitle {
+  font-size: 17px;
+}
+
+.founders ul {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 21px;
+}
+
+.initials {
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  min-height: 38px;
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background: var(--paper-sheet);
+  font: 500 13px/1.2 var(--font-plex-mono), monospace;
+}
+
+.quad {
+  margin: 14px calc(-1 * var(--inset)) 0;
+  aspect-ratio: 480 / 191;
+  background: url("./quad.webp") center bottom / 100% 100% no-repeat;
+  mask-image: radial-gradient(circle, #000 1px, transparent 1.65px);
+  mask-size: 3px 3px;
+  opacity: .94;
+}
+
+.prose {
+  color: var(--ink-2);
+  font-size: 16px;
+  line-height: 1.57;
+  letter-spacing: -.006em;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+
+.about .prose { margin-top: 12px; }
+.about + .updates { margin-top: 24px; }
+
+.feedHead {
+  justify-content: space-between;
+  min-height: 44px;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 6px;
+}
+
+.updates:first-child .feedHead { margin-top: -8px; }
+
+.post {
+  --tile: 40px;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--tile) minmax(0, 1fr);
+  gap: 16px;
+  padding-bottom: 38px;
+  scroll-margin-block: 80px;
+}
+
+.timeline {
+  padding-top: 24px;
+}
+
+.post:last-child { padding-bottom: 0; }
+
+/* Each segment ends at the next logo, however long the intervening post. */
+.post:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--tile) + 6px);
+  bottom: 6px;
+  left: calc(var(--tile) / 2);
+  border-left: 1px solid var(--rule-strong);
+}
+
+.node {
+  position: relative;
+  align-self: start;
+  display: flex;
+}
+
+.latest {
+  position: absolute;
+  bottom: -3px;
+  right: -3px;
+  width: 12px;
+  height: 12px;
+  background: var(--gold);
+  border: 2px solid var(--paper-sheet);
+  border-radius: 50%;
+}
+
+.byline {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-height: var(--tile);
+}
+
+.byline > :first-child {
+  flex: 1 1 0;
+}
+
+.byline > span:has(input),
+.actions > span:has(input) {
+  flex-basis: 100%;
+  margin-inline: 0;
+}
+
+.postTitle {
+  margin: 12px 0 6px;
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 650;
+  letter-spacing: -.015em;
+  text-wrap: pretty;
+}
+
+.post:target .postTitle {
+  text-decoration: underline var(--gold) 2px;
+  text-underline-offset: 4px;
+}
+
+.dates {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 14px;
+  margin-top: auto;
+  padding-top: 32px;
+}
+
+/* Keep the action row together in narrow sheets and on small phones. */
+@media screen and (min-width: 900px) and (max-width: 1060px), screen and (max-width: 380px) {
+  .actions { gap: 5px; }
+  .actions .website, .actions > a:first-child, .actions button[aria-pressed] {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .actions button[aria-pressed="true"] svg { display: none; }
+}
+
+@media screen and (min-width: 900px) {
+  :global(dialog) .story { padding-right: max(var(--inset), 62px); }
+}
+
+@media screen and (max-width: 899.98px) {
+  .spread {
+    --top: 26px;
+    --inset: clamp(20px, 5vw, 40px);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .jacket { box-shadow: inset 0 -1px var(--rule); }
+  .story { box-shadow: inset 0 12px 14px -15px rgb(61 46 20 / 32%); }
+  :global(dialog) .identity { padding-right: 40px; }
+  .quad {
+    height: clamp(120px, 37vw, 215px);
+    aspect-ratio: auto;
+    background-size: 100% 100%;
+  }
+  .name { font-size: 52px; }
+}
+
+@media screen and (max-width: 639px) {
+  .spread { --top: 22px; }
+  .identity { gap: 10px; }
+  .identity .logo { width: 46px !important; height: 46px !important; }
+  .name { margin-top: 16px; font-size: 44px; }
+  .pitch { margin-top: 8px; }
+  .actions { margin-top: 14px; }
+  .metadata { row-gap: 5px; }
+  .founders ul { gap: 10px; }
+  .sectionTitle { font-size: 18px; }
+  .prose { font-size: 15px; }
+  .timeline { padding-top: 20px; }
+  .post { --tile: 34px; gap: 11px; padding-bottom: 26px; }
+  .node > span:first-child { width: var(--tile) !important; height: var(--tile) !important; }
+  .postTitle { font-size: 17px; margin-top: 10px; }
+}
+
+/* Without a description or posts, the updates notice fits on the same sheet. */
+@media screen and (min-width: 640px) {
+  .profile[data-brief] {
+    max-width: 560px;
+    margin-inline: auto;
+  }
+  .profile[data-brief] .spread {
+    --inset: 32px;
+    --top: 26px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .profile[data-brief] .jacket { box-shadow: inset 0 -1px var(--rule); }
+  :global(dialog) .profile[data-brief] .identity { padding-right: 42px; }
+  .profile[data-brief] .quad { height: 190px; aspect-ratio: auto; }
+  .profile[data-brief] .story {
+    padding: 20px var(--inset);
+    box-shadow: none;
+  }
+  .profile[data-brief] .updates {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 18px;
+  }
+  .profile[data-brief] .feedHead {
+    margin: 0;
+    padding: 0;
+    min-height: 0;
+    border: 0;
+  }
+  .profile[data-brief] .sectionTitle { font-size: 17px; }
+  .profile[data-brief] .updates p { padding-top: 0; }
+  .profile[data-brief] .dates { padding-top: 14px; }
+}
+
+@media print {
+  .spread { display: block; }
+  .jacket, .story { padding: 0; display: block; background: white; box-shadow: none; }
+  .actions, .quad, .node, .initials, .post::before { display: none; }
+  .identity .logo { width: 42px !important; height: 42px !important; }
+  .name, .name[data-length] { margin: 8px 0; font: 700 25px/1.1 var(--font-grotesk), sans-serif; }
+  .pitch { font-size: 16px; }
+  .metadata { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; }
+  .metadata:not(:empty), .founders, .about, .updates { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--rule); }
+  .founders ul, .timeline, .about .prose { margin-top: 6px; padding: 0; gap: 4px; }
+  .founders li { break-inside: avoid; }
+  .founders li span { display: inline; margin-right: 6px; }
+  .founders li .initials { display: none; }
+  .sectionTitle, .founders .sectionTitle { font-size: 15px; }
+  .feedHead, .byline, .post { display: block; min-height: 0; padding: 0; border: 0; }
+  .post { margin-top: 10px; }
+  .postTitle { font-size: 15px; margin: 3px 0; }
+  .prose { font-size: 13px; line-height: 1.4; }
+  .dates { padding-top: 14px; }
+}

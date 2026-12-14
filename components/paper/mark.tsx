@@ -6,8 +6,7 @@ import { cn } from "@/lib/utils";
 // A startup's mark (DESIGN.md §6.11): its uploaded logo, crisp in a plain
 // white 2px tile with a hairline ring and shadow, or its emblem, a
 // mirror-symmetric halftone drawn from its id in ink and gold. Square, `size`
-// px. LogoWash lays a soft, decorative wash of the same mark behind it on a
-// folder cover or the dossier's head. Pure markup, no client JS.
+// px. The cover also reuses the mark as a decorative halftone print.
 
 const VIEW = 110; // emblemDots draws on an 11 x 11 grid of 10-unit cells
 
@@ -20,7 +19,7 @@ export type StartupMarkProps = {
   logoPath?: string | null;
   /** A direct image URL instead of a storage path (previews of a file being uploaded). */
   src?: string | null;
-  /** Side length in CSS px: 72 on folders, 88 in the dossier, 40 in lists. */
+  /** Side length in CSS px: 72 on folders, 60 in the dossier, 40 in lists. */
   size?: number;
   /** Load the logo first (a known above-the-fold logo: the first row, the dossier). */
   preload?: boolean;
@@ -89,65 +88,6 @@ export function StartupMark({
         ))}
       </svg>
       {EDGE}
-    </span>
-  );
-}
-
-/**
- * The wash's mask: strong at the top left, half by 35% of the width and gone
- * by 70%, intersected with a fade downward, so it never reaches the text below
- * the mark.
- */
-const WASH_MASK =
-  "linear-gradient(90deg, #000 0%, rgb(0 0 0 / 0.55) 30%, transparent 78%), linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.7) 45%, transparent 100%)";
-const WASH_STYLE: React.CSSProperties = {
-  WebkitMaskImage: WASH_MASK,
-  maskImage: WASH_MASK,
-  WebkitMaskComposite: "source-in",
-  maskComposite: "intersect",
-};
-
-export type LogoWashProps = Pick<StartupMarkProps, "logoPath" | "src"> & {
-  /** The mark's `sizes` (`${size}px`), so the wash reuses the mark's image request. */
-  markSize: number;
-  /** "folder": a cover's top left; "dossier": a quieter wash for the record's head. */
-  tone?: "folder" | "dossier";
-  /** Position and size of the layer (default: the full width, the top 116px). */
-  className?: string;
-};
-
-/**
- * A soft wash of the startup's logo across the top left of a surface: the logo
- * enlarged, blurred into colour and faded out left to right and downwards, so
- * the crisp tile seems to glow into the stock. Startups without a logo get no
- * wash (their halftone emblem stands on its own). Decorative and behind the
- * content: render it first inside a positioned parent that makes a stacking
- * context (it sits at z-index -1). Same src and sizes as the tile, so it costs
- * no extra request; CSS only.
- */
-export function LogoWash({ logoPath, src, markSize, tone = "folder", className }: LogoWashProps) {
-  const url = src ?? logoUrl(logoPath);
-  if (!url) return null;
-  const quiet = tone === "dossier";
-  return (
-    <span
-      aria-hidden="true"
-      data-logo-wash=""
-      className={cn("pointer-events-none absolute inset-x-0 top-0 -z-10 h-[116px] overflow-hidden rounded-t-paper", className)}
-      style={WASH_STYLE}
-    >
-      <Image
-        src={url}
-        alt=""
-        fill
-        sizes={`${markSize}px`}
-        unoptimized={isLocal(url)}
-        // Enlarged from the left edge and heavily blurred: colour, not shape.
-        className={cn(
-          "origin-left scale-x-[1.6] scale-y-[2.4] object-cover object-left blur-[22px] saturate-[1.6]",
-          quiet ? "opacity-40" : "opacity-[0.62]",
-        )}
-      />
     </span>
   );
 }

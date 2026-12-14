@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { dossierMetadata, loadDossier } from "@/app/startups/_lib/dossier";
-import { DossierActions } from "@/components/catalogue/dossier-actions";
+import { DossierFollow } from "@/components/catalogue/dossier-follow";
 import { dossierTitleId } from "@/components/catalogue/dossier-ids";
 import { DossierOverlay, OverlayTitle } from "@/components/catalogue/dossier-overlay";
 import { DossierSkeleton } from "@/components/catalogue/dossier-skeleton";
@@ -72,7 +72,7 @@ async function OverlayDossier({ slug }: { slug: string }) {
         updates={updates}
         headingLevel="h2"
         headingId={titleId}
-        actions={<DossierActions startup={startup} />}
+        follow={<DossierFollow startup={startup} />}
         className={SHEET}
       />
     </>

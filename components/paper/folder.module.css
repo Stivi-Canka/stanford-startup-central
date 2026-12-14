@@ -74,3 +74,39 @@
     transform: rotate(var(--tilt, 0deg));
   }
 }
+
+/* The cover reuses the tile's image request. Only the print is screened. */
+.imprint {
+  position: absolute;
+  inset: 0 0 auto auto;
+  z-index: -1;
+  width: min(66%, 236px);
+  height: 115px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: .85;
+  mix-blend-mode: multiply;
+  mask-image: radial-gradient(circle, #000 1.12px, transparent 1.75px),
+    linear-gradient(90deg, transparent, #000 56%),
+    linear-gradient(#000 38%, transparent);
+  mask-size: 3.5px 3.5px, 100% 100%, 100% 100%;
+  mask-composite: intersect;
+}
+
+.imprint .printedMark {
+  position: absolute;
+  right: 38%;
+  top: 38%;
+  transform: translate(50%, -50%) scale(3.5);
+  box-shadow: none;
+}
+
+.printedMark > span {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .imprint {
+    display: none;
+  }
+}
