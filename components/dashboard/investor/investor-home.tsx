@@ -72,7 +72,7 @@ export function InvestorHome({ viewer }: { viewer: Viewer }) {
       tabsLabel="Investor dashboard"
       main={
         <Suspense fallback={<FollowingSkeleton />}>
-          <FollowingView viewerId={viewer.id} retryHref="/dashboard" />
+          <FollowingView viewerId={viewer.id} retryHref="/dashboard" notes />
         </Suspense>
       }
       aside={

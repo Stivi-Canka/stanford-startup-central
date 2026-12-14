@@ -104,17 +104,26 @@ export type Database = {
         Row: {
           created_at: string
           follower_id: string
+          note: string | null
+          notes_updated_at: string | null
+          pipeline_stage: string | null
           startup_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           follower_id?: string
+          note?: string | null
+          notes_updated_at?: string | null
+          pipeline_stage?: string | null
           startup_id: string
         }
         Update: {
           created_at?: string
           follower_id?: string
+          note?: string | null
+          notes_updated_at?: string | null
+          pipeline_stage?: string | null
           startup_id?: string
         }
         Relationships: [
@@ -168,6 +177,80 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      intro_requests: {
+        Row: {
+          created_at: string
+          id: string
+          interest: string | null
+          kind: string
+          note: string | null
+          requester_id: string
+          requester_snapshot: NonNullable<Json>
+          responded_at: string | null
+          responded_by: string | null
+          share_linkedin: boolean
+          share_resume: boolean
+          startup_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          interest?: string | null
+          kind: string
+          note?: string | null
+          requester_id?: string
+          requester_snapshot?: NonNullable<Json>
+          responded_at?: string | null
+          responded_by?: string | null
+          share_linkedin?: boolean
+          share_resume?: boolean
+          startup_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          interest?: string | null
+          kind?: string
+          note?: string | null
+          requester_id?: string
+          requester_snapshot?: NonNullable<Json>
+          responded_at?: string | null
+          responded_by?: string | null
+          share_linkedin?: boolean
+          share_resume?: boolean
+          startup_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "intro_requests_requester_id_fkey"
+            columns: ["requester_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "intro_requests_responded_by_fkey"
+            columns: ["responded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "intro_requests_startup_id_fkey"
+            columns: ["startup_id"]
+            isOneToOne: false
+            referencedRelation: "startups"
             referencedColumns: ["id"]
           },
         ]
@@ -277,6 +360,110 @@ export type Database = {
           },
         ]
       }
+      notification_preferences: {
+        Row: {
+          digest_email: boolean
+          intros_email: boolean
+          intros_in_app: boolean
+          team_in_app: boolean
+          updated_at: string
+          updates_email: boolean
+          updates_in_app: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          digest_email?: boolean
+          intros_email?: boolean
+          intros_in_app?: boolean
+          team_in_app?: boolean
+          updated_at?: string
+          updates_email?: boolean
+          updates_in_app?: boolean
+          user_id?: string
+        }
+        Update: {
+          digest_email?: boolean
+          intros_email?: boolean
+          intros_in_app?: boolean
+          team_in_app?: boolean
+          updated_at?: string
+          updates_email?: boolean
+          updates_in_app?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          count: number
+          created_at: string
+          day: string
+          id: string
+          intro_request_id: string | null
+          kind: string
+          read_at: string | null
+          startup_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          count?: number
+          created_at?: string
+          day?: string
+          id?: string
+          intro_request_id?: string | null
+          kind: string
+          read_at?: string | null
+          startup_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          count?: number
+          created_at?: string
+          day?: string
+          id?: string
+          intro_request_id?: string | null
+          kind?: string
+          read_at?: string | null
+          startup_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_intro_request_fk"
+            columns: ["intro_request_id"]
+            isOneToOne: false
+            referencedRelation: "intro_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_startup_id_fkey"
+            columns: ["startup_id"]
+            isOneToOne: false
+            referencedRelation: "startups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -304,6 +491,222 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      reports: {
+        Row: {
+          created_at: string
+          id: string
+          intro_request_id: string | null
+          note: string | null
+          reason: string
+          reporter_id: string
+          startup_id: string | null
+          status: string
+          target_kind: string
+          update_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          intro_request_id?: string | null
+          note?: string | null
+          reason: string
+          reporter_id?: string
+          startup_id?: string | null
+          status?: string
+          target_kind: string
+          update_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          intro_request_id?: string | null
+          note?: string | null
+          reason?: string
+          reporter_id?: string
+          startup_id?: string | null
+          status?: string
+          target_kind?: string
+          update_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reports_intro_request_id_fkey"
+            columns: ["intro_request_id"]
+            isOneToOne: false
+            referencedRelation: "intro_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_startup_id_fkey"
+            columns: ["startup_id"]
+            isOneToOne: false
+            referencedRelation: "startups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_update_id_fkey"
+            columns: ["update_id"]
+            isOneToOne: false
+            referencedRelation: "startup_latest_updates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_update_id_fkey"
+            columns: ["update_id"]
+            isOneToOne: false
+            referencedRelation: "startup_updates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      startup_blocks: {
+        Row: {
+          blocked_user_id: string
+          created_at: string
+          created_by: string | null
+          startup_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_user_id: string
+          created_at?: string
+          created_by?: string | null
+          startup_id: string
+        }
+        Update: {
+          blocked_user_id?: string
+          created_at?: string
+          created_by?: string | null
+          startup_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "startup_blocks_blocked_user_id_fkey"
+            columns: ["blocked_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "startup_blocks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "startup_blocks_startup_id_fkey"
+            columns: ["startup_id"]
+            isOneToOne: false
+            referencedRelation: "startups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      startup_invites: {
+        Row: {
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          revoked_at: string | null
+          startup_id: string
+          token_hash: string
+          used_at: string | null
+          used_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          revoked_at?: string | null
+          startup_id: string
+          token_hash: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          revoked_at?: string | null
+          startup_id?: string
+          token_hash?: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "startup_invites_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "startup_invites_startup_id_fkey"
+            columns: ["startup_id"]
+            isOneToOne: false
+            referencedRelation: "startups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "startup_invites_used_by_fkey"
+            columns: ["used_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      startup_members: {
+        Row: {
+          created_at: string
+          role: string
+          startup_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          role?: string
+          startup_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          role?: string
+          startup_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "startup_members_startup_id_fkey"
+            columns: ["startup_id"]
+            isOneToOne: false
+            referencedRelation: "startups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "startup_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       startup_updates: {
         Row: {
@@ -590,9 +993,38 @@ export type Database = {
       }
     }
     Functions: {
+      accept_startup_invite: { Args: { invite_token: string }; Returns: string }
       delete_own_account: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      intro_contacts: {
+        Args: { target_request_id: string }
+        Returns: {
+          requester_email: string
+          responder_email: string
+        }[]
+      }
+      intro_shared_resume: {
+        Args: { target_request_id: string }
+        Returns: {
+          resume_name: string
+          resume_path: string
+        }[]
+      }
+      startup_follower_count: {
+        Args: { target_startup_id: string }
+        Returns: number
+      }
+      startup_team: {
+        Args: { target_startup_id: string }
+        Returns: {
+          display_name: string
+          joined_at: string
+          role: string
+          stanford_verified: boolean
+          user_id: string
+        }[]
       }
     }
     Enums: {

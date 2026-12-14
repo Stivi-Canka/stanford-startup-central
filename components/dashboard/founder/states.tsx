@@ -4,17 +4,27 @@ import type { Tab } from "@/components/paper/tabs";
 
 export const FOUNDER_STARTUP_PATH = "/dashboard";
 export const FOUNDER_UPDATES_PATH = "/dashboard/startup/updates";
+export const FOUNDER_TEAM_PATH = "/dashboard/startup/team";
+export const FOUNDER_INBOX_PATH = "/dashboard/startup/inbox";
 
-/** Shared Founder dashboard tabs: Startup (record editor) and Updates. */
-export function founderTabs(current: "startup" | "updates", updatesCount?: number): Tab[] {
+export type FounderTab = "startup" | "updates" | "team" | "inbox";
+
+const count = (n?: number) => (n !== undefined && n > 0 ? n : undefined);
+
+/**
+ * Shared Founder dashboard tabs: Startup (record editor), Updates, Team and
+ * Inbox (count: pending intro requests). Team and Inbox wait for the startup.
+ */
+export function founderTabs(
+  current: FounderTab,
+  counts: { updates?: number; inbox?: number; hasStartup?: boolean } = {},
+): Tab[] {
+  const hasStartup = counts.hasStartup ?? true;
   return [
     { href: FOUNDER_STARTUP_PATH, label: "Startup", current: current === "startup" },
-    {
-      href: FOUNDER_UPDATES_PATH,
-      label: "Updates",
-      current: current === "updates",
-      count: updatesCount !== undefined && updatesCount > 0 ? updatesCount : undefined,
-    },
+    { href: FOUNDER_UPDATES_PATH, label: "Updates", current: current === "updates", count: count(counts.updates) },
+    { href: FOUNDER_TEAM_PATH, label: "Team", current: current === "team", disabled: !hasStartup },
+    { href: FOUNDER_INBOX_PATH, label: "Inbox", current: current === "inbox", count: count(counts.inbox), disabled: !hasStartup },
   ];
 }
 

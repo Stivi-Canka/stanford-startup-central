@@ -162,10 +162,16 @@ export function FounderEditor({
   updatesTotal,
   maxYear,
   profileCard,
+  inboxCount,
+  isOwner = true,
 }: {
   /** null: no startup yet (create mode). */
   startup: EditorStartup | null;
   updatesTotal: number;
+  /** Pending intro requests, for the Inbox tab's count. */
+  inboxCount?: number;
+  /** Only the owner may delete the startup; editors don't see the option. */
+  isOwner?: boolean;
   /** The latest founding year accepted (current year), for validation and placeholder. */
   maxYear: number;
   /** Server-rendered ProfileCard placed at the top of the 4-col aside. */
@@ -489,7 +495,7 @@ export function FounderEditor({
 
   return (
     <DashboardWorkspace
-      tabs={founderTabs("startup", updatesTotal)}
+      tabs={founderTabs("startup", { updates: updatesTotal, inbox: inboxCount, hasStartup: !creating })}
       tabsLabel="Founder dashboard"
       main={
         <>
@@ -925,7 +931,7 @@ export function FounderEditor({
             )}
           </article>
 
-          {startup && <DeleteStartup name={startup.name} className="mt-6" />}
+          {startup && isOwner && <DeleteStartup name={startup.name} className="mt-6" />}
         </>
       }
       aside={

@@ -1,0 +1,144 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { markAllNotificationsRead, openNotification } from "@/app/actions/notifications";
+import { MastheadPage } from "@/components/masthead-page";
+import { buttonClass } from "@/components/paper/button";
+import { EmptyState } from "@/components/paper/empty";
+import { RelativeTime } from "@/components/paper/relative-time";
+import { SkeletonText } from "@/components/paper/skeleton";
+import { FOCUS, LINK, META } from "@/components/paper/tokens";
+import { requireViewer } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = {
+  title: "Notifications",
+  description: "Intro requests, answers, team news and updates from startups you follow.",
+};
+
+const PATH = "/dashboard/notifications";
+
+// Every account's notifications, newest first. Opening one marks it read and
+// goes where it points (a Server Action form, so it works without JavaScript).
+export default function NotificationsPage() {
+  return (
+    <MastheadPage title="Notifications" context="Intros, answers, your team and updates you follow">
+      <div className="mx-auto w-full max-w-2xl">
+        <Suspense fallback={<SkeletonText lines={6} />}>
+          <Notifications />
+        </Suspense>
+      </div>
+    </MastheadPage>
+  );
+}
+
+function describe(kind: string, name: string, count: number): string {
+  switch (kind) {
+    case "intro_request":
+      return `New intro request for ${name}`;
+    case "interest":
+      return `A student is interested in ${name}`;
+    case "intro_accepted":
+      return `${name} accepted your request`;
+    case "intro_declined":
+      return `${name} answered your request: not now`;
+    case "startup_updates":
+      return count > 1 ? `${name} posted ${count} updates` : `${name} posted an update`;
+    case "team_joined":
+      return `A teammate joined ${name}`;
+    case "cofounder_match":
+      return "You have a new cofounder match";
+    case "role_interest":
+      return `Someone is interested in a role at ${name}`;
+    default:
+      return "Something new";
+  }
+}
+
+async function Notifications() {
+  await requireViewer(PATH);
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("notifications")
+    .select("id, kind, count, updated_at, read_at, startups(name)")
+    .order("updated_at", { ascending: false })
+    .limit(100);
+  if (error) {
+    console.error("Loading notifications failed:", error.code, error.message);
+    return (
+      <div role="alert">
+        <EmptyState
+          title="Couldn't load your notifications"
+          message="Check your connection, then try again."
+          action={
+            <a href={PATH} className={buttonClass({ variant: "secondary" })}>
+              Try again
+            </a>
+          }
+        />
+      </div>
+    );
+  }
+  const items = data ?? [];
+  if (items.length === 0) {
+    return (
+      <EmptyState
+        title="Nothing yet"
+        message="Intro requests, answers and updates from startups you follow will show up here."
+      />
+    );
+  }
+  const unread = items.filter((n) => !n.read_at).length;
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className={META}>{unread > 0 ? `${unread} unread` : "All read"}</p>
+        <div className="flex items-center gap-4">
+          {unread > 0 && (
+            <form action={markAllNotificationsRead}>
+              <button type="submit" className={buttonClass({ variant: "secondary", size: "xs" })}>
+                Mark all read
+              </button>
+            </form>
+          )}
+          <Link href="/dashboard/account#notifications" className={cn(LINK, "text-sm")}>
+            Preferences
+          </Link>
+        </div>
+      </div>
+      <ul className="mt-4 divide-y divide-rule border-y border-rule">
+        {items.map((n) => {
+          const name = n.startups?.name?.trim() || "A startup";
+          return (
+            <li key={n.id}>
+              <form action={openNotification}>
+                <input type="hidden" name="id" value={n.id} />
+                <button
+                  type="submit"
+                  className={cn(
+                    FOCUS,
+                    "flex w-full items-start gap-3 rounded-paper px-2 py-3.5 text-left transition-colors duration-120 ease-out hover:bg-paper-wash",
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn("mt-[7px] size-2 shrink-0 rounded-full", n.read_at ? "bg-transparent" : "bg-gold")}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className={cn("block text-[15px] leading-[22px]", n.read_at ? "text-ink-2" : "font-semibold text-ink")}>
+                      {describe(n.kind, name, n.count)}
+                      {!n.read_at && <span className="sr-only"> (unread)</span>}
+                    </span>
+                    <RelativeTime date={n.updated_at} className={cn(META, "mt-0.5 block")} />
+                  </span>
+                </button>
+              </form>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

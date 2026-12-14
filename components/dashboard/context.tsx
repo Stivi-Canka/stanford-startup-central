@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getViewer } from "@/lib/auth";
+import { getOwnStartupId, getViewer } from "@/lib/auth";
 import { investorTypeLabel, studentAffiliationLabel } from "@/lib/profiles";
 import { createClient } from "@/lib/supabase/server";
 
@@ -58,11 +58,10 @@ async function ViewerContextText({ fallback }: { fallback?: string }) {
   const supabase = await createClient();
 
   if (viewer.role === "founder") {
-    const { data: startup, error } = await supabase
-      .from("startups")
-      .select("name, listed")
-      .eq("created_by", viewer.id)
-      .maybeSingle();
+    const teamStartupId = await getOwnStartupId(viewer.id);
+    const { data: startup, error } = teamStartupId
+      ? await supabase.from("startups").select("name, listed").eq("id", teamStartupId).maybeSingle()
+      : { data: null, error: null };
 
     if (error) {
       console.error("Loading founder masthead context failed:", error.code, error.message);

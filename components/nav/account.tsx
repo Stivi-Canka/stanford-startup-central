@@ -1,4 +1,4 @@
-import { LogOut, Settings, UserRound } from "lucide-react";
+import { Bell, LogOut, Settings, UserRound } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/actions/auth";
@@ -7,6 +7,7 @@ import { getOwnStartupId, getViewer, type Viewer } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./account-menu";
 import { NavLink, SignInLink } from "./nav-link";
+import { countLabel, NotificationBell, NOTIFICATIONS_PATH, unreadNotificationCount } from "./notifications";
 import { MobileRoleSwitcher } from "./role-switcher";
 import { HEADER_BUTTON, HEADER_LINK, ICON_BUTTON, MENU_CAPTION, MENU_ITEM, MENU_ROW } from "./styles";
 
@@ -33,6 +34,7 @@ async function AccountActions() {
       >
         Dashboard
       </NavLink>
+      <NotificationBell />
       <AccountMenu
         name={nameOf(viewer)}
         email={viewer.email}
@@ -51,6 +53,7 @@ export function HeaderAccount() {
     <li className="grid shrink-0">
       <div className={cn(row, "invisible")} aria-hidden="true">
         <span className={HEADER_LINK.base}>Dashboard</span>
+        <span className="h-10 w-10 [@media(pointer:coarse)]:w-11" />
         <span className={ICON_BUTTON.scene} />
       </div>
       <div className={row}>
@@ -74,6 +77,7 @@ async function MenuSignedIn() {
   const viewer = await getViewer();
   if (!viewer) return <MenuSignedOut />;
   const row = MENU_ROW;
+  const unread = await unreadNotificationCount();
   return (
     <>
       <li>
@@ -92,6 +96,18 @@ async function MenuSignedIn() {
           {viewer.stanfordVerified && <VerifiedBadge compact />}
         </div>
         <ul className="mt-1">
+          <li>
+            <NavLink href={NOTIFICATIONS_PATH} section="notifications" className={row.base} currentClassName={row.current}>
+              <Bell aria-hidden="true" strokeWidth={1.5} />
+              Notifications
+              {unread > 0 && (
+                <span className="ml-auto font-mono text-xs tabular-nums text-ink-2">
+                  {countLabel(unread)}
+                  <span className="sr-only"> unread</span>
+                </span>
+              )}
+            </NavLink>
+          </li>
           <li>
             <NavLink href="/dashboard/profile" section="profile" className={row.base} currentClassName={row.current}>
               <UserRound aria-hidden="true" strokeWidth={1.5} />

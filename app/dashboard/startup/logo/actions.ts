@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/components/dashboard/founder/startup-model";
-import { getViewer } from "@/lib/auth";
+import { getOwnStartupId, getViewer } from "@/lib/auth";
 import { LOGO_BUCKET, LOGO_MAX_BYTES, newLogoPath, sniffLogoType } from "@/lib/logos";
 import { invalidatePublicStartups } from "@/lib/public-data";
 import { createClient } from "@/lib/supabase/server";
@@ -38,11 +38,10 @@ export async function uploadLogo(_prev: ActionState, formData: FormData): Promis
   if (!type) return { status: "error", message: WRONG_TYPE };
 
   const supabase = await createClient();
-  const { data: startup, error: loadError } = await supabase
-    .from("startups")
-    .select("id, slug, logo_path")
-    .eq("created_by", viewer.id)
-    .maybeSingle();
+  const teamStartupId = await getOwnStartupId(viewer.id);
+  const { data: startup, error: loadError } = teamStartupId
+    ? await supabase.from("startups").select("id, slug, logo_path").eq("id", teamStartupId).maybeSingle()
+    : { data: null, error: null };
   if (loadError) {
     console.error("uploadLogo: loading the startup failed:", loadError.code, loadError.message);
     return { status: "error", message: "Couldn't upload your logo. Please try again." };
@@ -66,7 +65,6 @@ export async function uploadLogo(_prev: ActionState, formData: FormData): Promis
     .from("startups")
     .update({ logo_path: path })
     .eq("id", startup.id)
-    .eq("created_by", viewer.id)
     .select("id");
   if (updateError || !updated || updated.length === 0) {
     console.error("uploadLogo: saving logo_path failed:", updateError?.code, updateError?.message);
@@ -96,11 +94,10 @@ export async function removeLogo(_prev: ActionState, formData: FormData): Promis
   if (!viewer) return { status: "error", message: SIGNED_OUT };
 
   const supabase = await createClient();
-  const { data: startup, error: loadError } = await supabase
-    .from("startups")
-    .select("id, slug, logo_path")
-    .eq("created_by", viewer.id)
-    .maybeSingle();
+  const teamStartupId = await getOwnStartupId(viewer.id);
+  const { data: startup, error: loadError } = teamStartupId
+    ? await supabase.from("startups").select("id, slug, logo_path").eq("id", teamStartupId).maybeSingle()
+    : { data: null, error: null };
   if (loadError) {
     console.error("removeLogo: loading the startup failed:", loadError.code, loadError.message);
     return { status: "error", message: "Couldn't remove your logo. Please try again." };
@@ -113,7 +110,6 @@ export async function removeLogo(_prev: ActionState, formData: FormData): Promis
     .from("startups")
     .update({ logo_path: null })
     .eq("id", startup.id)
-    .eq("created_by", viewer.id)
     .select("id");
   if (updateError || !updated || updated.length === 0) {
     console.error("removeLogo: clearing logo_path failed:", updateError?.code, updateError?.message);

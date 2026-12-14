@@ -1,14 +1,23 @@
 import Link from "next/link";
 import { loadOwnStartup, loadOwnUpdates, type OwnStartup, type OwnUpdates } from "@/components/dashboard/founder/data";
 import { FounderEditor } from "@/components/dashboard/founder/editor";
-import { founderTabs, FOUNDER_UPDATES_PATH, LoadError } from "@/components/dashboard/founder/states";
+import { followerCount, loadInbox, loadTeam, pendingIntroCount } from "@/components/dashboard/founder/connect-data";
+import { InboxPanel } from "@/components/dashboard/founder/inbox";
+import {
+  founderTabs,
+  FOUNDER_INBOX_PATH,
+  FOUNDER_TEAM_PATH,
+  FOUNDER_UPDATES_PATH,
+  LoadError,
+} from "@/components/dashboard/founder/states";
+import { TeamPanel } from "@/components/dashboard/founder/team";
 import { maxFoundedYear } from "@/components/dashboard/founder/startup-model";
 import { UpdatesSection } from "@/components/dashboard/founder/updates";
 import { DashboardProfileCard, DashboardWorkspace } from "@/components/dashboard/workspace";
 import { StartupFolder } from "@/components/paper/folder";
 import { Meter } from "@/components/paper/meter";
 import { LABEL, LINK, TOUCH_LINK } from "@/components/paper/tokens";
-import { getOwnFounderProfile, type Viewer } from "@/lib/auth";
+import { getMembership, getOwnFounderProfile, type Viewer } from "@/lib/auth";
 import { founderAffiliationLabel, founderRoleLabel, type FounderProfile } from "@/lib/profiles";
 import { RECENT_UPDATE_DAYS, startupCompleteness, startupHref } from "@/lib/startups";
 import { cn } from "@/lib/utils";
@@ -57,12 +66,15 @@ function FounderProfileCard({
   profile,
   startup,
   updatesTotal,
+  followers,
   meter,
 }: {
   viewer: Viewer;
   profile: FounderProfile | null;
   startup: OwnStartup | null;
   updatesTotal: number;
+  /** How many accounts follow the startup (a number only; never who). */
+  followers?: number | null;
   meter?: React.ReactNode;
 }) {
   const personalRole = founderRoleLabel(profile?.founder_role);
@@ -79,6 +91,9 @@ function FounderProfileCard({
       : null,
     startup
       ? { label: "Updates", value: updatesTotal === 1 ? "1 update" : `${updatesTotal} updates` }
+      : null,
+    startup && typeof followers === "number"
+      ? { label: "Followers", value: followers === 1 ? "1 follower" : `${followers} followers` }
       : null,
   ].filter((row): row is { label: string; value: string } => row !== null);
 
@@ -121,7 +136,12 @@ export async function FounderHome({ viewer }: { viewer: Viewer }) {
   }
 
   const { startup } = result;
-  const own: OwnUpdates = await loadOwnUpdates(startup.id);
+  const [own, inboxCount, followers, membership] = await Promise.all([
+    loadOwnUpdates(startup.id),
+    pendingIntroCount(startup.id),
+    followerCount(startup.id),
+    getMembership(viewer.id),
+  ]);
   const updatesTotal = own.status === "ok" ? own.total : 0;
   const latestUpdateAt = own.status === "ok" ? (own.updates[0]?.created_at ?? null) : null;
 
@@ -132,6 +152,8 @@ export async function FounderHome({ viewer }: { viewer: Viewer }) {
       key={startup.id}
       startup={startup}
       updatesTotal={updatesTotal}
+      inboxCount={inboxCount}
+      isOwner={membership?.role === "owner"}
       maxYear={maxYear}
       profileCard={
         <FounderProfileCard
@@ -139,6 +161,7 @@ export async function FounderHome({ viewer }: { viewer: Viewer }) {
           profile={founderProfile}
           startup={startup}
           updatesTotal={updatesTotal}
+          followers={followers}
           meter={
             own.status === "ok" && (
               <ListingMeter
@@ -163,7 +186,9 @@ export async function FounderUpdatesHome({ viewer }: { viewer: Viewer }) {
   if (result.status === "error") return <LoadError what="your updates" retryHref={FOUNDER_UPDATES_PATH} />;
 
   const startup = result.status === "ok" ? result.startup : null;
-  const own: OwnUpdates = startup ? await loadOwnUpdates(startup.id) : { status: "ok", updates: [], total: 0 };
+  const [own, inboxCount, followers]: [OwnUpdates, number, number | null] = startup
+    ? await Promise.all([loadOwnUpdates(startup.id), pendingIntroCount(startup.id), followerCount(startup.id)])
+    : [{ status: "ok", updates: [], total: 0 }, 0, null];
   const updates = own.status === "ok" ? own.updates : [];
   const updatesTotal = own.status === "ok" ? own.total : 0;
   const latestUpdateAt = updates[0]?.created_at ?? null;
@@ -174,7 +199,7 @@ export async function FounderUpdatesHome({ viewer }: { viewer: Viewer }) {
 
   return (
     <DashboardWorkspace
-      tabs={founderTabs("updates", updatesTotal)}
+      tabs={founderTabs("updates", { updates: updatesTotal, inbox: inboxCount, hasStartup: Boolean(startup) })}
       tabsLabel="Founder dashboard"
       main={
         <UpdatesSection
@@ -192,6 +217,7 @@ export async function FounderUpdatesHome({ viewer }: { viewer: Viewer }) {
             profile={founderProfile}
             startup={startup}
             updatesTotal={updatesTotal}
+            followers={followers}
             meter={
               startup &&
               own.status === "ok" && (
@@ -215,5 +241,90 @@ export async function FounderUpdatesHome({ viewer }: { viewer: Viewer }) {
         </>
       }
     />
+  );
+}
+
+/** Shared loader for the Team and Inbox tabs: the startup, counts and the aside. */
+async function loadFounderFrame(viewer: Viewer) {
+  const [result, founderProfile, membership] = await Promise.all([
+    loadOwnStartup(viewer.id),
+    getOwnFounderProfile(viewer.id),
+    getMembership(viewer.id),
+  ]);
+  if (result.status !== "ok" || !membership) return { result, membership: null } as const;
+  const { startup } = result;
+  const [own, inboxCount, followers] = await Promise.all([
+    loadOwnUpdates(startup.id),
+    pendingIntroCount(startup.id),
+    followerCount(startup.id),
+  ]);
+  const updatesTotal = own.status === "ok" ? own.total : 0;
+  const aside = (
+    <FounderProfileCard
+      viewer={viewer}
+      profile={founderProfile}
+      startup={startup}
+      updatesTotal={updatesTotal}
+      followers={followers}
+    />
+  );
+  return { result, membership, startup, updatesTotal, inboxCount, aside } as const;
+}
+
+export async function FounderTeamHome({ viewer }: { viewer: Viewer }) {
+  const frame = await loadFounderFrame(viewer);
+  if (frame.result.status === "error") return <LoadError what="your team" retryHref={FOUNDER_TEAM_PATH} />;
+  if (!frame.membership) return <NoStartupYet />;
+  const isOwner = frame.membership.role === "owner";
+  const team = await loadTeam(frame.startup.id, isOwner);
+  return (
+    <DashboardWorkspace
+      tabs={founderTabs("team", { updates: frame.updatesTotal, inbox: frame.inboxCount })}
+      tabsLabel="Founder dashboard"
+      main={
+        team.status === "error" ? (
+          <LoadError what="your team" retryHref={FOUNDER_TEAM_PATH} />
+        ) : (
+          <TeamPanel members={team.members} invites={team.invites} viewerId={viewer.id} isOwner={isOwner} />
+        )
+      }
+      aside={frame.aside}
+    />
+  );
+}
+
+export async function FounderInboxHome({ viewer }: { viewer: Viewer }) {
+  const frame = await loadFounderFrame(viewer);
+  if (frame.result.status === "error") return <LoadError what="your inbox" retryHref={FOUNDER_INBOX_PATH} />;
+  if (!frame.membership) return <NoStartupYet />;
+  const inbox = await loadInbox(frame.startup.id);
+  return (
+    <DashboardWorkspace
+      tabs={founderTabs("inbox", { updates: frame.updatesTotal, inbox: frame.inboxCount })}
+      tabsLabel="Founder dashboard"
+      main={
+        inbox.status === "error" ? (
+          <LoadError what="your inbox" retryHref={FOUNDER_INBOX_PATH} />
+        ) : (
+          <InboxPanel requests={inbox.requests} />
+        )
+      }
+      aside={frame.aside}
+    />
+  );
+}
+
+function NoStartupYet() {
+  return (
+    <div className="max-w-xl">
+      <p className="text-[15px] leading-[22px] text-ink-2">
+        List your startup first. Then you can invite teammates and answer intro requests here.
+      </p>
+      <p className="mt-4">
+        <Link href="/dashboard" className={cn(LINK, TOUCH_LINK, "font-medium")}>
+          List your startup
+        </Link>
+      </p>
+    </div>
   );
 }

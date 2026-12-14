@@ -11,11 +11,14 @@ import { createClient } from "@/lib/supabase/server";
  * so the main Following list and the aside ProfileCard share one query.
  * Session client: call only inside <Suspense>.
  */
-export const listFollowedFolders = cache(async (viewerId: string): Promise<Loaded<FolderStartup[]>> => {
+/** A followed startup's folder, with the follower's private notes and pipeline stage. */
+export type FollowedFolder = FolderStartup & { followNote: string | null; followStage: string | null };
+
+export const listFollowedFolders = cache(async (viewerId: string): Promise<Loaded<FollowedFolder[]>> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("follows")
-    .select("created_at, startups!inner(id, slug, name, one_liner, stage, sectors, raising, logo_path, updated_at)")
+    .select("created_at, note, pipeline_stage, startups!inner(id, slug, name, one_liner, stage, sectors, raising, logo_path, updated_at)")
     .eq("follower_id", viewerId)
     .order("created_at", { ascending: false })
     .order("startup_id", { ascending: false });
@@ -23,5 +26,10 @@ export const listFollowedFolders = cache(async (viewerId: string): Promise<Loade
     console.error("Loading follows failed:", error.code, error.message);
     return { ok: false };
   }
-  return { ok: true, data: data.flatMap((row) => (row.startups ? [row.startups] : [])) };
+  return {
+    ok: true,
+    data: data.flatMap((row) =>
+      row.startups ? [{ ...row.startups, followNote: row.note, followStage: row.pipeline_stage }] : [],
+    ),
+  };
 });

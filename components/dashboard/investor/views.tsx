@@ -14,7 +14,16 @@ import { FEED_PAGE_SIZE, listFeed, listFollowedStartupIds } from "@/lib/follows-
 export const olderHref = (cursor: string) => `${FEED_PATH}?before=${encodeURIComponent(cursor)}`;
 
 /** Following: the followed startups as folders, each with Unfollow. One query. */
-export async function FollowingView({ viewerId, retryHref }: { viewerId: string; retryHref: string }) {
+export async function FollowingView({
+  viewerId,
+  retryHref,
+  notes = false,
+}: {
+  viewerId: string;
+  retryHref: string;
+  /** Investors keep private notes and a pipeline stage on each followed startup. */
+  notes?: boolean;
+}) {
   const follows = await listFollowedFolders(viewerId);
   return (
     <section aria-labelledby="following-title">
@@ -22,7 +31,7 @@ export async function FollowingView({ viewerId, retryHref }: { viewerId: string;
         Following
       </h2>
       {follows.ok ? (
-        <FollowingList startups={follows.data} />
+        <FollowingList startups={follows.data} notes={notes} />
       ) : (
         <LoadError message="Couldn't load the startups you follow." retryHref={retryHref} />
       )}

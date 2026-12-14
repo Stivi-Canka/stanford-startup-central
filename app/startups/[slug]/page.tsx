@@ -5,6 +5,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { dossierMetadata, loadDossier } from "@/app/startups/_lib/dossier";
 import { DossierFollow } from "@/components/catalogue/dossier-follow";
+import { DossierIntro, DossierNotes, DossierReport } from "@/components/intro/dossier-connect";
 import { dossierTitleId } from "@/components/catalogue/dossier-ids";
 import { DossierSkeleton } from "@/components/catalogue/dossier-skeleton";
 import { DossierLoadError } from "@/components/catalogue/dossier-states";
@@ -96,6 +97,9 @@ async function DossierPage({ slug }: { slug: string }) {
           updates={updates}
           headingId={dossierTitleId("page", startup.slug)}
           follow={<DossierFollow startup={startup} />}
+          intro={<DossierIntro startup={startup} />}
+          report={<DossierReport startup={startup} />}
+          notes={<DossierNotes startup={startup} />}
           className={ON_PAPER}
         />
       </div>

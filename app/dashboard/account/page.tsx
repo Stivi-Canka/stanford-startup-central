@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MastheadPage } from "@/components/masthead-page";
-import { getOwnProfiles, getOwnStartupId, requireViewer } from "@/lib/auth";
+import { getMembership, getOwnProfiles, requireViewer } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
 import { SettingsContent, SettingsSkeleton } from "./settings-sheet";
 
 export const metadata: Metadata = {
@@ -25,14 +26,28 @@ export default function AccountPage() {
 
 async function SettingsSections() {
   const viewer = await requireViewer("/dashboard/account");
-  const [profiles, startupId] = await Promise.all([
+  const supabase = await createClient();
+  const [profiles, membership, prefs] = await Promise.all([
     getOwnProfiles(viewer.id),
-    getOwnStartupId(viewer.id),
+    getMembership(viewer.id),
+    supabase
+      .from("notification_preferences")
+      .select("intros_in_app, updates_in_app, team_in_app, intros_email, updates_email, digest_email")
+      .maybeSingle(),
   ]);
+  if (prefs.error) console.error("Loading notification preferences failed:", prefs.error.code, prefs.error.message);
   const savedRoles = {
     student: Boolean(profiles.student),
     founder: Boolean(profiles.founder),
     investor: Boolean(profiles.investor),
   };
-  return <SettingsContent viewer={viewer} savedRoles={savedRoles} hasStartup={startupId !== null} />;
+  // Only the owner's account deletion takes the startup with it; an editor just leaves the team.
+  return (
+    <SettingsContent
+      viewer={viewer}
+      savedRoles={savedRoles}
+      hasStartup={membership?.role === "owner"}
+      preferences={prefs.data ?? null}
+    />
+  );
 }

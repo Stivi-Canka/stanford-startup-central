@@ -3,14 +3,14 @@
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/components/dashboard/founder/startup-model";
 import { readUpdateValues, validateUpdate, type UpdateFormState } from "@/components/dashboard/founder/update-model";
-import { getViewer } from "@/lib/auth";
+import { getOwnStartupId, getViewer } from "@/lib/auth";
 import { invalidatePublicStartups } from "@/lib/public-data";
 import { isUuid } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
 
 // Server Actions for progress updates: post, edit and delete. Each checks the
-// session, finds the viewer's own startup (created_by = viewer.id) and only
-// touches updates of that startup; RLS (owner-only writes) is the final guard.
+// session, finds the startup of the viewer's team (public.startup_members) and
+// only touches updates of that startup; RLS (team-only writes) is the final guard.
 // They answer with a state rather than redirecting, so the founder's dashboard
 // (where the composer and the list sit next to the record) stays mounted and
 // keeps any unsaved edits.
@@ -22,7 +22,9 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 /** The viewer's startup (id, and slug for cache invalidation), or a reason it couldn't be found. */
 async function ownStartupId(supabase: Supabase, userId: string): Promise<{ id: string; slug: string } | { error: string }> {
-  const { data, error } = await supabase.from("startups").select("id, slug").eq("created_by", userId).maybeSingle();
+  const startupId = await getOwnStartupId(userId);
+  if (!startupId) return { error: "Create your startup first, then post updates from your dashboard." };
+  const { data, error } = await supabase.from("startups").select("id, slug").eq("id", startupId).maybeSingle();
   if (error) {
     console.error("Finding the founder's startup failed:", error.code, error.message);
     return { error: "Couldn't reach your startup. Check your connection and try again." };
@@ -51,7 +53,7 @@ export async function postUpdate(_prev: UpdateFormState, formData: FormData): Pr
   const startup = await ownStartupId(supabase, viewer.id);
   if ("error" in startup) return { status: "error", message: startup.error, values };
 
-  // author_id defaults to auth.uid(); RLS checks it and the startup's owner.
+  // author_id defaults to auth.uid(); RLS checks it and team membership.
   const { data, error } = await supabase
     .from("startup_updates")
     .insert({ startup_id: startup.id, title: values.title, body: values.body })

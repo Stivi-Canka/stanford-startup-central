@@ -9,7 +9,9 @@ import { Button } from "@/components/paper/button";
 import { StartupFolder } from "@/components/paper/folder";
 import folderStyles from "@/components/paper/folder.module.css";
 import { FOCUS, META } from "@/components/paper/tokens";
-import { startupHref, type FolderStartup } from "@/lib/startups";
+import { NotesPanel } from "@/components/intro/notes-panel";
+import { startupHref } from "@/lib/startups";
+import type { FollowedFolder as FollowedStartup } from "./following-data";
 import { cn } from "@/lib/utils";
 
 // The startups an investor follows, as the catalogue's folders, each with a
@@ -18,7 +20,7 @@ import { cn } from "@/lib/utils";
 // "Follow again" on the same button, so a slip is one click to undo and focus
 // never jumps.
 
-export function FollowingList({ startups }: { startups: FolderStartup[] }) {
+export function FollowingList({ startups, notes = false }: { startups: FollowedStartup[]; notes?: boolean }) {
   const [initial] = useState(startups);
   const [unfollowed, setUnfollowed] = useState<ReadonlySet<string>>(() => new Set());
   const [announcement, setAnnouncement] = useState("");
@@ -62,6 +64,7 @@ export function FollowingList({ startups }: { startups: FolderStartup[] }) {
             index={index}
             following={!unfollowed.has(startup.id)}
             onChange={onChange}
+            notes={notes}
           />
         ))}
       </ul>
@@ -77,8 +80,10 @@ function FollowedFolder({
   index,
   following,
   onChange,
+  notes,
 }: {
-  startup: FolderStartup;
+  startup: FollowedStartup;
+  notes: boolean;
   index: number;
   following: boolean;
   onChange: (id: string, following: boolean, message?: string) => void;
@@ -166,6 +171,14 @@ function FollowedFolder({
       <p id={errorId} aria-live="polite" className={error ? "mt-2 text-sm leading-5 text-danger" : "sr-only"}>
         {error}
       </p>
+      {notes && following && (
+        <NotesPanel
+          startupId={startup.id}
+          initialNote={startup.followNote}
+          initialStage={startup.followStage}
+          className="mt-3"
+        />
+      )}
     </li>
   );
 }

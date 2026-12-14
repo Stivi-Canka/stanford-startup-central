@@ -163,26 +163,42 @@ export const hasProfileForRole = cache(async (userId: string, role: Role | null)
   return Boolean(profiles[role]);
 });
 
-/** The startup this account owns (one per account), or null. Owners also see it while unlisted. */
-export const getOwnStartupId = cache(async (userId: string): Promise<string | null> => {
+export type TeamRole = "owner" | "editor";
+export type Membership = { startupId: string; role: TeamRole };
+
+/**
+ * The startup team this account is on (one per account: its owner or an
+ * editor), or null. Team members also see the startup while it's unlisted.
+ * Read from public.startup_members (RLS: members see their own team).
+ */
+export const getMembership = cache(async (userId: string): Promise<Membership | null> => {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("startups").select("id").eq("created_by", userId).maybeSingle();
-  if (error) console.error("Loading own startup failed:", error.code, error.message);
-  return data?.id ?? null;
+  const { data, error } = await supabase
+    .from("startup_members")
+    .select("startup_id, role")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) console.error("Loading team membership failed:", error.code, error.message);
+  if (!data) return null;
+  return { startupId: data.startup_id, role: data.role === "owner" ? "owner" : "editor" };
+});
+
+/** The id of the startup this account's team runs, or null. */
+export const getOwnStartupId = cache(async (userId: string): Promise<string | null> => {
+  return (await getMembership(userId))?.startupId ?? null;
 });
 
 /**
- * Whether `userId` owns the startup `startupId`. Server Actions call this
- * before writing, so they can answer clearly; RLS enforces it regardless.
+ * Whether `userId` is on the team of `startupId` (owner or editor). Server
+ * Actions call this before writing, so they can answer clearly; RLS enforces
+ * it regardless.
  */
 export async function ownsStartup(userId: string, startupId: string): Promise<boolean> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("startups")
-    .select("id")
-    .eq("id", startupId)
-    .eq("created_by", userId)
-    .maybeSingle();
-  if (error) console.error("Ownership check failed:", error.code, error.message);
-  return Boolean(data);
+  return (await getMembership(userId))?.startupId === startupId;
+}
+
+/** Whether `userId` owns `startupId` (team management, deleting the startup). */
+export async function isStartupOwner(userId: string, startupId: string): Promise<boolean> {
+  const membership = await getMembership(userId);
+  return membership?.startupId === startupId && membership.role === "owner";
 }

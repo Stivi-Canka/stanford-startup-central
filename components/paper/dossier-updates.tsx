@@ -3,6 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CopyLinkButton } from "@/components/catalogue/copy-link";
+import { ReportButton } from "@/components/report-button";
 import { wasEdited } from "@/lib/updates";
 import { cn } from "@/lib/utils";
 import type { DossierUpdate } from "./dossier";
@@ -21,6 +22,8 @@ type Props = {
   updates: DossierUpdate[];
   /** Whether visitors can publicly follow this startup (unlisted previews cannot). */
   canFollow?: boolean;
+  /** Whether each update offers Report (listed startups). */
+  reportable?: boolean;
 };
 
 export function DossierUpdates({
@@ -31,6 +34,7 @@ export function DossierUpdates({
   mark,
   updates,
   canFollow = true,
+  reportable = false,
 }: Props) {
   const [oldest, setOldest] = useState(false);
   const feed = useRef<HTMLOListElement>(null);
@@ -96,12 +100,10 @@ export function DossierUpdates({
                       {wasEdited(update) && <span>Edited</span>}
                     </span>
                   </div>
-                  <CopyLinkButton
-                    path={`${path}#update-${update.id}`}
-                    title={update.title}
-                    iconLabel={update.title}
-                    className="-mr-2 shrink-0 print:hidden"
-                  />
+                  <span className="-mr-2 flex shrink-0 items-center print:hidden">
+                    {reportable && <ReportButton target="update" targetId={update.id} label={update.title} iconOnly />}
+                    <CopyLinkButton path={`${path}#update-${update.id}`} title={update.title} iconLabel={update.title} />
+                  </span>
                 </div>
                 <Title className={styles.postTitle}>{update.title}</Title>
                 <p className={styles.prose}>{update.body}</p>

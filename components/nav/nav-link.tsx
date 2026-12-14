@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { cn } from "@/lib/utils";
 
 /** The site's sections, for marking the current one. */
-export type NavSection = "startups" | "dashboard" | "profile" | "settings";
+export type NavSection = "startups" | "dashboard" | "profile" | "settings" | "notifications";
 
 /** "page" on the section's own page, "true" elsewhere in it, else undefined. */
 function currentFor(section: NavSection, path: string | null): "page" | "true" | undefined {
@@ -15,6 +15,8 @@ function currentFor(section: NavSection, path: string | null): "page" | "true" |
   if (section === "startups") return at("/startups");
   if (section === "profile") return at("/dashboard/profile");
   if (section === "settings") return at("/dashboard/account");
+  if (section === "notifications") return at("/dashboard/notifications");
+  if (path === "/dashboard/notifications") return undefined;
   // Profile (/dashboard/profile) and Settings (/dashboard/account) mark their own items, not Dashboard.
   if (path === "/dashboard/profile" || path.startsWith("/dashboard/profile/")) return undefined;
   if (path === "/dashboard/account" || path.startsWith("/dashboard/account/")) return undefined;

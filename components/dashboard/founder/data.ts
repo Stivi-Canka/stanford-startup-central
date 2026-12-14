@@ -1,13 +1,14 @@
 import "server-only";
 
 import { cache } from "react";
+import { getOwnStartupId } from "@/lib/auth";
 import { STARTUP_PUBLIC_COLUMNS, type Startup } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
 import type { PublicUpdate } from "@/lib/updates";
 
 // Server-side reads for the founder dashboard. They read the session cookie,
 // so call them inside a <Suspense> boundary. Every query is scoped to the
-// viewer's own startup (created_by = viewer.id); RLS enforces it regardless.
+// startup of the viewer's team (public.startup_members); RLS enforces it regardless.
 
 /** The founder's startup, with every public column (never created_by). */
 export type OwnStartup = Pick<
@@ -35,13 +36,15 @@ export type OwnStartup = Pick<
 
 export type OwnStartupResult = { status: "ok"; startup: OwnStartup } | { status: "none" } | { status: "error" };
 
-/** The startup this account owns (one per account), listed or not. One query per request. */
+/** The startup this account's team runs (owner or editor), listed or not. One query per request. */
 export const loadOwnStartup = cache(async (userId: string): Promise<OwnStartupResult> => {
+  const startupId = await getOwnStartupId(userId);
+  if (!startupId) return { status: "none" };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("startups")
     .select(STARTUP_PUBLIC_COLUMNS)
-    .eq("created_by", userId)
+    .eq("id", startupId)
     .maybeSingle();
   if (error) {
     console.error("Loading the founder's startup failed:", error.code, error.message);
@@ -57,7 +60,7 @@ export type OwnUpdates =
   | { status: "ok"; updates: Pick<PublicUpdate, "id" | "title" | "body" | "created_at" | "updated_at">[]; total: number }
   | { status: "error" };
 
-/** The newest updates of the founder's own startup (scoped by its id, which came from created_by), with the total. */
+/** The newest updates of the founder's own startup (scoped by its id, which came from the viewer's team membership), with the total. */
 export const loadOwnUpdates = cache(async (startupId: string): Promise<OwnUpdates> => {
   const supabase = await createClient();
   const { data, error, count } = await supabase

@@ -104,17 +104,18 @@ const DOSSIER_SELECT =
   `${STARTUP_PUBLIC_COLUMNS}, startup_updates(${UPDATE_PUBLIC_COLUMNS}), startup_verifications(owner_verified)` as const;
 
 /**
- * One startup by slug with its newest updates: a listed one (`ownerId` null),
- * or `ownerId`'s own, listed or not (pass the session client; RLS enforces the
- * same). Public columns only: never created_by or author_id.
+ * One startup by slug with its newest updates: a listed one (`teamStartupId`
+ * null), or the viewer's own team's startup, listed or not (pass the session
+ * client and the team's startup id; RLS enforces the same). Public columns
+ * only: never created_by or author_id.
  */
 export async function readDossier(
   supabase: SupabaseClient<Database>,
   slug: string,
-  ownerId: string | null,
+  teamStartupId: string | null,
 ): Promise<DossierRead> {
   const base = supabase.from("startups").select(DOSSIER_SELECT).eq("slug", slug);
-  const scoped = ownerId ? base.eq("created_by", ownerId) : base.eq("listed", true);
+  const scoped = teamStartupId ? base.eq("id", teamStartupId) : base.eq("listed", true);
   const { data, error } = await scoped
     .order("created_at", { referencedTable: "startup_updates", ascending: false })
     .order("id", { referencedTable: "startup_updates", ascending: false })
@@ -129,7 +130,15 @@ export async function readDossier(
   const ownerVerified = Array.isArray(verification)
     ? Boolean(verification[0]?.owner_verified)
     : Boolean(verification?.owner_verified);
-  return { kind: "found", startup: { ...rest, founders: parseFounders(founders), ownerVerified }, updates };
+  // The team's accounts (names, roles, verification; never ids or emails to outsiders).
+  const { data: teamRows, error: teamError } = await supabase.rpc("startup_team", { target_startup_id: rest.id });
+  if (teamError) console.error("Loading a startup's team failed:", teamError.code, teamError.message);
+  const team = (teamRows ?? []).map((m) => ({
+    name: m.display_name?.trim() || null,
+    role: m.role === "owner" ? ("owner" as const) : ("editor" as const),
+    verified: Boolean(m.stanford_verified),
+  }));
+  return { kind: "found", startup: { ...rest, founders: parseFounders(founders), ownerVerified, team }, updates };
 }
 
 /**

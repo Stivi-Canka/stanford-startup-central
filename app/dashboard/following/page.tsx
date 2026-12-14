@@ -44,7 +44,7 @@ async function Following() {
   if (viewer.role !== "student" && viewer.role !== "investor") redirect("/dashboard");
   const onboarded = await hasProfileForRole(viewer.id, viewer.role);
   if (!onboarded) redirect("/onboarding");
-  return <FollowingView viewerId={viewer.id} retryHref={FOLLOWING_PATH} />;
+  return <FollowingView viewerId={viewer.id} retryHref={FOLLOWING_PATH} notes={viewer.role === "investor"} />;
 }
 
 async function FollowingAside() {

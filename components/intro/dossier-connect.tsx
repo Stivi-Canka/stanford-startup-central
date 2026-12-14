@@ -1,0 +1,109 @@
+import { Suspense } from "react";
+import { IntroButton } from "@/components/intro/intro-button";
+import { NotesPanel } from "@/components/intro/notes-panel";
+import { ReportButton } from "@/components/report-button";
+import { getMembership, getViewer, type Viewer } from "@/lib/auth";
+import type { IntroKind } from "@/lib/intros";
+import { createClient } from "@/lib/supabase/server";
+
+// The signed-in parts of a dossier beyond Follow: "Request an intro" or "I'm
+// interested", Report, and an investor's private notes. Each reads the
+// session, so each streams inside its own <Suspense> (nothing meanwhile).
+
+type DossierTarget = { id: string; name: string; listed: boolean };
+
+/** Which request the viewer can send: their active role first, then any role they hold. */
+function introKindFor(viewer: Viewer): IntroKind | null {
+  if (viewer.role === "investor") return "intro";
+  if (viewer.role === "student") return "interest";
+  if (viewer.roles.includes("investor")) return "intro";
+  if (viewer.roles.includes("student")) return "interest";
+  return null;
+}
+
+async function onTeam(viewer: Viewer, startupId: string) {
+  return (await getMembership(viewer.id))?.startupId === startupId;
+}
+
+async function IntroControl({ startup }: { startup: DossierTarget }) {
+  const viewer = await getViewer();
+  if (!viewer) return null;
+  const kind = introKindFor(viewer);
+  if (!kind || (await onTeam(viewer, startup.id))) return null;
+
+  const supabase = await createClient();
+  const [existing, student] = await Promise.all([
+    supabase
+      .from("intro_requests")
+      .select("status")
+      .eq("startup_id", startup.id)
+      .eq("requester_id", viewer.id)
+      .in("status", ["pending", "accepted"])
+      .maybeSingle(),
+    kind === "interest"
+      ? supabase.from("student_profiles").select("resume_path, linkedin_url").eq("user_id", viewer.id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  if (existing.error) console.error("Loading intro state failed:", existing.error.code, existing.error.message);
+  return (
+    <IntroButton
+      startupId={startup.id}
+      startupName={startup.name}
+      kind={kind}
+      existing={existing.data ? { status: existing.data.status } : null}
+      hasResume={Boolean(student.data?.resume_path)}
+      hasLinkedin={Boolean(student.data?.linkedin_url)}
+    />
+  );
+}
+
+/** Request an intro / I'm interested, for signed-in students and investors (not the startup's own team). */
+export function DossierIntro({ startup }: { startup: DossierTarget }) {
+  if (!startup.listed) return null;
+  return (
+    <Suspense fallback={null}>
+      <IntroControl startup={startup} />
+    </Suspense>
+  );
+}
+
+async function ReportControl({ startup }: { startup: DossierTarget }) {
+  const viewer = await getViewer();
+  if (viewer && (await onTeam(viewer, startup.id))) return null;
+  return <ReportButton target="startup" targetId={startup.id} label={startup.name} iconOnly />;
+}
+
+/** Report this startup (signed-out visitors are asked to sign in when they send it). */
+export function DossierReport({ startup }: { startup: DossierTarget }) {
+  if (!startup.listed) return null;
+  return (
+    <Suspense fallback={null}>
+      <ReportControl startup={startup} />
+    </Suspense>
+  );
+}
+
+async function NotesControl({ startup }: { startup: DossierTarget }) {
+  const viewer = await getViewer();
+  if (!viewer || !viewer.roles.includes("investor")) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("follows")
+    .select("note, pipeline_stage")
+    .eq("follower_id", viewer.id)
+    .eq("startup_id", startup.id)
+    .maybeSingle();
+  if (error) console.error("Loading notes failed:", error.code, error.message);
+  if (!data) return null;
+  return <NotesPanel startupId={startup.id} initialNote={data.note} initialStage={data.pipeline_stage} className="mt-6" />;
+}
+
+/** An investor's private notes and pipeline stage, once they follow the startup. */
+export function DossierNotes({ startup }: { startup: DossierTarget }) {
+  if (!startup.listed) return null;
+  return (
+    <Suspense fallback={null}>
+      <NotesControl startup={startup} />
+    </Suspense>
+  );
+}

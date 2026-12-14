@@ -3,7 +3,7 @@ import "server-only";
 import type { Metadata } from "next";
 import { permanentRedirect } from "next/navigation";
 import { cache } from "react";
-import { getViewer } from "@/lib/auth";
+import { getOwnStartupId, getViewer } from "@/lib/auth";
 import { getListedDossier, readDossier, type DossierRead } from "@/lib/public-data";
 import { SITE_NAME } from "@/lib/site";
 import { isSlug, isUuid, startupHref } from "@/lib/startups";
@@ -15,9 +15,9 @@ import { createClient } from "@/lib/supabase/server";
 // - Listed startups come from the shared cache (getListedDossier in
 //   lib/public-data.ts: anon, no cookies, the startup and its newest updates
 //   in one query, invalidated by the founder's actions).
-// - If that finds nothing, the visitor may be the owner of an unlisted one:
-//   read it with their session, only where created_by is their own id (RLS
-//   enforces the same), outside any cache. Everyone else gets a 404.
+// - If that finds nothing, the visitor may be on the team of an unlisted one:
+//   read it with their session, only their own team's startup (RLS enforces
+//   the same), outside any cache. Everyone else gets a 404.
 // - A UUID is a legacy /startups/<id> link: look up the slug and redirect.
 //   (Slugs are never UUID-shaped; the slug trigger adds a suffix to those.)
 // Only public columns are selected: never created_by or author_id.
@@ -37,12 +37,8 @@ async function slugForId(id: string): Promise<DossierResult> {
   const viewer = await getViewer();
   if (!viewer) return { kind: "missing" };
   const supabase = await createClient();
-  const { data: own, error: ownError } = await supabase
-    .from("startups")
-    .select("slug")
-    .eq("id", id)
-    .eq("created_by", viewer.id)
-    .maybeSingle();
+  // RLS returns an unlisted startup only to its own team.
+  const { data: own, error: ownError } = await supabase.from("startups").select("slug").eq("id", id).maybeSingle();
   if (ownError) console.error("Looking up an own startup id failed:", ownError.code, ownError.message);
   return own ? { kind: "redirect", slug: own.slug } : { kind: "missing" };
 }
@@ -62,7 +58,9 @@ export const loadDossier = cache(async (param: string): Promise<DossierResult> =
 
   const viewer = await getViewer();
   if (!viewer) return listed;
-  return readDossier(await createClient(), param, viewer.id);
+  const teamStartupId = await getOwnStartupId(viewer.id);
+  if (!teamStartupId) return listed;
+  return readDossier(await createClient(), param, teamStartupId);
 });
 
 /**

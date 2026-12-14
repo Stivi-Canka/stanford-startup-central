@@ -7,6 +7,7 @@ import type { Viewer } from "@/lib/auth";
 import type { Role } from "@/lib/profiles";
 import { cn } from "@/lib/utils";
 import { DeleteAccount } from "./delete-account";
+import { NotificationPreferencesForm, type NotificationPreferences } from "./notification-preferences";
 import { DisplayNameForm, PasswordForm } from "./settings-forms";
 import { YourRolesManager } from "./your-roles";
 
@@ -49,11 +50,14 @@ export function SettingsContent({
   viewer,
   savedRoles,
   hasStartup = false,
+  preferences = null,
 }: {
   viewer: Pick<Viewer, "email" | "role" | "roles" | "displayName" | "stanfordVerified">;
   savedRoles: Record<Role, boolean>;
   /** Whether the account owns a startup, so role removal and delete confirmation can explain what happens to it. */
   hasStartup?: boolean;
+  /** Saved notification preferences (null: never saved, so the defaults). */
+  preferences?: NotificationPreferences | null;
 }) {
   return (
     <div>
@@ -86,6 +90,14 @@ export function SettingsContent({
 
       <SettingsSection id="password" title="Password" hint="Choose a new one to sign in with.">
         <PasswordForm />
+      </SettingsSection>
+
+      <SettingsSection
+        id="notifications"
+        title="Notifications"
+        hint="Choose what reaches your bell. Email is coming soon; your choices are saved for when it starts."
+      >
+        <NotificationPreferencesForm initial={preferences} />
       </SettingsSection>
 
       <SettingsSection id="sign-out" title="Sign out" hint="Ends your session on every device.">

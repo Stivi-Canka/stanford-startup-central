@@ -10,7 +10,7 @@ import {
   type ActionState,
   type StartupFormState,
 } from "@/components/dashboard/founder/startup-model";
-import { getViewer } from "@/lib/auth";
+import { getMembership, getViewer } from "@/lib/auth";
 import { LOGO_BUCKET } from "@/lib/logos";
 import { invalidatePublicStartups } from "@/lib/public-data";
 import type { TablesInsert } from "@/lib/supabase/database.types";
@@ -18,12 +18,13 @@ import { createClient } from "@/lib/supabase/server";
 
 // Server Actions for the founder's startup profile: create, edit, visibility
 // and delete (all from the founder's dashboard, /dashboard). Each one checks
-// the session on the server, works only on the viewer's own startup
-// (created_by = viewer.id), normalizes URLs and validates every field through
+// the session on the server, works only on the startup of the viewer's team
+// (public.startup_members; deleting stays owner-only), normalizes URLs and validates every field through
 // startup-model.ts, and writes with the session client so RLS is the final guard.
 
 const SIGNED_OUT = "Your session has ended. Sign in again, then try once more.";
 const ALREADY_HAVE_ONE = "This account already has a startup, and each account can list one. Open your dashboard to edit it.";
+const NO_STARTUP = "There's no startup on your team yet. Create one from your dashboard.";
 const FIELD_ERRORS = "Some fields need a fix. Check the messages next to them.";
 
 // The catalogue, the dossiers and their share images read startups through
@@ -51,16 +52,8 @@ export async function createStartup(_prev: StartupFormState, formData: FormData)
   }
 
   const supabase = await createClient();
-  const { data: existing, error: existingError } = await supabase
-    .from("startups")
-    .select("id")
-    .eq("created_by", viewer.id)
-    .maybeSingle();
-  if (existingError) {
-    console.error("createStartup: checking for an existing startup failed:", existingError.code, existingError.message);
-    return { status: "error", message: "Couldn't create your startup. Check your connection and try again.", values };
-  }
-  if (existing) return { status: "error", message: ALREADY_HAVE_ONE, values };
+  // One startup per account, whether you own it or joined its team.
+  if (await getMembership(viewer.id)) return { status: "error", message: ALREADY_HAVE_ONE, values };
 
   // created_by defaults to auth.uid() and RLS checks it.
   const { data, error } = await supabase
@@ -93,20 +86,22 @@ export async function updateStartup(_prev: StartupFormState, formData: FormData)
     return { status: "error", message: FIELD_ERRORS, errors: result.errors, rowErrors: result.rowErrors, values };
   }
 
-  // One startup per account, so the owner's id names it. RLS refusals match
-  // no rows rather than failing, so check that one came back.
+  // One startup per team member, so the membership names it. RLS refusals
+  // match no rows rather than failing, so check that one came back.
+  const membership = await getMembership(viewer.id);
+  if (!membership) return { status: "error", message: NO_STARTUP, values };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("startups")
     .update(result.fields)
-    .eq("created_by", viewer.id)
+    .eq("id", membership.startupId)
     .select("id, slug");
   if (error) {
     console.error("updateStartup failed:", error.code, error.message);
     return { status: "error", message: "Couldn't save your changes. Please try again.", values };
   }
   if (!data || data.length === 0) {
-    return { status: "error", message: "There's no startup on this account to edit. Create one from your dashboard.", values };
+    return { status: "error", message: NO_STARTUP, values };
   }
 
   revalidateStartup(data[0].slug);
@@ -120,11 +115,13 @@ export async function setVisibility(_prev: ActionState, formData: FormData): Pro
   if (!viewer) return { status: "error", message: SIGNED_OUT };
 
   const listed = choice === "listed";
+  const membership = await getMembership(viewer.id);
+  if (!membership) return { status: "error", message: NO_STARTUP };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("startups")
     .update({ listed })
-    .eq("created_by", viewer.id)
+    .eq("id", membership.startupId)
     .select("id, slug");
   if (error) {
     console.error("setVisibility failed:", error.code, error.message);
@@ -137,12 +134,12 @@ export async function setVisibility(_prev: ActionState, formData: FormData): Pro
     status: "success",
     message: listed
       ? "Listed. It's in the catalogue."
-      : "Hidden. Only you can see it.",
+      : "Hidden. Only your team can see it.",
   };
 }
 
 /**
- * Delete the founder's startup. The form must repeat the startup's name.
+ * Delete the founder's startup (its owner only). The form must repeat the startup's name.
  * Logo files go first: Storage checks ownership through the startups row, so
  * they can't be removed once it's gone. Updates and follows cascade.
  */
@@ -161,7 +158,13 @@ export async function deleteStartup(_prev: ActionState, formData: FormData): Pro
     console.error("deleteStartup: loading failed:", loadError.code, loadError.message);
     return { status: "error", message: "Couldn't delete your startup. Please try again." };
   }
-  if (!startup) return { status: "error", message: "There's no startup on this account to delete." };
+  if (!startup) {
+    const membership = await getMembership(viewer.id);
+    return {
+      status: "error",
+      message: membership ? "Only the startup's owner can delete it." : "There's no startup on this account to delete.",
+    };
+  }
   if (typeof typed !== "string" || oneLine(typed) !== oneLine(startup.name)) {
     return { status: "error", message: `Type the name exactly as shown, "${oneLine(startup.name)}", to confirm.` };
   }

@@ -29,6 +29,8 @@ import { DOTO, FOCUS, LINK, META } from "./tokens";
 
 export type DossierFounder = Founder;
 
+export type DossierTeamMember = { name: string | null; role: "owner" | "editor"; verified: boolean };
+
 export type DossierStartup = Pick<
   Startup,
   | "id"
@@ -52,6 +54,8 @@ export type DossierStartup = Pick<
   demo_url?: string | null;
   looking_for?: readonly string[] | null;
   ownerVerified?: boolean;
+  /** Accounts on the startup's team (public_team RPC): names and verification only. */
+  team?: DossierTeamMember[];
   hiring?: boolean;
 };
 
@@ -199,10 +203,37 @@ function Founders({
   );
 }
 
+/** The accounts that run the startup, when more than its owner (the owner shows under Founders). */
+function Team({ team, heading: Heading }: { team: DossierTeamMember[]; heading: "h2" | "h3" }) {
+  if (team.length < 2) return null;
+  return (
+    <section className={styles.founders}>
+      <Heading className={styles.sectionTitle}>Team on Startup Central</Heading>
+      <ul>
+        {team.map((member, i) => {
+          const name = member.name ?? (member.role === "owner" ? "Owner" : "Teammate");
+          return (
+            <li key={i} className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <span className="block font-semibold">{name}</span>
+                <span className="block text-[13px] leading-[19px] text-ink-3">{member.role === "owner" ? "Owner" : "Editor"}</span>
+              </div>
+              {member.verified && <VerifiedBadge compact />}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export function Dossier({
   startup,
   updates,
   follow,
+  intro,
+  report,
+  notes,
   headingId,
   headingLevel = "h1",
   logoSrc,
@@ -212,6 +243,12 @@ export function Dossier({
   updates: DossierUpdate[];
   /** Auth-sensitive control supplied by the route inside its existing Suspense boundary. */
   follow?: React.ReactNode;
+  /** "Request an intro" / "I'm interested" (signed-in students and investors), beside Follow. */
+  intro?: React.ReactNode;
+  /** A Report control, beside Copy link. */
+  report?: React.ReactNode;
+  /** An investor's private notes on a followed startup, under the record. */
+  notes?: React.ReactNode;
   headingId: string;
   headingLevel?: "h1" | "h2";
   logoSrc?: string | null;
@@ -266,10 +303,14 @@ export function Dossier({
 
           <div className={styles.actions}>
             {follow}
+            {intro}
             {website && <WebsiteLink href={website} label="Visit website" className={styles.website} />}
             <div className={styles.actionTail}>
               {demo && <WebsiteLink href={demo} label="Demo" className={styles.demo} />}
-              <CopyLinkButton path={path} title={name} iconLabel={`${name} profile`} className="-mr-2 ml-auto" />
+              <span className="-mr-2 ml-auto flex items-center">
+                {report}
+                <CopyLinkButton path={path} title={name} iconLabel={`${name} profile`} />
+              </span>
             </div>
           </div>
 
@@ -287,6 +328,8 @@ export function Dossier({
             {demo && <RecordRow label="Demo" className="hidden print:grid">{displayHost(demo)}</RecordRow>}
           </dl>
           <Founders founders={startup.founders} ownerVerified={startup.ownerVerified} heading={Section} />
+          <Team team={startup.team ?? []} heading={Section} />
+          {notes}
           <div aria-hidden="true" className={styles.quad} />
         </div>
 
@@ -306,6 +349,7 @@ export function Dossier({
             mark={<StartupMark {...mark} size={40} />}
             updates={updates}
             canFollow={startup.listed}
+            reportable={startup.listed}
           />
           <div className={cn(META, styles.dates)}>
             <RelativeTime date={startup.created_at} prefix="Added" />

@@ -10,12 +10,13 @@ import { cn } from "@/lib/utils";
 
 export const FOLLOWING_PATH = "/dashboard/following";
 export const FEED_PATH = "/dashboard/feed";
+export const INTROS_PATH = "/dashboard/intros";
 
 /** Grid of followed folders inside the 8-col workspace: 2 cols from sm, 1 below. */
 export const FOLDER_GRID = "grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2";
 
-/** Following / Feed tabs shared across /dashboard, /dashboard/following, and /dashboard/feed. */
-export function investorTabs(current: "following" | "feed", followingCount?: number): Tab[] {
+/** Following / Feed / Intros tabs shared by the student and investor dashboards. */
+export function investorTabs(current: "following" | "feed" | "intros", followingCount?: number): Tab[] {
   return [
     {
       href: FOLLOWING_PATH,
@@ -24,6 +25,7 @@ export function investorTabs(current: "following" | "feed", followingCount?: num
       count: followingCount !== undefined && followingCount > 0 ? followingCount : undefined,
     },
     { href: FEED_PATH, label: "Feed", current: current === "feed" },
+    { href: INTROS_PATH, label: "Intros", current: current === "intros" },
   ];
 }
 
