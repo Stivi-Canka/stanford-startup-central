@@ -1,11 +1,10 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, ViewTransition } from "react";
 import { SignMark } from "@/components/about/sign-mark";
 import { buttonClass } from "@/components/paper/button";
-import { FOCUS_SCENE } from "@/components/paper/tokens";
+import { CONTAINER, FOCUS_SCENE } from "@/components/paper/tokens";
 import { aboutSignRect, cellCssFor, type SignAvoid, type SignRect } from "@/components/skyline/renderer";
 import type { SceneMode } from "@/components/skyline/scene-mode";
 import { Skyline } from "@/components/skyline/skyline";
@@ -13,6 +12,7 @@ import { cappedDpr } from "@/components/skyline/still";
 import { PageForm } from "@/lib/page-form";
 import { SITE_NAME, SITE_TAGLINE, STUDENT_LED } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import styles from "./landing.module.css";
 import { scrollToAbout } from "./scroll-to-about";
 
 /** The hero's size and its text block's reach from the bottom-left corner, in CSS px. */
@@ -122,8 +122,14 @@ export function Hero({
             aria-label={SITE_NAME}
             className="relative flex h-svh min-h-[560px] flex-col overflow-hidden text-paper-board [color-scheme:dark]"
           >
-            {/* Compact lower-left hero copy + quiet scroll cue clear of both copy and About sign. */}
-            <div className="home-copy mt-auto flex flex-col gap-1 px-5 pb-3 sm:px-10 sm:pb-4 lg:flex-row lg:items-end lg:justify-between lg:gap-6 lg:px-14 lg:pb-7">
+            {/* The copy sits on the shared CONTAINER, so its left edge is the left edge of
+                every section below; the scroll cue holds the container's right edge. */}
+            <div
+              className={cn(
+                CONTAINER,
+                "home-copy mt-auto flex flex-col gap-6 pb-6 sm:pb-10 lg:flex-row lg:items-end lg:justify-between lg:gap-10 lg:pb-14",
+              )}
+            >
               <div ref={textRef} className="w-fit max-w-full">
                 <h1 className="font-dots text-[40px] font-bold leading-[0.95] text-paper-board [font-variation-settings:'ROND'_100] sm:text-[56px] lg:text-[64px]">
                   {SITE_NAME}
@@ -156,18 +162,20 @@ export function Hero({
                 </div>
               </div>
 
-              {/* Quiet scroll cue to the below-hero introduction (WCAG AA on dark ground). */}
+              {/* The scroll cue: a dotted track with a dot running down it (three
+                  runs, then still; never under reduced motion). */}
               <button
                 type="button"
                 onClick={() => scrollToAbout()}
-                aria-label="Scroll to Stanford Founders Club introduction"
                 className={cn(
-                  "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 self-center rounded-control px-2.5 font-mono text-xs leading-4 text-paper-board/80 transition-colors duration-120 ease-out hover:text-paper-board lg:-mb-2.5 lg:self-end",
+                  "group -mx-2 inline-flex min-h-11 shrink-0 items-center gap-2.5 self-start rounded-control px-2 font-mono text-xs leading-4 text-paper-board/80 transition-colors duration-120 ease-out hover:text-paper-board lg:-mb-1 lg:flex-col-reverse lg:items-center lg:gap-3 lg:self-end lg:py-1",
                   FOCUS_SCENE,
                 )}
               >
                 <span>More below</span>
-                <ChevronDown aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
+                <span aria-hidden="true" className={styles.scrollTrack}>
+                  <span className={styles.scrollDot} />
+                </span>
               </button>
             </div>
 
