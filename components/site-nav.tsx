@@ -18,7 +18,7 @@ const ABOUT_HEADING_ID = "about-title-menu";
  * is read. Below md: the menu button and its paper menu, which also holds
  * About and the sun/moon switch.
  */
-function HeaderActions() {
+function HeaderActions({ home = false }: { home?: boolean }) {
   return (
     <div className="flex min-w-0 items-center">
       <ul className="flex min-w-0 items-center gap-1 max-md:hidden">
@@ -40,6 +40,7 @@ function HeaderActions() {
       <MobileMenu
         className="md:hidden"
         variant="scene"
+        home={home}
         showSkyToggle
         account={<MenuAccount />}
         aboutHeadingId={ABOUT_HEADING_ID}
@@ -52,18 +53,19 @@ function HeaderActions() {
 /**
  * The site header (DESIGN.md §6.1): the site name on the left, actions on the
  * right, in one 64px row aligned to the 1200px content grid (HEADER_ROW).
- * Sits light on the sky on every page, fixed over the homepage scene (`home`)
- * and in-flow above masthead/card content elsewhere. Named view transition
+ * Sits light on the sky on every page, absolute at the top of the homepage
+ * scene (`home`) so it scrolls naturally off before the Paper section, and
+ * in-flow above masthead/card content elsewhere. Named view transition
  * `site-header`, held rock-steady on top during every navigation (DESIGN.md §8).
  */
 export function SiteNav({ home = false }: { home?: boolean }) {
   return (
     <ViewTransition name="site-header" share="auto" default="none">
-      <header data-site-nav="" className={cn("z-30 print:hidden", home ? "fixed inset-x-0 top-0" : "relative")}>
+      <header data-site-nav="" className={cn("z-30 print:hidden", home ? "absolute inset-x-0 top-0" : "relative")}>
         <SkipLink />
         <nav aria-label="Main" className={HEADER_ROW}>
           <SiteName variant="scene" />
-          <HeaderActions />
+          <HeaderActions home={home} />
         </nav>
       </header>
     </ViewTransition>

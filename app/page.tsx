@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { AboutPanel } from "@/components/about/about-panel";
 import { Hero } from "@/components/home/hero";
+import { LandingIntro } from "@/components/home/landing-intro";
 import { AddStartupLink } from "@/components/nav/account";
 import { buttonClass } from "@/components/paper/button";
 import { SiteNav } from "@/components/site-nav";
@@ -26,12 +26,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#04060b", colorScheme: "dark" };
 
-const ABOUT_HEADING_ID = "about-title-hero";
-
-// The landing page is the full scene and nothing else (DESIGN.md §2.1): the
-// full-screen Stanford dot-art hero with its heading and actions, the About
-// sign on the plaza, and the shared header fixed over the scene. No sections
-// below and no footer (the disclaimer lives in the About panel). Hero mounts
+// The landing page (DESIGN.md §2.1, §6.17): the full-screen Stanford dot-art
+// hero with the shared header absolute over the sky, flowing seamlessly out of
+// the plaza ground into the Main Quad plaques, $2.7T readout, halftone dither
+// edge and compact Stanford Founders Club paper introduction. Hero mounts
 // <PageForm form="home" /> so the shared Backdrop pauses behind the scene and
 // glides cleanly into masthead or card form on navigation.
 export default function Home() {
@@ -41,11 +39,13 @@ export default function Home() {
   return (
     <>
       <SiteNav home />
-      <Hero
-        addStartup={<AddStartupLink className={buttonClass({ variant: "secondary", scene: true })} />}
-        aboutHeadingId={ABOUT_HEADING_ID}
-        about={<AboutPanel headingId={ABOUT_HEADING_ID} addStartup={<AddStartupLink className={buttonClass({ variant: "secondary" })} />} />}
-      />
+      <Hero addStartup={<AddStartupLink className={buttonClass({ variant: "secondary", scene: true })} />}>
+        <LandingIntro
+          addStartup={
+            <AddStartupLink className={buttonClass({ variant: "secondary", className: "w-full sm:w-auto" })} />
+          }
+        />
+      </Hero>
       <JsonLd data={websiteJsonLd()} />
     </>
   );

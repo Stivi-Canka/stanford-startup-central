@@ -1,0 +1,224 @@
+/*
+ * Landing-page introduction below the hero (DESIGN.md §6.17).
+ * Continues seamlessly out of --hero-ground (#05060c golden hour, #04060b night)
+ * set in app/globals.css to match components/skyline/renderer.ts exactly.
+ */
+
+.root {
+  --plaque-surface: #0b0a14;
+  --plaque-surface-open: #0e0c17;
+  --plaque-dot: rgb(228 164 98 / 0.16);
+  --plaque-dot-mid: rgb(232 178 112 / 0.28);
+  --plaque-border: rgb(228 164 98 / 0.25);
+  --plaque-year: #f0cfa0;
+  --plaque-ink: #f7f6f2;
+  --plaque-copy: #d4d0c7;
+  --plaque-subtle: #c8c4ba;
+  --plaque-accent: #e8c062;
+  --plaque-dot-off: rgb(228 164 98 / 0.18);
+}
+
+:global(html[data-sky="night"]) .root {
+  --plaque-surface: #090d18;
+  --plaque-surface-open: #0b101d;
+  --plaque-dot: rgb(166 154 134 / 0.15);
+  --plaque-dot-mid: rgb(186 174 150 / 0.26);
+  --plaque-border: rgb(166 154 134 / 0.25);
+  --plaque-year: #e4d7bc;
+  --plaque-ink: #f2efe8;
+  --plaque-copy: #d0cdc5;
+  --plaque-subtle: #c8c4ba;
+  --plaque-accent: #e8c062;
+  --plaque-dot-off: rgb(166 154 134 / 0.18);
+}
+
+/* Base dark campus ground matching the hero bottom edge with zero seam. */
+.groundBand {
+  background-color: var(--hero-ground);
+  color: var(--plaque-ink);
+  color-scheme: dark;
+}
+
+.ink {
+  color: var(--plaque-ink);
+}
+
+.copy {
+  color: var(--plaque-copy);
+}
+
+.subtle {
+  color: var(--plaque-subtle);
+}
+
+.year {
+  color: var(--plaque-year);
+}
+
+/* Subtle 5px (4px phone) halftone paving field matching SkylineRenderer's dot grid. */
+.pavingDots {
+  background-image: radial-gradient(circle, var(--plaque-dot) 0.95px, transparent 1.15px);
+  background-size: 4px 4px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 44px, #000 calc(100% - 32px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0px, #000 44px, #000 calc(100% - 32px), transparent 100%);
+}
+
+@media (min-width: 640px) {
+  .pavingDots {
+    background-size: 5px 5px;
+  }
+}
+
+/* Engraved flush dot-matrix bronze plaque set into the Main Quad paving. */
+.plaque {
+  background-color: var(--plaque-surface);
+  background-image: radial-gradient(circle, var(--plaque-dot) 0.85px, transparent 1.05px);
+  background-size: 5px 5px;
+  border: 1px solid var(--plaque-border);
+  box-shadow: inset 0 1px 0 rgb(255 248 232 / 0.04);
+}
+
+/* Clickable unfinished 20__ plaque linking into the catalogue. */
+.plaqueOpen {
+  background-color: var(--plaque-surface-open);
+  background-image: radial-gradient(circle, var(--plaque-dot-mid) 0.85px, transparent 1.05px);
+  background-size: 5px 5px;
+  border: 1px dashed rgb(232 192 98 / 0.56);
+  box-shadow: inset 0 0 28px -14px rgb(232 192 98 / 0.22);
+  transition: border-color 140ms ease-out, box-shadow 140ms ease-out, background-color 140ms ease-out;
+}
+
+.plaqueOpen:hover,
+.plaqueOpen:focus-visible {
+  border-color: rgb(232 192 98 / 0.92);
+  box-shadow: inset 0 0 32px -10px rgb(232 192 98 / 0.32);
+}
+
+/* Cast-bronze corner pin dots inside each plaque. */
+.plaquePin {
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background-color: var(--plaque-dot-mid);
+}
+
+.plaquePinGold {
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background-color: rgb(232 192 98 / 0.78);
+}
+
+/* Blinking dot-matrix cursor inside 20__, aligned flush to the numeral baseline. */
+.dotCursor {
+  display: inline-grid;
+  grid-template-columns: repeat(2, 3px);
+  grid-template-rows: repeat(5, 3px);
+  gap: 2px;
+  margin-left: 3px;
+  margin-bottom: 1px;
+  align-self: flex-end;
+}
+
+.dotCursor span {
+  display: block;
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background-color: var(--plaque-accent);
+}
+
+@media (min-width: 640px) {
+  .dotCursor {
+    grid-template-columns: repeat(2, 3.5px);
+    grid-template-rows: repeat(5, 3.5px);
+    gap: 2px;
+    margin-bottom: 2px;
+  }
+
+  .dotCursor span {
+    width: 3.5px;
+    height: 3.5px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dotCursor {
+    animation: dot-blink 1.15s steps(1, end) infinite;
+  }
+}
+
+@keyframes dot-blink {
+  0%,
+  54% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0.14;
+  }
+}
+
+/* Dot-by-dot halftone readout ($2.7T). */
+.readoutDotOff {
+  fill: var(--plaque-dot-off);
+}
+
+.readoutDot {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 240ms cubic-bezier(0.2, 0.7, 0.2, 1), transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.readoutDotInk {
+  fill: var(--plaque-ink);
+}
+
+.readoutDotAccent {
+  fill: var(--plaque-accent);
+}
+
+.readoutDotWaiting {
+  opacity: 0.22;
+  transform: scale(0.74);
+}
+
+.readoutDotLit {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .readoutDot {
+    transition: none;
+  }
+
+  .readoutDotWaiting {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Crisp 3-row halftone dot-dither band where dark ground meets warm Paper. */
+.horizonToPaper {
+  height: 18px;
+  background-color: var(--hero-ground);
+  position: relative;
+  overflow: hidden;
+}
+
+.horizonToPaper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle, var(--paper) 0.9px, transparent 1.1px),
+    radial-gradient(circle, var(--paper) 1.55px, transparent 1.75px),
+    radial-gradient(circle, var(--paper) 2.25px, transparent 2.45px);
+  background-size: 6px 6px;
+  background-position:
+    0 0,
+    0 6px,
+    0 12px;
+  background-repeat: repeat-x;
+}

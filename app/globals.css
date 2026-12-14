@@ -59,6 +59,10 @@
   --danger: theme("colors.danger");
   --ok: theme("colors.ok");
 
+  /* Exact bottom-edge ground of the homepage hero scene (components/skyline/renderer.ts). */
+  --hero-ground: #05060c;
+  --hero-ground-rgb: 5 6 12;
+
   /* Muted sky stand-in (golden hour default; night below). */
   --sky-base: #0f1225;
   --sky-gradient: linear-gradient(
@@ -95,6 +99,8 @@ html[data-sky="night"] {
   --c-paper-back: 227 222 212;   /* #E3DED4 */
   --c-paper-sheet: 255 253 250;  /* #FFFDFA */
   --c-paper-wash: 244 241 234;   /* #F4F1EA */
+  --hero-ground: #04060b;
+  --hero-ground-rgb: 4 6 11;
   --sky-base: #0e111e;
   --sky-gradient: linear-gradient(
     to bottom,

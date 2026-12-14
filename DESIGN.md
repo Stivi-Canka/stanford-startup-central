@@ -16,7 +16,7 @@ Render one `PageForm` from `lib/page-form.ts`. Keep route layouts thin and prese
 
 ### 2.1 Home
 
-Use `home` only on `/`. The scene occupies the full viewport. Keep the heading, one short explanation, Browse startups, the applicable founder action and attribution together at lower left. At 360–639px, give the two actions equal room. Below 360px stack them. Enforce a minimum readable size (36×72 CSS px) for the plaza About sign in `components/skyline/layout.ts`; when the scene cannot fit it cleanly, omit the sign and provide a separate About touch target beside the credit. Give the interactive sign overlay a quiet pale-gold resting affordance, a pointer cursor and a crisp `"About"` label on hover and focus. The hero measures its own bounds for sign clearance. Leave the approved art and animation in `components/skyline/shaders.ts` intact.
+Use `home` only on `/`. The scene occupies the first full viewport (`h-svh`, minimum `560px`) without pinning, dimming or scroll-jacking, and scrolls naturally into the landing introduction (§6.17). Position `SiteNav` `absolute inset-x-0 top-0` on `home` so it stays at `(0, 0)` over the sky and scrolls cleanly off-screen before the paper band arrives. Keep the heading, one short explanation, Browse startups, the applicable founder action and attribution together at lower left. At 360–639px, give the two actions equal room. Below 360px stack them. Include a quiet, WCAG AA scroll cue (`"More below"` with a stroke-1.5 chevron, clear of hero text and the plaza sign on desktop and 390px phones) that smoothly scrolls to `#about` (respecting `prefers-reduced-motion`). Enforce a minimum readable size (36×72 CSS px) for the plaza About sign in `components/skyline/layout.ts`; when the scene cannot fit it cleanly, omit the sign and provide a separate About touch target beside the credit. Give the interactive sign overlay a quiet pale-gold resting affordance, a pointer cursor and a crisp `"About"` label on hover and focus. On `/`, activating the plaza sign, fallback About button or phone-menu About item smoothly scrolls to `#about` (respecting reduced motion) and moves focus to `#about`'s heading. The hero measures its own bounds for sign clearance. Pause the hero `Skyline` WebGL loop via `IntersectionObserver` (never a scroll listener) once scrolled out of view and resume on re-entry (`data-paused="true" | "false"`). Leave the approved art and animation in `components/skyline/shaders.ts` intact.
 
 ### 2.2 Masthead
 
@@ -182,7 +182,7 @@ Reserve the exact final geometry in each skeleton (zero layout shift). Use the h
 
 ### 6.13 Dialogs and About
 
-Use a labelled modal with a visible close control over a uniform plain ink scrim (`rgb(14 13 12 / 0.48)`, no blur) across all dialogs (`PaperDialog`, `AboutDialog` and `CommandPalette`). Keep focus inside, lock background scrolling, allow Escape and restore focus on close. The plaza sign, fallback About action and phone menu lead to the same explanation of the project, its audiences and its student-led status.
+Use a labelled modal with a visible close control over a uniform plain ink scrim (`rgb(14 13 12 / 0.48)`, no blur) across all dialogs (`PaperDialog`, `AboutDialog` and `CommandPalette`). Keep focus inside, lock background scrolling, allow Escape and restore focus on close. On `/`, the plaza sign, fallback About button and phone-menu About item scroll directly to the inline `#about` introduction (§6.17); on all other routes the phone menu opens `AboutDialog` with the same explanation of the project, its audiences and its student-led status.
 
 ### 6.14 Privacy and footer
 
@@ -195,6 +195,15 @@ Keep Privacy readable in one prose column. Use a linked index beside it on deskt
 ### 6.16 Command palette
 
 Mount `CommandPalette` once in `app/layout.tsx` (without wrapping page `<ViewTransition>` trees). Open and toggle it with `Cmd+K` or `Ctrl+K`; strictly ignore `/` so the catalogue search shortcut stays undisturbed. Render it as a native modal `<dialog>` over the standard ink scrim with paper-sheet styling, live listed-startup search backed by cookie-free `/api/search`, direct jumps to primary pages (Home, Browse startups, Dashboard, Profile, Settings, Privacy), full keyboard navigation (`↑`/`↓`/`Home`/`End`/`Enter`/`Esc`), route prefetching on hover and highlight, and reduced-motion fade transitions.
+
+### 6.17 Landing introduction
+
+Below the full-screen hero on `/`, continue seamlessly out of the scene's exact bottom ground (`--hero-ground`: `#05060c` in golden hour, `#04060b` at night, paired with a soft 32px bottom feather on the hero) so there is zero horizontal seam in WebGL, 2D still or CSS fallback. Keep the entire landing page concise (at most ~2 screens on 1440×900 desktop).
+
+- **Main Quad plaques (`#about`)**: over a quiet 5px (4px phone) halftone paving field, open with a single verified sentence on the 1896 Main Quad bronze class plaque tradition at AA+ contrast, followed by six flush dot-matrix plaques (text only, no company logos): five verified Stanford-founded companies (`1939 Hewlett-Packard`, `1984 Cisco`, `1994 Yahoo!`, `1997 Netflix`, `1998 Google`) and a sixth dashed-gold unfinished `"20__"` plaque linking to `/startups` with a blinking dot-matrix cursor (static under `prefers-reduced-motion: reduce`).
+- **Baseline & `$2.7T` dot-matrix readout**: directly beneath the plaques on the 12-column grid, pair `"The next one might already be in the catalogue."` (8 columns) with a compact 26×7 halftone dot-matrix `$2.7T` readout (4 columns, aligned with the paper stat rail below). The readout illuminates dot-by-dot via `IntersectionObserver` when scrolled into view (`data-readout-state="waiting" | "lit"`) and renders immediately lit with no animation under `prefers-reduced-motion: reduce`, accompanied by the verified 2012 Eesley & Miller Stanford School of Engineering caption and an AA+ `#E8C062` link to the Stanford Engineering report.
+- **Halftone dither to Paper**: step from the dark plaza ground onto `bg-paper` via a crisp 3-row halftone dot-dither band (zero blurry gradients).
+- **Stanford Founders Club block**: on `bg-paper`, use the 12-column grid (8-column prose + 4-column hairline Doto stat rail for `53` Spring 2026 Demo Day startups and `150+` investment firms registered for a recent Demo Day). Use plain, warm prose with zero buzzwords, zero stock icons and zero emoji, followed by the three actions (`Browse startups`, `Add your startup`, `Join as a student or investor`) and the paper footer hairline with the mandatory student-led disclaimer and `Privacy` link.
 
 ## 7. Accessibility and copy
 

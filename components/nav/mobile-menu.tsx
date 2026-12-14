@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { AboutDialog } from "@/components/about/about-dialog";
+import { ABOUT_HEADING_ID, ABOUT_SECTION_ID, scrollToAbout } from "@/components/home/scroll-to-about";
 import { SkyModeToggle } from "@/components/sky-mode-toggle";
 import { DISCLAIMER } from "@/lib/site";
 import { EASE_IN, EASE_OUT, prefersReducedMotion, useModalDialog } from "./dialog";
@@ -39,6 +40,7 @@ function OnRouteChange({ onChange }: { onChange: () => void }) {
  */
 export function MobileMenu({
   variant,
+  home = false,
   showSkyToggle,
   account,
   about,
@@ -46,6 +48,7 @@ export function MobileMenu({
   className,
 }: {
   variant: NavVariant;
+  home?: boolean;
   showSkyToggle: boolean;
   account: React.ReactNode;
   about: React.ReactNode;
@@ -60,6 +63,7 @@ export function MobileMenu({
   const closeRef = useRef<HTMLButtonElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const aboutRef = useRef<HTMLButtonElement>(null);
+  const scrollAboutOnCloseRef = useRef(false);
   const close = useCallback(() => setOpen(false), []);
   const closeAbout = useCallback(() => setAboutOpen(false), []);
   const closeAll = useCallback(() => {
@@ -70,7 +74,14 @@ export function MobileMenu({
   const ref = useModalDialog({
     open,
     onClose: close,
-    returnFocus: () => buttonRef.current,
+    returnFocus: () => {
+      if (scrollAboutOnCloseRef.current) {
+        scrollAboutOnCloseRef.current = false;
+        const target = document.getElementById(ABOUT_HEADING_ID) ?? document.getElementById(ABOUT_SECTION_ID);
+        if (target) return target;
+      }
+      return buttonRef.current;
+    },
     onOpen: (dialog) => {
       const body = bodyRef.current;
       dialog.getAnimations().forEach((a) => a.cancel());
@@ -159,10 +170,18 @@ export function MobileMenu({
                 <button
                   ref={aboutRef}
                   type="button"
-                  aria-haspopup="dialog"
-                  aria-expanded={aboutOpen}
-                  aria-controls={aboutId}
-                  onClick={() => setAboutOpen(true)}
+                  aria-haspopup={home ? undefined : "dialog"}
+                  aria-expanded={home ? undefined : aboutOpen}
+                  aria-controls={home ? undefined : aboutId}
+                  onClick={() => {
+                    if (home) {
+                      scrollAboutOnCloseRef.current = true;
+                      close();
+                      window.requestAnimationFrame(() => scrollToAbout({ focus: false }));
+                      return;
+                    }
+                    setAboutOpen(true);
+                  }}
                   className={MENU_ROW.base}
                 >
                   <Info aria-hidden="true" strokeWidth={1.5} />

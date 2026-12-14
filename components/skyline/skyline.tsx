@@ -69,9 +69,11 @@ export function Skyline({
   onCell?: (cell: number) => void;
   signAvoid?: SignAvoid;
 }) {
+  const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stillRef = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState<SceneMode>("loading");
+  const [paused, setPaused] = useState(false);
   const [view, setView] = useState<SkyView>("night");
   // The latest props, for the long-lived loop below.
   const onCellRef = useRef(onCell);
@@ -93,15 +95,17 @@ export function Skyline({
   }, [signAvoid]);
 
   useEffect(() => {
+    const wrap = wrapRef.current;
     const canvas = canvasRef.current;
     const stillCanvas = stillRef.current;
-    if (!canvas || !stillCanvas) return;
+    if (!wrap || !canvas || !stillCanvas) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const touch = isTouchDevice();
     let fps = touch ? FPS_TOUCH : FPS;
     let renderer: SkylineRenderer | null = null;
     let fallback = false;
+    let inView = true;
     let raf = 0;
     let lastFrame = 0;
     let slowFrames = 0;
@@ -129,8 +133,8 @@ export function Skyline({
     let glintStart = -100;
 
     const still = () => reducedMotion.matches || tooSlow;
-    // The hero fills the landing page, so it animates whenever the tab is visible.
-    const animating = () => !!renderer && !fallback && !document.hidden && !still();
+    // Animate only while the hero is visible in the viewport and the tab is active.
+    const animating = () => !!renderer && !fallback && inView && !document.hidden && !still();
 
     // ?debug=sky: an on-screen readout of what's running (see debug.ts).
     const debug = createSkyDebug("hero");
@@ -146,6 +150,7 @@ export function Skyline({
       debug.set("fps target", fps);
       debug.set("dpr", `${window.devicePixelRatio} (cap ${dprCap})`);
       debug.set("canvas", `${canvas.width}x${canvas.height} for ${Math.round(size.w)}x${Math.round(size.h)} css`);
+      debug.set("in view", inView);
       debug.set("tab hidden", document.hidden);
       if (why) debug.set("last error", why);
     };
@@ -345,6 +350,28 @@ export function Skyline({
     });
     resizeObserver.observe(canvas);
 
+    // Pause the WebGL loop when the hero scrolls completely out of view (never a scroll listener).
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (!entry || disposed) return;
+        const next = entry.isIntersecting;
+        if (next === inView) return;
+        inView = next;
+        setPaused(!next);
+        if (!next) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+          lastFrame = 0;
+        } else {
+          drawNow();
+          start();
+        }
+      },
+      { threshold: 0 },
+    );
+    io.observe(wrap);
+
     // Paused while the tab is hidden.
     const onVisibility = () => start();
     const onMotion = () => (still() ? drawNow() : start());
@@ -354,7 +381,7 @@ export function Skyline({
     const onMode = () => (animating() ? start() : drawNow());
     const unsubscribe = subscribeSkyMode(onMode);
     const recheck = window.setInterval(() => {
-      if (!animating() && !document.hidden) drawNow();
+      if (!animating() && inView && !document.hidden) drawNow();
     }, RECHECK_MS);
 
     // Phones may drop the WebGL context in the background; rebuild it on return,
@@ -373,6 +400,7 @@ export function Skyline({
       disposed = true;
       cancelAnimationFrame(raf);
       cancelAnimationFrame(resizeRaf);
+      io.disconnect();
       resizeObserver.disconnect();
       window.clearInterval(reportTimer);
       debug?.dispose();
@@ -389,7 +417,13 @@ export function Skyline({
   }, []);
 
   return (
-    <div aria-hidden="true" className={cn("relative", className)} data-scene={mode}>
+    <div
+      ref={wrapRef}
+      aria-hidden="true"
+      className={cn("relative", className)}
+      data-scene={mode}
+      data-paused={paused ? "true" : "false"}
+    >
       {mode === "backdrop" && <div className="absolute inset-0" style={{ background: BACKDROP.hero[view] }} />}
       <canvas
         ref={stillRef}
