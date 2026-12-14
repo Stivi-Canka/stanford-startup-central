@@ -20,9 +20,7 @@ const PLANE_CLEAR = PLANE_LINE + 5 + 6;
 // The About sign (sign.ts): on the paving in front of the right arcade, between
 // the church's right pier (x 0.2) and the near palm's trunk (x 0.42), well
 // below the sun. Scene units.
-const SIGN_X = 0.29;
 const SIGN_X_MAX = 0.36;              // as far right as it may move to clear the hero text
-const SIGN_Y = -0.012;                // its foot, just in front of the arcade
 const SIGN_HEIGHT = 0.064;            // the height it aims for: about 40% of the arcade's
 const SIGN_HEIGHT_MAX = 0.105;        // on smaller scenes it would tower over the arcade, so it's left out
 const SIGN_MIN_WIDTH_PX = 36;         // below 36x72 CSS px the dot-grid sign is too small to read
@@ -112,15 +110,20 @@ export function layoutFor(w: number, h: number): Layout {
       [0.43, 0.01, 0.2, 3.3],
       // In front of the arcades.
       [-0.5, -0.03, 0.3, 5.2], [0.42, -0.035, 0.34, 1.1],
-      // Large ones framing the edges, the left one kept clear of Hoover.
-      [left - 0.04, 0.42 - 0.95 * 0.55, 0.55, 2.7], [right - 0.02, 0.44 - 0.95 * 0.6, 0.6, 0.9],
+      // Large ones framing the edges, the left one kept clear of Hoover. Both trunks
+      // stand just outside the frame so only the crowns show: inside it, the right
+      // trunk read as a dark strip with a dotted edge on very wide screens.
+      [left - 0.04, 0.42 - 0.95 * 0.55, 0.55, 2.7], [right + 0.04, 0.44 - 0.95 * 0.6, 0.6, 0.9],
     ],
     palmBack: 5,
     sky: { x0: left + 0.05, x1: right - 0.05, y0: top * 0.82, y1: top - 0.02 },
     top, groundDepth: (h - horizon) / scale,
     // The plane flies high, just under the header and above every building.
     plane: top,
-    sign: [SIGN_X, SIGN_Y],
+    // The About sign is left out of the landing scene: beside the hero title it
+    // read as a stray glyph. The hero shows a small About link instead. To bring
+    // it back, set this to [0.29, -0.012] (its foot, in front of the right arcade).
+    sign: null,
   };
 }
 

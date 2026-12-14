@@ -370,18 +370,25 @@ export function Backdrop() {
         (m) => {
           if (disposed) return;
           Renderer = m.BackdropRenderer;
-          startedAt = performance.now();
-          measure();
-          renderer = Renderer.create(canvas, touch);
-          if (!renderer) {
-            startStill();
-            return;
-          }
-          applySize();
-          currentState = formStateFor(form, size.w, size.h, renderer.size.cell, muteOverrides);
-          draw();
-          if (renderer) setMode("live");
-          start();
+          // The shaders compile off the main thread; the 2D still or gradient shows until then.
+          return Renderer.prepare(canvas, touch, () => disposed).then((next) => {
+            if (disposed) {
+              next?.dispose();
+              return;
+            }
+            startedAt = performance.now();
+            measure();
+            renderer = next;
+            if (!renderer) {
+              startStill();
+              return;
+            }
+            applySize();
+            currentState = formStateFor(form, size.w, size.h, renderer.size.cell, muteOverrides);
+            draw();
+            if (renderer) setMode("live");
+            start();
+          });
         },
         (error) => {
           console.warn("Backdrop: renderer failed to load; showing the still frame.", error);
@@ -609,6 +616,7 @@ export function Backdrop() {
       <div
         ref={wrapRef}
         aria-hidden="true"
+        data-backdrop-wrap=""
         data-scene={mode}
         className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh w-full overflow-hidden print:hidden"
       >

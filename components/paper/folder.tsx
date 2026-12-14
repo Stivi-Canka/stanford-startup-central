@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { logoUrl } from "@/lib/logos";
 import { isSector, sectorLabel, startupHref, type FolderStartup } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 import { buttonClass } from "./button";
@@ -153,13 +154,14 @@ export function StartupFolder({
   const updatedAt = startup.updated_at;
 
   const mark = { id: startup.id, name, logoPath: startup.logo_path, src: logoSrc, size: FOLDER_MARK_SIZE };
+  const hasLogo = Boolean(logoSrc ?? logoUrl(startup.logo_path));
   const body = (
     <FolderFrame
       index={index}
       chars={name.length}
       label={<TabName as={nameAs}>{name}</TabName>}
       imprint={
-        <span className={styles.imprint} aria-hidden="true">
+        <span className={cn(styles.imprint, hasLogo && styles.imprintScreened)} aria-hidden="true">
           <StartupMark {...mark} decorative className={styles.printedMark} />
         </span>
       }

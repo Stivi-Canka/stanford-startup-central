@@ -75,9 +75,6 @@
   .sheet[data-catalogue-sheet] {
     max-width: 1116px;
   }
-  .sheet[data-catalogue-sheet]:has([data-brief]) {
-    max-width: 560px;
-  }
   .sheetSm {
     max-width: 28rem;
   }

@@ -63,7 +63,16 @@
 .actions {
   flex-wrap: wrap;
   margin-top: 18px;
-  gap: 8px;
+  gap: 8px 7px;
+}
+
+.actionTail {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  gap: inherit;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .actions .website {
@@ -71,13 +80,17 @@
   font-size: 14px;
   font-weight: 600;
   border-radius: 6px;
-  padding-inline: 12px;
+  padding-inline: 11px;
   text-decoration: none;
 }
 
 .actions .website:hover {
   border-color: var(--ink);
   background: var(--paper-sheet);
+}
+
+.actions .demo {
+  font-size: 14px;
 }
 
 .metadata {
@@ -123,8 +136,8 @@
 
 .quad {
   margin: 14px calc(-1 * var(--inset)) 0;
-  aspect-ratio: 480 / 191;
-  background: url("./quad.webp") center bottom / 100% 100% no-repeat;
+  aspect-ratio: 1440 / 621;
+  background: url("./quad.webp") center bottom / cover no-repeat;
   mask-image: radial-gradient(circle, #000 1px, transparent 1.65px);
   mask-size: 3px 3px;
   opacity: .94;
@@ -150,6 +163,31 @@
 }
 
 .updates:first-child .feedHead { margin-top: -8px; }
+
+.emptyUpdates {
+  max-width: 44ch;
+  padding-top: 24px;
+}
+
+.emptyDots {
+  display: none;
+  margin-bottom: 18px;
+}
+
+.emptyTitle {
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+.emptyNote {
+  margin-top: 6px;
+  color: var(--ink-3);
+  font-size: 14px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
 
 .post {
   --tile: 40px;
@@ -205,7 +243,13 @@
 }
 
 .byline > span:has(input),
-.actions > span:has(input) {
+.actions .actionTail:has(input) {
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  margin-inline: 0;
+}
+
+.actions .actionTail > span:has(input) {
   flex-basis: 100%;
   margin-inline: 0;
 }
@@ -232,18 +276,22 @@
   padding-top: 32px;
 }
 
-/* Keep the action row together in narrow sheets and on small phones. */
-@media screen and (min-width: 900px) and (max-width: 1060px), screen and (max-width: 380px) {
-  .actions { gap: 5px; }
+/* Keep the action row together in narrow spreads and on small phones. */
+@media screen and (min-width: 900px) and (max-width: 1180px), screen and (max-width: 400px) {
+  .actions { gap: 6px 5px; }
   .actions .website, .actions > a:first-child, .actions button[aria-pressed] {
-    padding-inline: 8px;
+    padding-inline: 9px;
     gap: 4px;
   }
+  .actions .website { font-size: 13.5px; }
+  .actions .demo { font-size: 13.5px; gap: 3px; }
   .actions button[aria-pressed="true"] svg { display: none; }
 }
 
 @media screen and (min-width: 900px) {
   :global(dialog) .story { padding-right: max(var(--inset), 62px); }
+  .updates:first-child .emptyUpdates { padding-top: 32px; }
+  .updates:first-child .emptyDots { display: block; }
 }
 
 @media screen and (max-width: 899.98px) {
@@ -255,12 +303,20 @@
   .jacket { box-shadow: inset 0 -1px var(--rule); }
   .story { box-shadow: inset 0 12px 14px -15px rgb(61 46 20 / 32%); }
   :global(dialog) .identity { padding-right: 40px; }
-  .quad {
-    height: clamp(120px, 37vw, 215px);
-    aspect-ratio: auto;
-    background-size: 100% 100%;
-  }
   .name { font-size: 52px; }
+}
+
+/* Keep the Quad artwork proportional and capped on wide single-column tablets. */
+@media screen and (min-width: 640px) and (max-width: 899.98px) {
+  .quad {
+    max-width: 557px;
+    margin-inline: auto;
+    mask-image:
+      radial-gradient(circle, #000 1px, transparent 1.65px),
+      linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+    mask-size: 3px 3px, 100% 100%;
+    mask-composite: intersect;
+  }
 }
 
 @media screen and (max-width: 639px) {
@@ -274,45 +330,11 @@
   .founders ul { gap: 10px; }
   .sectionTitle { font-size: 18px; }
   .prose { font-size: 15px; }
+  .emptyUpdates { padding-top: 18px; }
   .timeline { padding-top: 20px; }
   .post { --tile: 34px; gap: 11px; padding-bottom: 26px; }
   .node > span:first-child { width: var(--tile) !important; height: var(--tile) !important; }
   .postTitle { font-size: 17px; margin-top: 10px; }
-}
-
-/* Without a description or posts, the updates notice fits on the same sheet. */
-@media screen and (min-width: 640px) {
-  .profile[data-brief] {
-    max-width: 560px;
-    margin-inline: auto;
-  }
-  .profile[data-brief] .spread {
-    --inset: 32px;
-    --top: 26px;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .profile[data-brief] .jacket { box-shadow: inset 0 -1px var(--rule); }
-  :global(dialog) .profile[data-brief] .identity { padding-right: 42px; }
-  .profile[data-brief] .quad { height: 190px; aspect-ratio: auto; }
-  .profile[data-brief] .story {
-    padding: 20px var(--inset);
-    box-shadow: none;
-  }
-  .profile[data-brief] .updates {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 6px 18px;
-  }
-  .profile[data-brief] .feedHead {
-    margin: 0;
-    padding: 0;
-    min-height: 0;
-    border: 0;
-  }
-  .profile[data-brief] .sectionTitle { font-size: 17px; }
-  .profile[data-brief] .updates p { padding-top: 0; }
-  .profile[data-brief] .dates { padding-top: 14px; }
 }
 
 @media print {
@@ -325,6 +347,8 @@
   .metadata { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; }
   .metadata:not(:empty), .founders, .about, .updates { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--rule); }
   .founders ul, .timeline, .about .prose { margin-top: 6px; padding: 0; gap: 4px; }
+  .emptyUpdates { padding-top: 6px; }
+  .emptyTitle { font-size: 13px; }
   .founders li { break-inside: avoid; }
   .founders li span { display: inline; margin-right: 6px; }
   .founders li .initials { display: none; }

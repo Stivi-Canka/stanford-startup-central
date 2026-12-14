@@ -311,6 +311,7 @@ export function Skyline({
         }
       }
       drawNow();
+      if (renderer && !fallback && !disposed) setMode("live");
     };
     // The hero's text block moved (fonts loaded, a resize): re-place the sign.
     applyAvoidRef.current = () => {
@@ -318,21 +319,42 @@ export function Skyline({
       renderer.setSignAvoid(avoidRef.current);
       drawNow();
     };
+    // The shaders compile off the main thread (SkylineRenderer.prepare); until
+    // they are ready there is no renderer, so nothing draws and the sky
+    // gradient shows through, as before the first frame.
+    let setupRun = 0;
     const setup = () => {
       window.clearTimeout(restoreTimer);
       renderer?.dispose();
-      renderer = SkylineRenderer.create(canvas, touch);
-      if (!renderer) {
-        showFallback();
-        return;
-      }
-      // A software-only context can draw the real scene, but not keep up: one still frame.
-      if (renderer.software) tooSlow = true;
-      fallback = false;
-      started = performance.now();
-      applySize();
-      if (renderer) setMode("live");
-      start();
+      renderer = null;
+      const run = ++setupRun;
+      const stale = () => disposed || run !== setupRun;
+      void SkylineRenderer.prepare(canvas, touch, stale).then(
+        (next) => {
+          if (stale()) {
+            next?.dispose();
+            return;
+          }
+          // Re-measure after async shader compilation so a layout or resize
+          // during compilation never leaves size stale or 0x0.
+          const latest = canvas.getBoundingClientRect();
+          if (latest.width > 0 && latest.height > 0) size = { w: latest.width, h: latest.height };
+          renderer = next;
+          if (!renderer) {
+            showFallback();
+            return;
+          }
+          // A software-only context can draw the real scene, but not keep up: one still frame.
+          if (renderer.software) tooSlow = true;
+          fallback = false;
+          started = performance.now();
+          applySize();
+          start();
+        },
+        (error) => {
+          if (!stale()) fail("setup failed", error);
+        },
+      );
     };
 
     // Draw the first frame right away, before any resize or visibility event.

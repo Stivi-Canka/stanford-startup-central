@@ -59,6 +59,40 @@ const FIELD_UNIFORMS = [
 ];
 const DRAW_UNIFORMS = ["uField", "uGrid", "uCellPx", "uHeight", "uBg", "uGain", "uMute", "uInk"];
 
+type PendingProgram = { program: WebGLProgram; vs: WebGLShader; fs: WebGLShader; uniforms: readonly string[] };
+
+/** Compiles and links a program without asking for the result, so the GPU can work in parallel. */
+function startLink(gl: GL, fragSource: string, uniforms: readonly string[]): PendingProgram {
+  const compile = (type: number, source: string) => {
+    const shader = gl.createShader(type)!;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    return shader;
+  };
+  const program = gl.createProgram()!;
+  const vs = compile(gl.VERTEX_SHADER, VERT);
+  const fs = compile(gl.FRAGMENT_SHADER, fragSource);
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  return { program, vs, fs, uniforms };
+}
+
+/** Checks a started program (this waits for it if it isn't done) and looks up its uniforms. */
+function finishLink(gl: GL, { program, vs, fs, uniforms }: PendingProgram): Program {
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) {
+    const log = gl.getShaderInfoLog(fs) || gl.getShaderInfoLog(vs) || gl.getProgramInfoLog(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    throw new Error(log ?? "program link failed");
+  }
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  const u: Program["u"] = {};
+  for (const name of uniforms) u[name] = gl.getUniformLocation(program, name);
+  return { program, u };
+}
+
 export class BackdropRenderer {
   readonly gl: GL;
   /** Only a software context was available (see createContext): good for still frames, not animation. */
@@ -89,13 +123,63 @@ export class BackdropRenderer {
     }
   }
 
-  private constructor(gl: GL, software: boolean, light: boolean) {
+  /**
+   * Like `create`, but lets the GPU compile and link the shaders off the main
+   * thread (KHR_parallel_shader_compile) and resolves once they are ready, so
+   * setting up never stalls the page. Without the extension it is `create`.
+   * Resolves null without WebGL, if setup fails, or if `cancelled()` turns true.
+   */
+  static async prepare(canvas: HTMLCanvasElement, light: boolean, cancelled = () => false): Promise<BackdropRenderer | null> {
+    const context = createContext(canvas);
+    if (!context) return null;
+    const { gl, software } = context;
+    const lit = light || software;
+    const ext = gl.getExtension("KHR_parallel_shader_compile");
+    if (!ext) {
+      try {
+        return new BackdropRenderer(gl, software, lit);
+      } catch (error) {
+        console.warn("Backdrop: WebGL setup failed", error);
+        return null;
+      }
+    }
+    const pending = [startLink(gl, backdropFieldFrag(!lit), FIELD_UNIFORMS), startLink(gl, BACKDROP_DRAW_FRAG, DRAW_UNIFORMS)];
+    const drop = () => {
+      if (gl.isContextLost()) return;
+      pending.forEach((p) => {
+        gl.deleteShader(p.vs);
+        gl.deleteShader(p.fs);
+        gl.deleteProgram(p.program);
+      });
+    };
+    while (!pending.every((p) => gl.getProgramParameter(p.program, ext.COMPLETION_STATUS_KHR))) {
+      if (cancelled() || gl.isContextLost()) {
+        drop();
+        return null;
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, 16));
+    }
+    if (cancelled() || gl.isContextLost()) {
+      drop();
+      return null;
+    }
+    try {
+      const [field, draw] = pending.map((p) => finishLink(gl, p));
+      return new BackdropRenderer(gl, software, lit, { field, draw });
+    } catch (error) {
+      drop();
+      console.warn("Backdrop: WebGL setup failed", error);
+      return null;
+    }
+  }
+
+  private constructor(gl: GL, software: boolean, light: boolean, programs?: { field: Program; draw: Program }) {
     this.gl = gl;
     this.software = software;
     this.light = light;
     this.maxSide = maxCanvasSide(gl);
-    this.field = this.link(backdropFieldFrag(!light), FIELD_UNIFORMS);
-    this.draw = this.link(BACKDROP_DRAW_FRAG, DRAW_UNIFORMS);
+    this.field = programs?.field ?? this.link(backdropFieldFrag(!light), FIELD_UNIFORMS);
+    this.draw = programs?.draw ?? this.link(BACKDROP_DRAW_FRAG, DRAW_UNIFORMS);
     // One triangle that covers the viewport.
     this.buffer = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
@@ -257,30 +341,7 @@ export class BackdropRenderer {
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   }
 
-  private link(fragSource: string, uniforms: string[]): Program {
-    const { gl } = this;
-    const compile = (type: number, source: string) => {
-      const shader = gl.createShader(type)!;
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) {
-        throw new Error(gl.getShaderInfoLog(shader) ?? "shader compile failed");
-      }
-      return shader;
-    };
-    const program = gl.createProgram()!;
-    const vs = compile(gl.VERTEX_SHADER, VERT);
-    const fs = compile(gl.FRAGMENT_SHADER, fragSource);
-    gl.attachShader(program, vs);
-    gl.attachShader(program, fs);
-    gl.linkProgram(program);
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) {
-      throw new Error(gl.getProgramInfoLog(program) ?? "program link failed");
-    }
-    const u: Program["u"] = {};
-    for (const name of uniforms) u[name] = gl.getUniformLocation(program, name);
-    return { program, u };
+  private link(fragSource: string, uniforms: readonly string[]): Program {
+    return finishLink(this.gl, startLink(this.gl, fragSource, uniforms));
   }
 }

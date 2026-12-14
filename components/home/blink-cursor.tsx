@@ -1,23 +1,22 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import styles from "./landing.module.css";
-
-const DOTS = Array.from({ length: 10 }, (_, i) => i);
+import { cn } from "@/lib/utils";
 
 /**
- * The dot-matrix cursor after "20__". It blinks only while it is on screen
- * (an IntersectionObserver sets `data-live`), never under reduced motion, and
- * stays lit and still without JavaScript.
+ * Marks its element `data-live` while it is on screen, so a blinking cursor
+ * inside it (`.cursorDots` in landing.module.css) only animates while it can be
+ * seen. Never blinks under reduced motion; without JavaScript it stays lit.
  */
-export function BlinkCursor() {
+export function BlinkWhenVisible({ className, children }: { className?: string; children: React.ReactNode }) {
   const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) el.dataset.live = "";
+    const observer = new IntersectionObserver((entries) => {
+      // The latest entry wins if several queued up during a fast scroll.
+      if (entries[entries.length - 1]?.isIntersecting) el.dataset.live = "";
       else delete el.dataset.live;
     });
     observer.observe(el);
@@ -25,10 +24,8 @@ export function BlinkCursor() {
   }, []);
 
   return (
-    <span ref={ref} aria-hidden="true" className={styles.cursor}>
-      {DOTS.map((dot) => (
-        <span key={dot} />
-      ))}
+    <span ref={ref} className={cn("block", className)}>
+      {children}
     </span>
   );
 }

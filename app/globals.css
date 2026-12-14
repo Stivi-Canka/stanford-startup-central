@@ -111,6 +111,30 @@ html[data-sky="night"] {
   );
 }
 
+/* When the homepage's bottom white Paper section is in view, paint the document
+   root with Paper instead of dark sky so bottom rubber-band overscroll and
+   mobile dynamic viewport shifts never expose a dark bar beneath the footer. */
+html[data-form="home"][data-home-paper="true"] {
+  background-color: var(--paper);
+  background-image: none;
+}
+
+/* Hide the fixed sky Backdrop while resting on the homepage so its dark h-lvh
+   canvas never peeks below the white Paper footer on desktop or mobile. Keep it
+   visible during active View Transitions (data-vt / :active-view-transition) so
+   horizon and palm glides between forms render smoothly. */
+html[data-form="home"]:not([data-vt]) [data-backdrop-wrap] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+@supports selector(:active-view-transition) {
+  html[data-form="home"]:active-view-transition [data-backdrop-wrap] {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
 /*
  * View Transitions (DESIGN.md §8).
  * :root has view-transition-name: none, so the fixed Backdrop canvas stays live

@@ -7,6 +7,7 @@ import { wasEdited } from "@/lib/updates";
 import { cn } from "@/lib/utils";
 import type { DossierUpdate } from "./dossier";
 import styles from "./dossier.module.css";
+import { DotPatch } from "./empty";
 import { RelativeTime } from "./relative-time";
 import { FOCUS, META } from "./tokens";
 
@@ -18,9 +19,19 @@ type Props = {
   mark: ReactNode;
   /** Already ordered by creation time and id, newest first. */
   updates: DossierUpdate[];
+  /** Whether visitors can publicly follow this startup (unlisted previews cannot). */
+  canFollow?: boolean;
 };
 
-export function DossierUpdates({ name, path, headingId, heading: Heading, mark, updates }: Props) {
+export function DossierUpdates({
+  name,
+  path,
+  headingId,
+  heading: Heading,
+  mark,
+  updates,
+  canFollow = true,
+}: Props) {
   const [oldest, setOldest] = useState(false);
   const feed = useRef<HTMLOListElement>(null);
 
@@ -55,7 +66,17 @@ export function DossierUpdates({ name, path, headingId, heading: Heading, mark, 
         )}
       </div>
       {updates.length === 0 ? (
-        <p className="pt-4 text-[15px] text-ink-2">No updates yet.</p>
+        <div className={styles.emptyUpdates}>
+          <div aria-hidden="true" className={cn(styles.emptyDots, "print:hidden")}>
+            <DotPatch className="text-rule-strong" />
+          </div>
+          <p className={styles.emptyTitle}>No updates posted yet.</p>
+          <p className={cn(styles.emptyNote, "print:hidden")}>
+            {canFollow
+              ? `Follow ${name} to see progress updates in your feed.`
+              : "Updates you publish from your dashboard will appear here."}
+          </p>
+        </div>
       ) : (
         <ol ref={feed} className={styles.timeline}>
           {ordered.map((update) => (

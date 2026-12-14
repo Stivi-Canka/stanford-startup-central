@@ -17,8 +17,8 @@ export function DossierSkeleton({ className }: { className?: string }) {
           <Skeleton tone="strong" className="my-5 h-10 w-2/3" />
           <SkeletonText lines={2} lineHeight="lg" />
           <div className={styles.actions}>
-            <Skeleton radius="control" tone="strong" className="h-9 w-24" />
-            <Skeleton radius="control" className="h-9 w-28" />
+            <Skeleton radius="control" tone="strong" className="h-9 w-24 [@media(pointer:coarse)]:h-11" />
+            <Skeleton radius="control" className="h-9 w-28 [@media(pointer:coarse)]:h-11" />
           </div>
           <SkeletonText lines={4} className="mt-6 border-t border-rule pt-5" />
           <div className={styles.founders}>
@@ -41,6 +41,9 @@ export function DossierSkeleton({ className }: { className?: string }) {
                 </div>
               </div>
             ))}
+          </div>
+          <div className={styles.dates}>
+            <Skeleton className="h-3 w-28" />
           </div>
         </div>
       </div>

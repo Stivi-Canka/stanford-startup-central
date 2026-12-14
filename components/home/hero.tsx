@@ -13,7 +13,7 @@ import { PageForm } from "@/lib/page-form";
 import { SITE_NAME, SITE_TAGLINE, STUDENT_LED } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import styles from "./landing.module.css";
-import { scrollToAbout } from "./scroll-to-about";
+import { ABOUT_SECTION_ID, scrollToAbout } from "./scroll-to-about";
 
 /** The hero's size and its text block's reach from the bottom-left corner, in CSS px. */
 type Box = { w: number; h: number; avoid: SignAvoid };
@@ -98,18 +98,20 @@ export function Hero({
       <ViewTransition name="scene" enter="auto" exit="auto" default="none">
         <div className="home-scene absolute inset-x-0 top-0 -z-10 h-svh min-h-[560px] overflow-hidden">
           <Skyline className="absolute inset-0" onModeChange={setMode} onCell={setCell} signAvoid={box?.avoid} />
+          {/* The copy's dark ground: the lower part of the scene fades into --hero-ground,
+              so the title sits on the art and the next section continues it with no band. */}
+          {/* It starts above the measured copy block (60% down until the hero is measured),
+              so on short phones the title never sits on bright, unshaded art. */}
           <div
             aria-hidden="true"
-            style={{
-              background:
-                "radial-gradient(ellipse 75% 32% at 0% 100%, rgb(var(--hero-ground-rgb) / 1) 0%, rgb(var(--hero-ground-rgb) / 0.84) 50%, transparent 100%)",
-            }}
+            style={
+              {
+                "--copy-top": box ? `${Math.round(box.h - box.avoid.height)}px` : "60%",
+                background:
+                  "linear-gradient(to bottom, rgb(var(--hero-ground-rgb) / 0) calc(var(--copy-top) - 180px), rgb(var(--hero-ground-rgb) / 0.62) var(--copy-top), rgb(var(--hero-ground-rgb) / 0.88) calc(var(--copy-top) + 140px), rgb(var(--hero-ground-rgb) / 1) 100%)",
+              } as React.CSSProperties
+            }
             className="pointer-events-none absolute inset-0"
-          />
-          <div
-            aria-hidden="true"
-            style={{ background: "linear-gradient(to bottom, transparent 0%, var(--hero-ground) 100%)" }}
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-8"
           />
         </div>
       </ViewTransition>
@@ -162,21 +164,24 @@ export function Hero({
                 </div>
               </div>
 
-              {/* The scroll cue: a dotted track with a dot running down it (three
+              {/* The scroll cue: a dotted track with a gold dot running down it (three
                   runs, then still; never under reduced motion). */}
-              <button
-                type="button"
-                onClick={() => scrollToAbout()}
+              <a
+                href={`#${ABOUT_SECTION_ID}`}
+                aria-label="Scroll to the companies"
+                title="Scroll to the companies"
+                onClick={(event) => {
+                  if (scrollToAbout()) event.preventDefault();
+                }}
                 className={cn(
-                  "group -mx-2 inline-flex min-h-11 shrink-0 items-center gap-2.5 self-start rounded-control px-2 font-mono text-xs leading-4 text-paper-board/80 transition-colors duration-120 ease-out hover:text-paper-board lg:-mb-1 lg:flex-col-reverse lg:items-center lg:gap-3 lg:self-end lg:py-1",
+                  "-mx-3 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center self-start rounded-control px-3 lg:self-end",
                   FOCUS_SCENE,
                 )}
               >
-                <span>More below</span>
                 <span aria-hidden="true" className={styles.scrollTrack}>
                   <span className={styles.scrollDot} />
                 </span>
-              </button>
+              </a>
             </div>
 
             {/* After the text block, so Tab reaches the heading's actions first. Named
@@ -193,7 +198,7 @@ export function Hero({
                   height: Math.max(MIN_HIT, sign.height),
                 }}
                 className={cn(
-                  "group absolute z-10 cursor-pointer rounded-paper border border-[#e8c062]/30 bg-[#e8c062]/[0.04] shadow-[0_0_16px_rgb(232_192_98/0.16)] transition-[background-color,border-color,box-shadow] duration-200 ease-paper motion-reduce:transition-none",
+                  "group absolute z-10 cursor-pointer rounded-paper border border-transparent transition-[background-color,border-color,box-shadow] duration-200 ease-paper motion-reduce:transition-none",
                   "hover:border-[#e8c062]/75 hover:bg-[#e8c062]/[0.10] hover:shadow-[0_0_20px_rgb(232_192_98/0.28)]",
                   FOCUS_SCENE,
                 )}

@@ -1,25 +1,28 @@
 /*
- * The homepage below the hero (DESIGN.md §6.17): the plaque story, "$2.7T"
- * and the halftone ramp onto paper. The dark ground continues the hero's
- * bottom edge exactly (--hero-ground, app/globals.css).
+ * The homepage below the hero (DESIGN.md §6.17): the plaque story, "$5T+",
+ * the halftone ramp onto paper and the Founders' Club figures. The dark ground
+ * continues the hero's bottom edge exactly (--hero-ground, app/globals.css).
  *
- * Motion rules: transform and opacity only. The plaque reveal is a CSS
- * scroll-driven animation (it runs on the compositor and costs nothing while
- * the visitor isn't scrolling); everything renders in its final state first,
- * so reduced motion, older browsers and no JavaScript all get the full page.
+ * Motion rules: GPU-composited transform and opacity only, once per element.
+ * Everything is rendered in its resting state; LandingReveal (and DotReadout
+ * for $5T+) holds back only what is still below the fold (data-state="waiting")
+ * and lets it settle (data-state="lit"). Per-dot scatter fly-in is reserved for
+ * the focal dot-matrix boards ("20__", "$5T+", and the four Paper club stats)
+ * so the 20-card plaque wall scrolls at a steady 60fps. Reduced motion and no
+ * JavaScript get the page at rest.
  */
 
 .story,
 .ground {
   --plaque-surface: #0b0a14;
-  --plaque-dot: rgb(228 164 98 / 0.16);
-  --plaque-dot-mid: rgb(232 178 112 / 0.28);
-  --plaque-border: rgb(228 164 98 / 0.26);
-  --plaque-year: #ead9bf;
-  --plaque-peak: #f2c45a;
+  --plaque-dot: rgb(228 164 98 / 0.14);
+  --plaque-dot-mid: rgb(232 178 112 / 0.3);
+  --plaque-border: rgb(228 164 98 / 0.24);
+  --plaque-year: #e8c062;
   --plaque-ink: #f7f6f2;
   --plaque-copy: #d4d0c7;
-  --plaque-subtle: #c8c4ba;
+  --plaque-subtle: #b9b4a9;
+  --plaque-dim: #5d5a63;
   --plaque-accent: #e8c062;
   --plaque-dot-off: rgb(228 164 98 / 0.14);
 }
@@ -27,12 +30,13 @@
 :global(html[data-sky="night"]) .story,
 :global(html[data-sky="night"]) .ground {
   --plaque-surface: #090d18;
-  --plaque-dot: rgb(166 154 134 / 0.15);
-  --plaque-dot-mid: rgb(186 174 150 / 0.26);
-  --plaque-border: rgb(166 154 134 / 0.26);
-  --plaque-year: #e4d7bc;
+  --plaque-dot: rgb(166 154 134 / 0.13);
+  --plaque-dot-mid: rgb(186 174 150 / 0.28);
+  --plaque-border: rgb(166 154 134 / 0.24);
   --plaque-ink: #f2efe8;
   --plaque-copy: #d0cdc5;
+  --plaque-subtle: #b6b2a8;
+  --plaque-dim: #575966;
   --plaque-dot-off: rgb(166 154 134 / 0.14);
 }
 
@@ -42,9 +46,16 @@
   color-scheme: dark;
 }
 
-/* clip, not hidden: hidden would make this a scroll container and break the sticky ruler. */
 .story {
   overflow: clip;
+}
+
+.storyHeading {
+  font-size: clamp(44px, 6.4vw, 84px);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 
 .ink {
@@ -55,16 +66,12 @@
   color: var(--plaque-copy);
 }
 
-.subtle {
-  color: var(--plaque-subtle);
-}
-
 /* The quiet halftone paving under the plaques, on the scene's dot pitch (4px phone, 5px up). */
 .paving {
   background-image: radial-gradient(circle, var(--plaque-dot) 0.95px, transparent 1.15px);
   background-size: 4px 4px;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 120px, #000 calc(100% - 120px), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 120px, #000 calc(100% - 120px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 160px, #000 calc(100% - 120px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 160px, #000 calc(100% - 120px), transparent 100%);
 }
 
 @media (min-width: 640px) {
@@ -73,140 +80,18 @@
   }
 }
 
-/* ---------- Era ruler ---------- */
-
-/* Every plaque's view timeline is visible to the ruler above it. */
-.track {
-  timeline-scope:
-    --plaque-0, --plaque-1, --plaque-2, --plaque-3, --plaque-4, --plaque-5, --plaque-6, --plaque-7, --plaque-8,
-    --plaque-9, --plaque-10, --plaque-11, --plaque-12, --plaque-13, --plaque-14, --plaque-15, --plaque-16,
-    --plaque-17, --plaque-18, --plaque-19, --plaque-20;
-}
-
-.ruler {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  padding: 14px 0 12px;
-  background-color: var(--hero-ground);
-}
-
-.ruler::after {
-  content: "";
-  position: absolute;
-  inset: 100% 0 auto;
-  height: 24px;
-  background: linear-gradient(var(--hero-ground), rgb(var(--hero-ground-rgb) / 0));
-  pointer-events: none;
-}
-
-.decades {
-  display: grid;
-  flex: 1 1 auto;
-  max-width: 600px;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  align-items: end;
-  gap: 4px;
-}
-
-.decade {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.stack {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 2px;
-}
-
-.rulerDot {
-  display: block;
-  width: 4px;
-  height: 4px;
-  border-radius: 9999px;
-  background-color: var(--plaque-year);
-}
-
-.decade[data-peak] .rulerDot {
-  background-color: var(--plaque-accent);
-}
-
-.rulerDotOpen {
-  background-color: transparent;
-  box-shadow: inset 0 0 0 1px var(--plaque-accent);
-}
-
-.decadeLabel {
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 11px;
-  line-height: 14px;
-  white-space: nowrap;
-  color: var(--plaque-subtle);
-}
-
-.decade[data-peak] .decadeLabel {
-  color: var(--plaque-accent);
-}
-
-@media (min-width: 640px) {
-  .rulerDot {
-    width: 5px;
-    height: 5px;
-  }
-
-  .stack {
-    gap: 3px;
-  }
-
-  .decadeLabel {
-    font-size: 12px;
-    line-height: 16px;
-  }
-}
-
-/* The current decade, large. Hidden unless it can follow the scroll (below). */
-.eraNow {
-  position: relative;
-  display: none;
-  width: 3.6em;
-  height: 44px;
-  flex: none;
-  font-size: 44px;
-  line-height: 1;
-}
-
-.eraOn,
-.eraOff {
-  position: absolute;
-  inset: 0;
-  display: block;
-  text-align: right;
-  color: var(--plaque-ink);
-}
-
-.eraPeak {
-  color: var(--plaque-accent);
-}
-
 /* ---------- Plaques ---------- */
 
 .slot {
   position: relative;
-  view-timeline-name: var(--tl);
-  view-timeline-axis: block;
 }
 
 .plaque {
   position: relative;
   display: flex;
   height: 100%;
-  min-height: 156px;
   flex-direction: column;
-  padding: 22px 24px 24px;
+  padding: 16px;
   border: 1px solid var(--plaque-border);
   border-radius: 2px;
   background-color: var(--plaque-surface);
@@ -215,40 +100,7 @@
   box-shadow: inset 0 1px 0 rgb(255 248 232 / 0.04);
 }
 
-@media (min-width: 640px) {
-  .plaque {
-    min-height: 184px;
-    padding: 26px 28px 28px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .plaque {
-    min-height: 200px;
-  }
-}
-
-.slot[data-peak] .plaque {
-  border-color: rgb(232 192 98 / 0.42);
-}
-
-.year {
-  font-size: 40px;
-  line-height: 1;
-  color: var(--plaque-year);
-}
-
-@media (min-width: 640px) {
-  .year {
-    font-size: 48px;
-  }
-}
-
-.slot[data-peak] .year {
-  color: var(--plaque-peak);
-}
-
-/* Cast corner pins. */
+/* Cast corner rivets. */
 .pin {
   position: absolute;
   width: 3px;
@@ -257,112 +109,187 @@
   background-color: var(--plaque-dot-mid);
 }
 
-/* The shadow a plaque casts while it is still above the paving. */
-.lift {
+.year {
+  --fig-color: var(--plaque-year);
+  height: 22px;
+  width: auto;
+}
+
+.foundedAs {
+  min-width: 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--plaque-subtle);
+}
+
+/* The company name: the plaque's primary element, lit in its brand colour. */
+.name {
+  position: relative;
+  margin-top: 12px;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  color: var(--brand);
+  text-wrap: balance;
+}
+
+/* The smallest phones and the narrower columns: the longest word ("Microsystems") still fits one line. */
+@media (max-width: 359px) {
+  .name {
+    font-size: 34px;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 767px) {
+  .name {
+    font-size: 36px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .name {
+    font-size: 38px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .name {
+    font-size: 36px;
+  }
+}
+
+.nameLit {
+  position: relative;
+  display: block;
+}
+
+/* Without OKLCH gradients the name stays in its single brand colour. */
+@supports (background-image: linear-gradient(in oklch 90deg, red, blue)) {
+  .nameGradient .nameLit {
+    background-image: var(--brand-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+/* Unlit etched copy for cheap opacity-only crossfade on reveal (zero text-shadow repaint). */
+.nameDim {
   position: absolute;
-  inset: 8px 6px 0;
-  border-radius: 2px;
-  box-shadow: 0 24px 44px -10px rgb(0 0 0 / 0.8);
+  inset: 0;
+  color: var(--plaque-dim);
   opacity: 0;
   pointer-events: none;
+  user-select: none;
 }
 
-/* A warm halo under the 1990s cluster, the peak of the sequence. */
-.glow {
-  position: absolute;
-  inset: -28px;
-  background: radial-gradient(closest-side, rgb(232 192 98 / 0.11), rgb(232 192 98 / 0));
-  pointer-events: none;
+.tie {
+  margin-top: auto;
+  padding-top: 10px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--plaque-subtle);
+  text-wrap: balance;
 }
 
-/* A gold edge that flashes as a plaque seats flush. */
-.rim {
-  position: absolute;
-  inset: -1px;
-  border: 1px solid var(--plaque-accent);
-  border-radius: 2px;
-  opacity: 0;
-  pointer-events: none;
+/* Narrow plaques (two to a row on a small tablet; three or four to a row): one tie line in about 250px. */
+@media (min-width: 640px) and (max-width: 767px), (min-width: 1024px) {
+  .tie {
+    font-size: 12px;
+    letter-spacing: -0.005em;
+  }
 }
 
-/* The blank plaque. */
+/* The blank plaque: the full width of the wall, a dotted gold edge, "20__" and the way in. */
 .plaqueOpen {
-  border: 1px dashed rgb(232 192 98 / 0.6);
+  flex-direction: column;
+  gap: 20px;
+  padding: 22px 22px 24px;
+  border: 2px dotted rgb(232 192 98 / 0.6);
   background-image: radial-gradient(circle, var(--plaque-dot-mid) 0.85px, transparent 1.05px);
-  box-shadow: inset 0 0 32px -14px rgb(232 192 98 / 0.24);
+  box-shadow: inset 0 0 40px -18px rgb(232 192 98 / 0.28);
 }
 
 .plaqueOpen .pin {
   background-color: rgb(232 192 98 / 0.78);
 }
 
-.blankDigits {
-  color: rgb(232 192 98 / 0.8);
-}
-
-.blankRule {
-  display: block;
-  width: 58%;
-  margin-top: 26px;
-  border-bottom: 1px dashed rgb(232 192 98 / 0.45);
-}
-
-.blankRuleShort {
-  width: 84%;
-  margin-top: 18px;
-  border-bottom-color: rgb(232 192 98 / 0.28);
-}
-
-.cursor {
-  display: inline-grid;
-  flex: none;
-  grid-template-columns: repeat(2, 4px);
-  grid-template-rows: repeat(5, 4px);
-  gap: 2px;
-  margin: 0 0 3px 6px;
-}
-
-.cursor span {
-  display: block;
-  border-radius: 9999px;
-  background-color: var(--plaque-accent);
-}
-
-@media (min-width: 640px) {
-  .cursor {
-    grid-template-columns: repeat(2, 5px);
-    grid-template-rows: repeat(5, 5px);
-    gap: 2.5px;
-    margin-bottom: 4px;
+@media (min-width: 768px) {
+  .plaqueOpen {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 40px;
+    padding: 28px 40px;
   }
 }
 
-/* ---------- Sources ---------- */
-
-.sources summary::-webkit-details-marker {
-  display: none;
+.blankFigure {
+  --fig-color: var(--plaque-ink);
+  height: 56px;
+  width: auto;
 }
 
-.sources summary::before {
-  content: "+";
-  display: inline-block;
-  width: 1.5ch;
-  color: var(--plaque-accent);
+@media (min-width: 640px) {
+  .blankFigure {
+    height: 76px;
+  }
 }
 
-.sources[open] summary::before {
-  content: "\2212";
+.blankCopy {
+  max-width: 34ch;
 }
 
-.sourceLink {
-  text-decoration-color: rgb(232 192 98 / 0.5);
+/* ---------- Dot figures (years, "20__", the Founders' Club numbers) ---------- */
+
+.figDot {
+  fill: var(--fig-color, currentColor);
 }
 
-.sourceLink:hover {
-  color: var(--plaque-ink);
+.figDotAnim {
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
-/* ---------- $2.7T ---------- */
+.figAccent {
+  fill: var(--plaque-accent);
+}
+
+.figOff {
+  fill: var(--fig-off, var(--plaque-dot-off));
+}
+
+.cursorDots {
+  fill: var(--plaque-accent);
+}
+
+.paperFigure {
+  --fig-color: #171512;
+  --fig-off: rgb(23 21 18 / 0.07);
+  --plaque-accent: #7a5a12;
+}
+
+.statFigure {
+  height: 26px;
+  width: auto;
+  max-width: 100%;
+}
+
+@media (min-width: 640px) {
+  .statFigure {
+    height: 32px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .statFigure {
+    height: 34px;
+  }
+}
+
+/* ---------- $5T+ ---------- */
 
 .readoutDot {
   fill: var(--plaque-ink);
@@ -376,16 +303,6 @@
 
 .readoutOff {
   fill: var(--plaque-dot-off);
-}
-
-.citation {
-  color: var(--plaque-accent);
-  text-decoration-color: rgb(232 192 98 / 0.6);
-}
-
-.citation:hover {
-  color: var(--plaque-ink);
-  text-decoration-color: var(--plaque-ink);
 }
 
 /* Dark ground printed onto paper: eleven rows of paper dots growing until they close up, then solid paper. */
@@ -422,112 +339,38 @@
   background-size: 8px 8px;
 }
 
+/* ---------- Hero scroll cue ---------- */
+
+/* A dotted track (paper dots on the scene) with one gold dot running down it. */
+.scrollTrack {
+  position: relative;
+  display: block;
+  width: 4px;
+  height: 34px;
+  background-image: radial-gradient(circle, rgb(var(--c-paper-board) / 0.7) 1px, transparent 1.5px);
+  background-position: center top;
+  background-repeat: repeat-y;
+  background-size: 4px 6px;
+}
+
+.scrollDot {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: #e8c062;
+}
+
 /* ---------- Motion ---------- */
 
-/*
- * The reveal window of each plaque, in px of scroll after its top edge enters
- * the viewport. Plaques in the same row are staggered by column, so they set
- * one at a time, left to right; one step is a third (or half) of a row.
- */
-.slot,
-.rulerDot,
-.decadeLabel,
-.eraOn,
-.eraOff {
-  --k: 0;
-  --step: 0px;
-  --dur: 180px;
-  --start: calc(48px + var(--k) * var(--step));
-}
-
-@media (min-width: 640px) {
-  .slot,
-  .rulerDot,
-  .decadeLabel,
-  .eraOn,
-  .eraOff {
-    --k: var(--c2);
-    --step: 104px;
-    --dur: 170px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .slot,
-  .rulerDot,
-  .decadeLabel,
-  .eraOn,
-  .eraOff {
-    --k: var(--c3);
-    --step: 77px;
-    --dur: 150px;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) and (timeline-scope: --a) {
-    .plaque,
-    .lift,
-    .glow,
-    .rim,
-    .rulerDot,
-    .decadeLabel {
-      animation-duration: auto;
-      animation-fill-mode: both;
-      animation-timing-function: linear;
-      animation-timeline: var(--tl);
-      animation-range: cover var(--start) cover calc(var(--start) + var(--dur));
-    }
-
-    .plaque {
-      animation-name: plaque-set;
-      animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
-    }
-
-    .lift {
-      animation-name: plaque-lift;
-    }
-
-    .glow {
-      animation-name: plaque-glow;
-    }
-
-    .rim {
-      animation-name: plaque-rim;
-    }
-
-    .rulerDot {
-      animation-name: ruler-dot;
-    }
-
-    .decadeLabel {
-      animation-name: ruler-label;
-    }
-
-    .eraOn,
-    .eraOff {
-      animation-duration: auto;
-      animation-fill-mode: both;
-      animation-timing-function: linear;
-      animation-timeline: var(--tl);
-      animation-range: cover var(--start) cover calc(var(--start) + 64px);
-    }
-
-    .eraOn {
-      animation-name: era-in;
-    }
-
-    .eraOff {
-      animation-name: era-out;
-    }
-
-    @media (min-width: 640px) {
-      .eraNow {
-        display: block;
-      }
-    }
+  .scrollDot {
+    animation: scroll-run 1.8s cubic-bezier(0.4, 0, 0.2, 1) 1.2s 3;
   }
 
+  /* $5T+ (DotReadout): smooth dot fly-in and settle once on scroll. */
   .readout[data-state] .readoutDot,
   .readout[data-state] .readoutOff {
     transition:
@@ -546,139 +389,67 @@
     transition: none;
   }
 
-  .cursor[data-live] {
-    animation: cursor-blink 1.15s steps(1, end) infinite;
-  }
-}
-
-@keyframes plaque-set {
-  0% {
+  /* Revealed plaques (LandingReveal): cheap GPU-composited opacity + translateY
+     plus clean opacity crossfade from etched dim lettering into brand colour. */
+  .slot[data-state="waiting"] .plaque {
     opacity: 0;
-    transform: translate3d(0, -22px, 0) scale(1.045);
+    transform: translateY(14px);
   }
-  55% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
 
-@keyframes plaque-lift {
-  0% {
-    opacity: 0;
+  .slot[data-state="lit"] .plaque {
+    transition:
+      opacity 380ms ease-out var(--stagger, 0ms),
+      transform 520ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--stagger, 0ms);
   }
-  35% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
 
-@keyframes plaque-glow {
-  from {
+  /* Focal animated DotFigure boards ("20__" and the 4 Paper club stats). */
+  [data-state="waiting"] .figDotAnim {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.25);
+  }
+
+  [data-state="lit"] .figDotAnim {
+    transition:
+      transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--stagger, 0ms) + 80ms + var(--d, 0ms)),
+      opacity 500ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--stagger, 0ms) + 80ms + var(--d, 0ms));
+  }
+
+  [data-state="waiting"] .figOffAnim {
     opacity: 0;
   }
-  to {
-    opacity: 1;
-  }
-}
 
-@keyframes plaque-rim {
-  0%,
-  62% {
+  [data-state="lit"] .figOffAnim {
+    transition: opacity 500ms ease-out calc(var(--stagger, 0ms) + 80ms);
+  }
+
+  .slot[data-state="waiting"] .nameLit,
+  .slot[data-state="waiting"] .tie,
+  .slot[data-state="waiting"] .foundedAs,
+  .slot[data-state="waiting"] .blankCopy {
     opacity: 0;
   }
-  84% {
-    opacity: 0.85;
-  }
-  100% {
-    opacity: 0;
-  }
-}
 
-@keyframes ruler-dot {
-  from {
-    opacity: 0.22;
-    transform: scale(0.5);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes ruler-label {
-  from {
-    opacity: 0.45;
-  }
-  to {
+  .slot[data-state="waiting"] .nameDim {
     opacity: 1;
   }
-}
 
-@keyframes era-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
+  .slot[data-state="lit"] .nameLit,
+  .slot[data-state="lit"] .nameDim {
+    transition: opacity 420ms ease-out calc(var(--stagger, 0ms) + 220ms);
   }
-  to {
-    opacity: 1;
-    transform: none;
+
+  .slot[data-state="lit"] .tie,
+  .slot[data-state="lit"] .foundedAs {
+    transition: opacity 380ms ease-out calc(var(--stagger, 0ms) + 280ms);
   }
-}
 
-@keyframes era-out {
-  from {
-    opacity: 1;
-    transform: none;
+  .slot[data-state="lit"] .blankCopy {
+    transition: opacity 480ms ease-out calc(var(--stagger, 0ms) + 520ms);
   }
-  to {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-}
 
-@keyframes cursor-blink {
-  0%,
-  54% {
-    opacity: 1;
-  }
-  55%,
-  100% {
-    opacity: 0.14;
-  }
-}
-
-/* ---------- Hero scroll cue ---------- */
-
-/* A dotted track (paper dots on the scene) with one gold dot running down it. */
-.scrollTrack {
-  position: relative;
-  display: block;
-  width: 4px;
-  height: 34px;
-  background-image: radial-gradient(circle, rgb(var(--c-paper-board) / 0.5) 1px, transparent 1.5px);
-  background-position: center top;
-  background-repeat: repeat-y;
-  background-size: 4px 6px;
-}
-
-.scrollDot {
-  position: absolute;
-  top: -1px;
-  left: 0;
-  width: 4px;
-  height: 4px;
-  border-radius: 9999px;
-  background-color: #e8c062;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .scrollDot {
-    animation: scroll-run 1.8s cubic-bezier(0.4, 0, 0.2, 1) 1.2s 3;
+  /* Blinks four times once its plaque is in place (under five seconds), then holds; again each time it comes back into view. */
+  .slot:not([data-state="waiting"]) [data-live] .cursorDots {
+    animation: cursor-blink 1.15s steps(1, end) 1.4s 4;
   }
 }
 
@@ -692,5 +463,16 @@
   100% {
     opacity: 0;
     transform: translateY(30px);
+  }
+}
+
+@keyframes cursor-blink {
+  0%,
+  54% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0.12;
   }
 }

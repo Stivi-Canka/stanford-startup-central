@@ -217,9 +217,8 @@ export function Dossier({
   return (
     <article
       data-dossier-sheet=""
-      data-brief={!description && !updates.length ? "" : undefined}
       aria-labelledby={headingId}
-      className={cn(DOSSIER_SPREAD, styles.profile, className)}
+      className={cn(DOSSIER_SPREAD, className)}
     >
       {!startup.listed && (
         <p className="flex flex-wrap items-center gap-2 border-b border-dashed border-rule-strong bg-paper-wash p-4 pr-16 text-sm print:hidden">
@@ -250,8 +249,10 @@ export function Dossier({
           <div className={styles.actions}>
             {follow}
             {website && <WebsiteLink href={website} label="Visit website" className={styles.website} />}
-            {demo && <WebsiteLink href={demo} label="Demo" />}
-            <CopyLinkButton path={path} title={name} iconLabel={`${name} profile`} className="-mr-2 ml-auto" />
+            <div className={styles.actionTail}>
+              {demo && <WebsiteLink href={demo} label="Demo" className={styles.demo} />}
+              <CopyLinkButton path={path} title={name} iconLabel={`${name} profile`} className="-mr-2 ml-auto" />
+            </div>
           </div>
 
           <dl className={styles.metadata}>
@@ -286,6 +287,7 @@ export function Dossier({
             heading={Section}
             mark={<StartupMark {...mark} size={40} />}
             updates={updates}
+            canFollow={startup.listed}
           />
           <div className={cn(META, styles.dates)}>
             <RelativeTime date={startup.created_at} prefix="Added" />
