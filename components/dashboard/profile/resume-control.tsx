@@ -1,14 +1,16 @@
 "use client";
 
 import { Download } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { getResumeSignedUrl, type ResumeActionState } from "@/app/actions/resumes";
 import { Button } from "@/components/paper/button";
 import { FileUpload, type UploadedFileInfo } from "@/components/paper/file-upload";
+import { RelativeTime } from "@/components/paper/relative-time";
+import { useToast } from "@/components/paper/toast";
 import { H2, META } from "@/components/paper/tokens";
 import { RESUME_ACCEPT, RESUME_MAX_BYTES, RESUME_MIME } from "@/lib/resumes";
 import { removeResumeFile, uploadResumeFile } from "@/lib/resume-upload";
-import { formatDate } from "@/lib/startups";
 
 // Private student PDF resume upload/download/remove section (#resume).
 // Uses private bucket `resumes`: the browser uploads straight to the bucket and
@@ -27,39 +29,64 @@ export function ResumeControl({
   initialName: string | null;
   initialUploadedAt: string | null;
 }) {
+  const router = useRouter();
+  const { toast } = useToast();
   const [uploadState, uploadAction, uploading] = useActionState(uploadStep, INITIAL);
   const [removeState, removeAction, removing] = useActionState(removeStep, INITIAL);
   const [resumeName, setResumeName] = useState<string | null>(initialName);
   const [uploadedAt, setUploadedAt] = useState<string | null>(initialUploadedAt);
   const [localSize, setLocalSize] = useState<number | null>(null);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [retryKind, setRetryKind] = useState<"upload" | "remove" | "download" | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const confirmRef = useRef<HTMLButtonElement>(null);
+  const lastFileRef = useRef<File | null>(null);
 
-  const [seen, setSeen] = useState({ uploadState, removeState });
-  if (seen.uploadState !== uploadState || seen.removeState !== removeState) {
-    const isUpload = seen.uploadState !== uploadState;
-    const answer = isUpload ? uploadState : removeState;
-    setSeen({ uploadState, removeState });
-    if (answer.status === "ok") {
-      if (isUpload) {
-        if (answer.resumeName !== undefined) setResumeName(answer.resumeName);
-        if (answer.resumeUploadedAt !== undefined) setUploadedAt(answer.resumeUploadedAt);
-      } else {
-        setResumeName(null);
-        setUploadedAt(null);
-        setLocalSize(null);
-      }
-      const text = answer.message ?? (isUpload ? "Resume uploaded." : "Resume removed.");
+  const lastUploadRef = useRef(uploadState);
+  useEffect(() => {
+    if (lastUploadRef.current === uploadState) return;
+    lastUploadRef.current = uploadState;
+    if (uploadState.status === "ok") {
+      if (uploadState.resumeName !== undefined) setResumeName(uploadState.resumeName);
+      if (uploadState.resumeUploadedAt !== undefined) setUploadedAt(uploadState.resumeUploadedAt);
+      lastFileRef.current = null;
+      setRetryKind(null);
+      const text = uploadState.message ?? "Saved.";
       setMessage({ tone: "ok", text });
-    } else if (answer.status === "error") {
+      toast({ message: text, tone: "ok" });
+      router.refresh();
+    } else if (uploadState.status === "error") {
       // The stored file didn't change, so drop the size of the rejected one.
-      if (isUpload) setLocalSize(null);
-      const text = answer.message ?? "Couldn't update your resume. Please try again.";
+      setLocalSize(null);
+      const text = uploadState.message ?? "Couldn't upload your resume. Please try again.";
       setMessage({ tone: "error", text });
+      setRetryKind(lastFileRef.current ? "upload" : null);
+      toast({ message: text, tone: "danger" });
     }
-  }
+  }, [uploadState, router, toast]);
+
+  const lastRemoveRef = useRef(removeState);
+  useEffect(() => {
+    if (lastRemoveRef.current === removeState) return;
+    lastRemoveRef.current = removeState;
+    if (removeState.status === "ok") {
+      setResumeName(null);
+      setUploadedAt(null);
+      setLocalSize(null);
+      lastFileRef.current = null;
+      setRetryKind(null);
+      const text = removeState.message ?? "Resume removed.";
+      setMessage({ tone: "ok", text });
+      toast({ message: text, tone: "ok" });
+      router.refresh();
+    } else if (removeState.status === "error") {
+      const text = removeState.message ?? "Couldn't remove your resume. Please try again.";
+      setMessage({ tone: "error", text });
+      setRetryKind("remove");
+      toast({ message: text, tone: "danger" });
+    }
+  }, [removeState, router, toast]);
 
   useEffect(() => {
     if (confirming) confirmRef.current?.focus();
@@ -68,18 +95,26 @@ export function ResumeControl({
   const pending = uploading || removing;
 
   function handleSelect(file: File) {
+    if (pending) return;
+    lastFileRef.current = file;
     setMessage(null);
+    setRetryKind(null);
     setConfirming(false);
     setLocalSize(file.size);
     startTransition(() => uploadAction(file));
   }
 
   function handleReject(reason: string) {
+    lastFileRef.current = null;
+    setRetryKind(null);
     setMessage({ tone: "error", text: reason });
   }
 
   function confirmRemove() {
+    if (pending) return;
     setConfirming(false);
+    setMessage(null);
+    setRetryKind(null);
     startTransition(() => removeAction());
   }
 
@@ -87,12 +122,15 @@ export function ResumeControl({
     if (downloading || pending) return;
     setDownloading(true);
     setMessage(null);
+    setRetryKind(null);
     try {
       const result = await getResumeSignedUrl().catch(
         () => ({ ok: false, error: "Couldn't open your resume. Please try again." }) as const,
       );
       if (!result.ok) {
         setMessage({ tone: "error", text: result.error });
+        setRetryKind("download");
+        toast({ message: result.error, tone: "danger" });
         return;
       }
       // The signed URL is served as an attachment, so the page stays put.
@@ -103,23 +141,37 @@ export function ResumeControl({
     }
   }
 
+  function handleRetry() {
+    if (pending || downloading) return;
+    if (retryKind === "upload" && lastFileRef.current) {
+      handleSelect(lastFileRef.current);
+    } else if (retryKind === "remove") {
+      confirmRemove();
+    } else if (retryKind === "download") {
+      void handleDownload();
+    }
+  }
+
   const fileInfo: UploadedFileInfo | null = resumeName
     ? {
         name: resumeName,
         size: localSize,
-        meta: uploadedAt ? `Uploaded ${formatDate(uploadedAt)}` : "Uploaded",
+        meta: uploadedAt ? "PDF" : "Saved",
       }
     : null;
 
   return (
     <section id="resume" aria-labelledby="resume-heading" className="scroll-mt-8 border-t border-rule pt-8">
-      <div className="mb-4">
-        <h2 id="resume-heading" className={H2}>
-          Resume
-        </h2>
-        <p className={`${META} mt-1.5`}>
-          Private to your account. Only you can view or download your resume.
-        </p>
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <div>
+          <h2 id="resume-heading" className={H2}>
+            Resume
+          </h2>
+          <p className={`${META} mt-1.5`}>
+            Private to your account. Only you can view or download your resume.
+          </p>
+        </div>
+        {resumeName && uploadedAt && <RelativeTime date={uploadedAt} prefix="Uploaded" className={META} />}
       </div>
 
       <FileUpload
@@ -155,6 +207,14 @@ export function ResumeControl({
         replaceLabel="Replace"
         removeLabel="Remove"
       />
+
+      {message?.tone === "error" && retryKind && !pending && !downloading && (
+        <div className="mt-2">
+          <Button type="button" variant="secondary" size="xs" onClick={handleRetry}>
+            Retry
+          </Button>
+        </div>
+      )}
 
       {confirming && (
         <div

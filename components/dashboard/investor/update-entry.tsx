@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { StartupMark } from "@/components/paper/mark";
+import { RelativeTime } from "@/components/paper/relative-time";
 import { BODY, EASE, FOCUS, H3, META } from "@/components/paper/tokens";
 import type { FeedItem } from "@/lib/follows-server";
-import { formatDate, startupHref } from "@/lib/startups";
+import { startupHref } from "@/lib/startups";
 import { wasEdited } from "@/lib/updates";
 import { cn } from "@/lib/utils";
 
@@ -75,7 +76,7 @@ function UpdateEntry({ item }: { item: FeedItem }) {
   return (
     <article aria-labelledby={titleId} className={ROW}>
       <p className={cn(META, "sm:pt-[5px]")}>
-        <time dateTime={item.created_at}>{formatDate(item.created_at)}</time>
+        <RelativeTime date={item.created_at} />
         {wasEdited(item) && <span className="ml-3 sm:ml-0 sm:mt-1 sm:block">Edited</span>}
       </p>
       <div className="min-w-0">

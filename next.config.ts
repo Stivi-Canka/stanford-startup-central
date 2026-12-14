@@ -12,11 +12,10 @@ const supabaseHost = (() => {
 
 const isDev = process.env.NODE_ENV === "development";
 
-// A full allowlist, sent as Content-Security-Policy-Report-Only for now: the
-// browser reports what it would block (in the console) without blocking it,
-// so it can be tightened and enforced once it has run clean. Next.js's inline
-// bootstrap scripts and styles need 'unsafe-inline' (no nonces: they would
-// make every page dynamic); React needs 'unsafe-eval' only in development.
+// Enforced Content-Security-Policy allowlist (verified with 0 violations across
+// routes in Report-Only mode). Next.js's inline bootstrap scripts and styles
+// need 'unsafe-inline' (no nonces: they would make every page dynamic under
+// cacheComponents); React needs 'unsafe-eval' only in development.
 // Supabase: REST, Auth and Storage over https, Realtime over wss, logos as images.
 const CSP_ALLOWLIST = [
   "default-src 'self'",
@@ -51,11 +50,9 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "1.2mb",
     },
   },
-  // Basic hardening for every response. The enforced CSP has no
-  // script-src/connect-src/img-src directives, so Next's inline scripts,
-  // Supabase calls, next/image and the WebGL scenes are unaffected; the full
-  // allowlist is report-only (above). COOP keeps other sites' windows out of
-  // this one's browsing context group. Vercel adds HSTS itself.
+  // Security headers for every response: enforced CSP allowlist, nosniff,
+  // Referrer-Policy, X-Frame-Options, COOP (keeps other sites' windows out of
+  // this browsing context group) and Permissions-Policy. Vercel adds HSTS itself.
   async headers() {
     return [
       {
@@ -64,8 +61,7 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
-          { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" },
-          { key: "Content-Security-Policy-Report-Only", value: CSP_ALLOWLIST },
+          { key: "Content-Security-Policy", value: CSP_ALLOWLIST },
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" },
         ],

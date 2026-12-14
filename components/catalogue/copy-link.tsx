@@ -4,6 +4,7 @@ import { Check, Link2, Share } from "lucide-react";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { buttonClass } from "@/components/paper/button";
 import { INPUT } from "@/components/paper/field";
+import { useToast } from "@/components/paper/toast";
 import { cn } from "@/lib/utils";
 
 /** Phones and tablets with a share sheet: a coarse pointer and navigator.share. */
@@ -26,6 +27,7 @@ const noShare = () => false;
  * "Link copied" to screen readers.
  */
 export function CopyLinkButton({ path, title, className }: { path: string; title?: string; className?: string }) {
+  const { toast } = useToast();
   const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
   const [url, setUrl] = useState("");
   const wrapRef = useRef<HTMLSpanElement>(null);
@@ -64,6 +66,7 @@ export function CopyLinkButton({ path, title, className }: { path: string; title
     window.clearTimeout(timer.current);
     if (copied) {
       setState("copied");
+      toast({ message: "Link copied", tone: "ok" });
       timer.current = window.setTimeout(() => setState("idle"), 2500);
     } else {
       setUrl(full);
@@ -83,9 +86,6 @@ export function CopyLinkButton({ path, title, className }: { path: string; title
         )}
         {state === "copied" ? "Link copied" : share ? "Share" : "Copy link"}
       </button>
-      <span role="status" className="sr-only">
-        {state === "copied" ? "Link copied" : ""}
-      </span>
       {state === "manual" && (
         <span className="flex max-w-full flex-col gap-1.5">
           <label htmlFor={fieldId} className="text-sm text-ink-2">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { saveInvestorOnboarding, type ProfileActionState } from "@/app/actions/profiles";
 import { Button } from "@/components/paper/button";
 import { ChipGroup } from "@/components/paper/chips";
@@ -10,21 +10,28 @@ import { Select } from "@/components/paper/select";
 import { StepTrack, type StepItem } from "@/components/paper/step-track";
 import { useToast } from "@/components/paper/toast";
 import { CARD_TITLE } from "@/components/paper/tokens";
+import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import {
   DISPLAY_NAME_MAX,
   FIRM_DESCRIPTION_MAX,
   FIRM_NAME_MAX,
   INVESTOR_AFFILIATIONS,
   INVESTOR_TYPES,
+  LINKEDIN_HINT,
   TITLE_MAX,
+  URL_HINT,
   cleanMultiLine,
   cleanSingleLine,
   codePointLength,
   hasControlCharacters,
+  httpsUrlProblem,
   isHttpsUrl,
   isInvestorAffiliation,
   isInvestorType,
   isLinkedInUrl,
+  linkedInUrlProblem,
+  normalizeHttpsUrl,
+  normalizeLinkedInUrl,
   type InvestorProfile,
 } from "@/lib/profiles";
 import { SECTORS } from "@/lib/startups";
@@ -57,6 +64,8 @@ export function InvestorOnboarding({
 }) {
   const router = useRouter();
   const { toast } = useToast();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const lastIncludeStep2Ref = useRef(true);
   const [step, setStep] = useState(Math.max(0, Math.min(1, initialStep)));
   const [saving, startSave] = useTransition();
 
@@ -75,6 +84,36 @@ export function InvestorOnboarding({
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [completed, setCompleted] = useState(false);
+
+  const hasUnsavedInput =
+    !completed &&
+    (displayName !== initialDisplayName ||
+      investorType !== (initialProfile?.investor_type ?? "") ||
+      firmName !== (initialProfile?.firm_name ?? "") ||
+      title !== (initialProfile?.title ?? "") ||
+      affiliation !== (initialProfile?.stanford_affiliation ?? "") ||
+      industryFocus.length > 0 ||
+      firmDescription !== (initialProfile?.firm_description ?? "") ||
+      linkedinUrl !== (initialProfile?.linkedin_url ?? "") ||
+      firmWebsite !== (initialProfile?.firm_website ?? ""));
+  useUnsavedChangesWarning(hasUnsavedInput && !saving);
+
+  function focusFirstInvalid() {
+    requestAnimationFrame(() => {
+      containerRef.current?.querySelector<HTMLElement>("[aria-invalid='true']:enabled")?.focus();
+    });
+  }
+
+  function clearFieldError(field: string) {
+    setFormError(null);
+    setErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
 
   function validateStep1(): boolean {
     const next: Record<string, string> = {};
@@ -94,7 +133,11 @@ export function InvestorOnboarding({
 
     setErrors(next);
     setFormError(null);
-    return Object.keys(next).length === 0;
+    if (Object.keys(next).length > 0) {
+      focusFirstInvalid();
+      return false;
+    }
+    return true;
   }
 
   function validateStep2(): boolean {
@@ -103,21 +146,32 @@ export function InvestorOnboarding({
     if (desc && codePointLength(desc) > FIRM_DESCRIPTION_MAX) {
       next.firm_description = `Keep the description to ${FIRM_DESCRIPTION_MAX.toLocaleString("en-US")} characters or fewer.`;
     }
-    const link = cleanSingleLine(linkedinUrl);
-    if (link && !isLinkedInUrl(link)) {
-      next.linkedin_url = "Enter a full LinkedIn URL starting with https://linkedin.com/in/…";
+    const link = normalizeLinkedInUrl(cleanSingleLine(linkedinUrl));
+    if (link !== linkedinUrl && (link === "" || isLinkedInUrl(link))) {
+      setLinkedinUrl(link);
     }
-    const site = cleanSingleLine(firmWebsite);
-    if (site && !isHttpsUrl(site)) {
-      next.firm_website = "Enter a full URL starting with https://, like https://example.com.";
+    const linkProblem = linkedInUrlProblem(link);
+    if (linkProblem) next.linkedin_url = linkProblem;
+
+    const site = normalizeHttpsUrl(cleanSingleLine(firmWebsite));
+    if (site !== firmWebsite && (site === "" || isHttpsUrl(site))) {
+      setFirmWebsite(site);
     }
+    const siteProblem = httpsUrlProblem(site);
+    if (siteProblem) next.firm_website = siteProblem;
+
     setErrors(next);
     setFormError(null);
-    return Object.keys(next).length === 0;
+    if (Object.keys(next).length > 0) {
+      focusFirstInvalid();
+      return false;
+    }
+    return true;
   }
 
   function submitFinal(includeStep2: boolean) {
     if (saving) return;
+    lastIncludeStep2Ref.current = includeStep2;
     if (!validateStep1()) {
       setStep(0);
       return;
@@ -134,8 +188,8 @@ export function InvestorOnboarding({
       fd.set("industry_focus_present", "1");
       industryFocus.forEach((v) => fd.append("industry_focus", v));
       fd.set("firm_description", cleanMultiLine(firmDescription));
-      fd.set("linkedin_url", cleanSingleLine(linkedinUrl));
-      fd.set("firm_website", cleanSingleLine(firmWebsite));
+      fd.set("linkedin_url", normalizeLinkedInUrl(cleanSingleLine(linkedinUrl)));
+      fd.set("firm_website", normalizeHttpsUrl(cleanSingleLine(firmWebsite)));
     }
     fd.set("complete", "1");
 
@@ -147,7 +201,7 @@ export function InvestorOnboarding({
         if (res.status === "error") {
           const fieldErrors = res.errors ?? {};
           setErrors(fieldErrors);
-          setFormError(res.message ?? "Couldn't save your profile. Please try again.");
+          setFormError(Object.keys(fieldErrors).length === 0 ? (res.message ?? "Couldn't save your profile. Please try again.") : null);
           if (
             fieldErrors.display_name ||
             fieldErrors.investor_type ||
@@ -157,12 +211,15 @@ export function InvestorOnboarding({
           ) {
             setStep(0);
           }
+          focusFirstInvalid();
           return;
         }
+        setCompleted(true);
         toast({ tone: "ok", message: "Investor profile ready." });
         router.replace("/dashboard");
       } catch (error) {
         if (isNextRedirect(error)) {
+          setCompleted(true);
           toast({ tone: "ok", message: "Investor profile ready." });
           throw error;
         }
@@ -172,13 +229,16 @@ export function InvestorOnboarding({
   }
 
   return (
-    <div className="space-y-6">
+    <div ref={containerRef} className="space-y-6">
       <StepTrack
         steps={STEPS}
         current={step}
         ariaLabel="Investor onboarding progress"
         onStepSelect={(index) => {
-          if (!saving && index < step) setStep(index);
+          if (!saving && index < step) {
+            setFormError(null);
+            setStep(index);
+          }
         }}
       />
 
@@ -186,15 +246,14 @@ export function InvestorOnboarding({
         <form
           onSubmit={(event) => {
             event.preventDefault();
+            if (saving) return;
             if (validateStep1()) setStep(1);
           }}
           noValidate
           className="space-y-5"
         >
           <div>
-            <h1 className={CARD_TITLE}>
-              Set up your investor profile
-            </h1>
+            <h1 className={CARD_TITLE}>Set up your investor profile</h1>
             <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
               Your investor profile is private to you. Add the essentials now and fill in the rest anytime.
             </p>
@@ -211,7 +270,7 @@ export function InvestorOnboarding({
                 value={displayName}
                 onChange={(e) => {
                   setDisplayName(e.target.value);
-                  if (errors.display_name) setErrors((prev) => ({ ...prev, display_name: "" }));
+                  clearFieldError("display_name");
                 }}
               />
             )}
@@ -228,7 +287,7 @@ export function InvestorOnboarding({
             error={errors.investor_type}
             onChange={(e) => {
               setInvestorType(e.target.value);
-              if (errors.investor_type) setErrors((prev) => ({ ...prev, investor_type: "" }));
+              clearFieldError("investor_type");
             }}
           />
 
@@ -243,7 +302,7 @@ export function InvestorOnboarding({
                   value={firmName}
                   onChange={(e) => {
                     setFirmName(e.target.value);
-                    if (errors.firm_name) setErrors((prev) => ({ ...prev, firm_name: "" }));
+                    clearFieldError("firm_name");
                   }}
                 />
               )}
@@ -259,7 +318,7 @@ export function InvestorOnboarding({
                   value={title}
                   onChange={(e) => {
                     setTitle(e.target.value);
-                    if (errors.title) setErrors((prev) => ({ ...prev, title: "" }));
+                    clearFieldError("title");
                   }}
                 />
               )}
@@ -278,7 +337,7 @@ export function InvestorOnboarding({
             error={errors.stanford_affiliation}
             onChange={(e) => {
               setAffiliation(e.target.value);
-              if (errors.stanford_affiliation) setErrors((prev) => ({ ...prev, stanford_affiliation: "" }));
+              clearFieldError("stanford_affiliation");
             }}
           />
 
@@ -306,9 +365,7 @@ export function InvestorOnboarding({
           className="space-y-5"
         >
           <div>
-            <h1 className={CARD_TITLE}>
-              Focus areas and links
-            </h1>
+            <h1 className={CARD_TITLE}>Focus areas and links</h1>
             <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
               Optional. You can skip and edit these later in Profile.
             </p>
@@ -318,7 +375,10 @@ export function InvestorOnboarding({
             legend="Industry focus"
             options={SECTORS}
             value={industryFocus}
-            onChange={setIndustryFocus}
+            onChange={(next) => {
+              setIndustryFocus(next);
+              clearFieldError("industry_focus");
+            }}
             error={errors.industry_focus}
             disabled={saving}
           />
@@ -340,7 +400,7 @@ export function InvestorOnboarding({
                 value={firmDescription}
                 onChange={(e) => {
                   setFirmDescription(e.target.value);
-                  if (errors.firm_description) setErrors((prev) => ({ ...prev, firm_description: "" }));
+                  clearFieldError("firm_description");
                 }}
                 className="min-h-[112px]"
               />
@@ -348,7 +408,13 @@ export function InvestorOnboarding({
           </Field>
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field id="investor-linkedin" label="LinkedIn URL" tag="Optional" error={errors.linkedin_url}>
+            <Field
+              id="investor-linkedin"
+              label="LinkedIn URL"
+              tag="Optional"
+              hint={LINKEDIN_HINT}
+              error={errors.linkedin_url}
+            >
               {(control) => (
                 <Input
                   {...control}
@@ -356,17 +422,31 @@ export function InvestorOnboarding({
                   type="url"
                   inputMode="url"
                   spellCheck={false}
-                  placeholder="https://linkedin.com/in/…"
+                  placeholder="linkedin.com/in/…"
                   value={linkedinUrl}
                   onChange={(e) => {
                     setLinkedinUrl(e.target.value);
-                    if (errors.linkedin_url) setErrors((prev) => ({ ...prev, linkedin_url: "" }));
+                    clearFieldError("linkedin_url");
+                  }}
+                  onBlur={() => {
+                    const normalized = normalizeLinkedInUrl(linkedinUrl);
+                    if (normalized !== linkedinUrl && (normalized === "" || isLinkedInUrl(normalized))) {
+                      setLinkedinUrl(normalized);
+                    }
+                    const problem = linkedInUrlProblem(normalized);
+                    if (problem) setErrors((prev) => ({ ...prev, linkedin_url: problem }));
                   }}
                 />
               )}
             </Field>
 
-            <Field id="investor-website" label="Firm website" tag="Optional" error={errors.firm_website}>
+            <Field
+              id="investor-website"
+              label="Firm website"
+              tag="Optional"
+              hint={URL_HINT}
+              error={errors.firm_website}
+            >
               {(control) => (
                 <Input
                   {...control}
@@ -374,11 +454,19 @@ export function InvestorOnboarding({
                   type="url"
                   inputMode="url"
                   spellCheck={false}
-                  placeholder="https://firm.com"
+                  placeholder="firm.com"
                   value={firmWebsite}
                   onChange={(e) => {
                     setFirmWebsite(e.target.value);
-                    if (errors.firm_website) setErrors((prev) => ({ ...prev, firm_website: "" }));
+                    clearFieldError("firm_website");
+                  }}
+                  onBlur={() => {
+                    const normalized = normalizeHttpsUrl(firmWebsite);
+                    if (normalized !== firmWebsite && (normalized === "" || isHttpsUrl(normalized))) {
+                      setFirmWebsite(normalized);
+                    }
+                    const problem = httpsUrlProblem(normalized);
+                    if (problem) setErrors((prev) => ({ ...prev, firm_website: problem }));
                   }}
                 />
               )}
@@ -386,19 +474,42 @@ export function InvestorOnboarding({
           </div>
 
           {formError && (
-            <p role="alert" className="text-sm leading-5 text-danger">
-              {formError}
-            </p>
+            <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <p className="text-sm leading-5 text-danger">{formError}</p>
+              {!saving && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="xs"
+                  onClick={() => submitFinal(lastIncludeStep2Ref.current)}
+                >
+                  Retry
+                </Button>
+              )}
+            </div>
           )}
 
           {/* Back always sits left of Continue (DESIGN.md). Phones: Back and
               Continue share the first row, Skip takes the full row below. */}
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5 border-t border-rule pt-5 sm:flex sm:justify-between">
-            <Button variant="quiet" className="justify-self-start" onClick={() => setStep(0)} disabled={saving}>
+            <Button
+              variant="quiet"
+              className="justify-self-start"
+              onClick={() => {
+                setFormError(null);
+                setStep(0);
+              }}
+              disabled={saving}
+            >
               Back
             </Button>
             <div className="contents sm:flex sm:items-center sm:gap-2.5">
-              <Button variant="secondary" className="order-last col-span-2 sm:order-none" onClick={() => submitFinal(false)} disabled={saving}>
+              <Button
+                variant="secondary"
+                className="order-last col-span-2 sm:order-none"
+                onClick={() => submitFinal(false)}
+                disabled={saving}
+              >
                 Skip &amp; finish
               </Button>
               <Button type="submit" loading={saving} loadingLabel="Saving…">

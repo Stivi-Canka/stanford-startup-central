@@ -2,6 +2,7 @@
 
 import { UserRound } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import { signOut } from "@/app/actions/auth";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/paper/menu";
@@ -9,13 +10,20 @@ import { ICON_BUTTON } from "./styles";
 
 /**
  * The signed-in visitor's menu in the header: a 36px account button (in the
- * sky's tone) opening a paper menu with who's signed in, Dashboard, Settings,
- * and Sign out. Radix handles focus (into the menu, Esc closes and returns
- * focus to the button). Sign out submits the signOut Server Action through a
- * form outside the menu, which stays mounted after the menu closes.
+ * sky's tone) opening a paper menu with who's signed in, Dashboard, Profile,
+ * Settings, and Sign out. Active links are marked with ink colour and semibold
+ * weight (no underline). Radix handles focus (into the menu, Esc closes and
+ * returns focus to the button). Sign out submits the signOut Server Action
+ * through a form outside the menu, which stays mounted after the menu closes.
  */
 export function AccountMenu({ name, email }: { name: string; email: string | null }) {
   const form = useRef<HTMLFormElement>(null);
+  const pathname = usePathname();
+
+  const isProfile = pathname === "/dashboard/profile" || pathname.startsWith("/dashboard/profile/");
+  const isSettings = pathname === "/dashboard/account" || pathname.startsWith("/dashboard/account/");
+  const isDashboard = !isProfile && !isSettings && (pathname === "/dashboard" || pathname.startsWith("/dashboard/"));
+
   return (
     <>
       <form ref={form} action={signOut} hidden />
@@ -31,17 +39,31 @@ export function AccountMenu({ name, email }: { name: string; email: string | nul
             {email && email !== name && <p className="truncate text-[13px] text-ink-2">{email}</p>}
           </div>
           <MenuSeparator />
-          <MenuItem asChild>
-            <Link href="/dashboard">Dashboard</Link>
+          <MenuItem asChild className={isDashboard ? "font-semibold text-ink" : "text-ink-2 hover:text-ink"}>
+            <Link href="/dashboard" aria-current={pathname === "/dashboard" ? "page" : isDashboard ? "true" : undefined}>
+              Dashboard
+            </Link>
           </MenuItem>
-          <MenuItem asChild>
-            <Link href="/dashboard/profile">Profile</Link>
+          <MenuItem asChild className={isProfile ? "font-semibold text-ink" : "text-ink-2 hover:text-ink"}>
+            <Link
+              href="/dashboard/profile"
+              aria-current={pathname === "/dashboard/profile" ? "page" : isProfile ? "true" : undefined}
+            >
+              Profile
+            </Link>
           </MenuItem>
-          <MenuItem asChild>
-            <Link href="/dashboard/account">Settings</Link>
+          <MenuItem asChild className={isSettings ? "font-semibold text-ink" : "text-ink-2 hover:text-ink"}>
+            <Link
+              href="/dashboard/account"
+              aria-current={pathname === "/dashboard/account" ? "page" : isSettings ? "true" : undefined}
+            >
+              Settings
+            </Link>
           </MenuItem>
           <MenuSeparator />
-          <MenuItem onSelect={() => form.current?.requestSubmit()}>Sign out</MenuItem>
+          <MenuItem onSelect={() => form.current?.requestSubmit()} className="text-ink-2 hover:text-ink">
+            Sign out
+          </MenuItem>
         </MenuContent>
       </Menu>
     </>

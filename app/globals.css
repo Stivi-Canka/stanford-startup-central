@@ -443,3 +443,163 @@ html[data-sky="night"] {
     clip-path: inset(calc(100svh - var(--mh)) 0 0 0);
   }
 }
+
+/*
+ * Halftone dot-matrix skeleton placeholders (DESIGN.md §6.12):
+ * Subtle radial-gradient dots tinted in ink-3 over a quiet rule wash,
+ * echoing the campus halftone language. Gentle opacity pulse pauses under
+ * prefers-reduced-motion: reduce.
+ */
+.skeleton-dots {
+  background-color: rgb(207 203 194 / 0.28);
+  background-image: radial-gradient(circle, rgb(96 91 83 / 0.28) 1.1px, transparent 1.1px);
+  background-size: 6px 6px;
+  background-position: 1px 1px;
+}
+
+.skeleton-dots-strong {
+  background-color: rgb(178 173 162 / 0.3);
+  background-image: radial-gradient(circle, rgb(96 91 83 / 0.38) 1.2px, transparent 1.2px);
+  background-size: 6px 6px;
+  background-position: 1px 1px;
+}
+
+.skeleton-dots-back {
+  background-color: var(--paper-back);
+  background-image: radial-gradient(circle, rgb(96 91 83 / 0.24) 1.1px, transparent 1.1px);
+  background-size: 6px 6px;
+  background-position: 1px 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-pulse {
+    animation: skeleton-dots-pulse 2.2s ease-in-out infinite;
+  }
+}
+
+@keyframes skeleton-dots-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.52;
+  }
+}
+
+/*
+ * Dossier one-pager print styles (DESIGN.md §6.15):
+ * Produces a clean, ink-on-white investor-forwardable summary from either the
+ * direct /startups/[slug] route or the intercepted dossier overlay dialog.
+ */
+@media print {
+  @page {
+    margin: 0.5in;
+    size: auto;
+  }
+
+  :root,
+  html[data-sky="night"] {
+    --mh: 0px !important;
+    --c-paper: 255 255 255;
+    --c-paper-board: 255 255 255;
+    --c-paper-back: 245 244 240;
+    --c-paper-sheet: 255 255 255;
+    --c-paper-wash: 255 255 255;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #1c1b19 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  header[data-site-nav],
+  [data-masthead-band],
+  [data-toast-host],
+  [data-toast-region],
+  [data-command-palette],
+  footer,
+  [aria-labelledby="more-startups-title"] {
+    display: none !important;
+  }
+
+  div:has(> main) {
+    min-height: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  main {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    min-height: 0 !important;
+  }
+
+  /* When printing while the dossier modal overlay is open, print only the dossier. */
+  body:has(dialog[open] [data-dossier-sheet]) main,
+  body:has(dialog[open] [data-dossier-sheet]) div:has(> main),
+  body:has(dialog[open] [data-dossier-sheet]) > div[aria-hidden="true"] {
+    display: none !important;
+  }
+
+  dialog[open]:has([data-dossier-sheet]) {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  dialog[open]:has([data-dossier-sheet])::backdrop {
+    display: none !important;
+  }
+
+  dialog[open]:has([data-dossier-sheet]) > div:not([data-toast-host]),
+  dialog[open]:has([data-dossier-sheet]) > div:not([data-toast-host]) > div {
+    display: block !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    min-height: 0 !important;
+  }
+
+  dialog[open]:has([data-dossier-sheet]) .sticky {
+    display: none !important;
+  }
+
+  [data-dossier-sheet] {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+  }
+
+  [data-dossier-sheet] [data-dossier-update] {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  [data-dossier-sheet] dl > div {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  [data-dossier-sheet] a {
+    text-decoration: none !important;
+  }
+}

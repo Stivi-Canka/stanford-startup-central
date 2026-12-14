@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
 // The header's classes (DESIGN.md §6.1). The header sits on the sky on every
 // page, so it has one tone: light on the sky. The phone menu and the account
 // menu are paper; the site name and the icon button also come in a "paper"
-// tone for the phone menu's own header row. Plain strings, so server and
+// tone for the phone menu's own header row. Active destinations are marked by
+// colour and font weight only (no underlines). Plain strings, so server and
 // client code share them.
 
 export type NavVariant = "scene" | "paper";
@@ -26,13 +27,13 @@ export const SITE_NAME_CLASS: Record<NavVariant, string> = {
   paper: cn("text-ink", PAPER_FOCUS),
 };
 
-/** Text links in the header row (Browse startups, Dashboard); current section has a short gold underline. */
+/** Text links in the header row (Browse startups, Dashboard); current section uses full ink/light colour and semibold weight. */
 export const HEADER_LINK = {
   base: cn(
-    "relative inline-flex h-10 items-center whitespace-nowrap rounded-paper px-2.5 text-[15px] font-medium text-paper-board/80 [@media(pointer:coarse)]:h-11 transition-colors duration-120 ease-out hover:text-paper-board",
+    "relative inline-flex h-10 items-center whitespace-nowrap rounded-paper px-2.5 text-[15px] font-medium text-paper-board/75 [@media(pointer:coarse)]:h-11 transition-colors duration-120 ease-out hover:text-paper-board",
     FOCUS_SCENE,
   ),
-  current: "text-paper-board underline decoration-gold decoration-2 underline-offset-[6px]",
+  current: "text-paper-board font-semibold",
 };
 
 /** Sign in: the small secondary button, in the sky's tone. */
@@ -50,24 +51,24 @@ export const ICON_BUTTON: Record<NavVariant, string> = {
   ),
 };
 
-/** The phone menu's main items: 56px rows on paper, current destination underlined. */
+/** The phone menu's main items: 56px rows on paper, current destination marked by colour and weight. */
 export const MENU_ITEM = {
   base: cn(
-    "flex min-h-14 w-full items-center border-b border-rule text-[22px] font-semibold leading-7 tracking-[-0.01em] text-ink-3 transition-colors duration-120 ease-out hover:text-ink",
+    "flex min-h-14 w-full items-center border-b border-rule text-[22px] font-medium leading-7 tracking-[-0.01em] text-ink-2 transition-colors duration-120 ease-out hover:text-ink",
     PAPER_FOCUS,
     "focus-visible:-outline-offset-2",
   ),
-  current: "text-ink underline decoration-gold-ink decoration-2 underline-offset-[6px]",
+  current: "text-ink font-semibold",
 };
 
-/** The phone menu's smaller rows (Settings, Sign out, About, sun/moon switch): 48px. */
+/** The phone menu's smaller rows (Profile, Settings, Sign out, About, sun/moon switch): 48px. */
 export const MENU_ROW = {
   base: cn(
-    "flex min-h-12 w-full items-center gap-3 text-left text-base text-ink-2 transition-colors duration-120 ease-out hover:text-ink [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-ink-3",
+    "flex min-h-12 w-full items-center gap-3 text-left text-base font-normal text-ink-2 transition-colors duration-120 ease-out hover:text-ink [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-ink-3",
     PAPER_FOCUS,
     "focus-visible:-outline-offset-2",
   ),
-  current: "text-ink underline decoration-gold-ink decoration-2 underline-offset-[6px]",
+  current: "text-ink font-semibold [&_svg]:text-ink",
 };
 
 /** A caption in the phone menu ("Signed in as …"). */

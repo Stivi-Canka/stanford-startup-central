@@ -3,11 +3,11 @@
 // checks mirror the check constraints on public.startups
 // (supabase/migrations/), so founders get a clear message instead of a
 // database error. Pure functions: imported by the Server Actions
-// (app/dashboard/startup/actions.ts) and, for types and labels, by the forms.
+// (app/dashboard/startup/actions.ts) and, for types, validators and labels,
+// by the forms.
 
 import { cleanMultiLine, hasControlCharacters } from "@/lib/profiles";
 import {
-  DEMO_URL_MAX,
   DESCRIPTION_MAX_CHARS,
   DESCRIPTION_MAX_WORDS,
   FOUNDED_YEAR_MIN,
@@ -21,14 +21,16 @@ import {
   TEAM_SIZE_MAX,
   charLength,
   countWords,
+  httpsUrlProblem,
   isFounderAffiliation,
   isFounderRole,
-  isHttpsUrl,
   isLinkedInUrl,
   isLookingFor,
   isSector,
   isStage,
-  isWebUrl,
+  linkedInUrlProblem,
+  normalizeHttpsUrl,
+  normalizeLinkedInUrl,
   parseFounders,
   type FolderStartup,
   type Founder,
@@ -92,7 +94,7 @@ export type StartupFormState = {
   message?: string;
   errors?: StartupErrors;
   rowErrors?: FounderRowErrors;
-  /** Echoed back so the form (and the no-JavaScript page) keeps what was typed. */
+  /** Echoed back (with normalized URLs on save) so the form stays in sync. */
   values?: StartupValues;
 };
 
@@ -118,8 +120,8 @@ export const EMPTY_STARTUP_VALUES: StartupValues = {
 /** The website's longest length (startups_website_length). */
 export const WEBSITE_MAX = 2048;
 
-/** The latest founding year accepted: next year, for teams about to incorporate. */
-export const maxFoundedYear = (now: Date) => now.getUTCFullYear() + 1;
+/** The latest founding year accepted: the current year. */
+export const maxFoundedYear = (now: Date) => now.getUTCFullYear();
 
 /** A stored startup as form values, for the edit form. */
 export function valuesFromStartup(
@@ -197,11 +199,11 @@ export function readStartupValues(formData: FormData): StartupValues {
     name: text(formData, "name"),
     one_liner: text(formData, "one_liner"),
     description: multiLine(formData, "description"),
-    website: text(formData, "website"),
-    demo_url: text(formData, "demo_url"),
+    website: normalizeHttpsUrl(text(formData, "website")),
+    demo_url: normalizeHttpsUrl(text(formData, "demo_url")),
     stage: text(formData, "stage"),
-    sectors: [...new Set(texts(formData, "sectors"))].slice(0, MAX_SECTORS + 8),
-    looking_for: [...new Set(texts(formData, "looking_for"))].slice(0, 8),
+    sectors: [...new Set(texts(formData, "sectors").filter(Boolean))].slice(0, MAX_SECTORS + 8),
+    looking_for: [...new Set(texts(formData, "looking_for").filter(Boolean))],
     location: text(formData, "location"),
     founded_year: text(formData, "founded_year"),
     team_size: text(formData, "team_size"),
@@ -209,7 +211,7 @@ export function readStartupValues(formData: FormData): StartupValues {
       name: names[i] ?? "",
       role: roles[i] ?? "",
       affiliation: affiliations[i] ?? "",
-      linkedin: linkedins[i] ?? "",
+      linkedin: normalizeLinkedInUrl(linkedins[i] ?? ""),
       program: programs[i] ?? "",
     })),
     raising: text(formData, "raising"),
@@ -226,6 +228,37 @@ export function basicsErrors(name: string, oneLinerValue: string): StartupErrors
   if (!o) errors.one_liner = "Enter a one-liner: what your startup does, in a sentence.";
   else if (charLength(o) > ONE_LINER_MAX) errors.one_liner = `Keep the one-liner to ${ONE_LINER_MAX} characters or fewer.`;
   return errors;
+}
+
+const WHOLE_NUMBER = /^\d{1,9}$/;
+const INTEGER = /^-?\d+$/;
+
+/** Validate an optional founding year between FOUNDED_YEAR_MIN (1900) and maxYear (current year). */
+export function validateFoundedYear(raw: string, maxYear: number): { value: number | null; error: string | null } {
+  const trimmed = oneLine(raw);
+  if (!trimmed) return { value: null, error: null };
+  const year = WHOLE_NUMBER.test(trimmed) ? Number(trimmed) : Number.NaN;
+  if (!(year >= FOUNDED_YEAR_MIN && year <= maxYear)) {
+    return { value: null, error: `Enter a year between ${FOUNDED_YEAR_MIN} and ${maxYear}.` };
+  }
+  return { value: year, error: null };
+}
+
+/** Validate an optional team size (whole number from 1 to TEAM_SIZE_MAX). */
+export function validateTeamSize(raw: string): { value: number | null; error: string | null } {
+  const trimmed = oneLine(raw);
+  if (!trimmed) return { value: null, error: null };
+  if (!INTEGER.test(trimmed)) {
+    return { value: null, error: "Team size must be a whole number of at least 1." };
+  }
+  const size = Number(trimmed);
+  if (size < 1) {
+    return { value: null, error: "Team size must be at least 1." };
+  }
+  if (!Number.isSafeInteger(size) || size > TEAM_SIZE_MAX) {
+    return { value: null, error: `Enter a whole number from 1 to ${TEAM_SIZE_MAX.toLocaleString("en-US")}.` };
+  }
+  return { value: size, error: null };
 }
 
 /** The columns the profile form writes. Never id, slug, created_by, logo_path, listed or timestamps. */
@@ -246,40 +279,39 @@ export type StartupWrite = Pick<
   | "raising"
 >;
 
-const WHOLE_NUMBER = /^\d{1,9}$/;
-
 export function validateStartup(
   values: StartupValues,
   maxYear: number,
-): { ok: true; fields: StartupWrite } | { ok: false; errors: StartupErrors; rowErrors: FounderRowErrors } {
-  const errors: StartupErrors = basicsErrors(values.name, values.one_liner);
+):
+  | { ok: true; fields: StartupWrite; values: StartupValues }
+  | { ok: false; errors: StartupErrors; rowErrors: FounderRowErrors } {
+  const cleanName = oneLine(values.name);
+  const cleanOneLiner = oneLine(values.one_liner);
+  const cleanDescription = cleanMultiLine(values.description);
+  const website = normalizeHttpsUrl(oneLine(values.website));
+  const demoUrl = normalizeHttpsUrl(oneLine(values.demo_url));
+  const cleanLocation = oneLine(values.location);
+  const cleanFoundedYear = oneLine(values.founded_year);
+  const cleanTeamSize = oneLine(values.team_size);
+
+  const errors: StartupErrors = basicsErrors(cleanName, cleanOneLiner);
   const rowErrors: FounderRowErrors = {};
 
-  if (values.description) {
-    if (countWords(values.description) > DESCRIPTION_MAX_WORDS) {
+  if (cleanDescription) {
+    if (countWords(cleanDescription) > DESCRIPTION_MAX_WORDS) {
       errors.description = `Keep the description to ${DESCRIPTION_MAX_WORDS} words or fewer.`;
-    } else if (charLength(values.description) > DESCRIPTION_MAX_CHARS) {
+    } else if (charLength(cleanDescription) > DESCRIPTION_MAX_CHARS) {
       errors.description = `Keep the description to ${DESCRIPTION_MAX_CHARS.toLocaleString("en-US")} characters or fewer.`;
-    } else if (hasControlCharacters(values.description, true)) {
+    } else if (hasControlCharacters(cleanDescription, true)) {
       errors.description = "Remove hidden control characters from the description.";
     }
   }
 
-  if (values.website) {
-    if (charLength(values.website) > WEBSITE_MAX) {
-      errors.website = `Keep the website address under ${WEBSITE_MAX.toLocaleString("en-US")} characters.`;
-    } else if (!isWebUrl(values.website)) {
-      errors.website = "Enter a full address starting with https://, like https://example.com.";
-    }
-  }
+  const websiteError = httpsUrlProblem(website, "website address");
+  if (websiteError) errors.website = websiteError;
 
-  if (values.demo_url) {
-    if (charLength(values.demo_url) > DEMO_URL_MAX) {
-      errors.demo_url = `Keep the demo link under ${DEMO_URL_MAX.toLocaleString("en-US")} characters.`;
-    } else if (!isHttpsUrl(values.demo_url)) {
-      errors.demo_url = "Enter a full demo link starting with https://.";
-    }
-  }
+  const demoError = httpsUrlProblem(demoUrl, "demo link");
+  if (demoError) errors.demo_url = demoError;
 
   if (values.stage && !isStage(values.stage)) errors.stage = "Choose one of the stages listed.";
 
@@ -290,29 +322,27 @@ export function validateStartup(
     errors.looking_for = "Choose available connection options from the list.";
   }
 
-  if (charLength(values.location) > LOCATION_MAX) {
+  if (charLength(cleanLocation) > LOCATION_MAX) {
     errors.location = `Keep the location to ${LOCATION_MAX} characters or fewer.`;
   }
 
-  let foundedYear: number | null = null;
-  if (values.founded_year) {
-    foundedYear = WHOLE_NUMBER.test(values.founded_year) ? Number(values.founded_year) : NaN;
-    if (!(foundedYear >= FOUNDED_YEAR_MIN && foundedYear <= maxYear)) {
-      errors.founded_year = `Enter a year from ${FOUNDED_YEAR_MIN} to ${maxYear}, like ${maxYear - 1}.`;
-    }
-  }
+  const foundedCheck = validateFoundedYear(cleanFoundedYear, maxYear);
+  if (foundedCheck.error) errors.founded_year = foundedCheck.error;
 
-  let teamSize: number | null = null;
-  if (values.team_size) {
-    teamSize = WHOLE_NUMBER.test(values.team_size) ? Number(values.team_size) : NaN;
-    if (!(teamSize >= 1 && teamSize <= TEAM_SIZE_MAX)) {
-      errors.team_size = `Enter a whole number from 1 to ${TEAM_SIZE_MAX.toLocaleString("en-US")}.`;
-    }
-  }
+  const teamCheck = validateTeamSize(cleanTeamSize);
+  if (teamCheck.error) errors.team_size = teamCheck.error;
 
   // A row with no name is left out unless another founder field was filled in.
   const founders: Founder[] = [];
-  values.founders.forEach((row, i) => {
+  const normalizedFounderRows: FounderRow[] = [];
+  values.founders.forEach((rawRow, i) => {
+    const row: FounderRow = {
+      name: oneLine(rawRow.name),
+      role: oneLine(rawRow.role),
+      affiliation: oneLine(rawRow.affiliation),
+      linkedin: normalizeLinkedInUrl(oneLine(rawRow.linkedin)),
+      program: oneLine(rawRow.program),
+    };
     const rowError: Partial<FounderRow> = {};
     const hasOther = Boolean(row.role || row.affiliation || row.linkedin || row.program);
     if (!row.name) {
@@ -324,9 +354,8 @@ export function validateStartup(
     if (row.affiliation && !isFounderAffiliation(row.affiliation)) {
       rowError.affiliation = "Choose an affiliation from the list.";
     }
-    if (row.linkedin && !isLinkedInUrl(row.linkedin)) {
-      rowError.linkedin = "Enter a full LinkedIn URL starting with https://linkedin.com/in/…";
-    }
+    const linkedinError = linkedInUrlProblem(row.linkedin);
+    if (linkedinError) rowError.linkedin = linkedinError;
     if (charLength(row.program) > FOUNDER_PROGRAM_MAX) {
       rowError.program = `Keep this to ${FOUNDER_PROGRAM_MAX} characters or fewer.`;
     }
@@ -338,6 +367,13 @@ export function validateStartup(
       if (row.linkedin && isLinkedInUrl(row.linkedin)) entry.linkedin = row.linkedin;
       if (row.program) entry.program = row.program;
       founders.push(entry);
+      normalizedFounderRows.push({
+        name: entry.name,
+        role: entry.role ?? "",
+        affiliation: entry.affiliation ?? "",
+        linkedin: entry.linkedin ?? "",
+        program: entry.program ?? "",
+      });
     }
   });
   if (founders.length > MAX_FOUNDERS) errors.founders = `List up to ${MAX_FOUNDERS} founders.`;
@@ -349,20 +385,37 @@ export function validateStartup(
 
   if (Object.keys(errors).length > 0 || Object.keys(rowErrors).length > 0) return { ok: false, errors, rowErrors };
 
+  const normalizedValues: StartupValues = {
+    name: cleanName,
+    one_liner: cleanOneLiner,
+    description: cleanDescription,
+    website,
+    demo_url: demoUrl,
+    stage: values.stage,
+    sectors: values.sectors,
+    looking_for: values.looking_for,
+    location: cleanLocation,
+    founded_year: foundedCheck.value == null ? "" : String(foundedCheck.value),
+    team_size: teamCheck.value == null ? "" : String(teamCheck.value),
+    founders: normalizedFounderRows,
+    raising: values.raising,
+  };
+
   return {
     ok: true,
+    values: normalizedValues,
     fields: {
-      name: values.name,
-      one_liner: values.one_liner,
-      description: values.description || null,
-      website: values.website || null,
-      demo_url: values.demo_url || null,
+      name: cleanName,
+      one_liner: cleanOneLiner,
+      description: cleanDescription || null,
+      website: website || null,
+      demo_url: demoUrl || null,
       stage: values.stage || null,
       sectors: values.sectors,
       looking_for: values.looking_for,
-      location: values.location || null,
-      founded_year: foundedYear,
-      team_size: teamSize,
+      location: cleanLocation || null,
+      founded_year: foundedCheck.value,
+      team_size: teamCheck.value,
       founders,
       raising,
     },

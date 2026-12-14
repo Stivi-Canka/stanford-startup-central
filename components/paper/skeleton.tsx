@@ -1,8 +1,9 @@
 import { cn } from "@/lib/utils";
 
-// Paper skeleton primitives (DESIGN.md): static, calm rule bars matching the
-// geometry of what they replace. No shimmer or pulse animation. Decorative by
-// default; callers wrap in `role="status"` with a screen-reader label.
+// Paper skeleton primitives (DESIGN.md §6.12): halftone dot-matrix placeholders
+// matching the exact geometry of what they replace, with a soft opacity pulse
+// disabled under prefers-reduced-motion: reduce. Decorative by default; callers
+// wrap in `role="status"` with a screen-reader label.
 
 export type SkeletonRadius = "line" | "paper" | "control" | "full";
 export type SkeletonTone = "rule" | "strong" | "back";
@@ -15,21 +16,29 @@ const RADII: Record<SkeletonRadius, string> = {
 };
 
 const TONES: Record<SkeletonTone, string> = {
-  rule: "bg-rule/70",
-  strong: "bg-rule-strong/55",
-  back: "bg-paper-back",
+  rule: "skeleton-dots",
+  strong: "skeleton-dots-strong",
+  back: "skeleton-dots-back",
 };
 
 export function Skeleton({
   radius = "line",
   tone = "rule",
   className,
+  style,
 }: {
   radius?: SkeletonRadius;
   tone?: SkeletonTone;
   className?: string;
+  style?: React.CSSProperties;
 }) {
-  return <span aria-hidden="true" className={cn("block shrink-0", RADII[radius], TONES[tone], className)} />;
+  return (
+    <span
+      aria-hidden="true"
+      style={style}
+      className={cn("skeleton-pulse block shrink-0", RADII[radius], TONES[tone], className)}
+    />
+  );
 }
 
 const LINE_HEIGHTS = {
@@ -58,13 +67,7 @@ export function SkeletonText({
       {Array.from({ length: count }, (_, i) => {
         const isLast = i === count - 1 && count > 1;
         const width = isLast ? lastLineWidth : WIDTHS[i % WIDTHS.length];
-        return (
-          <span
-            key={i}
-            style={{ width }}
-            className={cn("block rounded-[1px] bg-rule/70", LINE_HEIGHTS[lineHeight])}
-          />
-        );
+        return <Skeleton key={i} style={{ width }} className={LINE_HEIGHTS[lineHeight]} />;
       })}
     </div>
   );
@@ -90,6 +93,7 @@ export function SkeletonCard({
       <div className="flex items-start gap-3.5">
         {showMedia && <Skeleton radius="paper" tone="strong" className="h-11 w-11" />}
         <div className="min-w-0 flex-1 space-y-2 pt-0.5">
+          <Skeleton className="h-3 w-1/3" />
           <Skeleton className="h-4 w-3/5" />
           <Skeleton className="h-3 w-2/5" />
         </div>
@@ -100,9 +104,9 @@ export function SkeletonCard({
         </div>
       )}
       {showFooter && (
-        <div className="mt-5 flex gap-2 border-t border-rule pt-4">
-          <Skeleton radius="control" tone="strong" className="h-8 w-24" />
-          <Skeleton radius="control" className="h-8 w-20" />
+        <div className="mt-5 flex gap-3 border-t border-rule pt-4">
+          <Skeleton radius="line" tone="strong" className="h-3.5 w-20" />
+          <Skeleton radius="line" className="h-3.5 w-16" />
         </div>
       )}
     </div>
@@ -124,25 +128,37 @@ export function SkeletonRow({
       <div
         aria-hidden="true"
         className={cn(
-          "grid grid-cols-[96px_minmax(0,1fr)] items-center gap-x-4 border-b border-rule py-3.5 sm:grid-cols-[112px_minmax(0,1fr)]",
+          "grid grid-cols-[88px_minmax(0,1fr)] items-center gap-x-4 border-b border-rule py-3 sm:grid-cols-[112px_minmax(0,1fr)]",
           className,
         )}
       >
-        <Skeleton className="h-2.5 w-16" />
-        <Skeleton className="h-3.5 w-2/3" />
+        <div className="flex h-[22px] items-center">
+          <Skeleton className="h-2.5 w-14" />
+        </div>
+        <div className="flex h-[22px] items-center">
+          <Skeleton className="h-3.5 w-2/3" />
+        </div>
       </div>
     );
   }
 
   return (
-    <div aria-hidden="true" className={cn("border-b border-rule py-5", className)}>
-      <div className="flex items-center gap-3">
-        {showMedia && <Skeleton radius="paper" tone="strong" className="h-10 w-10" />}
-        <Skeleton className="h-3.5 w-36" />
-        <Skeleton className="ml-auto h-3 w-20" />
+    <div aria-hidden="true" className={cn("border-b border-rule py-6", className)}>
+      {showMedia && (
+        <div className="flex items-center gap-2.5 sm:ml-[128px]">
+          <Skeleton radius="paper" tone="strong" className="h-6 w-6" />
+          <Skeleton className="h-3.5 w-32" />
+        </div>
+      )}
+      <div className={cn("grid gap-1.5 sm:grid-cols-[112px_minmax(0,1fr)] sm:gap-4", showMedia && "mt-4")}>
+        <div className="flex h-5 items-center sm:pt-[5px]">
+          <Skeleton className="h-3 w-20" />
+        </div>
+        <div className="min-w-0">
+          <Skeleton className="h-4 w-3/5" />
+          <SkeletonText lines={2} lastLineWidth="70%" className="mt-3 max-w-[66ch]" />
+        </div>
       </div>
-      <Skeleton className="mt-4 h-4 w-3/5" />
-      <SkeletonText lines={2} lastLineWidth="70%" className="mt-3 max-w-[66ch]" />
     </div>
   );
 }

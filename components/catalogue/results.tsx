@@ -18,7 +18,7 @@ import {
   type CatalogueSearchParams,
 } from "@/lib/catalogue";
 import { JsonLd, catalogueJsonLd } from "@/lib/json-ld";
-import { getCatalogue } from "@/lib/public-data";
+import { getCatalogue, getCatalogueStats } from "@/lib/public-data";
 import { cn } from "@/lib/utils";
 
 /** While fewer folders than this are listed (and nothing is filtered), the grid ends with an invite folder. */
@@ -26,11 +26,11 @@ const SPARSE_BELOW = 6;
 
 const plural = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "startup" : "startups"}`;
 
-/** The results line: the count (and Clear filters) on the left, the sort on the right. */
-function ResultsLine({ line, clearHref }: { line: string; clearHref: string | null }) {
+/** The results bar: count & Clear filters on the left (only when filtered or paginated), Sort on the right. */
+function ResultsLine({ line, clearHref }: { line: string | null; clearHref: string | null }) {
   return (
     <div className="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 border-b border-rule pb-2">
-      <p className={META}>{line}</p>
+      {line && <p className={cn(META, "tabular-nums")}>{line}</p>}
       {clearHref && (
         <FocusIntentLink href={clearHref} focus="search" className={buttonClass({ variant: "quiet", size: "xs" })}>
           Clear filters
@@ -61,13 +61,16 @@ export async function CatalogueResults({
   page: { name: string; description: string };
 }) {
   const filters = parseCatalogueParams(await searchParams);
-  const result = await getCatalogue(filters);
+  const filtered = hasActiveFilters(filters);
+  const [result, stats] = await Promise.all([
+    getCatalogue(filters),
+    filtered ? getCatalogueStats() : Promise.resolve(null),
+  ]);
 
   if (!result.ok) return <CatalogueError retryHref={catalogueHref(filters)} />;
 
   const { startups, limit } = result;
   const total = result.total ?? startups.length;
-  const filtered = hasActiveFilters(filters);
   const clearHref = filtered ? catalogueHref({ sort: filters.sort }) : null;
 
   if (startups.length === 0) {
@@ -82,20 +85,29 @@ export async function CatalogueResults({
   const more = total > startups.length;
   const invite = !filtered && !more && startups.length < SPARSE_BELOW;
   const canShowMore = more && filters.page < CATALOGUE_MAX_PAGE;
-  const summary = filtered
-    ? `${total.toLocaleString("en-US")} ${total === 1 ? "match" : "matches"}`
-    : plural(total);
   const shown = startups.length.toLocaleString("en-US");
-  const line = !more
-    ? summary
-    : filtered
-      ? `${shown} of ${total.toLocaleString("en-US")} matching startups`
-      : `${shown} of ${plural(total)}`;
+
+  // Only show a count line above the grid when filters are active or results
+  // are paginated; the unfiltered total already lives in the masthead context.
+  let line: string | null = null;
+  if (filtered) {
+    if (more) {
+      line = `Showing ${shown} of ${total.toLocaleString("en-US")} matching startups`;
+    } else if (stats && stats.startups >= total) {
+      line = `Showing ${shown} of ${stats.startups.toLocaleString("en-US")}`;
+    } else {
+      line = `${total.toLocaleString("en-US")} ${total === 1 ? "match" : "matches"}`;
+    }
+  } else if (more) {
+    line = `Showing ${shown} of ${total.toLocaleString("en-US")}`;
+  }
+
+  const announcement = line ? `${line}.` : `${plural(total)}.`;
 
   return (
     <div>
       {!filtered && <JsonLd data={catalogueJsonLd(page, startups)} />}
-      <Announce key={catalogueHref(filters)} message={`${line}.`} />
+      <Announce key={catalogueHref(filters)} message={announcement} />
       <ResultsLine line={line} clearHref={clearHref} />
       <FolderGrid href={catalogueHref(filters)} className="mt-6">
         <ul className={FOLDER_GRID}>

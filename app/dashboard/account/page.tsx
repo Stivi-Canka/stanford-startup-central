@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { DashboardContext } from "@/components/dashboard/context";
 import { MastheadPage } from "@/components/masthead-page";
 import { getOwnStartupId, hasProfileForRole, requireViewer } from "@/lib/auth";
 import { SettingsContent, SettingsSkeleton } from "./settings-sheet";
@@ -15,7 +14,7 @@ export const metadata: Metadata = {
 // and delete account, divided by hairline rules. Sections read the session inside <Suspense>.
 export default function AccountPage() {
   return (
-    <MastheadPage title="Settings" context={<DashboardContext fallback="Account settings" />}>
+    <MastheadPage title="Settings" context="Account, privacy and sign-in">
       <Suspense fallback={<SettingsSkeleton />}>
         <SettingsSections />
       </Suspense>

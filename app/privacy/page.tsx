@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MastheadPage } from "@/components/masthead-page";
+import { RelativeTime } from "@/components/paper/relative-time";
 import { BODY, FOCUS, GRID_12, H2, LEDE, LINK, TOUCH_LINK } from "@/components/paper/tokens";
 import { PRIVACY_LAST_UPDATED } from "@/lib/seo";
 import { DISCLAIMER } from "@/lib/site";
@@ -17,27 +18,6 @@ export const metadata: Metadata = {
   description: "What Stanford Startup Central stores, who can see it, and how to delete it.",
   alternates: { canonical: "/privacy" },
 };
-
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-
-/** "2026-12-12" -> "December 12, 2026", without reading the clock or the locale. */
-function longDate(iso: string) {
-  const [year, month, day] = iso.split("-").map(Number);
-  return `${MONTHS[month - 1]} ${day}, ${year}`;
-}
 
 /** A placeholder the site owner must fill in, marked so it can't be mistaken for real details. */
 function Placeholder({ children }: { children: React.ReactNode }) {
@@ -97,11 +77,7 @@ export default function PrivacyPage() {
   return (
     <MastheadPage
       title="Privacy"
-      context={
-        <>
-          Draft, last updated <time dateTime={PRIVACY_LAST_UPDATED}>{longDate(PRIVACY_LAST_UPDATED)}</time>
-        </>
-      }
+      context={<RelativeTime date={PRIVACY_LAST_UPDATED} prefix="Draft · Updated" />}
     >
       <div className={cn(GRID_12, "items-start")}>
         <nav aria-label="Privacy sections" className="col-span-full lg:sticky lg:top-8 lg:col-span-4 lg:col-start-9 lg:row-start-1">

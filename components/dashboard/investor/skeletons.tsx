@@ -3,8 +3,9 @@ import { Skeleton, SkeletonCard, SkeletonRow } from "@/components/paper/skeleton
 import { cn } from "@/lib/utils";
 import { FOLDER_GRID } from "./states";
 
-// Static loading states for the investor dashboard (no shimmer): composed from
-// Paper skeleton primitives matching the 8-col workspace and 4-col aside.
+// Loading states for the investor/student dashboard (DESIGN.md §6.12):
+// composed from halftone dot-matrix Paper skeleton primitives matching the
+// 8-col workspace and 4-col aside geometry.
 
 /** Following: a 2-column row of folder frames inside the 8-col workspace. */
 export function FollowingSkeleton() {
@@ -22,7 +23,7 @@ export function FollowingSkeleton() {
   );
 }
 
-/** Feed: rows of updates. */
+/** Feed: timeline rows matching FeedTimeline's 24px startup header and 112px date column. */
 export function FeedSkeleton() {
   return (
     <div role="status" aria-label="Loading updates">

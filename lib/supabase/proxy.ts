@@ -5,13 +5,14 @@ import { NextResponse, type NextRequest } from "next/server";
  * Paths anyone may open without signing in. Everything else (notably
  * /dashboard/**) redirects signed-out visitors to sign in, then back.
  * - the landing page, the privacy page and the auth pages
- * - the catalogue and each dossier (/startups/<slug>, not deeper paths)
+ * - the catalogue, each dossier (/startups/<slug>, not deeper paths) and public search (/api/search)
  * - metadata routes: sitemap, robots, icons and Open Graph images
  */
 function isPublic(path: string) {
   return (
     path === "/" ||
     path === "/privacy" ||
+    path === "/api/search" ||
     /^\/startups(\/[^/]+)?\/?$/.test(path) ||
     path.startsWith("/auth") ||
     path === "/sitemap.xml" ||

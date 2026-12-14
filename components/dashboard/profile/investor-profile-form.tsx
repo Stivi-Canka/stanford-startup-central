@@ -1,25 +1,67 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { saveInvestorProfile, type ProfileActionState } from "@/app/actions/profiles";
-import { submitWithoutReset, useFocusFirstError } from "@/components/paper/form";
-import { SaveRow } from "@/components/paper/save-row";
 import { ChipGroup } from "@/components/paper/chips";
 import { Field, Input, Textarea } from "@/components/paper/field";
+import { useFocusFirstError } from "@/components/paper/form";
+import { SaveRow } from "@/components/paper/save-row";
 import { Select } from "@/components/paper/select";
+import { useToast } from "@/components/paper/toast";
 import { H2 } from "@/components/paper/tokens";
+import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import {
   DISPLAY_NAME_MAX,
   FIRM_DESCRIPTION_MAX,
   FIRM_NAME_MAX,
   INVESTOR_AFFILIATIONS,
   INVESTOR_TYPES,
+  LINKEDIN_HINT,
   TITLE_MAX,
+  URL_HINT,
+  cleanMultiLine,
+  cleanSingleLine,
+  hasControlCharacters,
+  httpsUrlProblem,
+  isHttpsUrl,
+  isInvestorAffiliation,
+  isInvestorType,
+  isLinkedInUrl,
+  linkedInUrlProblem,
+  normalizeHttpsUrl,
+  normalizeLinkedInUrl,
   type InvestorProfile,
 } from "@/lib/profiles";
 import { charLength, SECTORS } from "@/lib/startups";
 
 const INITIAL: ProfileActionState = { status: "idle" };
+
+type InvestorSnapshot = {
+  displayName: string;
+  investorType: string;
+  firmName: string;
+  title: string;
+  affiliation: string;
+  industryFocus: string[];
+  firmDescription: string;
+  linkedinUrl: string;
+  firmWebsite: string;
+};
+
+function snapshot(v: InvestorSnapshot): string {
+  return JSON.stringify([
+    cleanSingleLine(v.displayName),
+    v.investorType,
+    cleanSingleLine(v.firmName),
+    cleanSingleLine(v.title),
+    v.affiliation,
+    [...v.industryFocus].sort(),
+    cleanMultiLine(v.firmDescription),
+    normalizeLinkedInUrl(cleanSingleLine(v.linkedinUrl)),
+    normalizeHttpsUrl(cleanSingleLine(v.firmWebsite)),
+  ]);
+}
 
 export function InvestorProfileForm({
   initialDisplayName,
@@ -28,28 +70,233 @@ export function InvestorProfileForm({
   initialDisplayName: string | null;
   profile: InvestorProfile;
 }) {
+  const router = useRouter();
+  const { toast } = useToast();
   const [state, formAction, pending] = useActionState(saveInvestorProfile, INITIAL);
   const formRef = useRef<HTMLFormElement>(null);
   useFocusFirstError(formRef, state);
 
-  const [displayName, setDisplayName] = useState(initialDisplayName ?? "");
-  const [investorType, setInvestorType] = useState(profile.investor_type);
-  const [firmName, setFirmName] = useState(profile.firm_name ?? "");
-  const [title, setTitle] = useState(profile.title ?? "");
-  const [affiliation, setAffiliation] = useState(profile.stanford_affiliation ?? "");
-  const [industryFocus, setIndustryFocus] = useState<string[]>(profile.industry_focus ?? []);
-  const [firmDescription, setFirmDescription] = useState(profile.firm_description ?? "");
-  const [linkedinUrl, setLinkedinUrl] = useState(profile.linkedin_url ?? "");
-  const [firmWebsite, setFirmWebsite] = useState(profile.firm_website ?? "");
+  const [baseline, setBaseline] = useState<InvestorSnapshot>(() => ({
+    displayName: initialDisplayName ?? "",
+    investorType: profile.investor_type,
+    firmName: profile.firm_name ?? "",
+    title: profile.title ?? "",
+    affiliation: profile.stanford_affiliation ?? "",
+    industryFocus: profile.industry_focus ?? [],
+    firmDescription: profile.firm_description ?? "",
+    linkedinUrl: profile.linkedin_url ?? "",
+    firmWebsite: profile.firm_website ?? "",
+  }));
 
-  const errors = state.status === "error" ? (state.errors ?? {}) : {};
-  const formError = state.status === "error" && Object.keys(errors).length === 0 ? state.message : null;
+  const [displayName, setDisplayName] = useState(baseline.displayName);
+  const [investorType, setInvestorType] = useState(baseline.investorType);
+  const [firmName, setFirmName] = useState(baseline.firmName);
+  const [title, setTitle] = useState(baseline.title);
+  const [affiliation, setAffiliation] = useState(baseline.affiliation);
+  const [industryFocus, setIndustryFocus] = useState<string[]>(baseline.industryFocus);
+  const [firmDescription, setFirmDescription] = useState(baseline.firmDescription);
+  const [linkedinUrl, setLinkedinUrl] = useState(baseline.linkedinUrl);
+  const [firmWebsite, setFirmWebsite] = useState(baseline.firmWebsite);
+
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [savedMessage, setSavedMessage] = useState<string | null>(null);
+
+  const current: InvestorSnapshot = {
+    displayName,
+    investorType,
+    firmName,
+    title,
+    affiliation,
+    industryFocus,
+    firmDescription,
+    linkedinUrl,
+    firmWebsite,
+  };
+  const currentRef = useRef(current);
+  currentRef.current = current;
+  const dirty = snapshot(current) !== snapshot(baseline);
+  useUnsavedChangesWarning(dirty);
+
+  const clearFeedback = (field?: string) => {
+    setSavedMessage(null);
+    setFormError(null);
+    if (field) {
+      setFieldErrors((prev) => {
+        if (!prev[field]) return prev;
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+    }
+  };
+
+  function validateField(
+    field:
+      | "display_name"
+      | "investor_type"
+      | "firm_name"
+      | "title"
+      | "stanford_affiliation"
+      | "firm_description"
+      | "linkedin_url"
+      | "firm_website",
+    raw?: string,
+  ): string | null {
+    if (field === "display_name") {
+      const cleaned = cleanSingleLine(raw ?? displayName);
+      if (charLength(cleaned) > DISPLAY_NAME_MAX) return `Keep your name to ${DISPLAY_NAME_MAX} characters or fewer.`;
+      if (hasControlCharacters(cleaned)) return "Remove hidden control characters from your name.";
+      return null;
+    }
+    if (field === "investor_type") {
+      return isInvestorType(raw ?? investorType) ? null : "Choose your investor type.";
+    }
+    if (field === "firm_name") {
+      const cleaned = cleanSingleLine(raw ?? firmName);
+      if (cleaned && charLength(cleaned) > FIRM_NAME_MAX) return `Keep the firm name to ${FIRM_NAME_MAX} characters or fewer.`;
+      if (cleaned && hasControlCharacters(cleaned)) return "Remove hidden control characters from the firm name.";
+      return null;
+    }
+    if (field === "title") {
+      const cleaned = cleanSingleLine(raw ?? title);
+      if (cleaned && charLength(cleaned) > TITLE_MAX) return `Keep your position to ${TITLE_MAX} characters or fewer.`;
+      if (cleaned && hasControlCharacters(cleaned)) return "Remove hidden control characters from your position.";
+      return null;
+    }
+    if (field === "stanford_affiliation") {
+      const val = raw ?? affiliation;
+      if (val && !isInvestorAffiliation(val)) return "Choose a Stanford affiliation from the list.";
+      return null;
+    }
+    if (field === "firm_description") {
+      const cleaned = cleanMultiLine(raw ?? firmDescription);
+      if (cleaned && charLength(cleaned) > FIRM_DESCRIPTION_MAX) {
+        return `Keep the description to ${FIRM_DESCRIPTION_MAX.toLocaleString("en-US")} characters or fewer.`;
+      }
+      if (cleaned && hasControlCharacters(cleaned, true)) return "Remove hidden control characters from the description.";
+      return null;
+    }
+    if (field === "linkedin_url") {
+      return linkedInUrlProblem(raw ?? linkedinUrl);
+    }
+    return httpsUrlProblem(raw ?? firmWebsite);
+  }
+
+  function validateAll(): Record<string, string> {
+    const next: Record<string, string> = {};
+    for (const key of [
+      "display_name",
+      "investor_type",
+      "firm_name",
+      "title",
+      "stanford_affiliation",
+      "firm_description",
+      "linkedin_url",
+      "firm_website",
+    ] as const) {
+      const err = validateField(key);
+      if (err) next[key] = err;
+    }
+    return next;
+  }
+
+  const lastStateRef = useRef(state);
+  useEffect(() => {
+    if (lastStateRef.current === state) return;
+    lastStateRef.current = state;
+
+    if (state.status === "ok") {
+      const snap = currentRef.current;
+      const saved: InvestorSnapshot = {
+        displayName: state.values?.display_name ?? cleanSingleLine(snap.displayName),
+        investorType: state.values?.investor_type ?? snap.investorType,
+        firmName: state.values?.firm_name ?? cleanSingleLine(snap.firmName),
+        title: state.values?.title ?? cleanSingleLine(snap.title),
+        affiliation: state.values?.stanford_affiliation ?? snap.affiliation,
+        industryFocus: state.values?.industry_focus ?? snap.industryFocus,
+        firmDescription: state.values?.firm_description ?? cleanMultiLine(snap.firmDescription),
+        linkedinUrl: state.values?.linkedin_url ?? normalizeLinkedInUrl(cleanSingleLine(snap.linkedinUrl)),
+        firmWebsite: state.values?.firm_website ?? normalizeHttpsUrl(cleanSingleLine(snap.firmWebsite)),
+      };
+      setBaseline(saved);
+      setDisplayName(saved.displayName);
+      setInvestorType(saved.investorType);
+      setFirmName(saved.firmName);
+      setTitle(saved.title);
+      setAffiliation(saved.affiliation);
+      setIndustryFocus(saved.industryFocus);
+      setFirmDescription(saved.firmDescription);
+      setLinkedinUrl(saved.linkedinUrl);
+      setFirmWebsite(saved.firmWebsite);
+      setFieldErrors({});
+      setFormError(null);
+      setSavedMessage(state.message ?? "Profile saved.");
+      toast({ message: "Profile saved.", tone: "ok" });
+      router.refresh();
+    } else if (state.status === "error") {
+      setSavedMessage(null);
+      const nextFieldErrors = state.errors ?? {};
+      if (Object.keys(nextFieldErrors).length > 0) {
+        setFieldErrors(nextFieldErrors);
+        setFormError(null);
+      } else {
+        setFieldErrors({});
+        setFormError(state.message ?? "Couldn't save your profile. Please try again.");
+      }
+      toast({ message: state.message ?? "Couldn't save your profile. Please try again.", tone: "danger" });
+    }
+  }, [state, router, toast]);
+
+  function submitForm() {
+    if (pending) return;
+    const normalizedLinkedIn = normalizeLinkedInUrl(cleanSingleLine(linkedinUrl));
+    if (normalizedLinkedIn !== linkedinUrl && isLinkedInUrl(normalizedLinkedIn)) {
+      setLinkedinUrl(normalizedLinkedIn);
+    }
+    const normalizedWebsite = normalizeHttpsUrl(cleanSingleLine(firmWebsite));
+    if (normalizedWebsite !== firmWebsite && isHttpsUrl(normalizedWebsite)) {
+      setFirmWebsite(normalizedWebsite);
+    }
+
+    const nextErrors = validateAll();
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setFormError(null);
+      setSavedMessage(null);
+      requestAnimationFrame(() => {
+        formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']:enabled")?.focus();
+      });
+      return;
+    }
+
+    setFieldErrors({});
+    setFormError(null);
+    setSavedMessage(null);
+    const fd = new FormData();
+    fd.set("display_name", cleanSingleLine(displayName));
+    fd.set("investor_type", investorType);
+    fd.set("firm_name", cleanSingleLine(firmName));
+    fd.set("title", cleanSingleLine(title));
+    fd.set("stanford_affiliation", affiliation);
+    fd.set("industry_focus_present", "1");
+    industryFocus.forEach((v) => fd.append("industry_focus", v));
+    fd.set("firm_description", cleanMultiLine(firmDescription));
+    fd.set("linkedin_url", normalizedLinkedIn);
+    fd.set("firm_website", normalizedWebsite);
+    startTransition(() => formAction(fd));
+  }
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    submitForm();
+  }
 
   return (
     <form
       ref={formRef}
       action={formAction}
-      onSubmit={submitWithoutReset(formAction)}
+      onSubmit={handleSubmit}
       noValidate
       aria-busy={pending || undefined}
       className="w-full space-y-8"
@@ -67,7 +314,7 @@ export function InvestorProfileForm({
           label="Display name"
           count={charLength(displayName)}
           max={DISPLAY_NAME_MAX}
-          error={errors.display_name}
+          error={fieldErrors.display_name}
         >
           {(control) => (
             <Input
@@ -75,7 +322,14 @@ export function InvestorProfileForm({
               name="display_name"
               autoComplete="name"
               value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
+              onChange={(e) => {
+                setDisplayName(e.target.value);
+                clearFeedback("display_name");
+              }}
+              onBlur={() => {
+                const err = validateField("display_name");
+                if (err) setFieldErrors((prev) => ({ ...prev, display_name: err }));
+              }}
               placeholder="Your name"
             />
           )}
@@ -90,8 +344,15 @@ export function InvestorProfileForm({
             options={INVESTOR_TYPES}
             placeholder="Choose investor type"
             value={investorType}
-            onChange={(e) => setInvestorType(e.target.value)}
-            error={errors.investor_type}
+            onChange={(e) => {
+              setInvestorType(e.target.value);
+              clearFeedback("investor_type");
+            }}
+            onBlur={() => {
+              const err = validateField("investor_type");
+              if (err) setFieldErrors((prev) => ({ ...prev, investor_type: err }));
+            }}
+            error={fieldErrors.investor_type}
             required
           />
 
@@ -104,8 +365,11 @@ export function InvestorProfileForm({
             placeholder="Select if applicable"
             placeholderDisabled={false}
             value={affiliation}
-            onChange={(e) => setAffiliation(e.target.value)}
-            error={errors.stanford_affiliation}
+            onChange={(e) => {
+              setAffiliation(e.target.value);
+              clearFeedback("stanford_affiliation");
+            }}
+            error={fieldErrors.stanford_affiliation}
           />
         </div>
 
@@ -116,14 +380,21 @@ export function InvestorProfileForm({
             tag="Optional"
             count={charLength(firmName)}
             max={FIRM_NAME_MAX}
-            error={errors.firm_name}
+            error={fieldErrors.firm_name}
           >
             {(control) => (
               <Input
                 {...control}
                 name="firm_name"
                 value={firmName}
-                onChange={(e) => setFirmName(e.target.value)}
+                onChange={(e) => {
+                  setFirmName(e.target.value);
+                  clearFeedback("firm_name");
+                }}
+                onBlur={() => {
+                  const err = validateField("firm_name");
+                  if (err) setFieldErrors((prev) => ({ ...prev, firm_name: err }));
+                }}
                 placeholder="e.g. Sequoia Capital"
               />
             )}
@@ -135,14 +406,21 @@ export function InvestorProfileForm({
             tag="Optional"
             count={charLength(title)}
             max={TITLE_MAX}
-            error={errors.title}
+            error={fieldErrors.title}
           >
             {(control) => (
               <Input
                 {...control}
                 name="title"
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  clearFeedback("title");
+                }}
+                onBlur={() => {
+                  const err = validateField("title");
+                  if (err) setFieldErrors((prev) => ({ ...prev, title: err }));
+                }}
                 placeholder="e.g. Partner, Principal"
               />
             )}
@@ -160,8 +438,11 @@ export function InvestorProfileForm({
           legend="Industry focus"
           options={SECTORS}
           value={industryFocus}
-          onChange={setIndustryFocus}
-          error={errors.industry_focus}
+          onChange={(next) => {
+            setIndustryFocus(next);
+            clearFeedback("industry_focus");
+          }}
+          error={fieldErrors.industry_focus}
         />
 
         <Field
@@ -171,14 +452,21 @@ export function InvestorProfileForm({
           count={charLength(firmDescription)}
           max={FIRM_DESCRIPTION_MAX}
           hint="Plain text. Line breaks are kept."
-          error={errors.firm_description}
+          error={fieldErrors.firm_description}
         >
           {(control) => (
             <Textarea
               {...control}
               name="firm_description"
               value={firmDescription}
-              onChange={(e) => setFirmDescription(e.target.value)}
+              onChange={(e) => {
+                setFirmDescription(e.target.value);
+                clearFeedback("firm_description");
+              }}
+              onBlur={() => {
+                const err = validateField("firm_description");
+                if (err) setFieldErrors((prev) => ({ ...prev, firm_description: err }));
+              }}
               placeholder="Stage focus, check size, or thesis"
               className="min-h-32"
             />
@@ -189,8 +477,8 @@ export function InvestorProfileForm({
           id="investor-linkedin"
           label="LinkedIn URL"
           tag="Optional"
-          hint="Full URL starting with https://linkedin.com/in/…"
-          error={errors.linkedin_url}
+          hint={LINKEDIN_HINT}
+          error={fieldErrors.linkedin_url}
         >
           {(control) => (
             <Input
@@ -198,9 +486,21 @@ export function InvestorProfileForm({
               name="linkedin_url"
               type="url"
               inputMode="url"
+              spellCheck={false}
               value={linkedinUrl}
-              onChange={(e) => setLinkedinUrl(e.target.value)}
-              placeholder="https://linkedin.com/in/your-handle"
+              onChange={(e) => {
+                setLinkedinUrl(e.target.value);
+                clearFeedback("linkedin_url");
+              }}
+              onBlur={() => {
+                const normalized = normalizeLinkedInUrl(linkedinUrl);
+                if (normalized !== linkedinUrl && (normalized === "" || isLinkedInUrl(normalized))) {
+                  setLinkedinUrl(normalized);
+                }
+                const err = validateField("linkedin_url", normalized);
+                if (err) setFieldErrors((prev) => ({ ...prev, linkedin_url: err }));
+              }}
+              placeholder="linkedin.com/in/your-handle"
             />
           )}
         </Field>
@@ -209,8 +509,8 @@ export function InvestorProfileForm({
           id="investor-firm-website"
           label="Firm website"
           tag="Optional"
-          hint="Must start with https://"
-          error={errors.firm_website}
+          hint={URL_HINT}
+          error={fieldErrors.firm_website}
         >
           {(control) => (
             <Input
@@ -218,9 +518,21 @@ export function InvestorProfileForm({
               name="firm_website"
               type="url"
               inputMode="url"
+              spellCheck={false}
               value={firmWebsite}
-              onChange={(e) => setFirmWebsite(e.target.value)}
-              placeholder="https://example.com"
+              onChange={(e) => {
+                setFirmWebsite(e.target.value);
+                clearFeedback("firm_website");
+              }}
+              onBlur={() => {
+                const normalized = normalizeHttpsUrl(firmWebsite);
+                if (normalized !== firmWebsite && (normalized === "" || isHttpsUrl(normalized))) {
+                  setFirmWebsite(normalized);
+                }
+                const err = validateField("firm_website", normalized);
+                if (err) setFieldErrors((prev) => ({ ...prev, firm_website: err }));
+              }}
+              placeholder="example.com"
             />
           )}
         </Field>
@@ -229,8 +541,10 @@ export function InvestorProfileForm({
       <SaveRow
         label="Save profile"
         pending={pending}
+        dirty={dirty}
         error={formError}
-        success={state.status === "ok" ? state.message : null}
+        onRetry={submitForm}
+        savedMessage={savedMessage}
         className="border-t border-rule pt-6"
       />
     </form>

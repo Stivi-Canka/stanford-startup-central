@@ -25,6 +25,8 @@ const SIGN_X_MAX = 0.36;              // as far right as it may move to clear th
 const SIGN_Y = -0.012;                // its foot, just in front of the arcade
 const SIGN_HEIGHT = 0.064;            // the height it aims for: about 40% of the arcade's
 const SIGN_HEIGHT_MAX = 0.105;        // on smaller scenes it would tower over the arcade, so it's left out
+const SIGN_MIN_WIDTH_PX = 36;         // below 36x72 CSS px the dot-grid sign is too small to read
+const SIGN_MIN_HEIGHT_PX = 72;
 const HERO_TEXT_GAP = 12;             // CSS px between the hero's text and the sign
 
 /**
@@ -143,7 +145,10 @@ export function signPlacement(
 ): { col: number; row: number; k: number } | null {
   if (!L.sign) return null;
   const k = Math.max(1, Math.round((SIGN_HEIGHT * L.scale) / (SIGN_H * cell)));
-  const height = SIGN_H * k * cell, half = (SIGN_W / 2) * k * cell;   // CSS px
+  const width = SIGN_W * k * cell;
+  const height = SIGN_H * k * cell;
+  const half = width / 2;   // CSS px
+  if (width < SIGN_MIN_WIDTH_PX || height < SIGN_MIN_HEIGHT_PX) return null;
   if (height / L.scale > SIGN_HEIGHT_MAX) return null;
   let x = L.origin[0] + L.sign[0] * L.scale;
   const bottom = L.origin[1] - L.sign[1] * L.scale;

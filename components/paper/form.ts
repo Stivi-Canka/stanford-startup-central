@@ -29,8 +29,13 @@ export function submitWithoutReset(formAction: (payload: FormData) => void) {
 export function useFocusFirstError(formRef: RefObject<HTMLFormElement | null>, state: { status: string }) {
   useEffect(() => {
     if (state.status !== "error") return;
-    const invalid = formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']:enabled");
-    invalid?.focus();
+    // Defer one frame so server field errors synced into local state inside
+    // sibling effects have committed their aria-invalid="true" attributes first.
+    const frame = window.requestAnimationFrame(() => {
+      const invalid = formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']:enabled");
+      invalid?.focus();
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [formRef, state]);
 }
 

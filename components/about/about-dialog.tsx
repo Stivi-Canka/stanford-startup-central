@@ -11,9 +11,12 @@ const MARGIN = 16;   // CSS px kept clear at the viewport's edges
 const GAP = 12;      // between the trigger and the panel
 
 // The plaque is a paper sheet in every context (DESIGN.md §6.13, §8): on the
-// scene it's the first paper a visitor touches.
+// scene it's the first paper a visitor touches. Scrim matches DESIGN.md §6.13.
 const PANEL = "rounded-[2px] bg-paper-sheet text-ink shadow-scene [color-scheme:light]";
-const SCRIM: Record<NavVariant, string> = { scene: "bg-[#04060b]/45", paper: "bg-ink/20" };
+const SCRIM: Record<NavVariant, string> = {
+  scene: "bg-[rgb(14_13_12/0.48)]",
+  paper: "bg-[rgb(14_13_12/0.48)]",
+};
 const CLOSE = cn(buttonClass({ variant: "quiet", size: "icon" }), "absolute right-2 top-2");
 
 /**

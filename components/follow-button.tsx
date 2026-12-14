@@ -2,9 +2,10 @@
 
 import { Check, Plus } from "lucide-react";
 import Link from "next/link";
-import { useId, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { setFollowing } from "@/app/actions/follows";
 import { buttonClass } from "@/components/paper/button";
+import { useToast } from "@/components/paper/toast";
 import { cn } from "@/lib/utils";
 
 /** Who is looking, as far as following goes. */
@@ -14,7 +15,7 @@ export type FollowButtonProps = {
   startupId: string;
   startupName: string;
   viewer: FollowViewer;
-  /** Whether the viewer follows it now (investors only; false otherwise). */
+  /** Whether the viewer follows it now (investors/students only; false otherwise). */
   initialFollowing: boolean;
   /** Where to come back to after signing in, e.g. "/startups/acme". */
   returnTo: string;
@@ -24,10 +25,11 @@ export type FollowButtonProps = {
 };
 
 /**
- * Follow / Following for a startup. Investors toggle it in place (optimistic,
- * reverted with a message if the server refuses). Signed-out visitors get a
- * "Follow" link to sign in and come back. Accounts without a type are sent to
- * the dashboard to pick one. Founders don't follow, so nothing renders.
+ * Follow / Following for a startup. Students and investors toggle it in place
+ * (optimistic, confirmed via toast, and reverted with a Retry toast if the
+ * server refuses). Signed-out visitors get a "Follow" link to sign in and come
+ * back. Accounts without a type are sent to the dashboard to pick one. Founders
+ * don't follow, so nothing renders.
  */
 export function FollowButton({
   startupId,
@@ -39,9 +41,11 @@ export function FollowButton({
   className,
 }: FollowButtonProps) {
   void variant;
+  const { toast } = useToast();
   const [following, setFollowingState] = useState(initialFollowing);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const pendingRef = useRef(false);
   const messageId = useId();
 
   if (viewer === "founder") return null;
@@ -59,18 +63,47 @@ export function FollowButton({
     );
   }
 
-  const toggle = () => {
+  const runToggle = (next: boolean) => {
     // aria-disabled rather than disabled while saving: a disabled button drops
     // keyboard focus to <body>.
-    if (pending) return;
-    const next = !following;
+    if (pendingRef.current) return;
+    pendingRef.current = true;
     setError(null);
     setFollowingState(next);
     startTransition(async () => {
-      const result = await setFollowing(startupId, next);
-      if (!result.ok) {
+      try {
+        const result = await setFollowing(startupId, next);
+        if (!result.ok) {
+          setFollowingState(!next);
+          setError(result.error);
+          toast({
+            message: result.error,
+            tone: "danger",
+            action: {
+              label: "Retry",
+              onClick: () => runToggle(next),
+            },
+          });
+          return;
+        }
+        toast({
+          message: next ? `Following ${startupName}` : "Removed from Following",
+          tone: "ok",
+        });
+      } catch {
         setFollowingState(!next);
-        setError(result.error);
+        const fallbackError = "Couldn't update follow status. Try again.";
+        setError(fallbackError);
+        toast({
+          message: fallbackError,
+          tone: "danger",
+          action: {
+            label: "Retry",
+            onClick: () => runToggle(next),
+          },
+        });
+      } finally {
+        pendingRef.current = false;
       }
     });
   };
@@ -79,7 +112,7 @@ export function FollowButton({
     <span className={cn("inline-flex flex-col items-start gap-1.5", className)}>
       <button
         type="button"
-        onClick={toggle}
+        onClick={() => runToggle(!following)}
         aria-disabled={pending || undefined}
         aria-busy={pending || undefined}
         aria-pressed={following}

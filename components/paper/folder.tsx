@@ -1,10 +1,12 @@
 import Link from "next/link";
-import { formatDate, isSector, sectorLabel, startupHref, type FolderStartup } from "@/lib/startups";
+import { isSector, sectorLabel, startupHref, type FolderStartup } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 import { buttonClass } from "./button";
 import styles from "./folder.module.css";
 import { LogoWash, StartupMark } from "./mark";
 import { RaisingLabel, StageTrack } from "./marks";
+import { RelativeTime } from "./relative-time";
+import { Skeleton } from "./skeleton";
 import { FOCUS, META } from "./tokens";
 
 // The folder (DESIGN.md): a real letter folder lying closed, in paper stock.
@@ -148,7 +150,7 @@ export function StartupFolder({
   const link = href === undefined ? startupHref(startup.slug) : href;
   const name = startup.name.trim() || "Untitled startup";
   const sectors = startup.sectors.filter(isSector).map(sectorLabel);
-  const updated = startup.updated_at ? formatDate(startup.updated_at) : null;
+  const updatedAt = startup.updated_at;
 
   const body = (
     <FolderFrame
@@ -175,16 +177,16 @@ export function StartupFolder({
           {startup.one_liner}
         </span>
       )}
-      {(startup.stage || sectors.length > 0 || updated) && (
+      {(startup.stage || sectors.length > 0 || updatedAt) && (
         <span className="mt-auto block pt-5">
           <span className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-3">
             <StageTrack stage={startup.stage} label="Stage: " />
             {sectors.length > 0 && <span className={META}>{sectors.join(", ")}</span>}
           </span>
           {/* Always its own line, so every folder in a row keeps the same baseline. */}
-          {updated && (
+          {updatedAt && (
             <span className={cn(META, "mt-1.5 block")}>
-              Updated <time dateTime={startup.updated_at ?? undefined}>{updated}</time>
+              <RelativeTime date={updatedAt} prefix="Updated" />
             </span>
           )}
         </span>
@@ -209,17 +211,33 @@ export function StartupFolder({
   );
 }
 
-/** A folder while it loads: the same frame with static rule bars. Decorative; caller announces loading. */
+/** A folder while it loads: the same frame with halftone dot-matrix bars. Decorative; caller announces loading. */
 export function StartupFolderSkeleton({ index = 0, className }: { index?: number; className?: string }) {
   const bar = ["62%", "80%", "54%", "70%", "86%"][wrap(index, 5)];
   return (
     <div aria-hidden="true" className={cn(styles.folder, FRAME_BOX, className)}>
-      <FolderFrame index={index} chars={14} label={<span className="my-[3px] block h-3 rounded-[1px] bg-rule" style={{ width: bar }} />}>
-        <span className="block rounded-paper bg-rule/60" style={{ width: FOLDER_MARK_SIZE, height: FOLDER_MARK_SIZE }} />
-        <span className="mt-4 block">
-          <span className="block h-3 w-full rounded-[1px] bg-rule/80" />
-          <span className="mt-2.5 block h-3 w-4/5 rounded-[1px] bg-rule/80" />
-          <span className="mt-6 block h-3 w-1/3 rounded-[1px] bg-rule/80" />
+      <FolderFrame
+        index={index}
+        chars={14}
+        label={<Skeleton tone="strong" className="my-1 h-3" style={{ width: bar }} />}
+      >
+        <span className="flex items-start justify-between gap-3">
+          <Skeleton
+            radius="paper"
+            tone="strong"
+            style={{ width: FOLDER_MARK_SIZE, height: FOLDER_MARK_SIZE }}
+          />
+        </span>
+        <span className="mt-4 block space-y-2.5">
+          <Skeleton className="h-3.5 w-full" />
+          <Skeleton className="h-3.5 w-4/5" />
+        </span>
+        <span className="mt-auto block pt-5">
+          <span className="flex items-center gap-4 border-t border-rule pt-3">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-3 w-24" />
+          </span>
+          <Skeleton className="mt-2 h-2.5 w-28" />
         </span>
       </FolderFrame>
     </div>

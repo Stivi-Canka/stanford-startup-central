@@ -3,13 +3,14 @@
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
 import { authErrorMessage, emailProblem } from "@/components/auth/auth-errors";
 import { authHref, destinationAfterAuth } from "@/components/auth/landing";
 import { PasswordInput } from "@/components/auth/password-input";
 import { rememberSignUp } from "@/components/auth/pending-sign-up";
 import { AUTH_LINK, AUTH_LINK_BLOCK, authButtonClass, authErrorClass } from "@/components/auth/styles";
+import { Button } from "@/components/paper/button";
 import { Input } from "@/components/paper/field";
 import { LABEL } from "@/components/paper/tokens";
 import { createClient } from "@/lib/supabase/client";
@@ -32,23 +33,28 @@ export function LoginFormFromParams() {
 export function LoginForm({ next = null }: { next?: string | null }) {
   const router = useRouter();
   const errorId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<{ message: string; unconfirmed: boolean; field?: "email" | "password" } | null>(null);
+  const [error, setError] = useState<{
+    message: string;
+    unconfirmed: boolean;
+    retryable: boolean;
+    field?: "email" | "password";
+  } | null>(null);
   const [pending, setPending] = useState(false);
   const destination = destinationAfterAuth(next);
 
-  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function submitLogin(form: HTMLFormElement) {
     if (pending) return;
-    const message = emailProblem(e.currentTarget);
+    const message = emailProblem(form);
     if (message) {
-      setError({ message, field: "email", unconfirmed: false });
+      setError({ message, field: "email", unconfirmed: false, retryable: false });
       return;
     }
     if (!password) {
-      setError({ message: "Enter your password.", field: "password", unconfirmed: false });
-      e.currentTarget.querySelector<HTMLInputElement>('[name="password"]')?.focus();
+      setError({ message: "Enter your password.", field: "password", unconfirmed: false, retryable: false });
+      form.querySelector<HTMLInputElement>('[name="password"]')?.focus();
       return;
     }
     setPending(true);
@@ -58,9 +64,16 @@ export function LoginForm({ next = null }: { next?: string | null }) {
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error) {
+        const unconfirmed = error.code === "email_not_confirmed";
+        const retryable =
+          !unconfirmed &&
+          error.code !== "invalid_credentials" &&
+          error.code !== "user_banned" &&
+          error.code !== "email_provider_disabled";
         setError({
           message: authErrorMessage(error, "Couldn't sign you in. Please try again."),
-          unconfirmed: error.code === "email_not_confirmed",
+          unconfirmed,
+          retryable,
         });
         setPending(false);
         return;
@@ -69,9 +82,18 @@ export function LoginForm({ next = null }: { next?: string | null }) {
       router.replace(destination);
       router.refresh();
     } catch (err: unknown) {
-      setError({ message: authErrorMessage(err as { name?: string }, "Couldn't sign you in. Please try again."), unconfirmed: false });
+      setError({
+        message: authErrorMessage(err as { name?: string }, "Couldn't sign you in. Please try again."),
+        unconfirmed: false,
+        retryable: true,
+      });
       setPending(false);
     }
+  }
+
+  function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    void submitLogin(e.currentTarget);
   }
 
   function resendConfirmation() {
@@ -95,7 +117,7 @@ export function LoginForm({ next = null }: { next?: string | null }) {
       }
     >
       {/* method="post" noValidate: if it's submitted before the page's script runs, nothing lands in the URL. */}
-      <form method="post" noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <form ref={formRef} method="post" noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
         <div>
           <label htmlFor="email" className={cn(LABEL, "mb-1.5 block")}>
             Email
@@ -110,7 +132,20 @@ export function LoginForm({ next = null }: { next?: string | null }) {
             placeholder="you@example.com"
             required
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (error) setError(null);
+            }}
+            onBlur={(e) => {
+              if (e.currentTarget.value.trim() && !e.currentTarget.validity.valid) {
+                setError({
+                  message: "Enter an email address like you@example.com.",
+                  field: "email",
+                  unconfirmed: false,
+                  retryable: false,
+                });
+              }
+            }}
             aria-invalid={emailInvalid ? true : undefined}
             aria-describedby={emailInvalid ? errorId : undefined}
           />
@@ -130,18 +165,33 @@ export function LoginForm({ next = null }: { next?: string | null }) {
             autoComplete="current-password"
             required
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (error) setError(null);
+            }}
             aria-invalid={passwordInvalid ? true : undefined}
             aria-describedby={passwordInvalid ? errorId : undefined}
           />
         </div>
         {/* Empty, it takes no room: the -mt cancels the gap it would add. */}
-        <div aria-live="polite" className={error ? undefined : "-mt-5"}>
-          <p id={errorId} className={authErrorClass(error?.message)}>
-            {error?.message}
-          </p>
+        <div role={error ? "alert" : undefined} aria-live="polite" className={error ? "space-y-2" : "-mt-5"}>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p id={errorId} className={authErrorClass(error?.message)}>
+              {error?.message}
+            </p>
+            {error?.retryable && !pending && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="xs"
+                onClick={() => formRef.current && void submitLogin(formRef.current)}
+              >
+                Retry
+              </Button>
+            )}
+          </div>
           {error?.unconfirmed && (
-            <button type="button" onClick={resendConfirmation} className={cn(AUTH_LINK_BLOCK, "mt-2 text-sm")}>
+            <button type="button" onClick={resendConfirmation} className={cn(AUTH_LINK_BLOCK, "text-sm")}>
               Resend the confirmation email
             </button>
           )}

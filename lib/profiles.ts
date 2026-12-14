@@ -6,6 +6,29 @@
 // never used for authorization: every write checks session ownership (auth.uid()).
 
 import type { Tables } from "@/lib/supabase/database.types";
+import {
+  LINKEDIN_HINT,
+  URL_HINT,
+  URL_MAX,
+  httpsUrlProblem,
+  isHttpsUrl,
+  isLinkedInUrl,
+  linkedInUrlProblem,
+  normalizeHttpsUrl,
+  normalizeLinkedInUrl,
+} from "@/lib/urls";
+
+export {
+  LINKEDIN_HINT,
+  URL_HINT,
+  URL_MAX,
+  httpsUrlProblem,
+  isHttpsUrl,
+  isLinkedInUrl,
+  linkedInUrlProblem,
+  normalizeHttpsUrl,
+  normalizeLinkedInUrl,
+};
 
 export type StudentProfile = Tables<"student_profiles">;
 export type FounderProfile = Tables<"founder_profiles">;
@@ -31,7 +54,6 @@ export const MAJOR_MAX = 120;
 export const FIRM_NAME_MAX = 120;
 export const TITLE_MAX = 120;
 export const FIRM_DESCRIPTION_MAX = 1500;
-export const URL_MAX = 2048;
 
 // ---------------------------------------------------------------------------
 // Student profile option lists (verbatim from brief)
@@ -189,37 +211,6 @@ export function cleanSingleLine(value: string): string {
 /** Normalize CRLF/CR to LF and trim outer whitespace (multi-line fields). */
 export function cleanMultiLine(value: string): string {
   return value.replace(/\r\n?/g, "\n").trim();
-}
-
-const HTTPS_URL = /^https:\/\/[^\s/?#]+\.[^\s/?#]+\S*$/i;
-
-/** Strict HTTPS-only URL validator (matches SQL CHECK constraints). */
-export function isHttpsUrl(value: string): boolean {
-  if (!value || codePointLength(value) > URL_MAX || hasControlCharacters(value)) return false;
-  if (!HTTPS_URL.test(value) || !URL.canParse(value)) return false;
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === "https:" && parsed.hostname.includes(".");
-  } catch {
-    return false;
-  }
-}
-
-/** Raw-string shape the *_linkedin_valid SQL checks apply (no port, userinfo or backslashes). */
-const LINKEDIN_URL = /^https:\/\/([a-z0-9-]+\.)*linkedin\.com\/\S+$/i;
-
-/** Strict HTTPS LinkedIn URL validator (linkedin.com or *.linkedin.com with a path). */
-export function isLinkedInUrl(value: string): boolean {
-  if (!isHttpsUrl(value) || !LINKEDIN_URL.test(value)) return false;
-  try {
-    const parsed = new URL(value);
-    const host = parsed.hostname.toLowerCase();
-    const isLinkedInHost = host === "linkedin.com" || host.endsWith(".linkedin.com");
-    const path = parsed.pathname.replace(/^\/+|\/+$/g, "");
-    return isLinkedInHost && path.length > 0;
-  } catch {
-    return false;
-  }
 }
 
 // ---------------------------------------------------------------------------

@@ -1,10 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { removeLogo, uploadLogo } from "@/app/dashboard/startup/logo/actions";
 import type { ActionState } from "@/components/dashboard/founder/startup-model";
 import { Button } from "@/components/paper/button";
 import { FileUpload, type UploadedFileInfo } from "@/components/paper/file-upload";
+import { useToast } from "@/components/paper/toast";
 import { LOGO_ACCEPT, LOGO_MAX_BYTES, LOGO_TYPES, logoUrl } from "@/lib/logos";
 
 // Logo upload control powered by the shared Paper <FileUpload> component
@@ -19,34 +21,57 @@ const ACCEPTED_LOGO_TYPES = Object.keys(LOGO_TYPES);
 export type LogoMessage = { tone: "error" | "ok"; text: string };
 
 export function useLogoControl() {
+  const router = useRouter();
+  const { toast } = useToast();
   const [uploadState, uploadAction, uploading] = useActionState(uploadLogo, idle);
   const [removeState, removeAction, removing] = useActionState(removeLogo, idle);
   const confirmRef = useRef<HTMLButtonElement>(null);
+  const lastFileRef = useRef<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [selectedMeta, setSelectedMeta] = useState<{ name: string; size: number } | null>(null);
   const [message, setMessage] = useState<LogoMessage | null>(null);
+  const [retryKind, setRetryKind] = useState<"upload" | "remove" | null>(null);
   const [confirming, setConfirming] = useState(false);
 
-  // Sync action responses cleanly (dropping local blob preview once the stored logo updates).
-  const [seen, setSeen] = useState({ uploadState, removeState });
-  if (seen.uploadState !== uploadState || seen.removeState !== removeState) {
-    const answer = seen.uploadState !== uploadState ? uploadState : removeState;
-    if (seen.uploadState !== uploadState) setPreview(null);
-    if (seen.removeState !== removeState && removeState.status === "success") {
+  const lastUploadRef = useRef(uploadState);
+  useEffect(() => {
+    if (lastUploadRef.current === uploadState) return;
+    lastUploadRef.current = uploadState;
+    setPreview(null);
+    if (uploadState.status === "success") {
+      lastFileRef.current = null;
+      setRetryKind(null);
+      const text = uploadState.message ?? "Saved.";
+      setMessage({ tone: "ok", text });
+      toast({ message: text, tone: "ok" });
+      router.refresh();
+    } else if (uploadState.status === "error") {
+      const text = uploadState.message ?? "Couldn't upload your logo. Please try again.";
+      setMessage({ tone: "error", text });
+      setRetryKind(lastFileRef.current ? "upload" : null);
+      toast({ message: text, tone: "danger" });
+    }
+  }, [uploadState, router, toast]);
+
+  const lastRemoveRef = useRef(removeState);
+  useEffect(() => {
+    if (lastRemoveRef.current === removeState) return;
+    lastRemoveRef.current = removeState;
+    if (removeState.status === "success") {
       setSelectedMeta(null);
+      lastFileRef.current = null;
+      setRetryKind(null);
+      const text = removeState.message ?? "Logo removed.";
+      setMessage({ tone: "ok", text });
+      toast({ message: text, tone: "ok" });
+      router.refresh();
+    } else if (removeState.status === "error") {
+      const text = removeState.message ?? "Couldn't remove your logo. Please try again.";
+      setMessage({ tone: "error", text });
+      setRetryKind("remove");
+      toast({ message: text, tone: "danger" });
     }
-    setSeen({ uploadState, removeState });
-    if (answer.status === "error") {
-      const next: LogoMessage = {
-        tone: "error",
-        text: answer.message ?? "Couldn't change your logo. Please try again.",
-      };
-      setMessage(next);
-    } else if (answer.status === "success" && answer.message) {
-      const next: LogoMessage = { tone: "ok", text: answer.message };
-      setMessage(next);
-    }
-  }
+  }, [removeState, router, toast]);
 
   // Release blob preview URLs when replaced or unmounted.
   useEffect(() => {
@@ -61,7 +86,10 @@ export function useLogoControl() {
   const pending = uploading || removing;
 
   function uploadFile(file: File) {
+    if (pending) return;
+    lastFileRef.current = file;
     setMessage(null);
+    setRetryKind(null);
     setConfirming(false);
     setSelectedMeta({ name: file.name, size: file.size });
     setPreview(URL.createObjectURL(file));
@@ -71,11 +99,14 @@ export function useLogoControl() {
   }
 
   function handleReject(reason: string) {
+    lastFileRef.current = null;
+    setRetryKind(null);
     setMessage({ tone: "error", text: reason });
   }
 
   function askRemove() {
     setMessage(null);
+    setRetryKind(null);
     setConfirming(true);
   }
 
@@ -84,14 +115,27 @@ export function useLogoControl() {
   }
 
   function confirmRemove() {
+    if (pending) return;
     setConfirming(false);
+    setMessage(null);
+    setRetryKind(null);
     startTransition(() => removeAction(new FormData()));
+  }
+
+  function retry() {
+    if (pending) return;
+    if (retryKind === "upload" && lastFileRef.current) {
+      uploadFile(lastFileRef.current);
+    } else if (retryKind === "remove") {
+      confirmRemove();
+    }
   }
 
   return {
     preview,
     selectedMeta,
     message,
+    canRetry: message?.tone === "error" && retryKind !== null,
     pending,
     uploading,
     removing,
@@ -102,6 +146,7 @@ export function useLogoControl() {
     askRemove,
     cancelRemove,
     confirmRemove,
+    retry,
   };
 }
 
@@ -127,7 +172,7 @@ export function LogoUploadField({
     ? {
         name: logo.selectedMeta?.name ?? "Startup logo",
         size: logo.selectedMeta?.size ?? null,
-        meta: storedUrl && !logo.preview ? "Uploaded" : null,
+        meta: storedUrl && !logo.preview ? "Saved" : null,
         previewUrl,
       }
     : null;
@@ -153,6 +198,14 @@ export function LogoUploadField({
         replaceLabel="Replace"
         removeLabel="Remove"
       />
+
+      {logo.canRetry && !logo.pending && (
+        <div className="mt-2">
+          <Button type="button" variant="secondary" size="xs" onClick={logo.retry}>
+            Retry
+          </Button>
+        </div>
+      )}
 
       {logo.confirming && (
         <div

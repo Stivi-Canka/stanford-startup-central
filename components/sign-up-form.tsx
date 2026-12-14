@@ -8,10 +8,12 @@ import { AuthCard } from "@/components/auth/auth-card";
 import { authErrorMessage, emailProblem } from "@/components/auth/auth-errors";
 import { authHref, confirmUrl, roleFromParam, safeNextPath } from "@/components/auth/landing";
 import { PasswordInput } from "@/components/auth/password-input";
+import { PasswordStrength } from "@/components/auth/password-strength";
 import { PASSWORD_HINT, PASSWORD_MIN, passwordProblem } from "@/components/auth/passwords";
 import { rememberSignUp } from "@/components/auth/pending-sign-up";
 import { RoleChoice } from "@/components/auth/role-choice";
-import { AUTH_LINK, authButtonClass, authErrorClass } from "@/components/auth/styles";
+import { AUTH_LINK, authButtonClass } from "@/components/auth/styles";
+import { Button } from "@/components/paper/button";
 import { Field, Input } from "@/components/paper/field";
 import type { Role } from "@/lib/profiles";
 import { createClient } from "@/lib/supabase/client";
@@ -34,36 +36,41 @@ export function SignUpFormFromParams() {
 export function SignUpForm({ initialRole = null, next = null }: { initialRole?: Role | null; next?: string | null }) {
   const router = useRouter();
   const errorId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
   const firstRoleRef = useRef<HTMLInputElement>(null);
   const [role, setRole] = useState<Role | null>(initialRole);
   const [roleError, setRoleError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<{ message: string; field: "email" | "password" | null } | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<{ message: string; retryable: boolean } | null>(null);
   const [pending, setPending] = useState(false);
 
-  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function submitSignUp(form: HTMLFormElement) {
     if (pending) return;
-    setError(null);
+    setFormError(null);
 
     if (!role) {
       setRoleError("Choose Student, Founder, or Investor to continue.");
       firstRoleRef.current?.focus();
       return;
     }
-    const message = emailProblem(e.currentTarget);
-    if (message) {
-      setError({ message, field: "email" });
+    const emailMsg = emailProblem(form);
+    if (emailMsg) {
+      setEmailError(emailMsg);
       return;
     }
     const problem = passwordProblem(password);
     if (problem) {
-      e.currentTarget.querySelector<HTMLInputElement>('[name="password"]')?.focus();
-      setError({ message: problem.message, field: "password" });
+      form.querySelector<HTMLInputElement>('[name="password"]')?.focus();
+      setPasswordError(problem.message);
       return;
     }
 
+    setRoleError(null);
+    setEmailError(null);
+    setPasswordError(null);
     setPending(true);
     const destination = safeNextPath(next) ?? "/onboarding";
     const address = email.trim();
@@ -79,8 +86,17 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
         },
       });
       if (error) {
-        const field = error.code === "weak_password" ? "password" : error.code?.startsWith("email_") ? "email" : null;
-        setError({ message: authErrorMessage(error, "Couldn't create your account. Please try again."), field });
+        const message = authErrorMessage(error, "Couldn't create your account. Please try again.");
+        if (error.code === "weak_password") {
+          setPasswordError(message);
+          form.querySelector<HTMLInputElement>('[name="password"]')?.focus();
+        } else if (error.code?.startsWith("email_")) {
+          setEmailError(message);
+          form.querySelector<HTMLInputElement>('[name="email"]')?.focus();
+        } else {
+          const retryable = error.code !== "user_already_exists" && error.code !== "signup_disabled";
+          setFormError({ message, retryable });
+        }
         setPending(false);
         return;
       }
@@ -93,12 +109,18 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
       rememberSignUp({ email: address, next: destination });
       router.push("/auth/sign-up-success");
     } catch (err: unknown) {
-      setError({ message: authErrorMessage(err as { name?: string }, "Couldn't create your account. Please try again."), field: null });
+      setFormError({
+        message: authErrorMessage(err as { name?: string }, "Couldn't create your account. Please try again."),
+        retryable: true,
+      });
       setPending(false);
     }
   }
 
-  const generalError = error?.field === null ? error.message : null;
+  function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    void submitSignUp(e.currentTarget);
+  }
 
   return (
     <AuthCard
@@ -112,18 +134,19 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
         </p>
       }
     >
-      <form method="post" noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <form ref={formRef} method="post" noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
         <RoleChoice
           legend="I'm joining as"
           value={role}
           onChange={(chosen) => {
             setRole(chosen);
             setRoleError(null);
+            setFormError(null);
           }}
           error={roleError}
           firstInputRef={firstRoleRef}
         />
-        <Field id="email" label="Email" error={error?.field === "email" ? error.message : null}>
+        <Field id="email" label="Email" error={emailError}>
           {(control) => (
             <Input
               {...control}
@@ -137,30 +160,58 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
-                if (error?.field === "email") setError(null);
+                setEmailError(null);
+                setFormError(null);
+              }}
+              onBlur={(e) => {
+                if (e.currentTarget.value.trim() && !e.currentTarget.validity.valid) {
+                  setEmailError("Enter an email address like you@example.com.");
+                }
               }}
             />
           )}
         </Field>
-        <Field id="password" label="Password" hint={PASSWORD_HINT} error={error?.field === "password" ? error.message : null}>
-          {(control) => (
-            <PasswordInput
-              {...control}
-              name="password"
-              autoComplete="new-password"
-              required
-              minLength={PASSWORD_MIN}
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                if (error?.field === "password") setError(null);
-              }}
-            />
-          )}
-        </Field>
-        <p id={errorId} aria-live="polite" className={authErrorClass(generalError)}>
-          {generalError}
-        </p>
+        <div>
+          <Field id="password" label="Password" hint={PASSWORD_HINT} error={passwordError}>
+            {(control) => (
+              <PasswordInput
+                {...control}
+                name="password"
+                autoComplete="new-password"
+                required
+                minLength={PASSWORD_MIN}
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setPasswordError(null);
+                  setFormError(null);
+                }}
+                onBlur={() => {
+                  if (password.length > 0) {
+                    const problem = passwordProblem(password);
+                    if (problem) setPasswordError(problem.message);
+                  }
+                }}
+              />
+            )}
+          </Field>
+          <PasswordStrength password={password} className="mt-2" />
+        </div>
+        {formError && (
+          <div id={errorId} role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p className="text-sm leading-5 text-danger">{formError.message}</p>
+            {formError.retryable && !pending && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="xs"
+                onClick={() => formRef.current && void submitSignUp(formRef.current)}
+              >
+                Retry
+              </Button>
+            )}
+          </div>
+        )}
         <div className="flex flex-col gap-3">
           <button
             type="submit"

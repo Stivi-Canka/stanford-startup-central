@@ -5,11 +5,11 @@ import { useEffect, useRef } from "react";
 import type { FounderRow, FounderRowErrors } from "@/components/dashboard/founder/startup-model";
 import { Button } from "@/components/paper/button";
 import { Input } from "@/components/paper/field";
+import { describedBy } from "@/components/paper/form";
 import { Select } from "@/components/paper/select";
 import { META } from "@/components/paper/tokens";
-import { FOUNDER_AFFILIATIONS, FOUNDER_ROLES, MAX_FOUNDERS } from "@/lib/startups";
+import { FOUNDER_AFFILIATIONS, FOUNDER_ROLES, MAX_FOUNDERS, URL_HINT } from "@/lib/startups";
 import { cn } from "@/lib/utils";
-import { describedBy } from "@/components/paper/form";
 import { InlineError } from "./inline";
 
 // The record's Founders section: structured M2 founder entries (name, role,
@@ -21,6 +21,7 @@ export type KeyedFounder = FounderRow & { key: number };
 export function FoundersField({
   rows,
   onChange,
+  onRowBlur,
   nextKey,
   rowErrors,
   error,
@@ -28,6 +29,8 @@ export function FoundersField({
 }: {
   rows: KeyedFounder[];
   onChange: (rows: KeyedFounder[]) => void;
+  /** Called when a founder input blurs so the editor can normalize/validate inline. */
+  onRowBlur?: (index: number, field: keyof FounderRow) => void;
   /** A fresh key for a new row. */
   nextKey: () => number;
   rowErrors?: FounderRowErrors;
@@ -80,14 +83,12 @@ export function FoundersField({
             const roleId = `${idPrefix}-founder-${row.key}-role`;
             const affiliationId = `${idPrefix}-founder-${row.key}-affiliation`;
             const linkedinId = `${idPrefix}-founder-${row.key}-linkedin`;
+            const linkedinHintId = `${linkedinId}-hint`;
             const programId = `${idPrefix}-founder-${row.key}-program`;
             const rowError = rowErrors?.[i];
 
             return (
-              <li
-                key={row.key}
-                className="rounded-paper border border-rule bg-paper-board/60 p-4"
-              >
+              <li key={row.key} className="rounded-paper border border-rule bg-paper-board/60 p-4">
                 <div className="flex items-start gap-2">
                   <div className="min-w-0 flex-1 space-y-3">
                     <div className="grid gap-3 sm:grid-cols-2">
@@ -101,6 +102,7 @@ export function FoundersField({
                           name="founder_name"
                           value={row.name}
                           onChange={(e) => update(i, { name: e.target.value })}
+                          onBlur={() => onRowBlur?.(i, "name")}
                           placeholder="Full name"
                           autoComplete="off"
                           state={rowError?.name ? "error" : undefined}
@@ -144,14 +146,22 @@ export function FoundersField({
                           name="founder_linkedin"
                           type="url"
                           inputMode="url"
+                          spellCheck={false}
                           value={row.linkedin}
                           onChange={(e) => update(i, { linkedin: e.target.value })}
-                          placeholder="https://linkedin.com/in/…"
+                          onBlur={() => onRowBlur?.(i, "linkedin")}
+                          placeholder="linkedin.com/in/…"
                           autoComplete="off"
                           state={rowError?.linkedin ? "error" : undefined}
-                          aria-describedby={rowError?.linkedin ? `${linkedinId}-error` : undefined}
+                          aria-describedby={rowError?.linkedin ? `${linkedinId}-error` : linkedinHintId}
                         />
-                        <InlineError id={`${linkedinId}-error`}>{rowError?.linkedin}</InlineError>
+                        {rowError?.linkedin ? (
+                          <InlineError id={`${linkedinId}-error`}>{rowError.linkedin}</InlineError>
+                        ) : (
+                          <p id={linkedinHintId} className={cn(META, "mt-1")}>
+                            {URL_HINT}
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -165,6 +175,7 @@ export function FoundersField({
                           name="founder_program"
                           value={row.program}
                           onChange={(e) => update(i, { program: e.target.value })}
+                          onBlur={() => onRowBlur?.(i, "program")}
                           placeholder="e.g. MBA '26"
                           autoComplete="off"
                           state={rowError?.program ? "error" : undefined}

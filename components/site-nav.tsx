@@ -59,7 +59,7 @@ function HeaderActions() {
 export function SiteNav({ home = false }: { home?: boolean }) {
   return (
     <ViewTransition name="site-header" share="auto" default="none">
-      <header className={cn("z-30", home ? "fixed inset-x-0 top-0" : "relative")}>
+      <header data-site-nav="" className={cn("z-30 print:hidden", home ? "fixed inset-x-0 top-0" : "relative")}>
         <SkipLink />
         <nav aria-label="Main" className={HEADER_ROW}>
           <SiteName variant="scene" />

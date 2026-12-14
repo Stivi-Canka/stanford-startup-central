@@ -166,7 +166,7 @@ export function Hero({
           {sign && (
             <button
               type="button"
-              aria-label="About this site"
+              aria-label="About"
               aria-haspopup="dialog"
               aria-expanded={open}
               aria-controls={dialogId}
@@ -178,18 +178,18 @@ export function Hero({
                 height: Math.max(MIN_HIT, sign.height),
               }}
               className={cn(
-                "group absolute z-10 rounded-sm transition-colors duration-200",
-                "hover:bg-[#e8c062]/[0.06] hover:[outline-style:solid] hover:outline-1 hover:outline-offset-2 hover:outline-[#e8c062]/40",
+                "group absolute z-10 cursor-pointer rounded-paper border border-[#e8c062]/30 bg-[#e8c062]/[0.04] shadow-[0_0_16px_rgb(232_192_98/0.16)] transition-[background-color,border-color,box-shadow] duration-200 ease-paper motion-reduce:transition-none",
+                "hover:border-[#e8c062]/75 hover:bg-[#e8c062]/[0.10] hover:shadow-[0_0_20px_rgb(232_192_98/0.28)]",
                 FOCUS_SCENE,
               )}
             >
               {drawsOwnSign && <SignMark variant="sign" className="h-full w-full" />}
-              {/* A small caption on hover and keyboard focus, so the sign reads as a control. */}
+              {/* A crisp label on hover and keyboard focus, so the sign reads as a control. */}
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-full left-1/2 mb-3 -translate-x-1/2 whitespace-nowrap rounded-[2px] bg-paper-sheet px-2 py-1 text-xs font-semibold text-ink opacity-0 shadow-scene transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+                className="pointer-events-none absolute bottom-full left-1/2 mb-2.5 -translate-x-1/2 whitespace-nowrap rounded-paper border border-rule-strong bg-paper-sheet px-2 py-0.5 font-mono text-xs font-medium leading-4 text-ink opacity-0 shadow-scene transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
               >
-                About this site
+                About
               </span>
             </button>
           )}

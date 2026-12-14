@@ -73,7 +73,7 @@ export async function setRole(_prev: AccountFormState, formData: FormData): Prom
   const error = await saveProfile(viewer.id, { role });
   if (error) {
     console.error("Saving account type failed:", error.code, error.message);
-    return { status: "error", field: "role", message: "Couldn't save your account type. Please try again." };
+    return { status: "error", message: "Couldn't save your account type. Please try again." };
   }
 
   const onboarded = await hasProfileForRole(viewer.id, role);
@@ -92,7 +92,7 @@ export async function updateAccountType(_prev: AccountFormState, formData: FormD
   const error = await saveProfile(viewer.id, { role });
   if (error) {
     console.error("Saving account type failed:", error.code, error.message);
-    return { status: "error", field: "role", message: "Couldn't save your account type. Please try again." };
+    return { status: "error", message: "Couldn't save your account type. Please try again." };
   }
 
   const needsOnboarding = !(await hasProfileForRole(viewer.id, role));
@@ -128,10 +128,10 @@ export async function updateDisplayName(_prev: AccountFormState, formData: FormD
   const error = await saveProfile(viewer.id, { display_name: value === "" ? null : value });
   if (error) {
     console.error("Saving display name failed:", error.code, error.message);
-    return { status: "error", field: "displayName", value, message: "Couldn't save your display name. Please try again." };
+    return { status: "error", value, message: "Couldn't save your display name. Please try again." };
   }
 
-  revalidatePath("/dashboard", "layout");
+  revalidatePath("/", "layout");
   return { status: "ok", value, message: value ? "Saved." : "Display name removed." };
 }
 

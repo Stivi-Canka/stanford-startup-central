@@ -1,13 +1,15 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { useActionState, useId, useTransition } from "react";
+import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
 import { setNewPassword, type AccountFormState } from "@/app/actions/account";
 import { PasswordInput } from "@/components/auth/password-input";
-import { PASSWORD_HINT, PASSWORD_MIN } from "@/components/auth/passwords";
-import { AUTH_HINT, authButtonClass, authErrorClass } from "@/components/auth/styles";
-import { LABEL } from "@/components/paper/tokens";
-import { cn } from "@/lib/utils";
+import { PasswordStrength } from "@/components/auth/password-strength";
+import { PASSWORD_HINT, PASSWORD_MIN, passwordProblem } from "@/components/auth/passwords";
+import { authButtonClass } from "@/components/auth/styles";
+import { Button } from "@/components/paper/button";
+import { Field } from "@/components/paper/field";
+import { useFocusFirstError } from "@/components/paper/form";
 
 const INITIAL: AccountFormState = { status: "idle" };
 
@@ -19,58 +21,142 @@ const INITIAL: AccountFormState = { status: "idle" };
 export function UpdatePasswordForm() {
   const [state, formAction, pending] = useActionState(setNewPassword, INITIAL);
   const [, startTransition] = useTransition();
-  const hintId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
   const errorId = useId();
-  const error = state.status === "error" ? state.message : null;
-  const passwordInvalid = error && state.field !== "confirm";
-  const confirmInvalid = error && state.field !== "password";
+
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const lastStateRef = useRef(state);
+  useEffect(() => {
+    if (lastStateRef.current === state) return;
+    lastStateRef.current = state;
+    if (state.status === "error") {
+      const msg = state.message ?? "Couldn't change your password. Please try again.";
+      if (state.field === "password") {
+        setPasswordError(msg);
+        setConfirmError(null);
+        setFormError(null);
+      } else if (state.field === "confirm") {
+        setConfirmError(msg);
+        setPasswordError(null);
+        setFormError(null);
+      } else {
+        setPasswordError(null);
+        setConfirmError(null);
+        setFormError(msg);
+      }
+    }
+  }, [state]);
+
+  useFocusFirstError(formRef, state);
+
+  function submitForm(form: HTMLFormElement) {
+    if (pending) return;
+    const problem = passwordProblem(password, confirm);
+    if (problem) {
+      setFormError(null);
+      if (problem.field === "password") {
+        setPasswordError(problem.message);
+        setConfirmError(null);
+        form.querySelector<HTMLInputElement>('[name="password"]')?.focus();
+      } else {
+        setPasswordError(null);
+        setConfirmError(problem.message);
+        form.querySelector<HTMLInputElement>('[name="confirm"]')?.focus();
+      }
+      return;
+    }
+
+    setPasswordError(null);
+    setConfirmError(null);
+    setFormError(null);
+    const data = new FormData(form);
+    startTransition(() => formAction(data));
+  }
 
   // With JavaScript, submit in a transition so a failed attempt keeps what was
   // typed (a plain form action resets the fields). Without it, the form posts.
   function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    // The button stays focusable while saving (aria-disabled), so ignore repeats.
-    if (pending) return;
-    const data = new FormData(e.currentTarget);
-    startTransition(() => formAction(data));
+    submitForm(e.currentTarget);
   }
 
   return (
-    <form noValidate action={formAction} onSubmit={handleSubmit} className="flex flex-col gap-5">
+    <form ref={formRef} noValidate action={formAction} onSubmit={handleSubmit} className="flex flex-col gap-5">
       <div>
-        <label htmlFor="password" className={cn(LABEL, "mb-1.5 block")}>
-          New password
-        </label>
-        <PasswordInput
-          id="password"
-          name="password"
-          autoComplete="new-password"
-          required
-          minLength={PASSWORD_MIN}
-          aria-invalid={passwordInvalid ? true : undefined}
-          aria-describedby={passwordInvalid ? `${hintId} ${errorId}` : hintId}
-        />
-        <p id={hintId} className={cn(AUTH_HINT, "mt-1.5")}>
-          {PASSWORD_HINT}
-        </p>
+        <Field id="password" label="New password" hint={PASSWORD_HINT} error={passwordError}>
+          {(control) => (
+            <PasswordInput
+              {...control}
+              name="password"
+              autoComplete="new-password"
+              required
+              minLength={PASSWORD_MIN}
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setPasswordError(null);
+                setFormError(null);
+                if (confirmError && e.target.value === confirm) setConfirmError(null);
+              }}
+              onBlur={() => {
+                if (password.length > 0) {
+                  const problem = passwordProblem(password);
+                  if (problem) setPasswordError(problem.message);
+                }
+                if (confirm.length > 0 && confirm !== password) {
+                  setConfirmError("The two passwords don't match. Type the same password in both fields.");
+                }
+              }}
+            />
+          )}
+        </Field>
+        <PasswordStrength password={password} className="mt-2" />
       </div>
-      <div>
-        <label htmlFor="confirm" className={cn(LABEL, "mb-1.5 block")}>
-          Confirm new password
-        </label>
-        <PasswordInput
-          id="confirm"
-          name="confirm"
-          autoComplete="new-password"
-          required
-          minLength={PASSWORD_MIN}
-          aria-invalid={confirmInvalid ? true : undefined}
-          aria-describedby={confirmInvalid ? errorId : undefined}
-        />
-      </div>
-      <p id={errorId} aria-live="polite" className={authErrorClass(error)}>
-        {error}
-      </p>
+
+      <Field id="confirm" label="Confirm new password" error={confirmError}>
+        {(control) => (
+          <PasswordInput
+            {...control}
+            name="confirm"
+            autoComplete="new-password"
+            required
+            minLength={PASSWORD_MIN}
+            value={confirm}
+            onChange={(e) => {
+              setConfirm(e.target.value);
+              setConfirmError(null);
+              setFormError(null);
+            }}
+            onBlur={() => {
+              if (confirm.length > 0 && confirm !== password) {
+                setConfirmError("The two passwords don't match. Type the same password in both fields.");
+              }
+            }}
+          />
+        )}
+      </Field>
+
+      {formError && (
+        <div id={errorId} role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="text-sm leading-5 text-danger">{formError}</p>
+          {!pending && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="xs"
+              onClick={() => formRef.current && submitForm(formRef.current)}
+            >
+              Retry
+            </Button>
+          )}
+        </div>
+      )}
+
       <button
         type="submit"
         className={authButtonClass()}

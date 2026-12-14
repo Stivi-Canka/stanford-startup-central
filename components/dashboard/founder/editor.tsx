@@ -1,14 +1,23 @@
 "use client";
 
+import { Check } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useId, useOptimistic, useRef, useState } from "react";
 import { createStartup, setVisibility, updateStartup } from "@/app/dashboard/startup/actions";
 import {
   EMPTY_STARTUP_VALUES,
+  basicsErrors,
   folderDraft,
   oneLine,
+  validateFoundedYear,
+  validateStartup,
+  validateTeamSize,
   valuesFromStartup,
   type ActionState,
+  type FounderRow,
+  type FounderRowErrors,
+  type StartupErrors,
   type StartupField,
   type StartupFormState,
   type StartupValues,
@@ -19,6 +28,7 @@ import { ChipGroup } from "@/components/paper/chips";
 import { DOSSIER_MARK_SIZE } from "@/components/paper/dossier";
 import { CharCount, Field, Textarea } from "@/components/paper/field";
 import { StartupFolder } from "@/components/paper/folder";
+import { describedBy, useFocusFirstError } from "@/components/paper/form";
 import { StartupMark } from "@/components/paper/mark";
 import {
   Menu,
@@ -29,26 +39,36 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@/components/paper/menu";
+import { RelativeTime } from "@/components/paper/relative-time";
 import { useToast } from "@/components/paper/toast";
 import { Switch } from "@/components/paper/toggle";
 import { H1, LABEL, LEDE, LINK, META, TOUCH_LINK } from "@/components/paper/tokens";
+import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import {
   DESCRIPTION_MAX_WORDS,
+  FOUNDER_NAME_MAX,
+  FOUNDER_PROGRAM_MAX,
+  LOCATION_MAX,
   LOOKING_FOR_DISPLAY_OPTIONS,
   MAX_SECTORS,
   ONE_LINER_MAX,
   SECTORS,
   STAGES,
+  URL_HINT,
   charLength,
   countWords,
-  formatAdded,
+  httpsUrlProblem,
+  isHttpsUrl,
+  isLinkedInUrl,
+  linkedInUrlProblem,
+  normalizeHttpsUrl,
+  normalizeLinkedInUrl,
   startupHref,
   type Sector,
   type Startup,
 } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 import { DeleteStartup } from "./delete-startup";
-import { describedBy, submitWithoutReset, useFocusFirstError } from "@/components/paper/form";
 import { FoundersField, type KeyedFounder } from "./founders-field";
 import { EditRow, GrowingLine, INLINE, INLINE_NUMBER, INLINE_VALUE, InlineError } from "./inline";
 import { LogoUploadField, useLogoControl } from "./logo-control";
@@ -146,11 +166,12 @@ export function FounderEditor({
   /** null: no startup yet (create mode). */
   startup: EditorStartup | null;
   updatesTotal: number;
-  /** The latest founding year accepted, for the placeholder. */
+  /** The latest founding year accepted (current year), for validation and placeholder. */
   maxYear: number;
   /** Server-rendered ProfileCard placed at the top of the 4-col aside. */
   profileCard: React.ReactNode;
 }) {
+  const router = useRouter();
   const { toast } = useToast();
   const creating = startup === null;
   const ids = useId();
@@ -164,37 +185,65 @@ export function FounderEditor({
   const nextKey = () => keys.current++;
   const values = toValues(draft);
   const dirty = snapshot(values) !== snapshot(baseline);
-  // Fields edited since the last save answer: their stale errors are hidden.
+
+  // Client-side blur/submit validation + server-error tracking, cleared immediately on edit.
   const [edited, setEdited] = useState<ReadonlySet<string>>(() => new Set());
+  const [clientErrors, setClientErrors] = useState<StartupErrors>({});
+  const [clientRowErrors, setClientRowErrors] = useState<FounderRowErrors>({});
+  const [clientFormError, setClientFormError] = useState<string | null>(null);
+  const [serverErrorsShown, setServerErrorsShown] = useState(true);
+  const [note, setNote] = useState<{ text: string } | null>(null);
+
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }));
+    setNote(null);
+    setClientFormError(null);
     setEdited((prev) => (prev.has(key as string) ? prev : new Set(prev).add(key as string)));
+    setClientErrors((prev) => {
+      if (!(key in prev)) return prev;
+      const next = { ...prev };
+      delete next[key as StartupField];
+      return next;
+    });
+    if (key === "founders") {
+      setClientRowErrors({});
+    }
   };
 
   const [state, formAction, pending] = useActionState(creating ? createStartup : updateStartup, idleStartup);
   const submitted = useRef<string | null>(null);
-  const [errorsShown, setErrorsShown] = useState(true);
-  const [note, setNote] = useState<{ text: string } | null>(null);
+  const valuesRef = useRef(values);
+  valuesRef.current = values;
   useFocusFirstError(formRef, state);
 
-  // A new answer from the save: saved values become the baseline (as the
-  // server tidied them), and the bar says "Saved" for 3 seconds.
-  const [seen, setSeen] = useState(state);
-  if (seen !== state) {
-    setSeen(state);
-    setErrorsShown(true);
+  // Sync server save answers cleanly in an effect (never call toast/router in render).
+  const lastStateRef = useRef(state);
+  useEffect(() => {
+    if (lastStateRef.current === state) return;
+    lastStateRef.current = state;
     setEdited(new Set());
+    setClientErrors({});
+    setClientRowErrors({});
+    setClientFormError(null);
+
     if (state.status === "saved" && state.values) {
       const saved = tidy(state.values);
       setBaseline(saved);
-      // Only take the tidied values if nothing was typed while it saved.
-      if (submitted.current === snapshot(values)) {
+      setServerErrorsShown(false);
+      // Only adopt server-normalized values into draft if nothing changed mid-flight.
+      if (submitted.current === snapshot(valuesRef.current)) {
         setDraft(withKeys(saved, keys.current));
         keys.current += saved.founders.length;
       }
       setNote({ text: "Saved" });
+      toast({ message: "Changes saved.", tone: "ok" });
+      router.refresh();
+    } else if (state.status === "error") {
+      setNote(null);
+      setServerErrorsShown(true);
+      toast({ message: state.message ?? "Couldn't save your changes. Please try again.", tone: "danger" });
     }
-  }
+  }, [state, router, toast]);
 
   // Just created (createStartup redirects to /dashboard?created=1): say so once.
   useEffect(() => {
@@ -204,12 +253,6 @@ export function FounderEditor({
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
     if (!creating) toast({ message: "Startup created.", tone: "ok" });
   }, [creating, toast]);
-
-  useEffect(() => {
-    if (!note) return;
-    const timer = window.setTimeout(() => setNote(null), 3000);
-    return () => window.clearTimeout(timer);
-  }, [note]);
 
   // Arriving from a checklist link (/dashboard#logo etc.): the editor streams in
   // after the browser's own hash scroll, so scroll to the field and focus it here.
@@ -227,39 +270,194 @@ export function FounderEditor({
 
   // Leaving the page with unsaved changes asks first.
   const guard = creating ? snapshot(values) !== snapshot(EMPTY_STARTUP_VALUES) : dirty;
-  useEffect(() => {
-    if (!guard) return;
-    const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [guard]);
+  useUnsavedChangesWarning(guard);
 
   function discard() {
     setDraft(withKeys(baseline, keys.current));
     keys.current += baseline.founders.length;
-    setErrorsShown(false);
+    setServerErrorsShown(false);
+    setClientErrors({});
+    setClientRowErrors({});
+    setClientFormError(null);
+    setNote(null);
+    setEdited(new Set());
   }
 
-  const showErrors = state.status === "error" && errorsShown;
-  const errors: Partial<Record<StartupField, string>> = Object.fromEntries(
-    Object.entries(showErrors ? (state.errors ?? {}) : {}).filter(([field]) => !edited.has(field)),
+  function handleUrlBlur(field: "website" | "demo_url") {
+    const raw = draft[field];
+    const normalized = normalizeHttpsUrl(raw);
+    if (normalized !== raw && (normalized === "" || isHttpsUrl(normalized))) {
+      setDraft((d) => ({ ...d, [field]: normalized }));
+    }
+    const problem = httpsUrlProblem(normalized, field === "demo_url" ? "demo link" : "website address");
+    setClientErrors((prev) => {
+      if (problem) return { ...prev, [field]: problem };
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
+
+  function handleFounderBlur(index: number, field: keyof FounderRow) {
+    const row = draft.founders[index];
+    if (!row) return;
+    let problem: string | undefined;
+
+    if (field === "linkedin") {
+      const normalized = normalizeLinkedInUrl(row.linkedin);
+      if (normalized !== row.linkedin && (normalized === "" || isLinkedInUrl(normalized))) {
+        setDraft((d) => ({
+          ...d,
+          founders: d.founders.map((item, i) => (i === index ? { ...item, linkedin: normalized } : item)),
+        }));
+      }
+      problem = linkedInUrlProblem(normalized) ?? undefined;
+    } else if (field === "name") {
+      const cleaned = oneLine(row.name);
+      if (cleaned && charLength(cleaned) > FOUNDER_NAME_MAX) {
+        problem = `Keep the name to ${FOUNDER_NAME_MAX} characters or fewer.`;
+      }
+    } else if (field === "program") {
+      const cleaned = oneLine(row.program);
+      if (cleaned && charLength(cleaned) > FOUNDER_PROGRAM_MAX) {
+        problem = `Keep this to ${FOUNDER_PROGRAM_MAX} characters or fewer.`;
+      }
+    }
+
+    setClientRowErrors((prev) => {
+      const existing = prev[index] ?? {};
+      if (problem) {
+        return { ...prev, [index]: { ...existing, [field]: problem } };
+      }
+      if (!existing[field]) return prev;
+      const nextRow = { ...existing };
+      delete nextRow[field];
+      const next = { ...prev };
+      if (Object.keys(nextRow).length === 0) delete next[index];
+      else next[index] = nextRow;
+      return next;
+    });
+  }
+
+  function submitEditor() {
+    if (pending) return;
+
+    // Normalize valid URLs in the draft right before validation & submit.
+    const nextDraft: Draft = {
+      ...draft,
+      website: (() => {
+        const n = normalizeHttpsUrl(draft.website);
+        return n === "" || isHttpsUrl(n) ? n : draft.website;
+      })(),
+      demo_url: (() => {
+        const n = normalizeHttpsUrl(draft.demo_url);
+        return n === "" || isHttpsUrl(n) ? n : draft.demo_url;
+      })(),
+      founders: draft.founders.map((row) => {
+        const n = normalizeLinkedInUrl(row.linkedin);
+        return n === "" || isLinkedInUrl(n) ? { ...row, linkedin: n } : row;
+      }),
+    };
+    const nextValues = toValues(nextDraft);
+    if (snapshot(nextValues) !== snapshot(values)) {
+      setDraft(nextDraft);
+    }
+
+    const validation = validateStartup(nextValues, maxYear);
+    if (!validation.ok) {
+      setNote(null);
+      setClientErrors(validation.errors);
+      setClientRowErrors(validation.rowErrors);
+      setClientFormError("Some fields need a fix. Check the messages next to them.");
+      requestAnimationFrame(() => {
+        formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']:enabled")?.focus();
+      });
+      return;
+    }
+
+    setClientErrors({});
+    setClientRowErrors({});
+    setClientFormError(null);
+    setNote(null);
+    submitted.current = snapshot(nextValues);
+
+    const formData = new FormData();
+    formData.set("name", validation.values.name);
+    formData.set("one_liner", validation.values.one_liner);
+    formData.set("description", validation.values.description);
+    formData.set("website", validation.values.website);
+    formData.set("demo_url", validation.values.demo_url);
+    formData.set("stage", validation.values.stage);
+    validation.values.sectors.forEach((s) => formData.append("sectors", s));
+    formData.set("looking_for_present", "1");
+    validation.values.looking_for.forEach((l) => formData.append("looking_for", l));
+    formData.set("location", validation.values.location);
+    formData.set("founded_year", validation.values.founded_year);
+    formData.set("team_size", validation.values.team_size);
+    formData.set("raising", validation.values.raising);
+    if (creating) formData.set("listed", listed ? "listed" : "unlisted");
+    validation.values.founders.forEach((f) => {
+      formData.append("founder_name", f.name);
+      formData.append("founder_role", f.role);
+      formData.append("founder_affiliation", f.affiliation);
+      formData.append("founder_linkedin", f.linkedin);
+      formData.append("founder_program", f.program);
+    });
+
+    startTransition(() => formAction(formData));
+  }
+
+  const showServerErrors = state.status === "error" && serverErrorsShown;
+  const serverFieldErrors: StartupErrors = Object.fromEntries(
+    Object.entries(showServerErrors ? (state.errors ?? {}) : {}).filter(([field]) => !edited.has(field)),
   );
-  const rowErrors = showErrors && !edited.has("founders") ? state.rowErrors : undefined;
-  const formError = showErrors ? (state.message ?? "Couldn't save your changes. Please try again.") : null;
+  const errors: StartupErrors = { ...serverFieldErrors, ...clientErrors };
+  const serverRowErrors = showServerErrors && !edited.has("founders") ? state.rowErrors : undefined;
+  const rowErrors: FounderRowErrors | undefined =
+    Object.keys(clientRowErrors).length > 0 ? { ...serverRowErrors, ...clientRowErrors } : serverRowErrors;
+
+  const hasFieldOrRowErrors = Object.keys(errors).length > 0 || (rowErrors && Object.keys(rowErrors).length > 0);
+  const serverFormError =
+    showServerErrors && edited.size === 0 ? (state.message ?? "Couldn't save your changes. Please try again.") : null;
+  const formError = clientFormError ?? serverFormError;
+  const canRetrySave = Boolean(serverFormError && !hasFieldOrRowErrors && !pending);
+
   const err = (field: StartupField) => (errors[field] ? `${ids}-${field}-error` : undefined);
   const invalid = (field: StartupField) => (errors[field] ? true : undefined);
 
-  // Listed: saves at once (setVisibility), shown optimistically.
+  // Listed: saves at once (setVisibility), shown optimistically with Saving / Saved / error + Retry + toast.
   const [visibilityState, visibilityAction, visibilityPending] = useActionState(setVisibility, idle);
   const [listedSaved, setListedShown] = useOptimistic(startup?.listed ?? true);
   const [listedNew, setListedNew] = useState(true);
   const listed = creating ? listedNew : listedSaved;
+  const lastVisibilityChoiceRef = useRef<boolean | null>(null);
+  const [visibilityFeedback, setVisibilityFeedback] = useState<{ kind: "saved" | "error"; text: string } | null>(null);
+
+  const lastVisibilityStateRef = useRef(visibilityState);
+  useEffect(() => {
+    if (lastVisibilityStateRef.current === visibilityState) return;
+    lastVisibilityStateRef.current = visibilityState;
+    if (visibilityState.status === "success") {
+      const text = visibilityState.message ?? "Saved";
+      setVisibilityFeedback({ kind: "saved", text });
+      toast({ message: text, tone: "ok" });
+      router.refresh();
+    } else if (visibilityState.status === "error") {
+      const text = visibilityState.message ?? "Couldn't save the visibility. Please try again.";
+      setVisibilityFeedback({ kind: "error", text });
+      toast({ message: text, tone: "danger" });
+    }
+  }, [visibilityState, router, toast]);
 
   function toggleListed(next: boolean) {
     if (creating) {
       setListedNew(next);
       return;
     }
+    if (visibilityPending) return;
+    lastVisibilityChoiceRef.current = next;
+    setVisibilityFeedback(null);
     startTransition(() => {
       setListedShown(next);
       const formData = new FormData();
@@ -286,8 +484,8 @@ export function FounderEditor({
   }
   const team = draft.team_size.trim();
 
-  const barShown = creating || dirty || pending || note !== null || formError !== null;
-  const barText = dirty ? "Unsaved changes" : creating ? "Name and one-liner are required" : "";
+  const showSavedNote = !dirty && !pending && !formError && note !== null;
+  const barShown = creating || dirty || pending || showSavedNote || formError !== null;
 
   return (
     <DashboardWorkspace
@@ -310,8 +508,8 @@ export function FounderEditor({
               ref={formRef}
               action={formAction}
               onSubmit={(event) => {
-                submitted.current = snapshot(values);
-                submitWithoutReset(formAction)(event);
+                event.preventDefault();
+                submitEditor();
               }}
               noValidate
               aria-busy={pending || undefined}
@@ -335,6 +533,12 @@ export function FounderEditor({
                     aria-label="Name"
                     value={draft.name}
                     onChange={(e) => set("name", e.target.value)}
+                    onBlur={() => {
+                      const errMap = basicsErrors(draft.name, "placeholder");
+                      if ((!creating || draft.name.trim()) && errMap.name) {
+                        setClientErrors((prev) => ({ ...prev, name: errMap.name }));
+                      }
+                    }}
                     placeholder="Your startup's name"
                     autoComplete="off"
                     aria-invalid={invalid("name")}
@@ -348,6 +552,12 @@ export function FounderEditor({
                     aria-label="One-liner"
                     value={draft.one_liner}
                     onChange={(e) => set("one_liner", e.target.value)}
+                    onBlur={() => {
+                      const errMap = basicsErrors("placeholder", draft.one_liner);
+                      if ((!creating || draft.one_liner.trim()) && errMap.one_liner) {
+                        setClientErrors((prev) => ({ ...prev, one_liner: errMap.one_liner }));
+                      }
+                    }}
                     placeholder="What it does, in one line"
                     autoComplete="off"
                     aria-invalid={invalid("one_liner")}
@@ -378,15 +588,46 @@ export function FounderEditor({
                 )}
               </div>
               {creating && <input type="hidden" name="listed" value={listed ? "listed" : "unlisted"} />}
-              <p
-                aria-live="polite"
-                className={cn(
-                  "text-sm leading-5",
-                  visibilityState.status === "error" ? "mt-3 text-danger" : "mt-3 text-ok empty:sr-only",
-                )}
-              >
-                {!visibilityPending && visibilityState.message}
-              </p>
+
+              {!creating && (
+                <div className={cn((visibilityPending || visibilityFeedback) && "mt-3")}>
+                  {visibilityFeedback?.kind === "error" && !visibilityPending ? (
+                    <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      <p className="text-sm leading-5 text-danger">{visibilityFeedback.text}</p>
+                      {lastVisibilityChoiceRef.current !== null && (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="xs"
+                          onClick={() => {
+                            if (lastVisibilityChoiceRef.current !== null) toggleListed(lastVisibilityChoiceRef.current);
+                          }}
+                        >
+                          Retry
+                        </Button>
+                      )}
+                    </div>
+                  ) : (
+                    <p
+                      aria-live="polite"
+                      className={cn(
+                        "text-sm leading-5",
+                        !visibilityPending && !visibilityFeedback && "sr-only",
+                        visibilityPending ? META : "text-ok",
+                      )}
+                    >
+                      {visibilityPending ? (
+                        "Saving…"
+                      ) : visibilityFeedback?.kind === "saved" ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Check aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+                          <span>{visibilityFeedback.text}</span>
+                        </span>
+                      ) : null}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Description (optional, max 200 words, live word count). */}
               <div id="description" className="mt-8 scroll-mt-24 border-t border-rule pt-6">
@@ -471,6 +712,15 @@ export function FounderEditor({
                     name="location"
                     value={draft.location}
                     onChange={(e) => set("location", e.target.value)}
+                    onBlur={() => {
+                      const cleaned = oneLine(draft.location);
+                      if (charLength(cleaned) > LOCATION_MAX) {
+                        setClientErrors((prev) => ({
+                          ...prev,
+                          location: `Keep the location to ${LOCATION_MAX} characters or fewer.`,
+                        }));
+                      }
+                    }}
                     placeholder="City, or Remote"
                     autoComplete="off"
                     aria-invalid={invalid("location")}
@@ -484,14 +734,21 @@ export function FounderEditor({
                     name="website"
                     type="url"
                     inputMode="url"
+                    spellCheck={false}
                     value={draft.website}
                     onChange={(e) => set("website", e.target.value)}
-                    placeholder="https://"
+                    onBlur={() => handleUrlBlur("website")}
+                    placeholder="example.com"
                     autoComplete="url"
                     aria-invalid={invalid("website")}
-                    aria-describedby={err("website")}
+                    aria-describedby={describedBy(err("website"), !errors.website && `${ids}-website-hint`)}
                     className={INLINE_VALUE}
                   />
+                  {!errors.website && (
+                    <p id={`${ids}-website-hint`} className={cn(META, "mt-1")}>
+                      {URL_HINT}
+                    </p>
+                  )}
                 </EditRow>
                 <EditRow id={`${ids}-demo_url`} label="Demo link" error={errors.demo_url} errorId={err("demo_url")}>
                   <input
@@ -499,14 +756,21 @@ export function FounderEditor({
                     name="demo_url"
                     type="url"
                     inputMode="url"
+                    spellCheck={false}
                     value={draft.demo_url}
                     onChange={(e) => set("demo_url", e.target.value)}
-                    placeholder="https://"
+                    onBlur={() => handleUrlBlur("demo_url")}
+                    placeholder="demo.example.com"
                     autoComplete="off"
                     aria-invalid={invalid("demo_url")}
-                    aria-describedby={err("demo_url")}
+                    aria-describedby={describedBy(err("demo_url"), !errors.demo_url && `${ids}-demo-hint`)}
                     className={INLINE_VALUE}
                   />
+                  {!errors.demo_url && (
+                    <p id={`${ids}-demo-hint`} className={cn(META, "mt-1")}>
+                      {URL_HINT}
+                    </p>
+                  )}
                 </EditRow>
                 <EditRow id={`${ids}-founded_year`} label="Founded" error={errors.founded_year} errorId={err("founded_year")}>
                   <input
@@ -515,6 +779,16 @@ export function FounderEditor({
                     inputMode="numeric"
                     value={draft.founded_year}
                     onChange={(e) => set("founded_year", e.target.value)}
+                    onBlur={() => {
+                      const check = validateFoundedYear(draft.founded_year, maxYear);
+                      setClientErrors((prev) => {
+                        if (check.error) return { ...prev, founded_year: check.error };
+                        if (!prev.founded_year) return prev;
+                        const next = { ...prev };
+                        delete next.founded_year;
+                        return next;
+                      });
+                    }}
                     placeholder={`e.g. ${maxYear - 1}`}
                     autoComplete="off"
                     aria-invalid={invalid("founded_year")}
@@ -530,6 +804,16 @@ export function FounderEditor({
                       inputMode="numeric"
                       value={draft.team_size}
                       onChange={(e) => set("team_size", e.target.value)}
+                      onBlur={() => {
+                        const check = validateTeamSize(draft.team_size);
+                        setClientErrors((prev) => {
+                          if (check.error) return { ...prev, team_size: check.error };
+                          if (!prev.team_size) return prev;
+                          const next = { ...prev };
+                          delete next.team_size;
+                          return next;
+                        });
+                      }}
                       placeholder="e.g. 4"
                       autoComplete="off"
                       aria-invalid={invalid("team_size")}
@@ -572,6 +856,7 @@ export function FounderEditor({
                   <FoundersField
                     rows={draft.founders}
                     onChange={(rows) => set("founders", rows)}
+                    onRowBlur={handleFounderBlur}
                     nextKey={nextKey}
                     rowErrors={rowErrors}
                     error={errors.founders}
@@ -587,36 +872,57 @@ export function FounderEditor({
                 className={cn(
                   "flex-wrap items-center gap-3 pt-5",
                   barShown ? "flex" : "hidden",
-                  (creating || dirty || pending) &&
+                  (creating || dirty || pending || formError) &&
                     "sticky bottom-0 z-10 border-t border-rule bg-paper pb-4 pt-4 sm:bg-paper-sheet",
                 )}
               >
-                <p className={cn(META, "mr-auto min-w-0 empty:hidden", formError && "text-danger", !dirty && note && "text-ok")}>
-                  {!pending && (formError || barText || note?.text)}
-                </p>
-                {(creating || dirty || pending) && (
+                <div className="mr-auto min-w-0">
+                  {!pending && formError ? (
+                    <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      <p className="text-sm leading-5 text-danger">{formError}</p>
+                      {canRetrySave && (
+                        <Button type="button" variant="secondary" size="xs" onClick={submitEditor}>
+                          Retry
+                        </Button>
+                      )}
+                    </div>
+                  ) : !pending && dirty ? (
+                    <p className="inline-flex items-center gap-1.5 text-sm leading-5 text-gold-ink">
+                      <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold-ink" />
+                      <span>Unsaved changes</span>
+                    </p>
+                  ) : !pending && creating ? (
+                    <p className={META}>Name and one-liner are required</p>
+                  ) : showSavedNote ? (
+                    <p className="inline-flex items-center gap-1.5 text-sm leading-5 text-ok">
+                      <Check aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+                      <span>{note.text}</span>
+                    </p>
+                  ) : null}
+                </div>
+                {(creating || dirty || pending || formError) && (
                   <span className="flex shrink-0 gap-3">
                     {!creating && (
                       <Button variant="quiet" onClick={discard} disabled={pending}>
                         Discard
                       </Button>
                     )}
-                    <Button
-                      type="submit"
-                      loading={pending}
-                      loadingLabel={creating ? "Creating…" : "Saving…"}
-                    >
+                    <Button type="submit" loading={pending} loadingLabel={creating ? "Creating…" : "Saving…"}>
                       {creating ? "Create startup" : "Save changes"}
                     </Button>
                   </span>
                 )}
               </div>
               <p aria-live="polite" className="sr-only">
-                {!pending && (formError ?? note?.text ?? "")}
+                {!pending && (formError ?? (showSavedNote ? note.text : dirty ? "Unsaved changes" : ""))}
               </p>
             </form>
 
-            {startup && <p className={cn(META, "mt-8")}>Added {formatAdded(startup.created_at)}</p>}
+            {startup && (
+              <p className={cn(META, "mt-8")}>
+                <RelativeTime date={startup.created_at} prefix="Added" />
+              </p>
+            )}
           </article>
 
           {startup && <DeleteStartup name={startup.name} className="mt-6" />}

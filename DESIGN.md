@@ -16,13 +16,13 @@ Render one `PageForm` from `lib/page-form.ts`. Keep route layouts thin and prese
 
 ### 2.1 Home
 
-Use `home` only on `/`. The scene occupies the full viewport. Keep the heading, one short explanation, Browse startups, the applicable founder action and attribution together at lower left. At 360–639px, give the two actions equal room. Below 360px stack them. When the scene cannot fit the About sign, provide a separate touch target beside the credit. The hero measures its own bounds for sign clearance. Leave the approved art and animation in `components/skyline/` intact.
+Use `home` only on `/`. The scene occupies the full viewport. Keep the heading, one short explanation, Browse startups, the applicable founder action and attribution together at lower left. At 360–639px, give the two actions equal room. Below 360px stack them. Enforce a minimum readable size (36×72 CSS px) for the plaza About sign in `components/skyline/layout.ts`; when the scene cannot fit it cleanly, omit the sign and provide a separate About touch target beside the credit. Give the interactive sign overlay a quiet pale-gold resting affordance, a pointer cursor and a crisp `"About"` label on hover and focus. The hero measures its own bounds for sign clearance. Leave the approved art and animation in `components/skyline/shaders.ts` intact.
 
 ### 2.2 Masthead
 
 Use `MastheadPage` for the catalogue, dossier, dashboards, profile, Settings, Privacy and recovery pages. It passes the session-aware header into `MastheadFrame`. Client error boundaries use that frame with a minimal header so an error can render independently of session reads.
 
-Align the title to the bottom of the band. Allow one line of context 8px below it. Keep names, counts and contact details within their column. Put primary actions on paper. Default to one masthead h1. When the dossier owns the h1, set `titleAs="p"` and keep All startups in the band. The record in a dialog starts at h2.
+Align the title to the bottom of the band. Allow one specific, useful context line 8px below it: at most two explicit facts on the catalogue where every number says what it counts (e.g. `"N startups listed · M raising a round now"`), role-specific context on dashboards and profile (`"Founder · <Startup> · Listed"`, `"Student · <Affiliation>"`, `"Investor · <Firm or type>"`), `"Account, privacy and sign-in"` on Settings, and `"Draft · Updated <relative>"` on Privacy. Keep names, counts and contact details within their column. Put primary actions on paper. Default to one masthead h1. When the dossier owns the h1, set `titleAs="p"` and keep All startups in the band. The record in a dialog starts at h2.
 
 ### 2.3 Card
 
@@ -126,7 +126,7 @@ Use `components/paper/` and combine classes with `cn()`. Change shared behaviour
 
 ### 6.1 Header and menus
 
-Hold the desktop account slot at the width of Dashboard plus the account button while the session streams. Size it with inert, hidden copies using the same styles. Keep Browse startups stationary. Underline the current section. Below 768px use the full-screen paper menu. Make Escape, dismissal and focus return work in every menu.
+Hold the desktop account slot at the width of Dashboard plus the account button while the session streams. Size it with inert, hidden copies using the same styles. Keep Browse startups stationary. Mark the active destination with colour and font weight only (never a gold or ink underline): `paper-board` semibold over muted `paper-board/75` on the sky, and `ink` semibold over `ink-2` on paper menus and the account dropdown, keeping WCAG AA contrast in both day and night. Below 768px use the full-screen paper menu. Make Escape, dismissal and focus return work in every menu.
 
 ### 6.2 Actions
 
@@ -142,7 +142,7 @@ Use `Button` or `buttonClass`. Give each independent task one primary action. Us
 
 ### 6.4 Feedback
 
-Show an outcome once. If the control stays on screen, keep the result inline beside it. Use `SaveRow` for profile and Settings forms, `FileUpload` for upload results and a live status for changing content. Use a toast only when navigation or dismissal removes the originating form. Keep one `ToastProvider`. Give actionable errors a recovery path and keep internal error details out of copy.
+Show feedback clearly and clear stale outcomes immediately when the user edits an input. Use the shared `SaveRow` for profile, Settings and editor forms: display `"Unsaved changes"` when dirty, `"Saving…"` with busy state while pending (preventing double submit), `"Saved"` when synced, and an inline error with an explicit Retry action on failure, paired with `beforeunload` protection for unsaved edits. Use `FileUpload` for upload progress and retry, and a live status for changing content. Keep one `ToastProvider` (`useToast()`) for crisp paper toasts on saves, follow toggles (`"Following <name>"` / `"Removed from Following"`), link copies (`"Link copied"`), and recoverable errors with a Retry action. Give actionable errors a recovery path and keep internal error details out of copy.
 
 ### 6.5 Onboarding
 
@@ -158,17 +158,17 @@ Follow the dossier reading order. Keep the preview non-interactive and use the c
 
 ### 6.8 Settings and first visit
 
-Use four columns for section headings and eight for controls on desktop. Stack on smaller screens. Separate independent forms with rules. Use primary saves consistently, preserve role-specific answers on a switch and link to onboarding for an incomplete profile.
+Use four columns for section headings and eight for controls on desktop. Stack on smaller screens. Separate independent forms with rules. Use the shared `SaveRow` consistently across Settings and profile forms: clear stale saved messages, errors and prompts immediately on input change, highlight the save action as primary when dirty, keep controls synced to the saved baseline, preserve role-specific answers on a switch, refresh shell context after saves and link to onboarding for an incomplete profile.
 
 ### 6.9 Catalogue
 
-Keep search and the applicable add or manage action on the first row. On phones and tablets place Sector, Stage and Raising together underneath. Use compact visible labels on phones and keep the full control name accessible. Keep filters shareable in the URL. Place the count, one reset when applicable and sort above the folders. Reset returns focus to search. Show more preserves the current list and moves focus to the first added folder.
+Keep search and the applicable add or manage action on the first row. On phones and tablets place Sector, Stage and Raising together underneath. Use compact visible labels on phones and keep the full control name accessible. Keep filters shareable in the URL. Do not duplicate the unfiltered startup count above the folders (it already sits in the masthead context); show a count (`"Showing X of Y"`) and Clear filters on the results bar only when filters are active or results are paginated, keeping Sort right-aligned. Reset returns focus to search. Show more preserves the current list and moves focus to the first added folder.
 
-Use one, two or three folder columns at the standard breakpoints, with 32px column and 40px row gaps. Keep the letter tab, back stock, exposed white sheet and cover. Give the name tab at least 32px height and print the name as the folder's heading (h2 in the catalogue). Use a 72px mark over the logo wash (§6.11), a 16px one-liner and a baseline of stage and sectors below a rule, with "Updated <date>" (absolute, never relative) on its own line under it, so every folder in a row keeps the same baseline. Make the full folder a single link. While the catalogue is sparse, `InviteFolder` can hold an open slot: a dashed folder with a "Your startup" tab, one line and a secondary link.
+Use one, two or three folder columns at the standard breakpoints, with 32px column and 40px row gaps. Keep the letter tab, back stock, exposed white sheet and cover. Give the name tab at least 32px height and print the name as the folder's heading (h2 in the catalogue). Use a 72px mark over the logo wash (§6.11), a 16px one-liner and a baseline of stage and sectors below a rule, with `"Updated <relative>"` via `RelativeTime` on its own line under it (deterministic UTC absolute date on SSR, live relative date after mount, exact absolute date in the `title` tooltip on hover), so every folder in a row keeps the same baseline. Make the full folder a single link. While the catalogue is sparse, `InviteFolder` can hold an open slot: a dashed folder with a "Your startup" tab, one line and a secondary link.
 
 ### 6.10 Dossier
 
-Center the sheet at a maximum of 880px. Use 20px horizontal padding on phones, then 40px and 48px. At phone width the direct sheet meets the masthead and the dialog fills the screen. Keep actions, prose, records and updates aligned to the logo edge; a quiet first action pulls its padding back so its icon starts there. Put the Raising label beside the name (the record then keeps a Raising row only for "Not raising"). Set every record value in one face, 15/22 regular ink. Give each update `id="update-<id>"` so it can be linked. Close with "Added <date>" and, when it differs, "Updated <date>". On phones with a share sheet, Copy link becomes Share. Allow long links and stage labels to wrap. Use the same record for a direct URL and an intercepted folder. Reserve room for Close and use a labelled dialog that returns focus to the folder.
+Center the sheet at a maximum of 880px. Use 20px horizontal padding on phones, then 40px and 48px. At phone width the direct sheet meets the masthead and the dialog fills the screen. Keep actions, prose, records and updates aligned to the logo edge; a quiet first action pulls its padding back so its icon starts there. Put the Raising label beside the name (the record then keeps a Raising row only for "Not raising"). Set every record value in one face, 15/22 regular ink. Give each update `id="update-<id>"` so it can be linked, and render update dates and the closing `"Added"` / `"Updated"` line with `RelativeTime` (exact absolute date on hover). On phones with a share sheet, Copy link becomes Share; copying confirms with a `"Link copied"` toast. Offer a quiet desktop `"Print"` action at the trailing edge of the action bar for one-page PDF export (§6.15). Allow long links and stage labels to wrap. Use the same record for a direct URL and an intercepted folder. Reserve room for Close and use a labelled dialog that returns focus to the folder.
 
 ### 6.11 Identity marks
 
@@ -178,22 +178,30 @@ Use `StartupMark` with the supplied logo or the halftone emblem. The logo sits c
 
 ### 6.12 Waiting, empty and error states
 
-Reserve the final geometry in each skeleton. Keep decorative placeholders silent. For no results use the full available width, a small dashed folder, a short explanation and one Clear filters action. Distinguish an empty catalogue, an empty personal list, a missing record and a fetch failure. Offer the next useful action in each case. Prefer retry for transient errors and Browse startups for a lost route.
+Reserve the exact final geometry in each skeleton (zero layout shift). Use the halftone dot-matrix `Skeleton` primitives (`radial-gradient` dots tinted in `ink-3` over `rule`, with a gentle opacity pulse disabled under `prefers-reduced-motion: reduce`). Keep decorative placeholders silent inside a single labelled `role="status"` wrapper. For no results use the full available width, a small dashed folder, a short explanation and one Clear filters action. Distinguish an empty catalogue, an empty personal list, a missing record and a fetch failure. Offer the next useful action in each case. Prefer retry for transient errors and Browse startups for a lost route.
 
 ### 6.13 Dialogs and About
 
-Use a labelled modal with a visible close control over a plain ink scrim (`rgb(14 13 12 / 0.48)`, no blur). Keep focus inside, lock background scrolling, allow Escape and restore focus on close. The plaza sign, fallback About action and phone menu lead to the same explanation of the project, its audiences and its student-led status.
+Use a labelled modal with a visible close control over a uniform plain ink scrim (`rgb(14 13 12 / 0.48)`, no blur) across all dialogs (`PaperDialog`, `AboutDialog` and `CommandPalette`). Keep focus inside, lock background scrolling, allow Escape and restore focus on close. The plaza sign, fallback About action and phone menu lead to the same explanation of the project, its audiences and its student-led status.
 
 ### 6.14 Privacy and footer
 
 Keep Privacy readable in one prose column. Use a linked index beside it on desktop and a disclosure above it on smaller screens. Preserve policy wording and draft notices unless the owner supplies new text. Leave 48px before the footer rule on phones and 64px on larger screens. Include the disclaimer and Privacy link on paper.
 
+### 6.15 Dossier print styles
+
+`@media print` formats any startup dossier (from either `/startups/[slug]` or the intercepted overlay dialog) as a clean, ink-on-white investor-forwardable one-pager. Hide the site header, sky backdrop, masthead band, interactive action controls, decorative logo wash, toasts, command palette, related startups and footer. Surface Website and Demo hosts as rows in the two-column record grid, preserve the crisp mark, name, gold Raising stamp, one-liner, description, founders and recent updates with `break-inside: avoid` on rows and updates, and include a quiet site attribution at the foot.
+
+### 6.16 Command palette
+
+Mount `CommandPalette` once in `app/layout.tsx` (without wrapping page `<ViewTransition>` trees). Open and toggle it with `Cmd+K` or `Ctrl+K`; strictly ignore `/` so the catalogue search shortcut stays undisturbed. Render it as a native modal `<dialog>` over the standard ink scrim with paper-sheet styling, live listed-startup search backed by cookie-free `/api/search`, direct jumps to primary pages (Home, Browse startups, Dashboard, Profile, Settings, Privacy), full keyboard navigation (`↑`/`↓`/`Home`/`End`/`Enter`/`Esc`), route prefetching on hover and highlight, and reduced-motion fade transitions.
+
 ## 7. Accessibility and copy
 
 - Use one descriptive h1, ordered headings, labelled landmarks and native controls. Keep keyboard order consistent with reading order. Give icons an accessible name through the control and hide decorative graphics. Use Lucide at stroke 1.5.
 - Use `FOCUS`, `FOCUS_WITHIN` or `FOCUS_SCENE` for a 2px solid outline offset by 2px. Keep `[outline-style:solid]` because tailwind-merge drops bare `outline`. Keep focus visible through loading, validation, opening, dismissal and history navigation.
-- Use sentence case and plain verbs. Name the action and its object. Avoid uppercase eyebrows, decorative emoji, arrows on calls to action and strings of metadata joined by middle dots. Use real spacing or a list.
-- Render user content as plain text. Keep private information separate from public records. Accept only approved HTTP or HTTPS destinations, preserve stricter field rules and use `rel="noopener noreferrer nofollow ugc"` on user links.
+- Use sentence case and plain verbs. Name the action and its object. Avoid uppercase eyebrows, decorative emoji and arrows on calls to action. Reserve middle-dot (`·`) separators for compact masthead context lines (at most two to three explicit facts where every number says what it counts); use real spacing or lists elsewhere. Render dates with `RelativeTime` (deterministic UTC absolute date on SSR, relative date after mount, exact absolute date on hover).
+- Render user content as plain text. Keep private information separate from public records. Normalize web and LinkedIn URLs cleanly to `https://`, preserve stricter field rules and use `rel="noopener noreferrer nofollow ugc"` on user links. Require at least 8 characters for passwords with a clear strength hint.
 
 ## 8. Motion and View Transitions
 

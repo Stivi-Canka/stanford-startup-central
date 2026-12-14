@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Backdrop } from "@/components/backdrop/backdrop";
+import { CommandPalette } from "@/components/paper/command-palette";
 import { PaperTint } from "@/components/paper/tint";
 import { ToastProvider } from "@/components/paper/toast";
 import { PAPER_FONT_VARS } from "@/lib/fonts";
@@ -42,7 +43,10 @@ export default function RootLayout({
       <body className="relative min-h-lvh font-sans text-paper-board antialiased">
         <PaperTint />
         <Backdrop />
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          {children}
+          <CommandPalette />
+        </ToastProvider>
       </body>
     </html>
   );

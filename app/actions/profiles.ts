@@ -13,16 +13,18 @@ import {
   cleanSingleLine,
   codePointLength,
   hasControlCharacters,
+  httpsUrlProblem,
   isFounderAffiliation,
   isFounderRole,
-  isHttpsUrl,
   isInvestorAffiliation,
   isInvestorType,
-  isLinkedInUrl,
   isStudentAffiliation,
   isStudentConnection,
   isStudentExpertise,
   isStudentOpportunity,
+  linkedInUrlProblem,
+  normalizeHttpsUrl,
+  normalizeLinkedInUrl,
 } from "@/lib/profiles";
 import { isSector } from "@/lib/startups";
 import type { TablesInsert, TablesUpdate } from "@/lib/supabase/database.types";
@@ -34,15 +36,36 @@ import { createClient } from "@/lib/supabase/server";
 // Security rules (CLAUDE.md):
 // - Every action checks the session via `getViewer()` (verified JWT).
 // - Every write targets ONLY the viewer's own `user_id` (RLS is the final guard).
-// - Every field, URL (https:// only), and multi-select allowlist is validated
-//   on the server. Disabled "Soon" options are never accepted or saved.
+// - Every field, URL (normalized to https://), and multi-select allowlist is
+//   validated on the server. Disabled "Soon" options are never accepted or saved.
 // - Never authorizes on `profiles.role` or `user_metadata`.
+
+export type ProfileSavedValues = {
+  display_name?: string;
+  stanford_affiliation?: string;
+  major?: string;
+  founder_role?: string;
+  investor_type?: string;
+  firm_name?: string;
+  title?: string;
+  firm_description?: string;
+  linkedin_url?: string;
+  website_url?: string;
+  firm_website?: string;
+  opportunities?: string[];
+  preferred_industries?: string[];
+  expertise?: string[];
+  connections?: string[];
+  industry_focus?: string[];
+};
 
 export type ProfileActionState = {
   status: "idle" | "ok" | "error";
   message?: string;
   /** Field-level validation errors keyed by input name. */
   errors?: Record<string, string>;
+  /** Exact normalized values saved on the server so forms stay in sync. */
+  values?: ProfileSavedValues;
 };
 
 const SIGNED_OUT: ProfileActionState = {
@@ -128,20 +151,24 @@ function validateOptionalDisplayName(
   return value;
 }
 
-function validateOptionalLinkedIn(value: string, field: string, errors: Record<string, string>): string | null {
-  if (!value) return null;
-  if (!isLinkedInUrl(value)) {
-    errors[field] = "Enter a full LinkedIn URL starting with https://linkedin.com/in/…";
+function validateOptionalLinkedIn(raw: string, field: string, errors: Record<string, string>): string | null {
+  const normalized = normalizeLinkedInUrl(raw);
+  if (!normalized) return null;
+  const problem = linkedInUrlProblem(raw);
+  if (problem) {
+    errors[field] = problem;
   }
-  return value;
+  return normalized;
 }
 
-function validateOptionalHttpsUrl(value: string, field: string, errors: Record<string, string>): string | null {
-  if (!value) return null;
-  if (!isHttpsUrl(value)) {
-    errors[field] = "Enter a full URL starting with https://, like https://example.com.";
+function validateOptionalHttpsUrl(raw: string, field: string, errors: Record<string, string>): string | null {
+  const normalized = normalizeHttpsUrl(raw);
+  if (!normalized) return null;
+  const problem = httpsUrlProblem(raw);
+  if (problem) {
+    errors[field] = problem;
   }
-  return value;
+  return normalized;
 }
 
 function isCompleting(formData: FormData): boolean {
@@ -275,9 +302,21 @@ async function handleStudentSave(formData: FormData, mode: "profile" | "onboardi
     redirect("/dashboard");
   }
 
-  revalidatePath("/dashboard", "layout");
+  revalidatePath("/", "layout");
   if (mode === "onboarding") revalidatePath("/onboarding");
-  return { status: "ok", message: mode === "onboarding" ? "Saved." : "Profile saved." };
+
+  const values: ProfileSavedValues = {
+    ...(displayName !== undefined ? { display_name: displayName ?? "" } : {}),
+    stanford_affiliation: affiliation,
+    ...(hasMajor ? { major: major ?? "" } : {}),
+    ...(hasLinkedin ? { linkedin_url: linkedin ?? "" } : {}),
+    ...(hasOpportunities ? { opportunities: opportunities ?? [] } : {}),
+    ...(hasIndustries ? { preferred_industries: preferredIndustries ?? [] } : {}),
+    ...(hasExpertise ? { expertise: expertise ?? [] } : {}),
+    ...(hasConnections ? { connections: connections ?? [] } : {}),
+  };
+
+  return { status: "ok", message: mode === "onboarding" ? "Saved." : "Profile saved.", values };
 }
 
 /** Save the signed-in student's profile on `/dashboard/profile`. */
@@ -383,9 +422,18 @@ async function handleFounderSave(formData: FormData, mode: "profile" | "onboardi
     redirect("/dashboard");
   }
 
-  revalidatePath("/dashboard", "layout");
+  revalidatePath("/", "layout");
   if (mode === "onboarding") revalidatePath("/onboarding");
-  return { status: "ok", message: mode === "onboarding" ? "Saved." : "Profile saved." };
+
+  const values: ProfileSavedValues = {
+    ...(displayName !== undefined ? { display_name: displayName ?? "" } : {}),
+    stanford_affiliation: affiliation,
+    founder_role: currentRole,
+    ...(hasLinkedin ? { linkedin_url: linkedin ?? "" } : {}),
+    ...(hasWebsite ? { website_url: website ?? "" } : {}),
+  };
+
+  return { status: "ok", message: mode === "onboarding" ? "Saved." : "Profile saved.", values };
 }
 
 /** Save the signed-in founder's personal profile on `/dashboard/profile`. */
@@ -537,9 +585,22 @@ async function handleInvestorSave(formData: FormData, mode: "profile" | "onboard
     redirect("/dashboard");
   }
 
-  revalidatePath("/dashboard", "layout");
+  revalidatePath("/", "layout");
   if (mode === "onboarding") revalidatePath("/onboarding");
-  return { status: "ok", message: mode === "onboarding" ? "Saved." : "Profile saved." };
+
+  const values: ProfileSavedValues = {
+    ...(displayName !== undefined ? { display_name: displayName ?? "" } : {}),
+    investor_type: investorType,
+    ...(hasFirmName ? { firm_name: firmName ?? "" } : {}),
+    ...(hasTitle ? { title: title ?? "" } : {}),
+    ...(hasAffiliation ? { stanford_affiliation: affiliation ?? "" } : {}),
+    ...(hasIndustries ? { industry_focus: industryFocus ?? [] } : {}),
+    ...(hasFirmDescription ? { firm_description: firmDescription ?? "" } : {}),
+    ...(hasLinkedin ? { linkedin_url: linkedin ?? "" } : {}),
+    ...(hasFirmWebsite ? { firm_website: firmWebsite ?? "" } : {}),
+  };
+
+  return { status: "ok", message: mode === "onboarding" ? "Saved." : "Profile saved.", values };
 }
 
 /** Save the signed-in investor's profile on `/dashboard/profile`. */

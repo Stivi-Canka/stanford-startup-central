@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { saveFounderOnboarding, type ProfileActionState } from "@/app/actions/profiles";
 import { Button } from "@/components/paper/button";
 import { Field, Input } from "@/components/paper/field";
@@ -9,17 +9,24 @@ import { Select } from "@/components/paper/select";
 import { StepTrack, type StepItem } from "@/components/paper/step-track";
 import { useToast } from "@/components/paper/toast";
 import { CARD_TITLE } from "@/components/paper/tokens";
+import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import {
   DISPLAY_NAME_MAX,
   FOUNDER_AFFILIATIONS,
   FOUNDER_ROLES,
+  LINKEDIN_HINT,
+  URL_HINT,
   cleanSingleLine,
   codePointLength,
   hasControlCharacters,
+  httpsUrlProblem,
   isFounderAffiliation,
   isFounderRole,
   isHttpsUrl,
   isLinkedInUrl,
+  linkedInUrlProblem,
+  normalizeHttpsUrl,
+  normalizeLinkedInUrl,
   type FounderProfile,
 } from "@/lib/profiles";
 
@@ -51,6 +58,8 @@ export function FounderOnboarding({
 }) {
   const router = useRouter();
   const { toast } = useToast();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const lastIncludeLinksRef = useRef(true);
   const [step, setStep] = useState(Math.max(0, Math.min(1, initialStep)));
   const [saving, startSave] = useTransition();
 
@@ -65,6 +74,32 @@ export function FounderOnboarding({
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [completed, setCompleted] = useState(false);
+
+  const hasUnsavedInput =
+    !completed &&
+    (displayName !== initialDisplayName ||
+      affiliation !== (initialProfile?.stanford_affiliation ?? "") ||
+      currentRole !== (initialProfile?.founder_role ?? "") ||
+      linkedinUrl !== (initialProfile?.linkedin_url ?? "") ||
+      websiteUrl !== (initialProfile?.website_url ?? ""));
+  useUnsavedChangesWarning(hasUnsavedInput && !saving);
+
+  function focusFirstInvalid() {
+    requestAnimationFrame(() => {
+      containerRef.current?.querySelector<HTMLElement>("[aria-invalid='true']:enabled")?.focus();
+    });
+  }
+
+  function clearFieldError(field: string) {
+    setFormError(null);
+    setErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
 
   function validateStep1(): boolean {
     const next: Record<string, string> = {};
@@ -77,26 +112,41 @@ export function FounderOnboarding({
 
     setErrors(next);
     setFormError(null);
-    return Object.keys(next).length === 0;
+    if (Object.keys(next).length > 0) {
+      focusFirstInvalid();
+      return false;
+    }
+    return true;
   }
 
   function validateStep2(): boolean {
     const next: Record<string, string> = {};
-    const link = cleanSingleLine(linkedinUrl);
-    if (link && !isLinkedInUrl(link)) {
-      next.linkedin_url = "Enter a full LinkedIn URL starting with https://linkedin.com/in/…";
+    const link = normalizeLinkedInUrl(cleanSingleLine(linkedinUrl));
+    if (link !== linkedinUrl && (link === "" || isLinkedInUrl(link))) {
+      setLinkedinUrl(link);
     }
-    const site = cleanSingleLine(websiteUrl);
-    if (site && !isHttpsUrl(site)) {
-      next.website_url = "Enter a full URL starting with https://, like https://example.com.";
+    const linkProblem = linkedInUrlProblem(link);
+    if (linkProblem) next.linkedin_url = linkProblem;
+
+    const site = normalizeHttpsUrl(cleanSingleLine(websiteUrl));
+    if (site !== websiteUrl && (site === "" || isHttpsUrl(site))) {
+      setWebsiteUrl(site);
     }
+    const siteProblem = httpsUrlProblem(site);
+    if (siteProblem) next.website_url = siteProblem;
+
     setErrors(next);
     setFormError(null);
-    return Object.keys(next).length === 0;
+    if (Object.keys(next).length > 0) {
+      focusFirstInvalid();
+      return false;
+    }
+    return true;
   }
 
   function submitFinal(includeLinks: boolean) {
     if (saving) return;
+    lastIncludeLinksRef.current = includeLinks;
     if (!validateStep1()) {
       setStep(0);
       return;
@@ -108,8 +158,8 @@ export function FounderOnboarding({
     fd.set("stanford_affiliation", affiliation);
     fd.set("founder_role", currentRole);
     if (includeLinks) {
-      fd.set("linkedin_url", cleanSingleLine(linkedinUrl));
-      fd.set("website_url", cleanSingleLine(websiteUrl));
+      fd.set("linkedin_url", normalizeLinkedInUrl(cleanSingleLine(linkedinUrl)));
+      fd.set("website_url", normalizeHttpsUrl(cleanSingleLine(websiteUrl)));
     }
     fd.set("complete", "1");
 
@@ -121,16 +171,19 @@ export function FounderOnboarding({
         if (res.status === "error") {
           const fieldErrors = res.errors ?? {};
           setErrors(fieldErrors);
-          setFormError(res.message ?? "Couldn't save your profile. Please try again.");
+          setFormError(Object.keys(fieldErrors).length === 0 ? (res.message ?? "Couldn't save your profile. Please try again.") : null);
           if (fieldErrors.display_name || fieldErrors.stanford_affiliation || fieldErrors.founder_role) {
             setStep(0);
           }
+          focusFirstInvalid();
           return;
         }
+        setCompleted(true);
         toast({ tone: "ok", message: "Founder profile ready." });
         router.replace("/dashboard");
       } catch (error) {
         if (isNextRedirect(error)) {
+          setCompleted(true);
           toast({ tone: "ok", message: "Founder profile ready." });
           throw error;
         }
@@ -140,13 +193,16 @@ export function FounderOnboarding({
   }
 
   return (
-    <div className="space-y-6">
+    <div ref={containerRef} className="space-y-6">
       <StepTrack
         steps={STEPS}
         current={step}
         ariaLabel="Founder onboarding progress"
         onStepSelect={(index) => {
-          if (!saving && index < step) setStep(index);
+          if (!saving && index < step) {
+            setFormError(null);
+            setStep(index);
+          }
         }}
       />
 
@@ -154,15 +210,14 @@ export function FounderOnboarding({
         <form
           onSubmit={(event) => {
             event.preventDefault();
+            if (saving) return;
             if (validateStep1()) setStep(1);
           }}
           noValidate
           className="space-y-5"
         >
           <div>
-            <h1 className={CARD_TITLE}>
-              Set up your founder profile
-            </h1>
+            <h1 className={CARD_TITLE}>Set up your founder profile</h1>
             <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
               Tell us a little about yourself. You&apos;ll create and manage your startup dossier on your dashboard next.
             </p>
@@ -179,7 +234,15 @@ export function FounderOnboarding({
                 value={displayName}
                 onChange={(e) => {
                   setDisplayName(e.target.value);
-                  if (errors.display_name) setErrors((prev) => ({ ...prev, display_name: "" }));
+                  clearFieldError("display_name");
+                }}
+                onBlur={() => {
+                  const name = cleanSingleLine(displayName);
+                  if (codePointLength(name) > DISPLAY_NAME_MAX) {
+                    setErrors((prev) => ({ ...prev, display_name: `Keep your name to ${DISPLAY_NAME_MAX} characters or fewer.` }));
+                  } else if (hasControlCharacters(name)) {
+                    setErrors((prev) => ({ ...prev, display_name: "Remove hidden control characters from your name." }));
+                  }
                 }}
               />
             )}
@@ -195,7 +258,7 @@ export function FounderOnboarding({
             error={errors.stanford_affiliation}
             onChange={(e) => {
               setAffiliation(e.target.value);
-              if (errors.stanford_affiliation) setErrors((prev) => ({ ...prev, stanford_affiliation: "" }));
+              clearFieldError("stanford_affiliation");
             }}
           />
 
@@ -209,7 +272,7 @@ export function FounderOnboarding({
             error={errors.founder_role}
             onChange={(e) => {
               setCurrentRole(e.target.value);
-              if (errors.founder_role) setErrors((prev) => ({ ...prev, founder_role: "" }));
+              clearFieldError("founder_role");
             }}
           />
 
@@ -237,9 +300,7 @@ export function FounderOnboarding({
           className="space-y-5"
         >
           <div>
-            <h1 className={CARD_TITLE}>
-              Add your links
-            </h1>
+            <h1 className={CARD_TITLE}>Add your links</h1>
             <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
               Optional. You can add or change these later in Profile.
             </p>
@@ -249,7 +310,7 @@ export function FounderOnboarding({
             id="founder-linkedin"
             label="LinkedIn profile URL"
             tag="Optional"
-            hint="Use a full https://linkedin.com/in/… link."
+            hint={LINKEDIN_HINT}
             error={errors.linkedin_url}
           >
             {(control) => (
@@ -259,11 +320,19 @@ export function FounderOnboarding({
                 type="url"
                 inputMode="url"
                 spellCheck={false}
-                placeholder="https://linkedin.com/in/your-name"
+                placeholder="linkedin.com/in/your-name"
                 value={linkedinUrl}
                 onChange={(e) => {
                   setLinkedinUrl(e.target.value);
-                  if (errors.linkedin_url) setErrors((prev) => ({ ...prev, linkedin_url: "" }));
+                  clearFieldError("linkedin_url");
+                }}
+                onBlur={() => {
+                  const normalized = normalizeLinkedInUrl(linkedinUrl);
+                  if (normalized !== linkedinUrl && (normalized === "" || isLinkedInUrl(normalized))) {
+                    setLinkedinUrl(normalized);
+                  }
+                  const problem = linkedInUrlProblem(normalized);
+                  if (problem) setErrors((prev) => ({ ...prev, linkedin_url: problem }));
                 }}
               />
             )}
@@ -273,7 +342,7 @@ export function FounderOnboarding({
             id="founder-website"
             label="Personal website URL"
             tag="Optional"
-            hint="Must start with https://."
+            hint={URL_HINT}
             error={errors.website_url}
           >
             {(control) => (
@@ -283,30 +352,61 @@ export function FounderOnboarding({
                 type="url"
                 inputMode="url"
                 spellCheck={false}
-                placeholder="https://yoursite.com"
+                placeholder="yoursite.com"
                 value={websiteUrl}
                 onChange={(e) => {
                   setWebsiteUrl(e.target.value);
-                  if (errors.website_url) setErrors((prev) => ({ ...prev, website_url: "" }));
+                  clearFieldError("website_url");
+                }}
+                onBlur={() => {
+                  const normalized = normalizeHttpsUrl(websiteUrl);
+                  if (normalized !== websiteUrl && (normalized === "" || isHttpsUrl(normalized))) {
+                    setWebsiteUrl(normalized);
+                  }
+                  const problem = httpsUrlProblem(normalized);
+                  if (problem) setErrors((prev) => ({ ...prev, website_url: problem }));
                 }}
               />
             )}
           </Field>
 
           {formError && (
-            <p role="alert" className="text-sm leading-5 text-danger">
-              {formError}
-            </p>
+            <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <p className="text-sm leading-5 text-danger">{formError}</p>
+              {!saving && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="xs"
+                  onClick={() => submitFinal(lastIncludeLinksRef.current)}
+                >
+                  Retry
+                </Button>
+              )}
+            </div>
           )}
 
           {/* Back always sits left of Continue (DESIGN.md). Phones: Back and
               Continue share the first row, Skip takes the full row below. */}
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5 border-t border-rule pt-5 sm:flex sm:justify-between">
-            <Button variant="quiet" className="justify-self-start" onClick={() => setStep(0)} disabled={saving}>
+            <Button
+              variant="quiet"
+              className="justify-self-start"
+              onClick={() => {
+                setFormError(null);
+                setStep(0);
+              }}
+              disabled={saving}
+            >
               Back
             </Button>
             <div className="contents sm:flex sm:items-center sm:gap-2.5">
-              <Button variant="secondary" className="order-last col-span-2 sm:order-none" onClick={() => submitFinal(false)} disabled={saving}>
+              <Button
+                variant="secondary"
+                className="order-last col-span-2 sm:order-none"
+                onClick={() => submitFinal(false)}
+                disabled={saving}
+              >
                 Skip &amp; finish
               </Button>
               <Button type="submit" loading={saving} loadingLabel="Saving…">
