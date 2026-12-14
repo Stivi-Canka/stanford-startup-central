@@ -26,10 +26,19 @@ export async function StudentAside({ viewer }: { viewer: Viewer }) {
   const affiliation = studentAffiliationLabel(profile?.stanford_affiliation);
   const major = profile?.major?.trim() || null;
   const followCount = follows.ok ? follows.data.length : null;
+  const isVisibleToFounders = profile?.visibility === "verified_founders";
+  const multiRole = viewer.roles.length > 1;
+  const meterItems = multiRole
+    ? completeness.items.map((item) => ({
+        ...item,
+        href: item.href.replace("/dashboard/profile#", "/dashboard/profile?role=student#"),
+      }))
+    : completeness.items;
 
   const meta = [
     affiliation ? { label: "Affiliation", value: affiliation } : null,
     major ? { label: "Major", value: major } : null,
+    { label: "Visibility", value: isVisibleToFounders ? "Visible to verified founders" : "Private" },
     followCount !== null
       ? { label: "Following", value: followCount === 1 ? "1 startup" : `${followCount} startups` }
       : null,
@@ -49,12 +58,12 @@ export async function StudentAside({ viewer }: { viewer: Viewer }) {
               ? "Profile complete"
               : `${completeness.completed} of ${completeness.total} complete`
           }
-          items={completeness.items}
+          items={meterItems}
           hideCompleted={completeness.completed < completeness.total}
         />
       }
       links={[
-        { href: "/dashboard/profile", label: "Edit profile" },
+        { href: multiRole ? "/dashboard/profile?role=student" : "/dashboard/profile", label: "Edit profile" },
         { href: "/startups", label: "Browse startups" },
         { href: "/dashboard/account", label: "Settings" },
       ]}

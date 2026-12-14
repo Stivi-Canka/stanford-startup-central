@@ -6,17 +6,18 @@ import { authErrorMessage } from "@/components/auth/auth-errors";
 import { passwordProblem } from "@/components/auth/passwords";
 import { getViewer, hasProfileForRole, signInPath } from "@/lib/auth";
 import { LOGO_BUCKET } from "@/lib/logos";
-import { DISPLAY_NAME_MAX, hasControlCharacters, isRole, roleLabel, type Role } from "@/lib/profiles";
+import { DISPLAY_NAME_MAX, hasControlCharacters, isRole, normalizeRoles, roleLabel, type Role } from "@/lib/profiles";
 import { invalidatePublicStartups } from "@/lib/public-data";
 import { RESUME_BUCKET } from "@/lib/resumes";
 import { charLength } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
 
-// The signed-in account's own settings: account type (public.profiles.role),
-// display name, password, and deleting the account. Every action checks the session on the server and
-// writes only the viewer's own row; RLS ("own row only") is the final guard.
-// The account type is a dashboard preference, never authorization. Switching
-// types preserves all saved student/founder/investor profile rows.
+// The signed-in account's own settings: multi-role management
+// (public.profiles.roles + active mode public.profiles.role), display name,
+// password, and deleting the account. Every action checks the session on the
+// server and writes only the viewer's own row; RLS ("own row only") is the
+// final guard. Roles are dashboard/profile preferences, never authorization.
+// Removing a role hides that profile without deleting saved answers.
 
 export type AccountFormState = {
   status: "idle" | "ok" | "error";
@@ -25,15 +26,27 @@ export type AccountFormState = {
   field?: "role" | "displayName" | "password" | "confirm";
   /** The value to show after saving or a failed save (display name). */
   value?: string;
-  role?: Role;
-  /** True when the newly selected role has no saved profile row yet. */
+  role?: Role | null;
+  roles?: Role[];
+  /** True when the newly selected/added role has no saved profile row yet. */
+  needsOnboarding?: boolean;
+};
+
+export type RoleMutationResult = {
+  status: "ok" | "error";
+  message: string;
+  activeRole?: Role | null;
+  roles?: Role[];
   needsOnboarding?: boolean;
 };
 
 const SIGNED_OUT: AccountFormState = { status: "error", message: "Your session has ended. Sign in again, then retry." };
 
 /** Upsert-by-update: the profiles trigger creates a row at sign-up, but older accounts may lack one. */
-async function saveProfile(userId: string, changes: { role?: Role; display_name?: string | null }) {
+async function saveProfile(
+  userId: string,
+  changes: { role?: Role | null; roles?: Role[]; display_name?: string | null },
+) {
   const supabase = await createClient();
   const update = () => supabase.from("profiles").update(changes).eq("id", userId).select("id");
 
@@ -41,12 +54,12 @@ async function saveProfile(userId: string, changes: { role?: Role; display_name?
   if (error) return error;
   if (data.length > 0) return null;
 
-  // No row yet. Insert may only set id and role (column grants), so the
-  // display name follows as an update.
-  const { error: insertError } = await supabase
-    .from("profiles")
-    .insert(changes.role ? { id: userId, role: changes.role } : { id: userId });
-  // 23505: created meanwhile (another tab), which is fine.
+  // No row yet. Insert sets id/role/roles; display_name follows via update if needed.
+  const insertRow: { id: string; role?: Role | null; roles?: Role[] } = { id: userId };
+  if (changes.role !== undefined) insertRow.role = changes.role;
+  if (changes.roles !== undefined) insertRow.roles = changes.roles;
+
+  const { error: insertError } = await supabase.from("profiles").insert(insertRow);
   if (insertError && insertError.code !== "23505") return insertError;
   if (changes.display_name === undefined && !insertError) return null;
   const { error: retryError } = await update();
@@ -59,9 +72,9 @@ function readRole(formData: FormData): Role | null {
 }
 
 /**
- * First-visit account type picker (accounts without a type): save the choice,
- * then go straight to /onboarding if they haven't completed onboarding for that
- * role yet, otherwise /dashboard.
+ * First-visit role picker (accounts without any role yet): save the initial
+ * role, then go to /onboarding?role=<role> if they don't have a profile row
+ * for it yet, otherwise /dashboard.
  */
 export async function setRole(_prev: AccountFormState, formData: FormData): Promise<AccountFormState> {
   const viewer = await getViewer();
@@ -70,18 +83,99 @@ export async function setRole(_prev: AccountFormState, formData: FormData): Prom
   const role = readRole(formData);
   if (!role) return { status: "error", field: "role", message: "Choose Student, Founder, or Investor." };
 
-  const error = await saveProfile(viewer.id, { role });
+  const nextRoles = normalizeRoles([...viewer.roles, role]);
+  const error = await saveProfile(viewer.id, { role, roles: nextRoles });
   if (error) {
-    console.error("Saving account type failed:", error.code, error.message);
-    return { status: "error", message: "Couldn't save your account type. Please try again." };
+    console.error("Saving role failed:", error.code, error.message);
+    return { status: "error", message: "Couldn't save your role. Please try again." };
   }
 
   const onboarded = await hasProfileForRole(viewer.id, role);
   revalidatePath("/", "layout");
-  redirect(onboarded ? "/dashboard" : "/onboarding");
+  redirect(onboarded ? "/dashboard" : `/onboarding?role=${role}`);
 }
 
-/** Settings: switch between Student, Founder, and Investor. All saved role profiles are preserved. */
+/** Switch the active dashboard mode among roles already held by this account. */
+export async function switchActiveRole(role: Role): Promise<RoleMutationResult> {
+  const viewer = await getViewer();
+  if (!viewer) return { status: "error", message: SIGNED_OUT.message! };
+  if (!isRole(role)) return { status: "error", message: "Choose Student, Founder, or Investor." };
+  if (!viewer.roles.includes(role)) {
+    return { status: "error", message: `Add the ${roleLabel(role)} role first.` };
+  }
+
+  const error = await saveProfile(viewer.id, { role, roles: viewer.roles });
+  if (error) {
+    console.error("Switching active role failed:", error.code, error.message);
+    return { status: "error", message: "Couldn't switch dashboard mode. Please try again." };
+  }
+
+  const needsOnboarding = !(await hasProfileForRole(viewer.id, role));
+  revalidatePath("/", "layout");
+  return {
+    status: "ok",
+    activeRole: role,
+    roles: viewer.roles,
+    needsOnboarding,
+    message: `Switched to ${roleLabel(role)} mode.`,
+  };
+}
+
+/** Add a role to the account and make it the active dashboard mode. Saved answers are restored if present. */
+export async function addAccountRole(role: Role): Promise<RoleMutationResult> {
+  const viewer = await getViewer();
+  if (!viewer) return { status: "error", message: SIGNED_OUT.message! };
+  if (!isRole(role)) return { status: "error", message: "Choose Student, Founder, or Investor." };
+
+  const nextRoles = normalizeRoles([...viewer.roles, role]);
+  const error = await saveProfile(viewer.id, { role, roles: nextRoles });
+  if (error) {
+    console.error("Adding role failed:", error.code, error.message);
+    return { status: "error", message: "Couldn't add that role. Please try again." };
+  }
+
+  const needsOnboarding = !(await hasProfileForRole(viewer.id, role));
+  revalidatePath("/", "layout");
+  return {
+    status: "ok",
+    activeRole: role,
+    roles: nextRoles,
+    needsOnboarding,
+    message: needsOnboarding
+      ? `${roleLabel(role)} role added. Complete onboarding to finish setup.`
+      : `${roleLabel(role)} role restored with your saved profile.`,
+  };
+}
+
+/**
+ * Remove a role from the account's active roles. Hides that role's profile
+ * (and immediately removes a student from discoverable_student_profiles via DB
+ * trigger) while keeping saved profile data until account deletion.
+ */
+export async function removeAccountRole(role: Role): Promise<RoleMutationResult> {
+  const viewer = await getViewer();
+  if (!viewer) return { status: "error", message: SIGNED_OUT.message! };
+  if (!isRole(role)) return { status: "error", message: "Choose Student, Founder, or Investor." };
+
+  const nextRoles = viewer.roles.filter((r) => r !== role);
+  const nextActive: Role | null = viewer.role === role ? (nextRoles[0] ?? null) : viewer.role;
+
+  const error = await saveProfile(viewer.id, { role: nextActive, roles: nextRoles });
+  if (error) {
+    console.error("Removing role failed:", error.code, error.message);
+    return { status: "error", message: "Couldn't remove that role. Please try again." };
+  }
+
+  revalidatePath("/", "layout");
+  return {
+    status: "ok",
+    activeRole: nextActive,
+    roles: nextRoles,
+    message: `${roleLabel(role)} role removed. Your saved answers are kept if you re-add it later.`,
+  };
+}
+
+/** Legacy form action kept for progressive enhancement: activates `role` while preserving existing roles. */
 export async function updateAccountType(_prev: AccountFormState, formData: FormData): Promise<AccountFormState> {
   const viewer = await getViewer();
   if (!viewer) return SIGNED_OUT;
@@ -89,23 +183,23 @@ export async function updateAccountType(_prev: AccountFormState, formData: FormD
   const role = readRole(formData);
   if (!role) return { status: "error", field: "role", message: "Choose Student, Founder, or Investor." };
 
-  const error = await saveProfile(viewer.id, { role });
+  const nextRoles = normalizeRoles([...viewer.roles, role]);
+  const error = await saveProfile(viewer.id, { role, roles: nextRoles });
   if (error) {
     console.error("Saving account type failed:", error.code, error.message);
     return { status: "error", message: "Couldn't save your account type. Please try again." };
   }
 
   const needsOnboarding = !(await hasProfileForRole(viewer.id, role));
-
-  // Header, dashboard, onboarding and follow controls all read the active role.
   revalidatePath("/", "layout");
   return {
     status: "ok",
     role,
+    roles: nextRoles,
     needsOnboarding,
     message: needsOnboarding
-      ? `Saved. Your account type is now ${roleLabel(role)}. Complete your ${roleLabel(role).toLowerCase()} onboarding from your dashboard.`
-      : `Saved. Your account type is now ${roleLabel(role)}.`,
+      ? `Saved. Active mode is now ${roleLabel(role)}. Complete your ${roleLabel(role).toLowerCase()} onboarding.`
+      : `Saved. Active mode is now ${roleLabel(role)}.`,
   };
 }
 
@@ -116,7 +210,6 @@ export async function updateDisplayName(_prev: AccountFormState, formData: FormD
 
   const raw = formData.get("displayName");
   if (typeof raw !== "string") return { status: "error", field: "displayName", message: "Enter a name, or leave it empty." };
-  // Runs of spaces, tabs or line breaks become one space.
   const value = raw.replace(/\s+/g, " ").trim();
   if (charLength(value) > DISPLAY_NAME_MAX) {
     return { status: "error", field: "displayName", value, message: `Use ${DISPLAY_NAME_MAX} characters or fewer.` };
@@ -188,15 +281,10 @@ async function listFolder(supabase: SessionClient, bucket: string, folder: strin
 }
 
 /**
- * Settings: permanently delete the signed-in account. The viewer confirms by
- * typing their account email (compared case-insensitively). With their own
- * session (owner-only storage policies), this removes their resume files
- * (resumes/<uid>/) and, if they own a startup, its logo files
- * (startup-logos/<startup id>/), clearing the database references first so
- * nothing points at a missing file if a later step fails. Then
- * public.delete_own_account() deletes auth.users for auth.uid(), and the
- * foreign keys cascade to the profile rows, startup, updates and follows.
- * Finally it signs out and goes home.
+ * Settings: permanently delete the signed-in account. Removes resume and
+ * owned-startup logo storage files first, then calls public.delete_own_account()
+ * which cascades through auth.users -> profiles, role profiles, verifications,
+ * discoverable_student_profiles, owned startup, updates and follows.
  */
 export async function deleteAccount(_prev: DeleteAccountState, formData: FormData): Promise<DeleteAccountState> {
   const viewer = await getViewer();
@@ -215,7 +303,6 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
   const PARTLY = "Couldn't finish deleting your account. Some of your files may already be gone, but your account is still here. Please try again.";
   const supabase = await createClient();
 
-  // 1. Find the files: the resume folder, and the startup's logo folder if there is one.
   const { data: startup, error: startupError } = await supabase
     .from("startups")
     .select("id, slug")
@@ -232,7 +319,6 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
     return { status: "error", message: FAILED };
   }
 
-  // 2. Stop pointing at the files (0 rows is fine: no student profile, or no startup).
   if (resumes.paths.length > 0) {
     const { error } = await supabase
       .from("student_profiles")
@@ -255,14 +341,11 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
     }
   }
 
-  // Public pages (catalogue, dossier, share image) are cached: expire them
-  // whenever the startup changed, so it disappears for everyone at once.
   const refresh = () => {
     revalidatePath("/", "layout");
     if (startup) invalidatePublicStartups(startup.slug);
   };
 
-  // 3. Remove the files.
   const touched = resumes.paths.length + logos.paths.length > 0;
   for (const [bucket, paths] of [
     [RESUME_BUCKET, resumes.paths],
@@ -277,7 +360,6 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
     }
   }
 
-  // 4. The account itself; everything in public cascades from auth.users.
   const { error: rpcError } = await supabase.rpc("delete_own_account");
   if (rpcError) {
     console.error("deleteAccount: delete_own_account failed:", rpcError.code, rpcError.message);
@@ -285,8 +367,6 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
     return { status: "error", message: touched ? PARTLY : FAILED };
   }
 
-  // 5. Clear the session cookies. The user is gone, so the API may answer
-  //    404/401/403, which supabase-js treats as signed out anyway.
   const { error: signOutError } = await supabase.auth.signOut();
   if (signOutError) console.error("deleteAccount: sign out failed:", signOutError.message);
 

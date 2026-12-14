@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { buttonClass } from "./button";
 import styles from "./folder.module.css";
 import { StartupMark } from "./mark";
-import { RaisingLabel, StageTrack } from "./marks";
+import { HiringBadge, RaisingLabel, StageTrack } from "./marks";
 import { RelativeTime } from "./relative-time";
 import { Skeleton } from "./skeleton";
 import { FOCUS, META } from "./tokens";
@@ -172,12 +172,17 @@ export function StartupFolder({
           {startup.one_liner}
         </span>
       )}
-      {(startup.stage || sectors.length > 0 || updatedAt || startup.raising) && (
+      {(startup.stage || sectors.length > 0 || updatedAt || startup.raising || startup.hiring) && (
         <span className="mt-auto block pt-5">
           <span className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-rule pt-3">
             <StageTrack stage={startup.stage} label="Stage: " className="[&>span:first-child>span]:w-3" />
             {sectors.length > 0 && <span className={META}>{sectors.join(", ")}</span>}
-            {startup.raising === true && <RaisingLabel className="ml-auto" />}
+            {(startup.hiring || startup.raising === true) && (
+              <span className="ml-auto inline-flex items-center gap-1.5">
+                {startup.hiring && <HiringBadge />}
+                {startup.raising === true && <RaisingLabel />}
+              </span>
+            )}
           </span>
           {/* Always its own line, so every folder in a row keeps the same baseline. */}
           {updatedAt && (

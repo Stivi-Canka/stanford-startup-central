@@ -1,40 +1,47 @@
+import { VerifiedBadge } from "@/components/paper/marks";
 import { ProfileCard, type ProfileCardLink, type ProfileCardMeta } from "@/components/paper/profile-card";
 import { Tabs, type Tab } from "@/components/paper/tabs";
-import { GRID_12 } from "@/lib/layout";
 import type { Viewer } from "@/lib/auth";
-import { roleLabel } from "@/lib/profiles";
+import { GRID_12 } from "@/lib/layout";
+import { roleLabel, type Role } from "@/lib/profiles";
 import { cn } from "@/lib/utils";
 
 // Shared 12-column dashboard shell (DESIGN.md §5.1):
 // - 8-column main workspace (`lg:col-span-8`): tabs (Founder: Startup/Updates;
-//   Investor & M2 Student: Following/Feed) above the active panel.
+//   Investor & Student: Following/Feed; multi-role Profile: role tabs) above
+//   the active panel.
 // - 4-column sticky aside (`lg:col-span-4`): <ProfileCard> (+ completeness
-//   meter for M2 Student, or live <StartupFolder> preview for Founder).
-// Designed so Founder, Investor, and M2 Student dashboards all share one frame.
+//   meter for Student/Investor/Profile, or live <StartupFolder> preview for
+//   Founder).
+// Designed so Founder, Investor, and Student dashboards all share one frame.
 
 export function DashboardWorkspace({
   tabs,
   tabsLabel = "Dashboard sections",
+  framedMain,
   main,
   aside,
   className,
 }: {
   tabs?: Tab[];
   tabsLabel?: string;
+  /** Wrap `main` in the board-stock 20px desktop inset card (defaults to true when there are no tabs). */
+  framedMain?: boolean;
   main: React.ReactNode;
   aside: React.ReactNode;
   className?: string;
 }) {
+  const boxMain = framedMain ?? !tabs?.length;
+
   return (
     <div className={cn(GRID_12, "items-start gap-y-10 lg:gap-y-0", className)}>
-      <div
-        className={cn(
-          "col-span-4 min-w-0 sm:col-span-8 lg:col-span-8",
-          !tabs?.length && "lg:rounded-paper lg:border lg:border-rule-strong lg:bg-paper-board lg:p-5",
-        )}
-      >
+      <div className="col-span-4 min-w-0 sm:col-span-8 lg:col-span-8">
         {tabs && tabs.length > 0 && <Tabs tabs={tabs} label={tabsLabel} className="mb-8" />}
-        {main}
+        {boxMain ? (
+          <div className="lg:rounded-paper lg:border lg:border-rule-strong lg:bg-paper-board lg:p-5">{main}</div>
+        ) : (
+          main
+        )}
       </div>
       <aside
         aria-label="Account summary"
@@ -49,6 +56,7 @@ export function DashboardWorkspace({
 /** Standard profile summary card for any signed-in dashboard aside. */
 export function DashboardProfileCard({
   viewer,
+  roleOverride,
   meta,
   meter,
   links,
@@ -56,7 +64,9 @@ export function DashboardProfileCard({
   badge,
   className,
 }: {
-  viewer: Pick<Viewer, "displayName" | "email" | "role">;
+  viewer: Pick<Viewer, "displayName" | "email" | "role" | "roles" | "stanfordVerified">;
+  /** Optional role label override when viewing a non-active held role on `/dashboard/profile?role=...`. */
+  roleOverride?: Role | null;
   meta?: readonly ProfileCardMeta[];
   meter?: React.ReactNode;
   links?: readonly ProfileCardLink[];
@@ -66,13 +76,22 @@ export function DashboardProfileCard({
 }) {
   // Never show an email address as a name: without a display name the card is
   // titled by the account type, with the email underneath.
+  const activeRole = roleOverride !== undefined ? roleOverride : viewer.role;
   const name = viewer.displayName?.trim() || null;
-  const role = viewer.role ? roleLabel(viewer.role) : null;
+  const role = activeRole ? roleLabel(activeRole) : null;
   const displayName = name ?? role ?? "Your account";
   const subtitle = viewer.email ?? undefined;
   const accountType = name ? (role ?? "Account") : "Account";
   const initials = name ? undefined : (role?.[0] ?? "A");
   const footerLinks: readonly ProfileCardLink[] = links ?? [{ href: "/dashboard/account", label: "Settings" }];
+
+  const combinedBadge =
+    viewer.stanfordVerified || badge ? (
+      <>
+        {viewer.stanfordVerified && <VerifiedBadge compact />}
+        {badge}
+      </>
+    ) : undefined;
 
   return (
     <ProfileCard
@@ -81,7 +100,7 @@ export function DashboardProfileCard({
       subtitle={subtitle}
       initials={initials}
       monogramTone="paper"
-      badge={badge}
+      badge={combinedBadge}
       meta={meta}
       meter={meter}
       links={footerLinks}

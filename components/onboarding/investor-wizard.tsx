@@ -9,13 +9,17 @@ import { Field, Input, Textarea } from "@/components/paper/field";
 import { Select } from "@/components/paper/select";
 import { StepTrack, type StepItem } from "@/components/paper/step-track";
 import { useToast } from "@/components/paper/toast";
-import { CARD_TITLE } from "@/components/paper/tokens";
+import { Switch } from "@/components/paper/toggle";
+import { CARD_TITLE, META } from "@/components/paper/tokens";
 import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import {
   DISPLAY_NAME_MAX,
   FIRM_DESCRIPTION_MAX,
   FIRM_NAME_MAX,
   INVESTOR_AFFILIATIONS,
+  INVESTOR_CHECK_SIZES,
+  INVESTOR_GEOGRAPHIES,
+  INVESTOR_STAGES,
   INVESTOR_TYPES,
   LINKEDIN_HINT,
   TITLE_MAX,
@@ -27,6 +31,7 @@ import {
   httpsUrlProblem,
   isHttpsUrl,
   isInvestorAffiliation,
+  isInvestorCheckSize,
   isInvestorType,
   isLinkedInUrl,
   linkedInUrlProblem,
@@ -35,6 +40,7 @@ import {
   type InvestorProfile,
 } from "@/lib/profiles";
 import { SECTORS } from "@/lib/startups";
+import { cn } from "@/lib/utils";
 
 const STEPS: readonly StepItem[] = [
   { id: "basics", label: "Basics" },
@@ -69,14 +75,19 @@ export function InvestorOnboarding({
   const [step, setStep] = useState(Math.max(0, Math.min(1, initialStep)));
   const [saving, startSave] = useTransition();
 
-  // Step 1 (investor type required; name, firm, title, affiliation optional)
+  // Step 1 (investor type required; name, firm, title, affiliation, currently investing optional/defaulted)
+  const initialCurrentlyInvesting = initialProfile?.currently_investing ?? true;
   const [displayName, setDisplayName] = useState(initialDisplayName);
   const [investorType, setInvestorType] = useState(initialProfile?.investor_type ?? "");
   const [firmName, setFirmName] = useState(initialProfile?.firm_name ?? "");
   const [title, setTitle] = useState(initialProfile?.title ?? "");
   const [affiliation, setAffiliation] = useState(initialProfile?.stanford_affiliation ?? "");
+  const [currentlyInvesting, setCurrentlyInvesting] = useState(initialCurrentlyInvesting);
 
   // Step 2 (optional focus & links)
+  const [stageFocus, setStageFocus] = useState<string[]>(initialProfile?.stage_focus ?? []);
+  const [checkSize, setCheckSize] = useState(initialProfile?.check_size ?? "");
+  const [geography, setGeography] = useState<string[]>(initialProfile?.geography ?? []);
   const [industryFocus, setIndustryFocus] = useState<string[]>(initialProfile?.industry_focus ?? []);
   const [firmDescription, setFirmDescription] = useState(initialProfile?.firm_description ?? "");
   const [linkedinUrl, setLinkedinUrl] = useState(initialProfile?.linkedin_url ?? "");
@@ -93,6 +104,10 @@ export function InvestorOnboarding({
       firmName !== (initialProfile?.firm_name ?? "") ||
       title !== (initialProfile?.title ?? "") ||
       affiliation !== (initialProfile?.stanford_affiliation ?? "") ||
+      currentlyInvesting !== initialCurrentlyInvesting ||
+      stageFocus.length > 0 ||
+      checkSize !== (initialProfile?.check_size ?? "") ||
+      geography.length > 0 ||
       industryFocus.length > 0 ||
       firmDescription !== (initialProfile?.firm_description ?? "") ||
       linkedinUrl !== (initialProfile?.linkedin_url ?? "") ||
@@ -125,9 +140,11 @@ export function InvestorOnboarding({
 
     const firm = cleanSingleLine(firmName);
     if (firm && codePointLength(firm) > FIRM_NAME_MAX) next.firm_name = `Keep the firm name to ${FIRM_NAME_MAX} characters or fewer.`;
+    else if (firm && hasControlCharacters(firm)) next.firm_name = "Remove hidden control characters from the firm name.";
 
     const cleanTitle = cleanSingleLine(title);
     if (cleanTitle && codePointLength(cleanTitle) > TITLE_MAX) next.title = `Keep your position to ${TITLE_MAX} characters or fewer.`;
+    else if (cleanTitle && hasControlCharacters(cleanTitle)) next.title = "Remove hidden control characters from your position.";
 
     if (affiliation && !isInvestorAffiliation(affiliation)) next.stanford_affiliation = "Choose a Stanford affiliation from the list.";
 
@@ -142,9 +159,14 @@ export function InvestorOnboarding({
 
   function validateStep2(): boolean {
     const next: Record<string, string> = {};
+    if (checkSize && !isInvestorCheckSize(checkSize)) {
+      next.check_size = "Choose a check size from the list.";
+    }
     const desc = cleanMultiLine(firmDescription);
     if (desc && codePointLength(desc) > FIRM_DESCRIPTION_MAX) {
       next.firm_description = `Keep the description to ${FIRM_DESCRIPTION_MAX.toLocaleString("en-US")} characters or fewer.`;
+    } else if (desc && hasControlCharacters(desc, true)) {
+      next.firm_description = "Remove hidden control characters from the description.";
     }
     const link = normalizeLinkedInUrl(cleanSingleLine(linkedinUrl));
     if (link !== linkedinUrl && (link === "" || isLinkedInUrl(link))) {
@@ -184,7 +206,13 @@ export function InvestorOnboarding({
     fd.set("firm_name", cleanSingleLine(firmName));
     fd.set("title", cleanSingleLine(title));
     fd.set("stanford_affiliation", affiliation);
+    fd.set("currently_investing", currentlyInvesting ? "true" : "false");
     if (includeStep2) {
+      fd.set("stage_focus_present", "1");
+      stageFocus.forEach((v) => fd.append("stage_focus", v));
+      fd.set("check_size", checkSize);
+      fd.set("geography_present", "1");
+      geography.forEach((v) => fd.append("geography", v));
       fd.set("industry_focus_present", "1");
       industryFocus.forEach((v) => fd.append("industry_focus", v));
       fd.set("firm_description", cleanMultiLine(firmDescription));
@@ -201,7 +229,9 @@ export function InvestorOnboarding({
         if (res.status === "error") {
           const fieldErrors = res.errors ?? {};
           setErrors(fieldErrors);
-          setFormError(Object.keys(fieldErrors).length === 0 ? (res.message ?? "Couldn't save your profile. Please try again.") : null);
+          setFormError(
+            Object.keys(fieldErrors).length === 0 ? (res.message ?? "Couldn't save your profile. Please try again.") : null,
+          );
           if (
             fieldErrors.display_name ||
             fieldErrors.investor_type ||
@@ -255,7 +285,7 @@ export function InvestorOnboarding({
           <div>
             <h1 className={CARD_TITLE}>Set up your investor profile</h1>
             <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
-              Your investor profile is private to you. Add the essentials now and fill in the rest anytime.
+              Your investor profile stays private and is shown to a founder only alongside an intro request.
             </p>
           </div>
 
@@ -271,6 +301,14 @@ export function InvestorOnboarding({
                 onChange={(e) => {
                   setDisplayName(e.target.value);
                   clearFieldError("display_name");
+                }}
+                onBlur={() => {
+                  const name = cleanSingleLine(displayName);
+                  if (codePointLength(name) > DISPLAY_NAME_MAX) {
+                    setErrors((prev) => ({ ...prev, display_name: `Keep your name to ${DISPLAY_NAME_MAX} characters or fewer.` }));
+                  } else if (hasControlCharacters(name)) {
+                    setErrors((prev) => ({ ...prev, display_name: "Remove hidden control characters from your name." }));
+                  }
                 }}
               />
             )}
@@ -289,6 +327,7 @@ export function InvestorOnboarding({
               setInvestorType(e.target.value);
               clearFieldError("investor_type");
             }}
+            required
           />
 
           <div className="grid gap-5 sm:grid-cols-2">
@@ -341,6 +380,30 @@ export function InvestorOnboarding({
             }}
           />
 
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-paper border border-rule bg-paper-sheet px-4 py-3.5">
+            <div className="min-w-0">
+              <label
+                htmlFor="investor-onboarding-investing"
+                className="text-[15px] font-semibold leading-[22px] text-ink"
+              >
+                Currently investing
+              </label>
+              <p className={cn(META, "mt-0.5")}>Let founders know whether you are actively deploying capital.</p>
+            </div>
+            <Switch
+              id="investor-onboarding-investing"
+              checked={currentlyInvesting}
+              onCheckedChange={(checked) => {
+                setCurrentlyInvesting(checked);
+                setFormError(null);
+              }}
+              label="Currently investing"
+              onText="Yes"
+              offText="No"
+              disabled={saving}
+            />
+          </div>
+
           {formError && (
             <p role="alert" className="text-sm leading-5 text-danger">
               {formError}
@@ -372,6 +435,47 @@ export function InvestorOnboarding({
           </div>
 
           <ChipGroup
+            legend="Stage focus"
+            options={INVESTOR_STAGES}
+            value={stageFocus}
+            onChange={(next) => {
+              setStageFocus(next);
+              clearFieldError("stage_focus");
+            }}
+            error={errors.stage_focus}
+            disabled={saving}
+          />
+
+          <Select
+            id="investor-onboarding-check-size"
+            name="check_size"
+            label="Typical check size"
+            tag="Optional"
+            placeholder="Select typical check size"
+            placeholderDisabled={false}
+            options={INVESTOR_CHECK_SIZES}
+            value={checkSize}
+            error={errors.check_size}
+            disabled={saving}
+            onChange={(e) => {
+              setCheckSize(e.target.value);
+              clearFieldError("check_size");
+            }}
+          />
+
+          <ChipGroup
+            legend="Geography"
+            options={INVESTOR_GEOGRAPHIES}
+            value={geography}
+            onChange={(next) => {
+              setGeography(next);
+              clearFieldError("geography");
+            }}
+            error={errors.geography}
+            disabled={saving}
+          />
+
+          <ChipGroup
             legend="Industry focus"
             options={SECTORS}
             value={industryFocus}
@@ -396,7 +500,7 @@ export function InvestorOnboarding({
                 {...control}
                 name="firm_description"
                 maxLength={FIRM_DESCRIPTION_MAX}
-                placeholder="Stage focus, check size, or what you like to back…"
+                placeholder="What you like to back, thesis, or notable portfolio…"
                 value={firmDescription}
                 onChange={(e) => {
                   setFirmDescription(e.target.value);

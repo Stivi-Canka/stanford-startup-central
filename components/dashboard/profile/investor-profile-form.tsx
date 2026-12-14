@@ -9,13 +9,18 @@ import { useFocusFirstError } from "@/components/paper/form";
 import { SaveRow } from "@/components/paper/save-row";
 import { Select } from "@/components/paper/select";
 import { useToast } from "@/components/paper/toast";
-import { H2 } from "@/components/paper/tokens";
+import { Switch } from "@/components/paper/toggle";
+import { H2, META } from "@/components/paper/tokens";
+import { useHashFocus } from "@/components/paper/use-hash-focus";
 import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import {
   DISPLAY_NAME_MAX,
   FIRM_DESCRIPTION_MAX,
   FIRM_NAME_MAX,
   INVESTOR_AFFILIATIONS,
+  INVESTOR_CHECK_SIZES,
+  INVESTOR_GEOGRAPHIES,
+  INVESTOR_STAGES,
   INVESTOR_TYPES,
   LINKEDIN_HINT,
   TITLE_MAX,
@@ -26,6 +31,7 @@ import {
   httpsUrlProblem,
   isHttpsUrl,
   isInvestorAffiliation,
+  isInvestorCheckSize,
   isInvestorType,
   isLinkedInUrl,
   linkedInUrlProblem,
@@ -34,6 +40,7 @@ import {
   type InvestorProfile,
 } from "@/lib/profiles";
 import { charLength, SECTORS } from "@/lib/startups";
+import { cn } from "@/lib/utils";
 
 const INITIAL: ProfileActionState = { status: "idle" };
 
@@ -43,6 +50,10 @@ type InvestorSnapshot = {
   firmName: string;
   title: string;
   affiliation: string;
+  currentlyInvesting: boolean;
+  stageFocus: string[];
+  checkSize: string;
+  geography: string[];
   industryFocus: string[];
   firmDescription: string;
   linkedinUrl: string;
@@ -56,6 +67,10 @@ function snapshot(v: InvestorSnapshot): string {
     cleanSingleLine(v.firmName),
     cleanSingleLine(v.title),
     v.affiliation,
+    v.currentlyInvesting,
+    [...v.stageFocus].sort(),
+    v.checkSize,
+    [...v.geography].sort(),
     [...v.industryFocus].sort(),
     cleanMultiLine(v.firmDescription),
     normalizeLinkedInUrl(cleanSingleLine(v.linkedinUrl)),
@@ -75,6 +90,7 @@ export function InvestorProfileForm({
   const [state, formAction, pending] = useActionState(saveInvestorProfile, INITIAL);
   const formRef = useRef<HTMLFormElement>(null);
   useFocusFirstError(formRef, state);
+  useHashFocus();
 
   const [baseline, setBaseline] = useState<InvestorSnapshot>(() => ({
     displayName: initialDisplayName ?? "",
@@ -82,6 +98,10 @@ export function InvestorProfileForm({
     firmName: profile.firm_name ?? "",
     title: profile.title ?? "",
     affiliation: profile.stanford_affiliation ?? "",
+    currentlyInvesting: profile.currently_investing ?? true,
+    stageFocus: profile.stage_focus ?? [],
+    checkSize: profile.check_size ?? "",
+    geography: profile.geography ?? [],
     industryFocus: profile.industry_focus ?? [],
     firmDescription: profile.firm_description ?? "",
     linkedinUrl: profile.linkedin_url ?? "",
@@ -93,6 +113,10 @@ export function InvestorProfileForm({
   const [firmName, setFirmName] = useState(baseline.firmName);
   const [title, setTitle] = useState(baseline.title);
   const [affiliation, setAffiliation] = useState(baseline.affiliation);
+  const [currentlyInvesting, setCurrentlyInvesting] = useState(baseline.currentlyInvesting);
+  const [stageFocus, setStageFocus] = useState<string[]>(baseline.stageFocus);
+  const [checkSize, setCheckSize] = useState(baseline.checkSize);
+  const [geography, setGeography] = useState<string[]>(baseline.geography);
   const [industryFocus, setIndustryFocus] = useState<string[]>(baseline.industryFocus);
   const [firmDescription, setFirmDescription] = useState(baseline.firmDescription);
   const [linkedinUrl, setLinkedinUrl] = useState(baseline.linkedinUrl);
@@ -108,6 +132,10 @@ export function InvestorProfileForm({
     firmName,
     title,
     affiliation,
+    currentlyInvesting,
+    stageFocus,
+    checkSize,
+    geography,
     industryFocus,
     firmDescription,
     linkedinUrl,
@@ -138,6 +166,7 @@ export function InvestorProfileForm({
       | "firm_name"
       | "title"
       | "stanford_affiliation"
+      | "check_size"
       | "firm_description"
       | "linkedin_url"
       | "firm_website",
@@ -169,6 +198,11 @@ export function InvestorProfileForm({
       if (val && !isInvestorAffiliation(val)) return "Choose a Stanford affiliation from the list.";
       return null;
     }
+    if (field === "check_size") {
+      const val = raw ?? checkSize;
+      if (val && !isInvestorCheckSize(val)) return "Choose a check size from the list.";
+      return null;
+    }
     if (field === "firm_description") {
       const cleaned = cleanMultiLine(raw ?? firmDescription);
       if (cleaned && charLength(cleaned) > FIRM_DESCRIPTION_MAX) {
@@ -191,6 +225,7 @@ export function InvestorProfileForm({
       "firm_name",
       "title",
       "stanford_affiliation",
+      "check_size",
       "firm_description",
       "linkedin_url",
       "firm_website",
@@ -214,6 +249,10 @@ export function InvestorProfileForm({
         firmName: state.values?.firm_name ?? cleanSingleLine(snap.firmName),
         title: state.values?.title ?? cleanSingleLine(snap.title),
         affiliation: state.values?.stanford_affiliation ?? snap.affiliation,
+        currentlyInvesting: state.values?.currently_investing ?? snap.currentlyInvesting,
+        stageFocus: state.values?.stage_focus ?? snap.stageFocus,
+        checkSize: state.values?.check_size ?? snap.checkSize,
+        geography: state.values?.geography ?? snap.geography,
         industryFocus: state.values?.industry_focus ?? snap.industryFocus,
         firmDescription: state.values?.firm_description ?? cleanMultiLine(snap.firmDescription),
         linkedinUrl: state.values?.linkedin_url ?? normalizeLinkedInUrl(cleanSingleLine(snap.linkedinUrl)),
@@ -225,6 +264,10 @@ export function InvestorProfileForm({
       setFirmName(saved.firmName);
       setTitle(saved.title);
       setAffiliation(saved.affiliation);
+      setCurrentlyInvesting(saved.currentlyInvesting);
+      setStageFocus(saved.stageFocus);
+      setCheckSize(saved.checkSize);
+      setGeography(saved.geography);
       setIndustryFocus(saved.industryFocus);
       setFirmDescription(saved.firmDescription);
       setLinkedinUrl(saved.linkedinUrl);
@@ -279,6 +322,12 @@ export function InvestorProfileForm({
     fd.set("firm_name", cleanSingleLine(firmName));
     fd.set("title", cleanSingleLine(title));
     fd.set("stanford_affiliation", affiliation);
+    fd.set("currently_investing", currentlyInvesting ? "true" : "false");
+    fd.set("stage_focus_present", "1");
+    stageFocus.forEach((v) => fd.append("stage_focus", v));
+    fd.set("check_size", checkSize);
+    fd.set("geography_present", "1");
+    geography.forEach((v) => fd.append("geography", v));
     fd.set("industry_focus_present", "1");
     industryFocus.forEach((v) => fd.append("industry_focus", v));
     fd.set("firm_description", cleanMultiLine(firmDescription));
@@ -301,12 +350,19 @@ export function InvestorProfileForm({
       aria-busy={pending || undefined}
       className="w-full space-y-8"
     >
+      <input type="hidden" name="currently_investing" value={currentlyInvesting ? "true" : "false"} />
+      <input type="hidden" name="stage_focus_present" value="1" />
+      <input type="hidden" name="geography_present" value="1" />
+      <input type="hidden" name="industry_focus_present" value="1" />
+
       <section aria-labelledby="investor-basics-heading" className="space-y-5">
         <div>
           <h2 id="investor-basics-heading" className={H2}>
             Personal details
           </h2>
-          <p className="mt-2 text-sm text-ink-2">Only you can see this profile.</p>
+          <p className="mt-2 text-sm text-ink-2">
+            Your investor profile stays private and is shown to a founder only alongside an intro request.
+          </p>
         </div>
 
         <Field
@@ -336,25 +392,27 @@ export function InvestorProfileForm({
         </Field>
 
         <div className="grid gap-5 sm:grid-cols-2">
-          <Select
-            id="investor-type"
-            name="investor_type"
-            label="Investor type"
-            tag="Required"
-            options={INVESTOR_TYPES}
-            placeholder="Choose investor type"
-            value={investorType}
-            onChange={(e) => {
-              setInvestorType(e.target.value);
-              clearFeedback("investor_type");
-            }}
-            onBlur={() => {
-              const err = validateField("investor_type");
-              if (err) setFieldErrors((prev) => ({ ...prev, investor_type: err }));
-            }}
-            error={fieldErrors.investor_type}
-            required
-          />
+          <div id="investor-type" className="scroll-mt-8">
+            <Select
+              id="investor-type-select"
+              name="investor_type"
+              label="Investor type"
+              tag="Required"
+              options={INVESTOR_TYPES}
+              placeholder="Choose investor type"
+              value={investorType}
+              onChange={(e) => {
+                setInvestorType(e.target.value);
+                clearFeedback("investor_type");
+              }}
+              onBlur={() => {
+                const err = validateField("investor_type");
+                if (err) setFieldErrors((prev) => ({ ...prev, investor_type: err }));
+              }}
+              error={fieldErrors.investor_type}
+              required
+            />
+          </div>
 
           <Select
             id="investor-affiliation"
@@ -374,31 +432,33 @@ export function InvestorProfileForm({
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field
-            id="investor-firm-name"
-            label="Firm or organization"
-            tag="Optional"
-            count={charLength(firmName)}
-            max={FIRM_NAME_MAX}
-            error={fieldErrors.firm_name}
-          >
-            {(control) => (
-              <Input
-                {...control}
-                name="firm_name"
-                value={firmName}
-                onChange={(e) => {
-                  setFirmName(e.target.value);
-                  clearFeedback("firm_name");
-                }}
-                onBlur={() => {
-                  const err = validateField("firm_name");
-                  if (err) setFieldErrors((prev) => ({ ...prev, firm_name: err }));
-                }}
-                placeholder="e.g. Sequoia Capital"
-              />
-            )}
-          </Field>
+          <div id="investor-firm-name" className="scroll-mt-8">
+            <Field
+              id="investor-firm-name-input"
+              label="Firm or organization"
+              tag="Optional"
+              count={charLength(firmName)}
+              max={FIRM_NAME_MAX}
+              error={fieldErrors.firm_name}
+            >
+              {(control) => (
+                <Input
+                  {...control}
+                  name="firm_name"
+                  value={firmName}
+                  onChange={(e) => {
+                    setFirmName(e.target.value);
+                    clearFeedback("firm_name");
+                  }}
+                  onBlur={() => {
+                    const err = validateField("firm_name");
+                    if (err) setFieldErrors((prev) => ({ ...prev, firm_name: err }));
+                  }}
+                  placeholder="e.g. Sequoia Capital"
+                />
+              )}
+            </Field>
+          </div>
 
           <Field
             id="investor-title"
@@ -426,6 +486,28 @@ export function InvestorProfileForm({
             )}
           </Field>
         </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-paper border border-rule bg-paper-board px-4 py-3.5">
+          <div className="min-w-0">
+            <label htmlFor="investor-currently-investing" className="text-[15px] font-semibold leading-[22px] text-ink">
+              Currently investing
+            </label>
+            <p className={cn(META, "mt-0.5")}>
+              Let founders know whether you are actively deploying capital.
+            </p>
+          </div>
+          <Switch
+            id="investor-currently-investing"
+            checked={currentlyInvesting}
+            onCheckedChange={(checked) => {
+              setCurrentlyInvesting(checked);
+              clearFeedback();
+            }}
+            label="Currently investing"
+            onText="Yes"
+            offText="No"
+          />
+        </div>
       </section>
 
       <section aria-labelledby="investor-focus-heading" className="space-y-6 border-t border-rule pt-8">
@@ -433,77 +515,129 @@ export function InvestorProfileForm({
           Focus &amp; links
         </h2>
 
-        <ChipGroup
-          name="industry_focus"
-          legend="Industry focus"
-          options={SECTORS}
-          value={industryFocus}
-          onChange={(next) => {
-            setIndustryFocus(next);
-            clearFeedback("industry_focus");
-          }}
-          error={fieldErrors.industry_focus}
-        />
+        <div id="investor-stages" className="scroll-mt-8">
+          <ChipGroup
+            name="stage_focus"
+            legend="Stage focus"
+            options={INVESTOR_STAGES}
+            value={stageFocus}
+            onChange={(next) => {
+              setStageFocus(next);
+              clearFeedback("stage_focus");
+            }}
+            error={fieldErrors.stage_focus}
+          />
+        </div>
 
-        <Field
-          id="investor-firm-description"
-          label="Firm or organization description"
-          tag="Optional"
-          count={charLength(firmDescription)}
-          max={FIRM_DESCRIPTION_MAX}
-          hint="Plain text. Line breaks are kept."
-          error={fieldErrors.firm_description}
-        >
-          {(control) => (
-            <Textarea
-              {...control}
-              name="firm_description"
-              value={firmDescription}
-              onChange={(e) => {
-                setFirmDescription(e.target.value);
-                clearFeedback("firm_description");
-              }}
-              onBlur={() => {
-                const err = validateField("firm_description");
-                if (err) setFieldErrors((prev) => ({ ...prev, firm_description: err }));
-              }}
-              placeholder="Stage focus, check size, or thesis"
-              className="min-h-32"
-            />
-          )}
-        </Field>
+        <div id="investor-check-size" className="scroll-mt-8">
+          <Select
+            id="investor-check-size-select"
+            name="check_size"
+            label="Typical check size"
+            tag="Optional"
+            options={INVESTOR_CHECK_SIZES}
+            placeholder="Select typical check size"
+            placeholderDisabled={false}
+            value={checkSize}
+            onChange={(e) => {
+              setCheckSize(e.target.value);
+              clearFeedback("check_size");
+            }}
+            error={fieldErrors.check_size}
+          />
+        </div>
 
-        <Field
-          id="investor-linkedin"
-          label="LinkedIn URL"
-          tag="Optional"
-          hint={LINKEDIN_HINT}
-          error={fieldErrors.linkedin_url}
-        >
-          {(control) => (
-            <Input
-              {...control}
-              name="linkedin_url"
-              type="url"
-              inputMode="url"
-              spellCheck={false}
-              value={linkedinUrl}
-              onChange={(e) => {
-                setLinkedinUrl(e.target.value);
-                clearFeedback("linkedin_url");
-              }}
-              onBlur={() => {
-                const normalized = normalizeLinkedInUrl(linkedinUrl);
-                if (normalized !== linkedinUrl && (normalized === "" || isLinkedInUrl(normalized))) {
-                  setLinkedinUrl(normalized);
-                }
-                const err = validateField("linkedin_url", normalized);
-                if (err) setFieldErrors((prev) => ({ ...prev, linkedin_url: err }));
-              }}
-              placeholder="linkedin.com/in/your-handle"
-            />
-          )}
-        </Field>
+        <div id="investor-geography" className="scroll-mt-8">
+          <ChipGroup
+            name="geography"
+            legend="Geography"
+            options={INVESTOR_GEOGRAPHIES}
+            value={geography}
+            onChange={(next) => {
+              setGeography(next);
+              clearFeedback("geography");
+            }}
+            error={fieldErrors.geography}
+          />
+        </div>
+
+        <div id="investor-industries" className="scroll-mt-8">
+          <ChipGroup
+            name="industry_focus"
+            legend="Industry focus"
+            options={SECTORS}
+            value={industryFocus}
+            onChange={(next) => {
+              setIndustryFocus(next);
+              clearFeedback("industry_focus");
+            }}
+            error={fieldErrors.industry_focus}
+          />
+        </div>
+
+        <div id="investor-firm-description" className="scroll-mt-8">
+          <Field
+            id="investor-firm-description-input"
+            label="Firm or organization description"
+            tag="Optional"
+            count={charLength(firmDescription)}
+            max={FIRM_DESCRIPTION_MAX}
+            hint="Plain text. Line breaks are kept."
+            error={fieldErrors.firm_description}
+          >
+            {(control) => (
+              <Textarea
+                {...control}
+                name="firm_description"
+                value={firmDescription}
+                onChange={(e) => {
+                  setFirmDescription(e.target.value);
+                  clearFeedback("firm_description");
+                }}
+                onBlur={() => {
+                  const err = validateField("firm_description");
+                  if (err) setFieldErrors((prev) => ({ ...prev, firm_description: err }));
+                }}
+                placeholder="What you like to back, thesis, or notable portfolio"
+                className="min-h-32"
+              />
+            )}
+          </Field>
+        </div>
+
+        <div id="investor-linkedin" className="scroll-mt-8">
+          <Field
+            id="investor-linkedin-input"
+            label="LinkedIn URL"
+            tag="Optional"
+            hint={LINKEDIN_HINT}
+            error={fieldErrors.linkedin_url}
+          >
+            {(control) => (
+              <Input
+                {...control}
+                name="linkedin_url"
+                type="url"
+                inputMode="url"
+                spellCheck={false}
+                value={linkedinUrl}
+                onChange={(e) => {
+                  setLinkedinUrl(e.target.value);
+                  clearFeedback("linkedin_url");
+                }}
+                onBlur={() => {
+                  const normalized = normalizeLinkedInUrl(linkedinUrl);
+                  if (normalized !== linkedinUrl && (normalized === "" || isLinkedInUrl(normalized))) {
+                    setLinkedinUrl(normalized);
+                  }
+                  const err = validateField("linkedin_url", normalized);
+                  if (err) setFieldErrors((prev) => ({ ...prev, linkedin_url: err }));
+                }}
+                placeholder="linkedin.com/in/your-handle"
+              />
+            )}
+          </Field>
+        </div>
 
         <Field
           id="investor-firm-website"
@@ -545,7 +679,11 @@ export function InvestorProfileForm({
         error={formError}
         onRetry={submitForm}
         savedMessage={savedMessage}
-        className="border-t border-rule pt-6"
+        className={cn(
+          "border-t border-rule pt-6",
+          dirty &&
+            "sticky bottom-0 z-10 -mx-5 bg-paper px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-6",
+        )}
       />
     </form>
   );

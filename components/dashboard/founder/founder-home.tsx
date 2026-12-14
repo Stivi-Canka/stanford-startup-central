@@ -82,14 +82,15 @@ function FounderProfileCard({
       : null,
   ].filter((row): row is { label: string; value: string } => row !== null);
 
+  const profileHref = viewer.roles.length > 1 ? "/dashboard/profile?role=founder" : "/dashboard/profile";
   const links = startup
     ? [
-        { href: "/dashboard/profile", label: "Edit profile" },
+        { href: profileHref, label: "Edit profile" },
         { href: startupHref(startup.slug), label: "Public dossier" },
         { href: "/dashboard/account", label: "Settings" },
       ]
     : [
-        { href: "/dashboard/profile", label: "Edit profile" },
+        { href: profileHref, label: "Edit profile" },
         { href: "/dashboard/account", label: "Settings" },
       ];
 

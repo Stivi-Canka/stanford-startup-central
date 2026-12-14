@@ -54,7 +54,10 @@ export const STARTUP_PUBLIC_COLUMNS =
 export const STARTUP_FOLDER_COLUMNS = "id, slug, name, one_liner, stage, sectors, raising, logo_path, updated_at";
 /** `updated_at` is optional so drafts (the editor's live preview) can omit it; folders show "Updated <date>" when present. */
 export type FolderStartup = Pick<Startup, "id" | "slug" | "name" | "one_liner" | "stage" | "sectors" | "raising" | "logo_path"> &
-  Partial<Pick<Startup, "updated_at">>;
+  Partial<Pick<Startup, "updated_at">> & {
+    /** Automatically true when the startup has at least one open role. */
+    hiring?: boolean;
+  };
 
 /** The public dossier page of a startup. */
 export const startupHref = (slug: string) => `/startups/${slug}`;

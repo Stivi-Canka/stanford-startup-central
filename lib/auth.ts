@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import {
   normalizeRole,
+  normalizeRoles,
   type FounderProfile,
   type InvestorProfile,
   type Role,
@@ -15,13 +16,20 @@ import { createClient } from "@/lib/supabase/server";
 // so call them only inside a <Suspense> boundary (or in Server Actions and
 // Route Handlers). React's cache() shares one lookup per request.
 
+export type VerificationMethod = "stanford_email" | "secondary_stanford_email";
+
 export type Viewer = {
   /** auth.users id (the JWT's sub, verified by getClaims()). */
   id: string;
   email: string | null;
-  /** student, founder, investor, or null when not chosen yet. */
+  /** Active dashboard mode (student, founder, investor, or null when no roles active). */
   role: Role | null;
+  /** All roles currently active on this account (may hold multiple at once). */
+  roles: Role[];
   displayName: string | null;
+  /** True when confirmed on stanford.edu / *.stanford.edu (server-maintained user_verifications). */
+  stanfordVerified: boolean;
+  verificationMethod: VerificationMethod | null;
 };
 
 export type OwnProfiles = {
@@ -31,8 +39,9 @@ export type OwnProfiles = {
 };
 
 /**
- * The signed-in visitor with their profile, or null when signed out. The JWT
- * is verified with getClaims(); the role comes from public.profiles (RLS: own row).
+ * The signed-in visitor with their profile, roles, and verification status,
+ * or null when signed out. The JWT is verified with getClaims(); roles and
+ * verification come from RLS-protected tables (own row).
  */
 export const getViewer = cache(async (): Promise<Viewer | null> => {
   const supabase = await createClient();
@@ -40,20 +49,46 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   const claims = data?.claims;
   if (error || !claims?.sub) return null;
 
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("role, display_name")
-    .eq("id", claims.sub)
-    .maybeSingle();
-  if (profileError) console.error("Loading profile failed:", profileError.code, profileError.message);
+  const [profileRes, verificationRes] = await Promise.all([
+    supabase.from("profiles").select("role, roles, display_name").eq("id", claims.sub).maybeSingle(),
+    supabase.from("user_verifications").select("method").eq("user_id", claims.sub).maybeSingle(),
+  ]);
+
+  if (profileRes.error) {
+    console.error("Loading profile failed:", profileRes.error.code, profileRes.error.message);
+  }
+  if (verificationRes.error) {
+    console.error("Loading verification failed:", verificationRes.error.code, verificationRes.error.message);
+  }
+
+  const storedRole = normalizeRole(profileRes.data?.role);
+  const roles = normalizeRoles(profileRes.data?.roles, storedRole);
+  const activeRole = storedRole && roles.includes(storedRole) ? storedRole : (roles[0] ?? null);
+  const method =
+    verificationRes.data?.method === "stanford_email" ||
+    verificationRes.data?.method === "secondary_stanford_email"
+      ? verificationRes.data.method
+      : null;
 
   return {
     id: claims.sub,
     email: typeof claims.email === "string" ? claims.email : null,
-    role: normalizeRole(profile?.role),
-    displayName: profile?.display_name ?? null,
+    role: activeRole,
+    roles,
+    displayName: profileRes.data?.display_name ?? null,
+    stanfordVerified: method !== null,
+    verificationMethod: method,
   };
 });
+
+/**
+ * Whether the viewer holds a role that follows startups (student or investor),
+ * whichever role they are browsing in. A dashboard preference, not
+ * authorization: RLS on public.follows enforces ownership.
+ */
+export function canFollow(viewer: Pick<Viewer, "roles"> | null): boolean {
+  return Boolean(viewer?.roles.some((r) => r === "student" || r === "investor"));
+}
 
 /** Where to send a signed-out visitor, coming back to `next` afterwards. */
 export function signInPath(next: string) {
@@ -73,7 +108,7 @@ export async function requireViewer(next = "/dashboard"): Promise<Viewer> {
 
 /**
  * Load all three role-specific profile rows owned by `userId` in parallel
- * (RLS: own row only). Preserved independently when switching account types.
+ * (RLS: own row only). Preserved independently when adding or removing roles.
  */
 export const getOwnProfiles = cache(async (userId: string): Promise<OwnProfiles> => {
   const supabase = await createClient();

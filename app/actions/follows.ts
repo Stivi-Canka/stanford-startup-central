@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getViewer } from "@/lib/auth";
+import { canFollow, getViewer } from "@/lib/auth";
 import { isUuid } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
 
@@ -19,8 +19,10 @@ export async function setFollowing(startupId: string, follow: boolean): Promise<
   }
   const viewer = await getViewer();
   if (!viewer) return { ok: false, error: "Sign in to follow startups." };
-  if (viewer.role !== "investor" && viewer.role !== "student") {
-    return { ok: false, error: "Following is for student and investor accounts. You can switch in Settings." };
+  // Anyone holding a student or investor role may follow, even while browsing as
+  // a founder; unfollowing is always allowed.
+  if (follow && !canFollow(viewer)) {
+    return { ok: false, error: "Following is for student and investor accounts. You can add a role in Settings." };
   }
 
   const supabase = await createClient();

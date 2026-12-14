@@ -1,24 +1,44 @@
 "use client";
 
-import { UserRound } from "lucide-react";
+import { Check, Loader2, Plus, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { signOut } from "@/app/actions/auth";
-import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/paper/menu";
+import { VerifiedBadge } from "@/components/paper/marks";
+import { Menu, MenuContent, MenuGroup, MenuItem, MenuSeparator, MenuTrigger } from "@/components/paper/menu";
+import { roleLabel, type Role } from "@/lib/profiles";
+import { cn } from "@/lib/utils";
+import { useRoleSwitch } from "./role-switcher";
 import { ICON_BUTTON } from "./styles";
 
 /**
  * The signed-in visitor's menu in the header: a 36px account button (in the
- * sky's tone) opening a paper menu with who's signed in, Dashboard, Profile,
- * Settings, and Sign out. Active links are marked with ink colour and semibold
- * weight (no underline). Radix handles focus (into the menu, Esc closes and
- * returns focus to the button). Sign out submits the signOut Server Action
- * through a form outside the menu, which stays mounted after the menu closes.
+ * sky's tone) opening a paper menu with who's signed in (+ Stanford-verified
+ * badge when verified), a 1-click Dashboard mode switcher for held roles,
+ * Dashboard, Profile, Settings, and Sign out. Active links and modes are marked
+ * with ink colour and semibold weight (no underline). Radix handles focus
+ * (into the menu, Esc closes and returns focus to the button). Sign out submits
+ * the signOut Server Action through a form outside the menu, which stays
+ * mounted after the menu closes.
  */
-export function AccountMenu({ name, email }: { name: string; email: string | null }) {
+export function AccountMenu({
+  name,
+  email,
+  activeRole,
+  roles,
+  stanfordVerified,
+}: {
+  name: string;
+  email: string | null;
+  activeRole: Role | null;
+  roles: Role[];
+  stanfordVerified: boolean;
+}) {
   const form = useRef<HTMLFormElement>(null);
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const { currentRole, switchingTo, switchTo } = useRoleSwitch(activeRole);
 
   const isProfile = pathname === "/dashboard/profile" || pathname.startsWith("/dashboard/profile/");
   const isSettings = pathname === "/dashboard/account" || pathname.startsWith("/dashboard/account/");
@@ -27,7 +47,7 @@ export function AccountMenu({ name, email }: { name: string; email: string | nul
   return (
     <>
       <form ref={form} action={signOut} hidden />
-      <Menu>
+      <Menu open={open} onOpenChange={(next) => { if (!switchingTo) setOpen(next); }}>
         <MenuTrigger className={ICON_BUTTON.scene}>
           <UserRound aria-hidden="true" strokeWidth={1.5} />
           <span className="sr-only">Account menu, signed in as {name}</span>
@@ -35,9 +55,56 @@ export function AccountMenu({ name, email }: { name: string; email: string | nul
         <MenuContent align="end" className="w-64">
           <div className="px-2.5 pb-2 pt-1.5">
             <p className="font-mono text-xs leading-4 text-ink-3">Signed in as</p>
-            <p className="mt-0.5 truncate text-sm font-semibold text-ink">{name}</p>
-            {email && email !== name && <p className="truncate text-[13px] text-ink-2">{email}</p>}
+            <div className="mt-0.5 flex items-center gap-1.5">
+              <p className="min-w-0 truncate text-sm font-semibold text-ink">{name}</p>
+              {stanfordVerified && <VerifiedBadge compact />}
+            </div>
+            {email && email !== name && <p className="mt-0.5 truncate text-[13px] text-ink-2">{email}</p>}
           </div>
+
+          {roles.length > 0 && (
+            <>
+              <MenuSeparator />
+              <MenuGroup aria-label="Dashboard mode">
+                <p className="px-2.5 pb-1 pt-1.5 font-mono text-xs leading-4 text-ink-3">Dashboard mode</p>
+                {roles.map((role) => {
+                  const isActive = currentRole === role;
+                  const isPending = switchingTo === role;
+                  return (
+                    <MenuItem
+                      key={role}
+                      disabled={switchingTo !== null}
+                      onSelect={(event) => {
+                        if (isActive) return;
+                        event.preventDefault();
+                        void switchTo(role, { onDone: () => setOpen(false) });
+                      }}
+                      className={cn(
+                        "justify-between",
+                        isActive ? "font-semibold text-ink [&>svg]:text-ink" : "text-ink-2 hover:text-ink",
+                      )}
+                    >
+                      <span>{roleLabel(role)}</span>
+                      {isPending ? (
+                        <Loader2 aria-hidden="true" className="h-3.5 w-3.5 motion-safe:animate-spin" strokeWidth={1.5} />
+                      ) : isActive ? (
+                        <Check aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      ) : null}
+                    </MenuItem>
+                  );
+                })}
+                {roles.length < 3 && (
+                  <MenuItem asChild className="text-ink-3 hover:text-ink">
+                    <Link href="/dashboard/account#your-roles">
+                      <Plus aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      Add a role
+                    </Link>
+                  </MenuItem>
+                )}
+              </MenuGroup>
+            </>
+          )}
+
           <MenuSeparator />
           <MenuItem asChild className={isDashboard ? "font-semibold text-ink" : "text-ink-2 hover:text-ink"}>
             <Link href="/dashboard" aria-current={pathname === "/dashboard" ? "page" : isDashboard ? "true" : undefined}>

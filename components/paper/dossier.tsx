@@ -21,7 +21,7 @@ import {
 import type { PublicUpdate } from "@/lib/updates";
 import { cn } from "@/lib/utils";
 import { StartupMark } from "./mark";
-import { RaisingLabel, StageTrack } from "./marks";
+import { HiringBadge, RaisingLabel, StageTrack, VerifiedBadge } from "./marks";
 import { DossierUpdates } from "./dossier-updates";
 import styles from "./dossier.module.css";
 import { RelativeTime } from "./relative-time";
@@ -51,6 +51,8 @@ export type DossierStartup = Pick<
   description?: string | null;
   demo_url?: string | null;
   looking_for?: readonly string[] | null;
+  ownerVerified?: boolean;
+  hiring?: boolean;
 };
 
 /** How many updates a dossier shows (the newest). Callers fetch at most this many. */
@@ -143,43 +145,56 @@ function WebsiteLink({ href, label, className }: { href: string; label?: string;
   );
 }
 
-function Founders({ founders, heading: Heading }: { founders: Founder[]; heading: "h2" | "h3" }) {
-  if (!founders.length) return null;
+function Founders({
+  founders,
+  ownerVerified,
+  heading: Heading,
+}: {
+  founders: Founder[];
+  ownerVerified?: boolean;
+  heading: "h2" | "h3";
+}) {
+  if (!founders.length && !ownerVerified) return null;
   return (
     <section className={styles.founders}>
-      <Heading className={styles.sectionTitle}>{founders.length === 1 ? "Founder" : "Founders"}</Heading>
-      <ul>
-        {founders.map((founder, i) => {
-          const role = founderRoleLabel(founder.role);
-          const affiliation = founderAffiliationLabel(founder.affiliation) || founder.program?.trim();
-          const detail = [role, affiliation].filter(Boolean).join(", ");
-          const href = safeLinkedInUrl(founder.linkedin);
-          const words = founder.name.trim().split(/\s+/);
-          const initials = (words.length > 1 ? [words[0], words[words.length - 1]] : words)
-            .map((word) => Array.from(word)[0]).join("").toUpperCase();
-          return (
-            <li key={i} className="flex items-center gap-3">
-              <span aria-hidden="true" className={styles.initials}>{initials}</span>
-              <div className="min-w-0 flex-1">
-                <span className="block font-semibold">{founder.name}</span>
-                {detail && <span className="block text-[13px] leading-[19px] text-ink-3">{detail}</span>}
-              </div>
-              {href && (
-                <a
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow ugc"
-                  className={cn(FOCUS, "-mr-2 flex size-11 shrink-0 items-center justify-center rounded-paper text-ink-2 hover:bg-paper-back print:hidden")}
-                  title={`View ${founder.name} on LinkedIn`}
-                >
-                  <ArrowUpRight aria-hidden="true" className="size-[18px]" strokeWidth={1.5} />
-                  <span className="sr-only">LinkedIn for {founder.name} (opens in a new tab)</span>
-                </a>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Heading className={styles.sectionTitle}>{founders.length <= 1 ? "Founder" : "Founders"}</Heading>
+        {ownerVerified && <VerifiedBadge />}
+      </div>
+      {founders.length > 0 && (
+        <ul>
+          {founders.map((founder, i) => {
+            const role = founderRoleLabel(founder.role);
+            const affiliation = founderAffiliationLabel(founder.affiliation) || founder.program?.trim();
+            const detail = [role, affiliation].filter(Boolean).join(", ");
+            const href = safeLinkedInUrl(founder.linkedin);
+            const words = founder.name.trim().split(/\s+/);
+            const initials = (words.length > 1 ? [words[0], words[words.length - 1]] : words)
+              .map((word) => Array.from(word)[0]).join("").toUpperCase();
+            return (
+              <li key={i} className="flex items-center gap-3">
+                <span aria-hidden="true" className={styles.initials}>{initials}</span>
+                <div className="min-w-0 flex-1">
+                  <span className="block font-semibold">{founder.name}</span>
+                  {detail && <span className="block text-[13px] leading-[19px] text-ink-3">{detail}</span>}
+                </div>
+                {href && (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow ugc"
+                    className={cn(FOCUS, "-mr-2 flex size-11 shrink-0 items-center justify-center rounded-paper text-ink-2 hover:bg-paper-back print:hidden")}
+                    title={`View ${founder.name} on LinkedIn`}
+                  >
+                    <ArrowUpRight aria-hidden="true" className="size-[18px]" strokeWidth={1.5} />
+                    <span className="sr-only">LinkedIn for {founder.name} (opens in a new tab)</span>
+                  </a>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }
@@ -235,7 +250,10 @@ export function Dossier({
               {sectors.length > 0 && <span className="block font-mono text-sm font-medium">{sectors.join(", ")}</span>}
               {startup.location && <span className={cn(META, "block")}>{startup.location}</span>}
             </div>
-            {startup.raising && <RaisingLabel />}
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+              {startup.hiring && <HiringBadge />}
+              {startup.raising && <RaisingLabel />}
+            </div>
           </header>
           <Heading
             id={headingId}
@@ -268,7 +286,7 @@ export function Dossier({
             {website && <RecordRow label="Website" className="hidden print:grid">{displayHost(website)}</RecordRow>}
             {demo && <RecordRow label="Demo" className="hidden print:grid">{displayHost(demo)}</RecordRow>}
           </dl>
-          <Founders founders={startup.founders} heading={Section} />
+          <Founders founders={startup.founders} ownerVerified={startup.ownerVerified} heading={Section} />
           <div aria-hidden="true" className={styles.quad} />
         </div>
 

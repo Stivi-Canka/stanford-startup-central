@@ -16,6 +16,90 @@ export type Database = {
   }
   public: {
     Tables: {
+      discoverable_student_profiles: {
+        Row: {
+          availability_commitment: string | null
+          availability_when: string | null
+          cofounder_bring: string[]
+          cofounder_looking_for: string[]
+          cofounder_status: string | null
+          display_name: string | null
+          expertise: string[]
+          github_url: string | null
+          graduation_year: number | null
+          headline: string | null
+          linkedin_url: string | null
+          major: string | null
+          open_to_cofounding: boolean
+          opportunities: string[]
+          portfolio_url: string | null
+          preferred_industries: string[]
+          skills: string[]
+          stanford_affiliation: string
+          stanford_verified: boolean
+          updated_at: string
+          user_id: string
+          work_location: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          availability_commitment?: string | null
+          availability_when?: string | null
+          cofounder_bring?: string[]
+          cofounder_looking_for?: string[]
+          cofounder_status?: string | null
+          display_name?: string | null
+          expertise?: string[]
+          github_url?: string | null
+          graduation_year?: number | null
+          headline?: string | null
+          linkedin_url?: string | null
+          major?: string | null
+          open_to_cofounding?: boolean
+          opportunities?: string[]
+          portfolio_url?: string | null
+          preferred_industries?: string[]
+          skills?: string[]
+          stanford_affiliation: string
+          stanford_verified?: boolean
+          updated_at?: string
+          user_id: string
+          work_location?: string | null
+        }
+        Update: {
+          availability_commitment?: string | null
+          availability_when?: string | null
+          cofounder_bring?: string[]
+          cofounder_looking_for?: string[]
+          cofounder_status?: string | null
+          display_name?: string | null
+          expertise?: string[]
+          github_url?: string | null
+          graduation_year?: number | null
+          headline?: string | null
+          linkedin_url?: string | null
+          major?: string | null
+          open_to_cofounding?: boolean
+          opportunities?: string[]
+          portfolio_url?: string | null
+          preferred_industries?: string[]
+          skills?: string[]
+          stanford_affiliation?: string
+          stanford_verified?: boolean
+          updated_at?: string
+          user_id?: string
+          work_location?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "discoverable_student_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       follows: {
         Row: {
           created_at: string
@@ -45,9 +129,11 @@ export type Database = {
       }
       founder_profiles: {
         Row: {
+          cofounder_needs: string[]
           created_at: string
           founder_role: string
           linkedin_url: string | null
+          looking_for_cofounder: boolean
           stanford_affiliation: string
           updated_at: string
           user_id: string
@@ -55,18 +141,22 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          cofounder_needs?: string[]
           created_at?: string
           founder_role: string
           linkedin_url?: string | null
+          looking_for_cofounder?: boolean
           stanford_affiliation: string
           updated_at?: string
           user_id?: string
           website_url?: string | null
         }
         Update: {
+          cofounder_needs?: string[]
           created_at?: string
           founder_role?: string
           linkedin_url?: string | null
+          looking_for_cofounder?: boolean
           stanford_affiliation?: string
           updated_at?: string
           user_id?: string
@@ -84,13 +174,17 @@ export type Database = {
       }
       investor_profiles: {
         Row: {
+          check_size: string | null
           created_at: string
+          currently_investing: boolean
           firm_description: string | null
           firm_name: string | null
           firm_website: string | null
+          geography: string[]
           industry_focus: string[]
           investor_type: string
           linkedin_url: string | null
+          stage_focus: string[]
           stanford_affiliation: string | null
           title: string | null
           updated_at: string
@@ -98,26 +192,34 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          check_size?: string | null
           created_at?: string
+          currently_investing?: boolean
           firm_description?: string | null
           firm_name?: string | null
           firm_website?: string | null
+          geography?: string[]
           industry_focus?: string[]
           investor_type: string
           linkedin_url?: string | null
+          stage_focus?: string[]
           stanford_affiliation?: string | null
           title?: string | null
           updated_at?: string
           user_id?: string
         }
         Update: {
+          check_size?: string | null
           created_at?: string
+          currently_investing?: boolean
           firm_description?: string | null
           firm_name?: string | null
           firm_website?: string | null
+          geography?: string[]
           industry_focus?: string[]
           investor_type?: string
           linkedin_url?: string | null
+          stage_focus?: string[]
           stanford_affiliation?: string | null
           title?: string | null
           updated_at?: string
@@ -181,6 +283,7 @@ export type Database = {
           display_name: string | null
           id: string
           role: string | null
+          roles: string[]
           updated_at: string
         }
         ComputedFields: never
@@ -189,6 +292,7 @@ export type Database = {
           display_name?: string | null
           id: string
           role?: string | null
+          roles?: string[]
           updated_at?: string
         }
         Update: {
@@ -196,6 +300,7 @@ export type Database = {
           display_name?: string | null
           id?: string
           role?: string | null
+          roles?: string[]
           updated_at?: string
         }
         Relationships: []
@@ -234,6 +339,33 @@ export type Database = {
             foreignKeyName: "startup_updates_startup_id_fkey"
             columns: ["startup_id"]
             isOneToOne: false
+            referencedRelation: "startups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      startup_verifications: {
+        Row: {
+          owner_verified: boolean
+          startup_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          owner_verified?: boolean
+          startup_id: string
+          updated_at?: string
+        }
+        Update: {
+          owner_verified?: boolean
+          startup_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "startup_verifications_startup_id_fkey"
+            columns: ["startup_id"]
+            isOneToOne: true
             referencedRelation: "startups"
             referencedColumns: ["id"]
           },
@@ -311,54 +443,123 @@ export type Database = {
       }
       student_profiles: {
         Row: {
+          availability_commitment: string | null
+          availability_when: string | null
+          cofounder_bring: string[]
+          cofounder_looking_for: string[]
+          cofounder_status: string | null
           connections: string[]
           created_at: string
           expertise: string[]
+          github_url: string | null
+          graduation_year: number | null
+          headline: string | null
           linkedin_url: string | null
           major: string | null
+          open_to_cofounding: boolean
           opportunities: string[]
+          portfolio_url: string | null
           preferred_industries: string[]
           resume_name: string | null
           resume_path: string | null
           resume_uploaded_at: string | null
+          skills: string[]
           stanford_affiliation: string
           updated_at: string
           user_id: string
+          visibility: string
+          work_authorization: string | null
+          work_location: string | null
         }
         ComputedFields: never
         Insert: {
+          availability_commitment?: string | null
+          availability_when?: string | null
+          cofounder_bring?: string[]
+          cofounder_looking_for?: string[]
+          cofounder_status?: string | null
           connections?: string[]
           created_at?: string
           expertise?: string[]
+          github_url?: string | null
+          graduation_year?: number | null
+          headline?: string | null
           linkedin_url?: string | null
           major?: string | null
+          open_to_cofounding?: boolean
           opportunities?: string[]
+          portfolio_url?: string | null
           preferred_industries?: string[]
           resume_name?: string | null
           resume_path?: string | null
           resume_uploaded_at?: string | null
+          skills?: string[]
           stanford_affiliation: string
           updated_at?: string
           user_id?: string
+          visibility?: string
+          work_authorization?: string | null
+          work_location?: string | null
         }
         Update: {
+          availability_commitment?: string | null
+          availability_when?: string | null
+          cofounder_bring?: string[]
+          cofounder_looking_for?: string[]
+          cofounder_status?: string | null
           connections?: string[]
           created_at?: string
           expertise?: string[]
+          github_url?: string | null
+          graduation_year?: number | null
+          headline?: string | null
           linkedin_url?: string | null
           major?: string | null
+          open_to_cofounding?: boolean
           opportunities?: string[]
+          portfolio_url?: string | null
           preferred_industries?: string[]
           resume_name?: string | null
           resume_path?: string | null
           resume_uploaded_at?: string | null
+          skills?: string[]
           stanford_affiliation?: string
           updated_at?: string
           user_id?: string
+          visibility?: string
+          work_authorization?: string | null
+          work_location?: string | null
         }
         Relationships: [
           {
             foreignKeyName: "student_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_verifications: {
+        Row: {
+          method: string
+          user_id: string
+          verified_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          method: string
+          user_id: string
+          verified_at?: string
+        }
+        Update: {
+          method?: string
+          user_id?: string
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_verifications_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "profiles"

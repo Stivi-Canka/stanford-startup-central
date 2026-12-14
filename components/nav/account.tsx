@@ -2,10 +2,12 @@ import { LogOut, Settings, UserRound } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/actions/auth";
+import { VerifiedBadge } from "@/components/paper/marks";
 import { getOwnStartupId, getViewer, type Viewer } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./account-menu";
 import { NavLink, SignInLink } from "./nav-link";
+import { MobileRoleSwitcher } from "./role-switcher";
 import { HEADER_BUTTON, HEADER_LINK, ICON_BUTTON, MENU_CAPTION, MENU_ITEM, MENU_ROW } from "./styles";
 
 // The signed-in parts of the header and the phone menu. They read the session
@@ -31,7 +33,13 @@ async function AccountActions() {
       >
         Dashboard
       </NavLink>
-      <AccountMenu name={nameOf(viewer)} email={viewer.email} />
+      <AccountMenu
+        name={nameOf(viewer)}
+        email={viewer.email}
+        activeRole={viewer.role}
+        roles={viewer.roles}
+        stanfordVerified={viewer.stanfordVerified}
+      />
     </>
   );
 }
@@ -73,8 +81,16 @@ async function MenuSignedIn() {
           Dashboard
         </NavLink>
       </li>
+      {viewer.roles.length > 0 && (
+        <li className="mt-4">
+          <MobileRoleSwitcher activeRole={viewer.role} roles={viewer.roles} />
+        </li>
+      )}
       <li className="mt-4">
-        <p className={MENU_CAPTION}>Signed in as {nameOf(viewer)}</p>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <p className={MENU_CAPTION}>Signed in as {nameOf(viewer)}</p>
+          {viewer.stanfordVerified && <VerifiedBadge compact />}
+        </div>
         <ul className="mt-1">
           <li>
             <NavLink href="/dashboard/profile" section="profile" className={row.base} currentClassName={row.current}>
@@ -132,11 +148,20 @@ function StartupActionText({ owns, compact }: { owns?: boolean; compact?: boolea
 
 async function AddStartupResolved({ className, icon, compact }: AddStartupProps) {
   const viewer = await getViewer();
-  // Investors don't list startups, and their dashboard has nowhere to add one.
-  if (viewer?.role === "investor") return null;
-  const owns = viewer?.role === "founder" && (await getOwnStartupId(viewer.id)) !== null;
+  if (!viewer) {
+    return (
+      <Link href={ADD_HREF_SIGNED_OUT} className={className}>
+        {icon}
+        <StartupActionText owns={false} compact={compact} />
+      </Link>
+    );
+  }
+  const holdsFounder = viewer.roles.includes("founder");
+  const owns = (await getOwnStartupId(viewer.id)) !== null;
+  // Investors who aren't also founders (and don't own a startup) don't list startups.
+  if (!holdsFounder && !owns && viewer.role === "investor") return null;
   return (
-    <Link href={viewer ? "/dashboard" : ADD_HREF_SIGNED_OUT} className={className}>
+    <Link href="/dashboard" className={className}>
       {owns ? null : icon}
       <StartupActionText owns={owns} compact={compact} />
     </Link>

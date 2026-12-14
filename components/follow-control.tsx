@@ -1,5 +1,5 @@
 import { FollowButton, type FollowViewer } from "@/components/follow-button";
-import { getViewer } from "@/lib/auth";
+import { canFollow, getViewer, ownsStartup } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -25,7 +25,8 @@ export async function FollowControl({
   let kind: FollowViewer = "signed-out";
   let following = false;
   if (viewer) {
-    if (viewer.role === "investor" || viewer.role === "student") {
+    // A founder who also holds a student or investor role doesn't follow their own startup.
+    if (canFollow(viewer) && !(viewer.roles.includes("founder") && (await ownsStartup(viewer.id, startupId)))) {
       // Students and investors share the same interactive Follow control.
       kind = "investor";
       const supabase = await createClient();
@@ -38,7 +39,7 @@ export async function FollowControl({
       if (error) console.error("Loading follow state failed:", error.code, error.message);
       following = Boolean(data);
     } else {
-      kind = viewer.role ?? "no-role";
+      kind = viewer.roles.includes("founder") ? "founder" : "no-role";
     }
   }
   return (

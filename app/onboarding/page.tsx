@@ -9,6 +9,7 @@ import { OnboardingSkeleton } from "@/components/onboarding/onboarding-skeleton"
 import { StudentOnboarding } from "@/components/onboarding/student-wizard";
 import { CARD_TITLE } from "@/components/paper/tokens";
 import { getOwnProfiles, requireViewer } from "@/lib/auth";
+import { normalizeRole } from "@/lib/profiles";
 
 export const metadata: Metadata = {
   title: "Onboarding",
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 type Props = {
-  searchParams: Promise<{ step?: string | string[] }>;
+  searchParams: Promise<{ step?: string | string[]; role?: string | string[] }>;
 };
 
 // Protected by default via proxy.ts (not in isPublic()). All dynamic viewer,
@@ -36,8 +37,11 @@ export default function OnboardingPage({ searchParams }: Props) {
 async function OnboardingContent({ searchParams }: Props) {
   const [viewer, params] = await Promise.all([requireViewer("/onboarding"), searchParams]);
 
+  const rawRole = Array.isArray(params.role) ? params.role[0] : params.role;
+  const targetRole = normalizeRole(rawRole) ?? viewer.role;
+
   // Accounts without a role yet pick Student, Founder, or Investor first.
-  if (!viewer.role) {
+  if (!targetRole) {
     return (
       <div className="space-y-6">
         <div>
@@ -56,20 +60,21 @@ async function OnboardingContent({ searchParams }: Props) {
   const profiles = await getOwnProfiles(viewer.id);
   const rawStep = Array.isArray(params.step) ? params.step[0] : params.step;
   const parsedStep = rawStep ? Number.parseInt(rawStep, 10) : NaN;
-  const inProgressStudentStep = viewer.role === "student" && parsedStep >= 1 && parsedStep <= 3;
+  const inProgressStudentStep = targetRole === "student" && parsedStep >= 1 && parsedStep <= 3;
 
-  // Already onboarded for the active role -> go straight to the dashboard
+  // Already onboarded for the target role -> go straight to the dashboard
   // (unless a student is mid-wizard: Step 1 is saved early to allow a resume upload).
-  if (profiles[viewer.role] && !inProgressStudentStep) {
+  if (profiles[targetRole] && !inProgressStudentStep) {
     redirect("/dashboard");
   }
 
   const displayName = viewer.displayName ?? "";
 
-  if (viewer.role === "student") {
+  if (targetRole === "student") {
     const initialStep = inProgressStudentStep ? parsedStep - 1 : 0;
     return (
       <StudentOnboarding
+        key="student"
         initialDisplayName={displayName}
         initialProfile={profiles.student}
         initialStep={initialStep}
@@ -77,9 +82,9 @@ async function OnboardingContent({ searchParams }: Props) {
     );
   }
 
-  if (viewer.role === "founder") {
-    return <FounderOnboarding initialDisplayName={displayName} initialProfile={profiles.founder} />;
+  if (targetRole === "founder") {
+    return <FounderOnboarding key="founder" initialDisplayName={displayName} initialProfile={profiles.founder} />;
   }
 
-  return <InvestorOnboarding initialDisplayName={displayName} initialProfile={profiles.investor} />;
+  return <InvestorOnboarding key="investor" initialDisplayName={displayName} initialProfile={profiles.investor} />;
 }

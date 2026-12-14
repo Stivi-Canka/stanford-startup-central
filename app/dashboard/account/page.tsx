@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MastheadPage } from "@/components/masthead-page";
-import { getOwnStartupId, hasProfileForRole, requireViewer } from "@/lib/auth";
+import { getOwnProfiles, getOwnStartupId, requireViewer } from "@/lib/auth";
 import { SettingsContent, SettingsSkeleton } from "./settings-sheet";
 
 export const metadata: Metadata = {
   title: "Settings",
-  description: "Change your account type, display name and password, sign out, or delete your account.",
+  description: "Manage your roles, display name and password, sign out, or delete your account.",
 };
 
-// Account settings inside MastheadPage: account type (Student / Founder /
-// Investor), profile link, display name, email (read-only), password, sign out
-// and delete account, divided by hairline rules. Sections read the session inside <Suspense>.
+// Account settings inside MastheadPage: your roles (Student / Founder /
+// Investor), display name, email (read-only + Stanford verification), password,
+// sign out and delete account, divided by hairline rules. Sections read the
+// session inside <Suspense>.
 export default function AccountPage() {
   return (
     <MastheadPage title="Settings" context="Account, privacy and sign-in">
@@ -24,9 +25,14 @@ export default function AccountPage() {
 
 async function SettingsSections() {
   const viewer = await requireViewer("/dashboard/account");
-  const [hasActiveProfile, startupId] = await Promise.all([
-    hasProfileForRole(viewer.id, viewer.role),
+  const [profiles, startupId] = await Promise.all([
+    getOwnProfiles(viewer.id),
     getOwnStartupId(viewer.id),
   ]);
-  return <SettingsContent viewer={viewer} hasActiveProfile={hasActiveProfile} hasStartup={startupId !== null} />;
+  const savedRoles = {
+    student: Boolean(profiles.student),
+    founder: Boolean(profiles.founder),
+    investor: Boolean(profiles.investor),
+  };
+  return <SettingsContent viewer={viewer} savedRoles={savedRoles} hasStartup={startupId !== null} />;
 }

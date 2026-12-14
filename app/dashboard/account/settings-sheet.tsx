@@ -1,18 +1,20 @@
-import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
 import { buttonClass } from "@/components/paper/button";
+import { VerifiedBadge } from "@/components/paper/marks";
 import { Skeleton } from "@/components/paper/skeleton";
 import { GRID_12, H3, META } from "@/components/paper/tokens";
 import type { Viewer } from "@/lib/auth";
-import { roleLabel } from "@/lib/profiles";
+import type { Role } from "@/lib/profiles";
 import { cn } from "@/lib/utils";
 import { DeleteAccount } from "./delete-account";
-import { AccountTypeForm, DisplayNameForm, PasswordForm } from "./settings-forms";
+import { DisplayNameForm, PasswordForm } from "./settings-forms";
+import { YourRolesManager } from "./your-roles";
 
 // Settings page content (MastheadPage owns the <h1> "Settings"). No session
 // reads here: AccountPage streams the viewer in under <Suspense>. Sections:
-// account type, profile, display name, email, password, sign out, then the
-// danger section (delete account, confirmed in a dialog by typing the email).
+// your roles, display name, email (+ Stanford verification status), password,
+// sign out, then the danger section (delete account, confirmed in a dialog by
+// typing the email).
 
 /** Align each section with the first-visit account picker. */
 const ROW = cn(GRID_12, "items-start border-t border-rule py-8 first:border-t-0 first:pt-0 last:pb-0 lg:py-10");
@@ -30,7 +32,7 @@ function SettingsSection({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={`${id}-title`} className={ROW}>
+    <section id={id} aria-labelledby={`${id}-title`} className={cn(ROW, "scroll-mt-8")}>
       <div className="col-span-full lg:col-span-4">
         <h2 id={`${id}-title`} className={H3}>
           {title}
@@ -45,38 +47,27 @@ function SettingsSection({
 /** The settings sections for `viewer`. */
 export function SettingsContent({
   viewer,
-  hasActiveProfile = true,
+  savedRoles,
   hasStartup = false,
 }: {
-  viewer: Pick<Viewer, "email" | "role" | "displayName">;
-  hasActiveProfile?: boolean;
-  /** Whether the account owns a startup, so the delete confirmation can say it goes too. */
+  viewer: Pick<Viewer, "email" | "role" | "roles" | "displayName" | "stanfordVerified">;
+  savedRoles: Record<Role, boolean>;
+  /** Whether the account owns a startup, so role removal and delete confirmation can explain what happens to it. */
   hasStartup?: boolean;
 }) {
-  const roleName = viewer.role ? roleLabel(viewer.role).toLowerCase() : null;
-
   return (
     <div>
-      <SettingsSection id="account-type" title="Account type" hint="Switch dashboards anytime. Saved answers are kept.">
-        <AccountTypeForm current={viewer.role} />
-      </SettingsSection>
-
-      <SettingsSection id="profile" title="Profile" hint="Private to you.">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Link
-            href={viewer.role ? (hasActiveProfile ? "/dashboard/profile" : "/onboarding") : "/dashboard"}
-            className={buttonClass({ variant: "secondary" })}
-          >
-            {viewer.role ? (hasActiveProfile ? "Edit profile" : "Complete profile") : "Choose account type"}
-          </Link>
-          <p className={META}>
-            {roleName
-              ? hasActiveProfile
-                ? `Update your ${roleName} profile details and preferences.`
-                : `Finish onboarding to set up your ${roleName} profile.`
-              : "Choose an account type first to set up your profile."}
-          </p>
-        </div>
+      <SettingsSection
+        id="your-roles"
+        title="Your roles"
+        hint="Hold multiple roles at once. Removing a role hides its profile without deleting saved answers."
+      >
+        <YourRolesManager
+          initialActiveRole={viewer.role}
+          initialRoles={viewer.roles}
+          savedRoles={savedRoles}
+          hasStartup={hasStartup}
+        />
       </SettingsSection>
 
       <SettingsSection id="display-name" title="Display name" hint="Shown on your dashboard instead of your email.">
@@ -84,9 +75,13 @@ export function SettingsContent({
       </SettingsSection>
 
       <SettingsSection id="email" title="Email" hint="You sign in with this address.">
-        <p className="break-all text-[15px] leading-[22px] text-ink">
-          {viewer.email ?? "No email address on this account."}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+          <p className="break-all text-[15px] leading-[22px] text-ink">
+            {viewer.email ?? "No email address on this account."}
+          </p>
+          {viewer.stanfordVerified && <VerifiedBadge />}
+        </div>
+        {viewer.stanfordVerified && <p className={cn(META, "mt-1.5")}>Confirmed Stanford domain</p>}
       </SettingsSection>
 
       <SettingsSection id="password" title="Password" hint="Choose a new one to sign in with.">
@@ -129,17 +124,13 @@ export function SettingsSkeleton() {
     <div role="status" aria-label="Loading your settings">
       <div aria-hidden="true">
         {section(
-          "w-32",
-          <>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="h-20 rounded-control sm:h-32 border border-rule bg-paper-board" />
-              <div className="h-20 rounded-control sm:h-32 border border-rule bg-paper-board" />
-              <div className="h-20 rounded-control sm:h-32 border border-rule bg-paper-board" />
-            </div>
-            {button("w-40")}
-          </>,
+          "w-24",
+          <div className="space-y-3">
+            <div className="h-32 rounded-paper border border-rule bg-paper-board" />
+            <div className="h-32 rounded-paper border border-rule bg-paper-board" />
+            <div className="h-32 rounded-paper border border-rule bg-paper-board" />
+          </div>,
         )}
-        {section("w-20", <Skeleton radius="control" className="h-10 w-32 [@media(pointer:coarse)]:h-11" />)}
         {section(
           "w-28",
           <>

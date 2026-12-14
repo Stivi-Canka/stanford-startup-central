@@ -4,13 +4,16 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { saveFounderOnboarding, type ProfileActionState } from "@/app/actions/profiles";
 import { Button } from "@/components/paper/button";
+import { ChipGroup } from "@/components/paper/chips";
 import { Field, Input } from "@/components/paper/field";
 import { Select } from "@/components/paper/select";
 import { StepTrack, type StepItem } from "@/components/paper/step-track";
 import { useToast } from "@/components/paper/toast";
-import { CARD_TITLE } from "@/components/paper/tokens";
+import { Switch } from "@/components/paper/toggle";
+import { CARD_TITLE, META } from "@/components/paper/tokens";
 import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import {
+  COFOUNDER_SKILLS,
   DISPLAY_NAME_MAX,
   FOUNDER_AFFILIATIONS,
   FOUNDER_ROLES,
@@ -29,10 +32,11 @@ import {
   normalizeLinkedInUrl,
   type FounderProfile,
 } from "@/lib/profiles";
+import { cn } from "@/lib/utils";
 
 const STEPS: readonly StepItem[] = [
   { id: "basics", label: "Basics" },
-  { id: "links", label: "Links" },
+  { id: "links", label: "Links & cofounder" },
 ];
 
 const INITIAL_STATE: ProfileActionState = { status: "idle" };
@@ -59,7 +63,7 @@ export function FounderOnboarding({
   const router = useRouter();
   const { toast } = useToast();
   const containerRef = useRef<HTMLDivElement>(null);
-  const lastIncludeLinksRef = useRef(true);
+  const lastIncludeStep2Ref = useRef(true);
   const [step, setStep] = useState(Math.max(0, Math.min(1, initialStep)));
   const [saving, startSave] = useTransition();
 
@@ -68,9 +72,11 @@ export function FounderOnboarding({
   const [affiliation, setAffiliation] = useState(initialProfile?.stanford_affiliation ?? "");
   const [currentRole, setCurrentRole] = useState(initialProfile?.founder_role ?? "");
 
-  // Step 2 (optional links)
+  // Step 2 (optional links & cofounder search)
   const [linkedinUrl, setLinkedinUrl] = useState(initialProfile?.linkedin_url ?? "");
   const [websiteUrl, setWebsiteUrl] = useState(initialProfile?.website_url ?? "");
+  const [lookingForCofounder, setLookingForCofounder] = useState(initialProfile?.looking_for_cofounder ?? false);
+  const [cofounderNeeds, setCofounderNeeds] = useState<string[]>(initialProfile?.cofounder_needs ?? []);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -82,7 +88,9 @@ export function FounderOnboarding({
       affiliation !== (initialProfile?.stanford_affiliation ?? "") ||
       currentRole !== (initialProfile?.founder_role ?? "") ||
       linkedinUrl !== (initialProfile?.linkedin_url ?? "") ||
-      websiteUrl !== (initialProfile?.website_url ?? ""));
+      websiteUrl !== (initialProfile?.website_url ?? "") ||
+      lookingForCofounder !== (initialProfile?.looking_for_cofounder ?? false) ||
+      cofounderNeeds.length > 0);
   useUnsavedChangesWarning(hasUnsavedInput && !saving);
 
   function focusFirstInvalid() {
@@ -144,22 +152,27 @@ export function FounderOnboarding({
     return true;
   }
 
-  function submitFinal(includeLinks: boolean) {
+  function submitFinal(includeStep2: boolean) {
     if (saving) return;
-    lastIncludeLinksRef.current = includeLinks;
+    lastIncludeStep2Ref.current = includeStep2;
     if (!validateStep1()) {
       setStep(0);
       return;
     }
-    if (includeLinks && !validateStep2()) return;
+    if (includeStep2 && !validateStep2()) return;
 
     const fd = new FormData();
     fd.set("display_name", cleanSingleLine(displayName));
     fd.set("stanford_affiliation", affiliation);
     fd.set("founder_role", currentRole);
-    if (includeLinks) {
+    if (includeStep2) {
       fd.set("linkedin_url", normalizeLinkedInUrl(cleanSingleLine(linkedinUrl)));
       fd.set("website_url", normalizeHttpsUrl(cleanSingleLine(websiteUrl)));
+      fd.set("cofounder_present", "1");
+      fd.set("looking_for_cofounder", lookingForCofounder ? "true" : "false");
+      if (lookingForCofounder) {
+        cofounderNeeds.forEach((v) => fd.append("cofounder_needs", v));
+      }
     }
     fd.set("complete", "1");
 
@@ -171,7 +184,9 @@ export function FounderOnboarding({
         if (res.status === "error") {
           const fieldErrors = res.errors ?? {};
           setErrors(fieldErrors);
-          setFormError(Object.keys(fieldErrors).length === 0 ? (res.message ?? "Couldn't save your profile. Please try again.") : null);
+          setFormError(
+            Object.keys(fieldErrors).length === 0 ? (res.message ?? "Couldn't save your profile. Please try again.") : null,
+          );
           if (fieldErrors.display_name || fieldErrors.stanford_affiliation || fieldErrors.founder_role) {
             setStep(0);
           }
@@ -252,6 +267,7 @@ export function FounderOnboarding({
             id="founder-affiliation"
             name="stanford_affiliation"
             label="Stanford affiliation"
+            tag="Required"
             placeholder="Select your affiliation"
             options={FOUNDER_AFFILIATIONS}
             value={affiliation}
@@ -260,12 +276,14 @@ export function FounderOnboarding({
               setAffiliation(e.target.value);
               clearFieldError("stanford_affiliation");
             }}
+            required
           />
 
           <Select
             id="founder-role"
             name="founder_role"
             label="Current role"
+            tag="Required"
             placeholder="Select your role"
             options={FOUNDER_ROLES}
             value={currentRole}
@@ -274,6 +292,7 @@ export function FounderOnboarding({
               setCurrentRole(e.target.value);
               clearFieldError("founder_role");
             }}
+            required
           />
 
           {formError && (
@@ -300,7 +319,7 @@ export function FounderOnboarding({
           className="space-y-5"
         >
           <div>
-            <h1 className={CARD_TITLE}>Add your links</h1>
+            <h1 className={CARD_TITLE}>Links and cofounder search</h1>
             <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
               Optional. You can add or change these later in Profile.
             </p>
@@ -370,6 +389,46 @@ export function FounderOnboarding({
             )}
           </Field>
 
+          <div className="space-y-4 border-t border-rule pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-paper border border-rule bg-paper-sheet px-4 py-3.5">
+              <div className="min-w-0">
+                <label
+                  htmlFor="founder-onboarding-cofounder"
+                  className="text-[15px] font-semibold leading-[22px] text-ink"
+                >
+                  Looking for a cofounder
+                </label>
+                <p className={cn(META, "mt-0.5")}>Turn on to specify the skills you need.</p>
+              </div>
+              <Switch
+                id="founder-onboarding-cofounder"
+                checked={lookingForCofounder}
+                onCheckedChange={(checked) => {
+                  setLookingForCofounder(checked);
+                  clearFieldError("cofounder_needs");
+                }}
+                label="Looking for a cofounder"
+                onText="Yes"
+                offText="No"
+                disabled={saving}
+              />
+            </div>
+
+            {lookingForCofounder && (
+              <ChipGroup
+                legend="What you need"
+                options={COFOUNDER_SKILLS}
+                value={cofounderNeeds}
+                onChange={(next) => {
+                  setCofounderNeeds(next);
+                  clearFieldError("cofounder_needs");
+                }}
+                error={errors.cofounder_needs}
+                disabled={saving}
+              />
+            )}
+          </div>
+
           {formError && (
             <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <p className="text-sm leading-5 text-danger">{formError}</p>
@@ -378,7 +437,7 @@ export function FounderOnboarding({
                   type="button"
                   variant="secondary"
                   size="xs"
-                  onClick={() => submitFinal(lastIncludeLinksRef.current)}
+                  onClick={() => submitFinal(lastIncludeStep2Ref.current)}
                 >
                   Retry
                 </Button>

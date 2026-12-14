@@ -10,13 +10,24 @@ import { DashboardProfileCard, DashboardWorkspace } from "@/components/dashboard
 import { MastheadPage } from "@/components/masthead-page";
 import { PaperTag } from "@/components/paper/marks";
 import { Meter } from "@/components/paper/meter";
+import type { Tab } from "@/components/paper/tabs";
 import { getOwnProfiles, requireViewer } from "@/lib/auth";
 import {
+  availabilityCommitmentLabel,
+  availabilityWhenLabel,
+  cofounderSkillLabel,
   founderAffiliationLabel,
+  founderCompleteness,
   founderRoleLabel,
+  investorCheckSizeLabel,
+  investorCompleteness,
   investorTypeLabel,
+  normalizeRole,
+  roleLabel,
   studentAffiliationLabel,
   studentCompleteness,
+  type CompletenessItem,
+  type Role,
 } from "@/lib/profiles";
 
 export const metadata: Metadata = {
@@ -24,42 +35,99 @@ export const metadata: Metadata = {
   description: "Edit your profile details and preferences.",
 };
 
-// /dashboard/profile: edit the profile for the signed-in user's active role
-// (Student, Founder personal profile, or Investor) inside MastheadPage + 12-col
-// DashboardWorkspace. Accounts not yet onboarded for their role go to /onboarding.
-export default function ProfilePage() {
+type Props = {
+  searchParams: Promise<{ role?: string | string[] }>;
+};
+
+/** Keep completeness deep-links on the active `?role=` tab when holding multiple roles. */
+function scopedCompletenessItems(
+  items: readonly CompletenessItem[],
+  role: Role,
+  includeRoleParam: boolean,
+): CompletenessItem[] {
+  if (!includeRoleParam) return [...items];
+  return items.map((item) => ({
+    ...item,
+    href: item.href.replace("/dashboard/profile#", `/dashboard/profile?role=${role}#`),
+  }));
+}
+
+// /dashboard/profile: edit any held role's profile (Student, Founder personal
+// profile, or Investor) inside MastheadPage + 12-col DashboardWorkspace.
+// Supports optional `?role=student|founder|investor` and renders role tabs when
+// the viewer holds multiple roles. Accounts not yet onboarded for the target
+// role go to `/onboarding?role=<role>`.
+export default function ProfilePage({ searchParams }: Props) {
   return (
     <MastheadPage title="Profile" context={<DashboardContext />}>
       <Suspense fallback={<DashboardSkeleton profile />}>
-        <ProfileForViewer />
+        <ProfileForViewer searchParams={searchParams} />
       </Suspense>
     </MastheadPage>
   );
 }
 
-async function ProfileForViewer() {
-  const viewer = await requireViewer("/dashboard/profile");
-  if (!viewer.role) redirect("/dashboard");
+async function ProfileForViewer({ searchParams }: Props) {
+  const [viewer, params] = await Promise.all([requireViewer("/dashboard/profile"), searchParams]);
+  if (!viewer.role && viewer.roles.length === 0) redirect("/dashboard");
+
+  const rawRole = Array.isArray(params.role) ? params.role[0] : params.role;
+  const requestedRole = normalizeRole(rawRole);
+  const targetRole: Role =
+    requestedRole && viewer.roles.includes(requestedRole) ? requestedRole : (viewer.role ?? viewer.roles[0]);
+
+  const multiRole = viewer.roles.length > 1;
+  const profileTabs: Tab[] | undefined = multiRole
+    ? viewer.roles.map((role) => ({
+        href: `/dashboard/profile?role=${role}`,
+        label: `${roleLabel(role)} profile`,
+        current: role === targetRole,
+      }))
+    : undefined;
 
   const profiles = await getOwnProfiles(viewer.id);
 
-  if (viewer.role === "student") {
+  if (targetRole === "student") {
     const profile = profiles.student;
-    if (!profile) redirect("/onboarding");
+    if (!profile) redirect("/onboarding?role=student");
+
+    // getOwnProfiles() went through createClient(), which awaited io(): reading the clock is fine here.
+    const now = new Date();
     const completeness = studentCompleteness(profile);
     const affiliation = studentAffiliationLabel(profile.stanford_affiliation);
     const major = profile.major?.trim() || null;
+    const gradYear = profile.graduation_year != null ? String(profile.graduation_year) : null;
+    const availability =
+      [
+        availabilityWhenLabel(profile.availability_when, now),
+        availabilityCommitmentLabel(profile.availability_commitment),
+      ]
+        .filter(Boolean)
+        .join(", ") || null;
+    const isVisibleToFounders = profile.visibility === "verified_founders";
 
     return (
       <DashboardWorkspace
-        main={<StudentProfileForm initialDisplayName={viewer.displayName} profile={profile} />}
+        tabs={profileTabs}
+        tabsLabel="Role profiles"
+        framedMain
+        main={<StudentProfileForm key="student" initialDisplayName={viewer.displayName} profile={profile} />}
         aside={
           <DashboardProfileCard
             viewer={viewer}
-            badge={<PaperTag tone="muted">Private</PaperTag>}
+            roleOverride="student"
+            badge={
+              isVisibleToFounders ? (
+                <PaperTag tone="ok">Visible to verified founders</PaperTag>
+              ) : (
+                <PaperTag tone="muted">Private</PaperTag>
+              )
+            }
             meta={[
               ...(affiliation ? [{ label: "Affiliation", value: affiliation }] : []),
               ...(major ? [{ label: "Major", value: major }] : []),
+              ...(gradYear ? [{ label: "Grad year", value: gradYear }] : []),
+              ...(availability ? [{ label: "Availability", value: availability }] : []),
               { label: "Resume", value: profile.resume_path ? "Uploaded" : "Not uploaded" },
             ]}
             meter={
@@ -71,7 +139,7 @@ async function ProfileForViewer() {
                     ? "Profile complete"
                     : `${completeness.completed} of ${completeness.total} complete`
                 }
-                items={completeness.items}
+                items={scopedCompletenessItems(completeness.items, "student", multiRole)}
               />
             }
             links={[
@@ -84,25 +152,50 @@ async function ProfileForViewer() {
     );
   }
 
-  if (viewer.role === "founder") {
+  if (targetRole === "founder") {
     const profile = profiles.founder;
-    if (!profile) redirect("/onboarding");
+    if (!profile) redirect("/onboarding?role=founder");
+
+    const completeness = founderCompleteness(profile);
     const affiliation = founderAffiliationLabel(profile.stanford_affiliation);
     const role = founderRoleLabel(profile.founder_role);
+    const cofounderNeeds = (profile.cofounder_needs ?? []).map(cofounderSkillLabel);
+    const cofounderStatus = profile.looking_for_cofounder
+      ? cofounderNeeds.length > 0
+        ? `Looking (${cofounderNeeds.join(", ")})`
+        : "Looking"
+      : "Not looking";
 
     return (
       <DashboardWorkspace
-        main={<FounderProfileForm initialDisplayName={viewer.displayName} profile={profile} />}
+        tabs={profileTabs}
+        tabsLabel="Role profiles"
+        framedMain
+        main={<FounderProfileForm key="founder" initialDisplayName={viewer.displayName} profile={profile} />}
         aside={
           <DashboardProfileCard
             viewer={viewer}
+            roleOverride="founder"
             badge={<PaperTag tone="muted">Private</PaperTag>}
             meta={[
               ...(role ? [{ label: "Role", value: role }] : []),
               ...(affiliation ? [{ label: "Affiliation", value: affiliation }] : []),
+              { label: "Cofounder", value: cofounderStatus },
             ]}
+            meter={
+              <Meter
+                value={completeness.percent}
+                compact
+                summary={
+                  completeness.completed === completeness.total
+                    ? "Profile complete"
+                    : `${completeness.completed} of ${completeness.total} complete`
+                }
+                items={scopedCompletenessItems(completeness.items, "founder", multiRole)}
+              />
+            }
             links={[
-              { href: "/dashboard", label: "Manage startup" },
+              { href: "/dashboard", label: viewer.role === "founder" ? "Manage startup" : "Dashboard" },
               { href: "/dashboard/account", label: "Settings" },
             ]}
           />
@@ -112,21 +205,42 @@ async function ProfileForViewer() {
   }
 
   const profile = profiles.investor;
-  if (!profile) redirect("/onboarding");
+  if (!profile) redirect("/onboarding?role=investor");
+
+  const completeness = investorCompleteness(profile);
   const investorType = investorTypeLabel(profile.investor_type);
   const firm = profile.firm_name?.trim() || null;
+  const checkSize = investorCheckSizeLabel(profile.check_size);
 
   return (
     <DashboardWorkspace
-      main={<InvestorProfileForm initialDisplayName={viewer.displayName} profile={profile} />}
+      tabs={profileTabs}
+      tabsLabel="Role profiles"
+      framedMain
+      main={<InvestorProfileForm key="investor" initialDisplayName={viewer.displayName} profile={profile} />}
       aside={
         <DashboardProfileCard
           viewer={viewer}
+          roleOverride="investor"
           badge={<PaperTag tone="muted">Private</PaperTag>}
           meta={[
             ...(investorType ? [{ label: "Type", value: investorType }] : []),
             ...(firm ? [{ label: "Firm", value: firm }] : []),
+            ...(checkSize ? [{ label: "Check size", value: checkSize }] : []),
+            { label: "Investing", value: profile.currently_investing ? "Actively investing" : "Paused" },
           ]}
+          meter={
+            <Meter
+              value={completeness.percent}
+              compact
+              summary={
+                completeness.completed === completeness.total
+                  ? "Profile complete"
+                  : `${completeness.completed} of ${completeness.total} complete`
+              }
+              items={scopedCompletenessItems(completeness.items, "investor", multiRole)}
+            />
+          }
           links={[
             { href: "/dashboard", label: "Dashboard" },
             { href: "/dashboard/account", label: "Settings" },

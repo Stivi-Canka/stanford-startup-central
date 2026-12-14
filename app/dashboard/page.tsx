@@ -30,7 +30,7 @@ async function DashboardForViewer() {
   if (!viewer.role) return <RolePicker />;
 
   const onboarded = await hasProfileForRole(viewer.id, viewer.role);
-  if (!onboarded) redirect("/onboarding");
+  if (!onboarded) redirect(`/onboarding?role=${viewer.role}`);
 
   if (viewer.role === "student") return <StudentHome viewer={viewer} />;
   if (viewer.role === "founder") return <FounderHome viewer={viewer} />;

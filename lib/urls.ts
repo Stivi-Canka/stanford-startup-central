@@ -7,9 +7,11 @@ export const URL_MAX = 2048;
 
 export const URL_HINT = "We add https:// automatically.";
 export const LINKEDIN_HINT = "e.g. linkedin.com/in/your-name — we add https:// automatically.";
+export const GITHUB_HINT = "e.g. github.com/your-handle — we add https:// automatically.";
 
 const HTTPS_URL = /^https:\/\/[^\s/?#]+\.[^\s/?#]+\S*$/i;
 const LINKEDIN_URL = /^https:\/\/([a-z0-9-]+\.)*linkedin\.com\/\S+$/i;
+const GITHUB_URL = /^https:\/\/([a-z0-9-]+\.)*github\.com\/\S+$/i;
 const HTTP_OR_HTTPS_PREFIX = /^https?:\/\//i;
 const ANY_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
@@ -107,6 +109,48 @@ export function httpsUrlProblem(raw: string, label = "website address"): string 
   }
   if (!isHttpsUrl(normalized)) {
     return `Enter a valid ${label}, like example.com.`;
+  }
+  return null;
+}
+
+/** Strict HTTPS GitHub URL validator (github.com or *.github.com with a non-empty path). */
+export function isGitHubUrl(value: string): boolean {
+  if (!isHttpsUrl(value) || !GITHUB_URL.test(value)) return false;
+  try {
+    const parsed = new URL(value);
+    const host = parsed.hostname.toLowerCase();
+    const isGitHubHost = host === "github.com" || host.endsWith(".github.com");
+    const path = parsed.pathname.replace(/^\/+|\/+$/g, "");
+    return isGitHubHost && path.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Normalize an optional GitHub profile URL to https:// when valid.
+ */
+export function normalizeGitHubUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  const candidate = toHttpsCandidate(trimmed);
+  return candidate && isGitHubUrl(candidate) ? candidate : trimmed;
+}
+
+/** Validate an optional GitHub URL (after normalization) and return a friendly inline error or null. */
+export function githubUrlProblem(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const candidate = toHttpsCandidate(trimmed);
+  if (candidate && codePointLength(candidate) > URL_MAX) {
+    return `Keep the GitHub URL under ${URL_MAX.toLocaleString("en-US")} characters.`;
+  }
+  const normalized = normalizeGitHubUrl(trimmed);
+  if (codePointLength(normalized) > URL_MAX) {
+    return `Keep the GitHub URL under ${URL_MAX.toLocaleString("en-US")} characters.`;
+  }
+  if (!isGitHubUrl(normalized)) {
+    return "Enter a valid GitHub URL, like github.com/your-handle.";
   }
   return null;
 }

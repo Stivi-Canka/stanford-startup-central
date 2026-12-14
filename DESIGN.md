@@ -126,7 +126,7 @@ Use `components/paper/` and combine classes with `cn()`. Change shared behaviour
 
 ### 6.1 Header and menus
 
-Hold the desktop account slot at the width of Dashboard plus the account button while the session streams. Size it with inert, hidden copies using the same styles. Keep Browse startups stationary. Mark the active destination with colour and font weight only (never a gold or ink underline): `paper-board` semibold over muted `paper-board/75` on the sky, and `ink` semibold over `ink-2` on paper menus and the account dropdown, keeping WCAG AA contrast in both day and night. Below 768px use the full-screen paper menu. Make Escape, dismissal and focus return work in every menu.
+Hold the desktop account slot at the width of Dashboard plus the account button while the session streams. Size it with inert, hidden copies using the same styles. Keep Browse startups stationary. Mark the active destination with colour and font weight only (never a gold or ink underline): `paper-board` semibold over muted `paper-board/75` on the sky, and `ink` semibold over `ink-2` on paper menus and the account dropdown, keeping WCAG AA contrast in both day and night. When an account holds multiple roles (Student, Founder, Investor), show a compact mode switcher inside the account menu and phone menu so switching dashboards takes one click, plus a link to add another role. Below 768px use the full-screen paper menu. Make Escape, dismissal and focus return work in every menu.
 
 ### 6.2 Actions
 
@@ -137,6 +137,7 @@ Use `Button` or `buttonClass`. Give each independent task one primary action. Us
 - Use `Field` with a visible label, a white input, one field border, a linked hint or error and an optional counter. Use 16px input text on phones and 15px from 640px. Keep autocomplete and the correct input type. Share `PasswordInput` and its named eye button everywhere.
 - Use `RoleChoice` for sign-up, first visit and Settings. Keep the order Student, Founder, Investor. Use `ChoiceList` with native radios, an empty circle and a checked indicator. Stack on phones and use three columns when space allows.
 - Use `ChipGroup` for multiple selections. Keep a native checkbox, visible legend or equivalent group title, check mark and selection count where limited. Disable unchosen options at the limit. Exclude unavailable choices from submissions.
+- Use `TagInput` for freeform short tags (such as up to 10 student skills): white input border (`field`), `paper-board` removable tags with `X` icon, Enter or comma to add, Backspace to remove, mono `n / max` counter and inline limit/format feedback.
 - Keep switch state in words. Let file names truncate within their own space and wrap file actions as a group. Explain accepted formats, size and privacy beside the upload.
 - Present errors in reading order. Keep browser input semantics, use inline messages in place of validation bubbles and focus the first enabled invalid input. Connect descriptions with `aria-describedby`, mark invalid controls and preserve typed values on recoverable failures. Keep server validation.
 
@@ -150,7 +151,7 @@ Use one card, a live “Step n of m” readout and one segment per step. Name ea
 
 ### 6.6 Dashboards and profile
 
-Use `DashboardWorkspace`. On desktop give eight columns to the task and four to the sticky profile summary, preview or completeness meter. Stack the summary after the main work on smaller screens. Mark the active tab with an ink underline. Keep Following and Feed together for students and investors. Use the same profile opening heading and private context for every role. Align the desktop form and summary using 20px insets.
+Use `DashboardWorkspace`. On desktop give eight columns to the task and four to the sticky profile summary, preview or completeness meter. Stack the summary after the main work on smaller screens. Mark the active tab with an ink underline. Keep Following and Feed together for students and investors. Use the same profile opening heading and private context for every role; show a completeness `Meter` for each role (Student, Founder, Investor) whose checklist items jump directly to and focus the target field on `/dashboard/profile`. Clearly label private-only fields (resume and work authorization) and enforce student visibility (`Private` vs. `Visible to Stanford-Verified Founders`) in database RLS as well as copy. Align the desktop form and summary using 20px insets.
 
 ### 6.7 Founder editor
 
@@ -158,7 +159,7 @@ Follow the dossier reading order. Keep the preview non-interactive and use the c
 
 ### 6.8 Settings and first visit
 
-Use four columns for section headings and eight for controls on desktop. Stack on smaller screens. Separate independent forms with rules. Use the shared `SaveRow` consistently across Settings and profile forms: clear stale saved messages, errors and prompts immediately on input change, highlight the save action as primary when dirty, keep controls synced to the saved baseline, preserve role-specific answers on a switch, refresh shell context after saves and link to onboarding for an incomplete profile.
+Use four columns for section headings and eight for controls on desktop. Stack on smaller screens. Separate independent forms with rules. Under "Your roles", display Student, Founder and Investor as individual role cards where users can hold multiple roles at once, switch their active dashboard mode, add a role (running onboarding if needed), or remove a role (hiding that profile while preserving saved answers until account deletion). Use the shared `SaveRow` consistently across Settings and profile forms: clear stale saved messages, errors and prompts immediately on input change, highlight the save action as primary when dirty, keep controls synced to the saved baseline, refresh shell context after saves and link to onboarding for an incomplete profile.
 
 ### 6.9 Catalogue
 
@@ -178,7 +179,7 @@ Start the right page with About when the startup has a description. Show the lat
 
 Use `StartupMark` with the supplied logo or the halftone emblem. The logo sits crisp in a plain white 2px tile with a `rule` ring and a hairline shadow; no blurred copy behind it. Mark it `decorative` (empty alt) wherever the name is printed beside it, and `preload` only the logos in view on arrival (the first catalogue row, the dossier).
 
-The decorative cover print uses the same image URL and size as the foreground tile and stays clear of text: uploaded raster logos receive the 3.5px halftone dot screen plus directional fade, while seeded halftone SVG emblems use only the directional fade mask (no second dot screen) so 1× displays stay free of cross moiré. Use plain tiles on the open profile and timeline. Keep the stage track labelled, omit unknown stages and show the gold Raising stamp only for a positive raising status.
+The decorative cover print uses the same image URL and size as the foreground tile and stays clear of text: uploaded raster logos receive the 3.5px halftone dot screen plus directional fade, while seeded halftone SVG emblems use only the directional fade mask (no second dot screen) so 1× displays stay free of cross moiré. Use plain tiles on the open profile and timeline. Keep the stage track labelled, omit unknown stages and show the gold Raising stamp only for a positive raising status. Use `VerifiedBadge` (a quiet ink `BadgeCheck` at stroke 1.5 with "Stanford-verified" text on `paper-sheet` and hairline border — never gold) for confirmed `stanford.edu` / `*.stanford.edu` accounts on dossier founders, intro requests and profile summaries. Use a plain mono `Hiring` tag on folders and dossiers automatically when a startup has open roles.
 
 ### 6.12 Waiting, empty and error states
 

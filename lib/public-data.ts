@@ -100,7 +100,8 @@ export type DossierRead =
   | { kind: "missing" }
   | { kind: "error" };
 
-const DOSSIER_SELECT = `${STARTUP_PUBLIC_COLUMNS}, startup_updates(${UPDATE_PUBLIC_COLUMNS})` as const;
+const DOSSIER_SELECT =
+  `${STARTUP_PUBLIC_COLUMNS}, startup_updates(${UPDATE_PUBLIC_COLUMNS}), startup_verifications(owner_verified)` as const;
 
 /**
  * One startup by slug with its newest updates: a listed one (`ownerId` null),
@@ -124,8 +125,11 @@ export async function readDossier(
     return { kind: "error" };
   }
   if (!data) return { kind: "missing" };
-  const { startup_updates: updates, founders, ...rest } = data;
-  return { kind: "found", startup: { ...rest, founders: parseFounders(founders) }, updates };
+  const { startup_updates: updates, startup_verifications: verification, founders, ...rest } = data;
+  const ownerVerified = Array.isArray(verification)
+    ? Boolean(verification[0]?.owner_verified)
+    : Boolean(verification?.owner_verified);
+  return { kind: "found", startup: { ...rest, founders: parseFounders(founders), ownerVerified }, updates };
 }
 
 /**

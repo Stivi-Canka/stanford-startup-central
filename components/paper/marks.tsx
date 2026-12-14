@@ -1,3 +1,4 @@
+import { BadgeCheck } from "lucide-react";
 import { STAGES, stageLabel } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 
@@ -98,5 +99,47 @@ export function PaperTag({
     >
       {children}
     </span>
+  );
+}
+
+/**
+ * Stanford-verified badge (DESIGN.md §6.11): quiet ink check on paper-sheet
+ * with a hairline border (never gold; gold is reserved for Raising).
+ */
+export function VerifiedBadge({
+  compact = false,
+  className,
+}: {
+  /** Compact shows "Verified" visibly while keeping the full "Stanford-verified" accessible label. */
+  compact?: boolean;
+  className?: string;
+}) {
+  return (
+    <span
+      title="Confirmed Stanford email address"
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1 rounded-paper border border-rule-strong bg-paper-sheet px-1.5 py-px font-mono text-[11px] font-medium leading-4 text-ink",
+        className,
+      )}
+    >
+      <BadgeCheck aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink" strokeWidth={1.5} />
+      {compact ? (
+        <>
+          <span aria-hidden="true">Verified</span>
+          <span className="sr-only">Stanford-verified</span>
+        </>
+      ) : (
+        <span>Stanford-verified</span>
+      )}
+    </span>
+  );
+}
+
+/** Subtle mono "Hiring" stamp shown automatically on startups with open roles. */
+export function HiringBadge({ className }: { className?: string }) {
+  return (
+    <PaperTag tone="default" className={cn("text-ink", className)}>
+      Hiring
+    </PaperTag>
   );
 }
