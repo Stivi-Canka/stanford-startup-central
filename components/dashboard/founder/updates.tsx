@@ -13,6 +13,7 @@ import {
 } from "@/components/dashboard/founder/update-model";
 import { Button, buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
+import { PaperTag } from "@/components/paper/marks";
 import { Field, Input, Textarea } from "@/components/paper/field";
 import { useFocusFirstError } from "@/components/paper/form";
 import { RelativeTime } from "@/components/paper/relative-time";
@@ -28,7 +29,15 @@ import { cn } from "@/lib/utils";
 // founder's updates newest first, each with inline Edit and Delete confirm.
 // Actions answer with state rather than redirecting so interactions stay fluid.
 
-export type EditorUpdate = { id: string; title: string; body: string; created_at: string; updated_at: string };
+export type EditorUpdate = {
+  id: string;
+  title: string;
+  body: string;
+  created_at: string;
+  updated_at: string;
+  /** Hidden by moderators: only the team sees it, tagged. */
+  moderation_hidden?: boolean;
+};
 
 const idleUpdate: UpdateFormState = { status: "idle" };
 const idle: ActionState = { status: "idle" };
@@ -407,6 +416,11 @@ function UpdatesList({
                   <EditUpdateForm update={update} onClose={closeEdit} />
                 ) : (
                   <>
+                    {update.moderation_hidden && (
+                      <PaperTag tone="danger" className="mb-1.5">
+                        Hidden by moderators
+                      </PaperTag>
+                    )}
                     <h3 className={cn(H3, "break-words")}>{update.title}</h3>
                     <p className={cn(BODY, "mt-1.5 max-w-[66ch] whitespace-pre-line break-words")}>{update.body}</p>
                     {confirming ? (

@@ -60,6 +60,8 @@ export type DossierStartup = Pick<
   hiring?: boolean;
   /** Open roles, newest first (readDossier). */
   roles?: DossierRole[];
+  /** Hidden by moderators (team-only read in readDossier): the unlisted notice says so. */
+  moderationHidden?: boolean;
 };
 
 export type { DossierRole };
@@ -287,8 +289,16 @@ export function Dossier({
       {!startup.listed && (
         <p className="flex flex-wrap items-center gap-2 border-b border-dashed border-rule-strong bg-paper-wash p-4 pr-16 text-sm print:hidden">
           <EyeOff aria-hidden="true" className="size-4" strokeWidth={1.5} />
-          <strong>Hidden from the catalogue.</strong> Only you can see it.
-          <Link href="/dashboard" className={LINK}>Change</Link>
+          {startup.moderationHidden ? (
+            <>
+              <strong>Hidden by moderators.</strong> Only your team can see it.
+            </>
+          ) : (
+            <>
+              <strong>Hidden from the catalogue.</strong> Only you can see it.
+              <Link href="/dashboard" className={LINK}>Change</Link>
+            </>
+          )}
         </p>
       )}
       <div className={styles.spread}>

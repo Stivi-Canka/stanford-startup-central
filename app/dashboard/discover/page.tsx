@@ -6,6 +6,7 @@ import { InvestorAside } from "@/components/dashboard/investor/investor-home";
 import { InvestorAsideSkeleton } from "@/components/dashboard/investor/skeletons";
 import { DISCOVER_PATH, investorTabs } from "@/components/dashboard/investor/states";
 import { DashboardWorkspace } from "@/components/dashboard/workspace";
+import { MyEventApplications } from "@/components/events/my-event-applications";
 import { MastheadPage } from "@/components/masthead-page";
 import { InvestorRecommendations } from "@/components/recommendations/investor-recommendations";
 import { MyIntrosSection } from "@/components/recommendations/my-intros-section";
@@ -52,6 +53,9 @@ async function Discover() {
       </Suspense>
       <Suspense fallback={null}>
         <MyIntrosSection viewerId={viewer.id} title="Your intro requests" retryHref={DISCOVER_PATH} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <MyEventApplications viewerId={viewer.id} />
       </Suspense>
     </div>
   );

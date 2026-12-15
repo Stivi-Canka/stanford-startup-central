@@ -1,8 +1,9 @@
-import { Bell, LogOut, Settings, UserRound } from "lucide-react";
+import { Bell, LogOut, Settings, ShieldCheck, UserRound } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/actions/auth";
 import { VerifiedBadge } from "@/components/paper/marks";
+import { isAdmin } from "@/lib/admin";
 import { getOwnStartupId, getViewer, type Viewer } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./account-menu";
@@ -24,6 +25,8 @@ function nameOf(viewer: Viewer) {
 async function AccountActions() {
   const viewer = await getViewer();
   if (!viewer) return <SignInLink className={cn(HEADER_BUTTON, "min-w-28")} />;
+  // Admins (lib/admin.ts) also get an Admin item; nobody else learns /admin exists.
+  const admin = await isAdmin(viewer.id);
   return (
     <>
       <NavLink
@@ -41,6 +44,7 @@ async function AccountActions() {
         activeRole={viewer.role}
         roles={viewer.roles}
         stanfordVerified={viewer.stanfordVerified}
+        isAdmin={admin}
       />
     </>
   );
@@ -77,7 +81,7 @@ async function MenuSignedIn() {
   const viewer = await getViewer();
   if (!viewer) return <MenuSignedOut />;
   const row = MENU_ROW;
-  const unread = await unreadNotificationCount();
+  const [unread, admin] = await Promise.all([unreadNotificationCount(), isAdmin(viewer.id)]);
   return (
     <>
       <li>
@@ -120,6 +124,14 @@ async function MenuSignedIn() {
               Settings
             </NavLink>
           </li>
+          {admin && (
+            <li>
+              <NavLink href="/admin" section="admin" className={row.base} currentClassName={row.current}>
+                <ShieldCheck aria-hidden="true" strokeWidth={1.5} />
+                Admin
+              </NavLink>
+            </li>
+          )}
           <li>
             {/* A plain form, so signing out works before the page's JavaScript loads. */}
             <form action={signOut}>

@@ -118,7 +118,22 @@ export async function deleteUpdate(_prev: ActionState, formData: FormData): Prom
     console.error("deleteUpdate failed:", error.code, error.message);
     return { status: "error", message: "Couldn't delete the update. Please try again." };
   }
-  if (!data || data.length === 0) return { status: "error", message: NOT_FOUND };
+  if (!data || data.length === 0) {
+    // RLS keeps the team from deleting an update moderators hid: say so rather than "not found".
+    const { data: hidden } = await supabase
+      .from("startup_updates")
+      .select("moderation_hidden")
+      .eq("id", id)
+      .eq("startup_id", startup.id)
+      .maybeSingle();
+    if (hidden?.moderation_hidden) {
+      return {
+        status: "error",
+        message: "Moderators hid this update, so it can't be deleted. Contact the Stanford Founders Club if you think this is a mistake.",
+      };
+    }
+    return { status: "error", message: NOT_FOUND };
+  }
 
   revalidateUpdates(startup.slug);
   return { status: "success", message: "Update deleted." };

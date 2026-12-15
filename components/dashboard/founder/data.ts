@@ -33,7 +33,13 @@ export type OwnStartup = Pick<
   | "listed"
   | "created_at"
   | "updated_at"
->;
+> & {
+  /** Hidden by moderators (Milestone 6): stays unlisted until they restore it. Team-only column. */
+  moderation_hidden: boolean;
+};
+
+/** The startup's public columns plus moderation_hidden (granted to signed-in users; the team reads its own). */
+const OWN_STARTUP_COLUMNS = `${STARTUP_PUBLIC_COLUMNS}, moderation_hidden` as const;
 
 export type OwnStartupResult = { status: "ok"; startup: OwnStartup } | { status: "none" } | { status: "error" };
 
@@ -44,7 +50,7 @@ export const loadOwnStartup = cache(async (userId: string): Promise<OwnStartupRe
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("startups")
-    .select(STARTUP_PUBLIC_COLUMNS)
+    .select(OWN_STARTUP_COLUMNS)
     .eq("id", startupId)
     .maybeSingle();
   if (error) {
@@ -58,7 +64,12 @@ export const loadOwnStartup = cache(async (userId: string): Promise<OwnStartupRe
 export const OWN_UPDATES_LIMIT = 100;
 
 export type OwnUpdates =
-  | { status: "ok"; updates: Pick<PublicUpdate, "id" | "title" | "body" | "created_at" | "updated_at">[]; total: number }
+  | {
+      status: "ok";
+      /** moderation_hidden: hidden by moderators, still listed here for the team. */
+      updates: (Pick<PublicUpdate, "id" | "title" | "body" | "created_at" | "updated_at"> & { moderation_hidden: boolean })[];
+      total: number;
+    }
   | { status: "error" };
 
 /** The newest updates of the founder's own startup (scoped by its id, which came from the viewer's team membership), with the total. */
@@ -66,7 +77,7 @@ export const loadOwnUpdates = cache(async (startupId: string): Promise<OwnUpdate
   const supabase = await createClient();
   const { data, error, count } = await supabase
     .from("startup_updates")
-    .select("id, title, body, created_at, updated_at", { count: "exact" })
+    .select("id, title, body, created_at, updated_at, moderation_hidden", { count: "exact" })
     .eq("startup_id", startupId)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })

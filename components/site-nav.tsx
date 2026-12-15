@@ -1,5 +1,6 @@
 import { ViewTransition } from "react";
 import { AboutPanel } from "@/components/about/about-panel";
+import { EventsNavLink } from "@/components/events/events-nav-link";
 import { AddStartupLink, HeaderAccount, MenuAccount } from "@/components/nav/account";
 import { MobileMenu } from "@/components/nav/mobile-menu";
 import { NavLink } from "@/components/nav/nav-link";
@@ -14,15 +15,16 @@ import { cn } from "@/lib/utils";
 const ABOUT_HEADING_ID = "about-title-menu";
 
 /**
- * The right side of the header row. From md up: the sun/moon button, Browse
- * startups, Open roles, then Sign in, or Dashboard and the account menu once the session
- * is read. Below md: the menu button and its paper menu, which also holds
+ * The right side of the header row. From lg up: the sun/moon button, Browse
+ * startups, Open roles, Events, then Sign in, or Dashboard, the bell and the
+ * account menu once the session is read. Below lg (the row no longer fits
+ * at md with Events): the menu button and its paper menu, which also holds
  * About and the sun/moon switch.
  */
 function HeaderActions({ home = false }: { home?: boolean }) {
   return (
     <div className="flex min-w-0 items-center">
-      <ul className="flex min-w-0 items-center gap-1 max-md:hidden">
+      <ul className="flex min-w-0 items-center gap-1 max-lg:hidden">
         <li className="mr-1.5">
           <SkyModeToggle />
         </li>
@@ -39,10 +41,13 @@ function HeaderActions({ home = false }: { home?: boolean }) {
         <li>
           <RolesNavLink className={HEADER_LINK.base} currentClassName={HEADER_LINK.current} />
         </li>
+        <li>
+          <EventsNavLink className={HEADER_LINK.base} currentClassName={HEADER_LINK.current} />
+        </li>
         <HeaderAccount />
       </ul>
       <MobileMenu
-        className="md:hidden"
+        className="lg:hidden"
         variant="scene"
         home={home}
         showSkyToggle

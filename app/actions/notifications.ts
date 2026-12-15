@@ -26,7 +26,7 @@ export async function openNotification(formData: FormData) {
     .from("notifications")
     .update({ read_at: new Date().toISOString() })
     .eq("id", id)
-    .select("kind, startup_id, startups(slug)")
+    .select("kind, startup_id, startups(slug), event_applications(event_id)")
     .maybeSingle();
   revalidatePath("/", "layout");
   if (!data) redirect(NOTIFICATIONS_PATH);
@@ -39,7 +39,9 @@ export async function openNotification(formData: FormData) {
     const switched = await switchActiveRole(mode);
     if (switched.status !== "ok") redirect(NOTIFICATIONS_PATH);
   }
-  redirect(notificationTarget(data.kind, data.startups?.slug ?? null, mode ?? viewer.role));
+  redirect(
+    notificationTarget(data.kind, data.startups?.slug ?? null, mode ?? viewer.role, data.event_applications?.event_id ?? null),
+  );
 }
 
 /**
@@ -60,7 +62,7 @@ function modeFor(kind: string, roles: Role[]): Role | null | "missing" {
 }
 
 /** Where a notification leads. Always a same-site path. */
-function notificationTarget(kind: string, slug: string | null, mode: Role | null): string {
+function notificationTarget(kind: string, slug: string | null, mode: Role | null, eventId: string | null): string {
   switch (kind) {
     case "intro_request":
     case "interest":
@@ -77,6 +79,8 @@ function notificationTarget(kind: string, slug: string | null, mode: Role | null
       return "/dashboard/intros";
     case "startup_updates":
       return slug && /^[a-z0-9-]{1,100}$/.test(slug) ? `/startups/${slug}` : "/dashboard/feed";
+    case "event_status":
+      return eventId && isUuid(eventId) ? `/events/${eventId.toLowerCase()}` : NOTIFICATIONS_PATH;
     default:
       return NOTIFICATIONS_PATH;
   }

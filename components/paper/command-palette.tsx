@@ -2,6 +2,7 @@
 
 import {
   BriefcaseBusiness,
+  CalendarDays,
   Compass,
   CornerDownLeft,
   Home,
@@ -72,6 +73,14 @@ const PAGES: readonly PageEntry[] = [
     href: "/roles",
     keywords: ["jobs", "hiring", "internships", "careers", "apply", "work"],
     icon: BriefcaseBusiness,
+  },
+  {
+    id: "page-events",
+    label: "Events",
+    detail: "Demo Days, VC dinners, panels and site visits",
+    href: "/events",
+    keywords: ["demo day", "dinner", "panel", "site visit", "apply", "club"],
+    icon: CalendarDays,
   },
   {
     id: "page-dashboard",

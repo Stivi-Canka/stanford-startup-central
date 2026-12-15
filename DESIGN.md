@@ -171,6 +171,12 @@ Keep the responsive folder grid with 32px column and 40px row gaps. Print the wh
 
 `/roles` uses the masthead form with "N open roles · M startups hiring" as context. Filters (title search, Type, Area, Location, Commitment) sit on one row on desktop and stack on phones; they are a plain GET form so links are shareable. Role cards are board-stock cards in one column on phones and two from `lg`: startup mark and name, the role title as the card's single link to `/startups/<slug>#role-<id>`, facts joined in one line, pay and equity in mono, and the relative posted date. A role marked Open location also matches every location filter. The Hiring badge appears automatically on folders and dossiers while a startup has an open role.
 
+### 6.9b Events and admin
+
+`/events` uses the masthead form with Upcoming and Past sections of board-stock event cards: kind label, title, date and time in Pacific time with the zone shown, location, who it's for and capacity, and an Applications open or closed tag. The event page shows the description as text, then the apply section: the role to apply as (only roles the viewer holds that the event accepts), what is shared (a founder's dossier, or a student's or investor's profile summary, LinkedIn only when ticked), then the event's questions. After applying, a status card replaces the form; teammates of a startup that already applied see that status instead of the form.
+
+`/admin` uses the masthead form titled Admin with tabs Overview, Events, Draft dossiers, Moderation and Audit log. It renders only for allowlisted admins; everyone else gets exactly what a missing page gives them. Applications show the applicant summary, a status select with an explicit Save status (decisions notify the applicant), the admin's own 1-5 score and note, and the other reviewers' scores and notes read-only. Moderation cards show the report, the reported content, and Dismiss, Hide or Restore actions; hiding asks for confirmation. Founders see "Hidden by moderators" on hidden content and can't relist or delete it.
+
 ### 6.10 Dossier
 
 Use one profile for the direct route and the intercepted, labelled catalogue dialog. Cap both at 1,116px. Every startup opens in the full 1,116px 40/60 spread at 900px and wider (warm left page 40%, white right page 60%, matching `DossierSkeleton` with zero layout jump). Below 900px stack them in reading order. Keep a single scroll surface and the sticky Close button. Preserve Escape, history and focus return to the opening folder.

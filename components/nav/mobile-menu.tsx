@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { AboutDialog } from "@/components/about/about-dialog";
 import { ABOUT_HEADING_ID, ABOUT_SECTION_ID, scrollToAbout } from "@/components/home/scroll-to-about";
+import { EventsNavLink } from "@/components/events/events-nav-link";
 import { RolesNavLink } from "@/components/roles/roles-nav-link";
 import { SkyModeToggle } from "@/components/sky-mode-toggle";
 import { DISCLAIMER } from "@/lib/site";
@@ -29,7 +30,7 @@ function OnRouteChange({ onChange }: { onChange: () => void }) {
 // The menu is a paper sheet in both tones (DESIGN.md §6.1, §8): visitors on
 // the scene meet the same paper they'll find on the Print pages.
 /**
- * The phone header's menu (below md): a button that opens a full-screen menu
+ * The phone header's menu (below lg): a button that opens a full-screen menu
  * with Browse startups, `account` (Sign in, or Dashboard, Settings and Sign
  * out; server-rendered <li>s), About (the About panel, `about`, as a dialog
  * over the menu) and, on marketing pages, the day/night switch.
@@ -37,7 +38,7 @@ function OnRouteChange({ onChange }: { onChange: () => void }) {
  * A modal dialog: focus moves in and stays, Esc or the close button closes it
  * and focus returns to the menu button, the page doesn't scroll behind it, and
  * it closes on a route change, when a link is followed, on sign out, and when
- * the screen widens past md.
+ * the screen widens past lg.
  */
 export function MobileMenu({
   variant,
@@ -103,10 +104,10 @@ export function MobileMenu({
       }),
   });
 
-  // The menu button is hidden from md up, so the menu closes if the screen widens.
+  // The menu button is hidden from lg up, so the menu closes if the screen widens.
   useEffect(() => {
     if (!open) return;
-    const wide = window.matchMedia("(min-width: 768px)");
+    const wide = window.matchMedia("(min-width: 1024px)");
     const onWide = () => {
       if (wide.matches) closeAll();
     };
@@ -166,6 +167,9 @@ export function MobileMenu({
               </li>
               <li>
                 <RolesNavLink className={MENU_ITEM.base} currentClassName={MENU_ITEM.current} />
+              </li>
+              <li>
+                <EventsNavLink className={MENU_ITEM.base} currentClassName={MENU_ITEM.current} />
               </li>
               {account}
             </ul>

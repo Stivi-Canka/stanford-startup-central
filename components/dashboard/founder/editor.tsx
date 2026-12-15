@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useId, useOptimistic, useRef, useState } from "react";
@@ -99,7 +99,10 @@ export type EditorStartup = Pick<
   | "logo_path"
   | "listed"
   | "created_at"
->;
+> & {
+  /** Hidden by moderators: stays unlisted until they restore it (a notice says so). */
+  moderation_hidden?: boolean;
+};
 
 type Draft = Omit<StartupValues, "founders"> & { founders: KeyedFounder[] };
 
@@ -511,6 +514,15 @@ export function FounderEditor({
             <h2 id={`${ids}-title`} className="sr-only">
               {creating ? "Create your startup" : "Your startup"}
             </h2>
+            {startup?.moderation_hidden && (
+              <p className="mb-6 flex items-start gap-2 rounded-paper border border-dashed border-rule-strong bg-paper-wash p-3 text-sm leading-5 text-ink-2 sm:mb-8">
+                <EyeOff aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-ink" strokeWidth={1.5} />
+                <span>
+                  <strong className="font-semibold text-ink">Hidden by moderators.</strong> It stays out of the catalogue
+                  and can&apos;t be listed or deleted until the Stanford Founders Club restores it. You can still edit it.
+                </span>
+              </p>
+            )}
 
             <form
               ref={formRef}

@@ -6,6 +6,7 @@ import { InvestorAsideSkeleton } from "@/components/dashboard/investor/skeletons
 import { OPPORTUNITIES_PATH, studentTabs } from "@/components/dashboard/investor/states";
 import { StudentAside } from "@/components/dashboard/student/student-home";
 import { DashboardWorkspace } from "@/components/dashboard/workspace";
+import { MyEventApplications } from "@/components/events/my-event-applications";
 import { MastheadPage } from "@/components/masthead-page";
 import { MyApplications } from "@/components/opportunities/my-applications";
 import { SwitchToStudent } from "@/components/opportunities/switch-to-student";
@@ -72,6 +73,9 @@ async function Opportunities() {
       </Suspense>
       <Suspense fallback={null}>
         <MyApplications viewerId={viewer.id} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <MyEventApplications viewerId={viewer.id} />
       </Suspense>
       <Suspense fallback={null}>
         <MyIntrosSection viewerId={viewer.id} title="Your interest" retryHref={OPPORTUNITIES_PATH} />

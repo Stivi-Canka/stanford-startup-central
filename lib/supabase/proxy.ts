@@ -13,6 +13,9 @@ function isPublic(path: string) {
   return (
     path === "/" ||
     path === "/privacy" ||
+    // The internal 404 target that hidden /admin paths are rewritten to.
+    path === "/__not-found" ||
+    /^\/events(\/[^/]+)?\/?$/.test(path) ||
     path === "/api/search" ||
     path === "/roles" ||
     /^\/startups(\/[^/]+)?\/?$/.test(path) ||
@@ -71,6 +74,30 @@ export async function updateSession(request: NextRequest) {
   const user = data?.claims;
 
   const path = request.nextUrl.pathname;
+
+  // /admin is hidden: it answers exactly like a path that doesn't exist.
+  // Signed out, that's the usual sign-in redirect (below); signed in without
+  // being on the admin allowlist, the site's ordinary 404, before any of the
+  // page renders. The pages and the database check again (requireAdmin,
+  // private.is_admin).
+  if (user && (path === "/admin" || path.startsWith("/admin/"))) {
+    let allowed = false;
+    if (typeof user.sub === "string") {
+      const { data: admin } = await supabase.from("admins").select("user_id").eq("user_id", user.sub).maybeSingle();
+      allowed = Boolean(admin);
+    }
+    if (!allowed) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/__not-found";
+      url.search = "";
+      const hidden = NextResponse.rewrite(url, { request });
+      supabaseResponse.cookies.getAll().forEach((cookie) => hidden.cookies.set(cookie));
+      Object.entries(authHeaders).forEach(([key, value]) => hidden.headers.set(key, value));
+      hidden.headers.set("Cache-Control", "private, no-store");
+      return hidden;
+    }
+  }
+
   if (!user && !isPublic(path)) {
     // Signed out: sign in first, then come back here (same-site paths only;
     // the sign-in form re-checks ?next= with safeNextPath()).

@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Notifications",
-  description: "Intro requests, applications, matches, team news and updates from startups you follow.",
+  description: "Intro requests, applications, event decisions, matches, team news and updates from startups you follow.",
 };
 
 const PATH = "/dashboard/notifications";
@@ -34,8 +34,30 @@ export default function NotificationsPage() {
 }
 
 type NotificationApplication = { role_title: string; status: string } | null;
+type NotificationEventApplication = { event_title: string; status: string; event_id: string } | null;
 
-function describe(kind: string, name: string, count: number, application: NotificationApplication): string {
+/** "<event title>: you're accepted" and the other outcomes the club sends. */
+function describeEventStatus(application: NotificationEventApplication): string {
+  const title = application?.event_title?.trim() || "An event";
+  switch (application?.status) {
+    case "accepted":
+      return `${title}: you're accepted`;
+    case "waitlisted":
+      return `${title}: you're waitlisted`;
+    case "not_selected":
+      return `${title}: not selected this time`;
+    default:
+      return `${title}: your application was updated`;
+  }
+}
+
+function describe(
+  kind: string,
+  name: string,
+  count: number,
+  application: NotificationApplication,
+  eventApplication: NotificationEventApplication,
+): string {
   const role = application?.role_title?.trim() || null;
   switch (kind) {
     case "intro_request":
@@ -57,6 +79,8 @@ function describe(kind: string, name: string, count: number, application: Notifi
     case "application_status":
       if (application?.status === "not_a_fit") return `${name} answered your application: not a fit`;
       return role ? `${name} contacted you about ${role}` : `${name} contacted you about your application`;
+    case "event_status":
+      return describeEventStatus(eventApplication);
     default:
       return "Something new";
   }
@@ -67,7 +91,9 @@ async function Notifications() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("notifications")
-    .select("id, kind, count, updated_at, read_at, startups(name), role_applications(role_title, status)")
+    .select(
+      "id, kind, count, updated_at, read_at, startups(name), role_applications(role_title, status), event_applications(event_title, status, event_id)",
+    )
     .order("updated_at", { ascending: false })
     .limit(100);
   if (error) {
@@ -91,7 +117,7 @@ async function Notifications() {
     return (
       <EmptyState
         title="Nothing yet"
-        message="Intro requests, applications, matches and updates from startups you follow will show up here."
+        message="Intro requests, applications, event decisions, matches and updates from startups you follow will show up here."
       />
     );
   }
@@ -134,7 +160,7 @@ async function Notifications() {
                   />
                   <span className="min-w-0 flex-1">
                     <span className={cn("block text-[15px] leading-[22px]", n.read_at ? "text-ink-2" : "font-semibold text-ink")}>
-                      {describe(n.kind, name, n.count, n.role_applications)}
+                      {describe(n.kind, name, n.count, n.role_applications, n.event_applications)}
                       {!n.read_at && <span className="sr-only"> (unread)</span>}
                     </span>
                     <RelativeTime date={n.updated_at} className={cn(META, "mt-0.5 block")} />

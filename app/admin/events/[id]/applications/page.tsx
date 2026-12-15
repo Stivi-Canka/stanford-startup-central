@@ -1,0 +1,152 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, Download } from "lucide-react";
+import { Suspense } from "react";
+import { AdminPage, AdminSkeleton, AdminTabs } from "@/components/admin/admin-shell";
+import {
+  EventApplicationsTable,
+  type AdminApplicationRow,
+  type OtherReview,
+  type OwnReview,
+} from "@/components/admin/event-applications-table";
+import { parseAnswers, parseEventSnapshot } from "@/components/admin/event-snapshot";
+import { formatEventDates } from "@/components/admin/event-time";
+import { buttonClass } from "@/components/paper/button";
+import { H2 } from "@/components/paper/tokens";
+import { recordAdminView, requireAdmin } from "@/lib/admin";
+import { eventKindLabel, isEventApplicationStatus, parseQuestions, type EventApplicationStatus } from "@/lib/events";
+import { isUuid } from "@/lib/startups";
+import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
+
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ status?: string | string[] }>;
+};
+
+// /admin/events/<id>/applications: every application to an event, read
+// through admin_event_applications() (admin-only, logged, gives emails and the
+// review summary), with the viewer's own score and note on each and every
+// other reviewer's, read only.
+export default function EventApplicationsPage({ params, searchParams }: Props) {
+  return (
+    <AdminPage context="Event applications">
+      <Suspense fallback={<AdminSkeleton />}>
+        <Content params={params} searchParams={searchParams} />
+      </Suspense>
+    </AdminPage>
+  );
+}
+
+async function Content({ params, searchParams }: Props) {
+  const admin = await requireAdmin();
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  if (!isUuid(id)) notFound();
+  const eventId = id.toLowerCase();
+  const rawStatus = Array.isArray(query.status) ? query.status[0] : query.status;
+  const status: EventApplicationStatus | null = isEventApplicationStatus(rawStatus) ? rawStatus : null;
+  await recordAdminView("view event applications", "events", eventId);
+
+  const supabase = await createClient();
+  const { data: event, error: eventError } = await supabase
+    .from("events")
+    .select("id, title, kind, starts_at, ends_at, capacity, questions")
+    .eq("id", eventId)
+    .maybeSingle();
+  if (eventError) console.error("Loading the event failed:", eventError.code, eventError.message);
+  if (!event) notFound();
+
+  const [{ data: rows, error }, { data: reviews, error: reviewsError }] = await Promise.all([
+    supabase.rpc("admin_event_applications", { target_event_id: eventId }),
+    supabase
+      .from("event_application_reviews")
+      .select("application_id, reviewer_id, score, note, updated_at, event_applications!inner(event_id)")
+      .eq("event_applications.event_id", eventId)
+      .order("created_at", { ascending: true }),
+  ]);
+  if (error) console.error("Loading event applications failed:", error.code, error.message);
+  if (reviewsError) console.error("Loading reviews failed:", reviewsError.code, reviewsError.message);
+
+  const applications: AdminApplicationRow[] = (rows ?? []).map((r) => ({
+    id: r.application_id,
+    email: r.email ?? "",
+    asRole: r.as_role,
+    status: isEventApplicationStatus(r.status) ? r.status : "submitted",
+    createdAt: r.created_at,
+    reviewCount: r.review_count ?? 0,
+    averageScore: r.average_score == null ? null : Number(r.average_score),
+    snapshot: parseEventSnapshot(r.applicant_snapshot),
+    answers: parseAnswers(r.answers),
+  }));
+  // Every admin's review, grouped by application: the viewer's own (editable)
+  // and everyone else's (read only).
+  const ownReviews: Record<string, OwnReview> = {};
+  const otherReviews: Record<string, OtherReview[]> = {};
+  for (const r of reviews ?? []) {
+    if (r.reviewer_id === admin.id) {
+      ownReviews[r.application_id] = { score: r.score, note: r.note };
+    } else {
+      (otherReviews[r.application_id] ??= []).push({
+        reviewerId: r.reviewer_id,
+        score: r.score,
+        note: r.note,
+        updatedAt: r.updated_at,
+      });
+    }
+  }
+
+  return (
+    <>
+      <AdminTabs current="events" />
+      <Link
+        href={`/admin/events/${event.id}`}
+        className={buttonClass({ variant: "quiet", size: "sm", className: "-ml-3.5 mb-4" })}
+      >
+        <ArrowLeft aria-hidden="true" strokeWidth={1.5} />
+        Edit event
+      </Link>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className={cn(H2, "[overflow-wrap:anywhere]")}>Applications to {event.title}</h2>
+          <p className="mt-1 flex flex-wrap gap-x-4 text-sm leading-5 text-ink-2">
+            <span className="font-semibold text-ink">{eventKindLabel(event.kind)}</span>
+            <span>{formatEventDates(event.starts_at, event.ends_at)}</span>
+          </p>
+        </div>
+        {/* A plain link: the route answers with a file download. */}
+        <a
+          href={`/admin/events/${event.id}/export`}
+          download
+          className={buttonClass({ variant: "secondary", size: "sm" })}
+        >
+          <Download aria-hidden="true" strokeWidth={1.5} />
+          Export CSV
+        </a>
+      </div>
+
+      {reviewsError && !error && (
+        <p role="alert" className="mb-4 text-[15px] leading-[22px] text-danger">
+          Couldn&apos;t load the reviews. Refresh the page before scoring, so you see every score and note.
+        </p>
+      )}
+      {error ? (
+        <p role="alert" className="text-[15px] leading-[22px] text-danger">
+          Couldn&apos;t load the applications. Refresh the page to try again.
+        </p>
+      ) : (
+        <EventApplicationsTable
+          eventId={event.id}
+          capacity={event.capacity}
+          questions={parseQuestions(event.questions)}
+          applications={applications}
+          ownReviews={ownReviews}
+          otherReviews={otherReviews}
+          status={status}
+        />
+      )}
+    </>
+  );
+}

@@ -26,6 +26,7 @@ const SIGNED_OUT = "Your session has ended. Sign in again, then try once more.";
 const ALREADY_HAVE_ONE = "This account already has a startup, and each account can list one. Open your dashboard to edit it.";
 const NO_STARTUP = "There's no startup on your team yet. Create one from your dashboard.";
 const FIELD_ERRORS = "Some fields need a fix. Check the messages next to them.";
+const MODERATION_HIDDEN = "Moderators hid this startup. Contact the Stanford Founders Club to restore it.";
 
 // The catalogue, the dossiers and their share images read startups through
 // the public cache (expired by tag, so the founder sees the change at once);
@@ -124,6 +125,8 @@ export async function setVisibility(_prev: ActionState, formData: FormData): Pro
     .eq("id", membership.startupId)
     .select("id, slug");
   if (error) {
+    // A startup hidden by moderators stays unlisted (startups_keep_moderated_unlisted).
+    if (error.hint === "moderation_hidden") return { status: "error", message: MODERATION_HIDDEN };
     console.error("setVisibility failed:", error.code, error.message);
     return { status: "error", message: "Couldn't save the visibility. Please try again." };
   }
@@ -151,7 +154,7 @@ export async function deleteStartup(_prev: ActionState, formData: FormData): Pro
   const supabase = await createClient();
   const { data: startup, error: loadError } = await supabase
     .from("startups")
-    .select("id, slug, name, logo_path")
+    .select("id, slug, name, logo_path, moderation_hidden")
     .eq("created_by", viewer.id)
     .maybeSingle();
   if (loadError) {
@@ -164,6 +167,11 @@ export async function deleteStartup(_prev: ActionState, formData: FormData): Pro
       status: "error",
       message: membership ? "Only the startup's owner can delete it." : "There's no startup on this account to delete.",
     };
+  }
+  // Checked before any logo file is touched: RLS refuses to delete a startup
+  // hidden by moderators (it would also erase the reports about it).
+  if (startup.moderation_hidden) {
+    return { status: "error", message: "Moderators hid this startup, so it can't be deleted. Contact the Stanford Founders Club to restore it." };
   }
   if (typeof typed !== "string" || oneLine(typed) !== oneLine(startup.name)) {
     return { status: "error", message: `Type the name exactly as shown, "${oneLine(startup.name)}", to confirm.` };

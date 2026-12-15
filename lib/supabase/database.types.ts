@@ -16,6 +16,64 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_audit_logs: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          details: NonNullable<Json>
+          id: number
+          target_id: string | null
+          target_kind: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: never
+          target_id?: string | null
+          target_kind?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: never
+          target_id?: string | null
+          target_kind?: string | null
+        }
+        Relationships: []
+      }
+      admins: {
+        Row: {
+          created_at: string
+          note: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          note?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          note?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cofounder_decisions: {
         Row: {
           created_at: string
@@ -138,6 +196,186 @@ export type Database = {
             foreignKeyName: "discoverable_student_profiles_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_application_reviews: {
+        Row: {
+          application_id: string
+          created_at: string
+          note: string | null
+          reviewer_id: string
+          score: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_id: string
+          created_at?: string
+          note?: string | null
+          reviewer_id?: string
+          score?: number | null
+          updated_at?: string
+        }
+        Update: {
+          application_id?: string
+          created_at?: string
+          note?: string | null
+          reviewer_id?: string
+          score?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_application_reviews_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "event_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_application_reviews_reviewer_id_fkey"
+            columns: ["reviewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_applications: {
+        Row: {
+          answers: NonNullable<Json>
+          applicant_id: string
+          applicant_snapshot: NonNullable<Json>
+          as_role: string
+          created_at: string
+          event_id: string
+          event_title: string
+          id: string
+          share_linkedin: boolean
+          startup_id: string | null
+          status: string
+          status_changed_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: NonNullable<Json>
+          applicant_id?: string
+          applicant_snapshot?: NonNullable<Json>
+          as_role: string
+          created_at?: string
+          event_id: string
+          event_title?: string
+          id?: string
+          share_linkedin?: boolean
+          startup_id?: string | null
+          status?: string
+          status_changed_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          applicant_id?: string
+          applicant_snapshot?: NonNullable<Json>
+          as_role?: string
+          created_at?: string
+          event_id?: string
+          event_title?: string
+          id?: string
+          share_linkedin?: boolean
+          startup_id?: string | null
+          status?: string
+          status_changed_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_applications_applicant_id_fkey"
+            columns: ["applicant_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_applications_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_applications_startup_id_fkey"
+            columns: ["startup_id"]
+            isOneToOne: false
+            referencedRelation: "startups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      events: {
+        Row: {
+          applications_close_at: string | null
+          applications_open: boolean
+          capacity: number | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          eligible_roles: string[]
+          ends_at: string | null
+          id: string
+          kind: string
+          location: string | null
+          published: boolean
+          questions: NonNullable<Json>
+          starts_at: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          applications_close_at?: string | null
+          applications_open?: boolean
+          capacity?: number | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          eligible_roles?: string[]
+          ends_at?: string | null
+          id?: string
+          kind: string
+          location?: string | null
+          published?: boolean
+          questions?: NonNullable<Json>
+          starts_at: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          applications_close_at?: string | null
+          applications_open?: boolean
+          capacity?: number | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          eligible_roles?: string[]
+          ends_at?: string | null
+          id?: string
+          kind?: string
+          location?: string | null
+          published?: boolean
+          questions?: NonNullable<Json>
+          starts_at?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -450,6 +688,7 @@ export type Database = {
           count: number
           created_at: string
           day: string
+          event_application_id: string | null
           id: string
           intro_request_id: string | null
           kind: string
@@ -464,6 +703,7 @@ export type Database = {
           count?: number
           created_at?: string
           day?: string
+          event_application_id?: string | null
           id?: string
           intro_request_id?: string | null
           kind: string
@@ -477,6 +717,7 @@ export type Database = {
           count?: number
           created_at?: string
           day?: string
+          event_application_id?: string | null
           id?: string
           intro_request_id?: string | null
           kind?: string
@@ -487,6 +728,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "notifications_event_application_id_fkey"
+            columns: ["event_application_id"]
+            isOneToOne: false
+            referencedRelation: "event_applications"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "notifications_intro_request_fk"
             columns: ["intro_request_id"]
@@ -752,6 +1000,83 @@ export type Database = {
           },
         ]
       }
+      startup_drafts: {
+        Row: {
+          archived: boolean
+          claim_expires_at: string | null
+          claim_token_hash: string | null
+          claimed_at: string | null
+          claimed_by: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          one_liner: string
+          sectors: string[]
+          stage: string | null
+          startup_id: string | null
+          updated_at: string
+          website: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          archived?: boolean
+          claim_expires_at?: string | null
+          claim_token_hash?: string | null
+          claimed_at?: string | null
+          claimed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          one_liner: string
+          sectors?: string[]
+          stage?: string | null
+          startup_id?: string | null
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          archived?: boolean
+          claim_expires_at?: string | null
+          claim_token_hash?: string | null
+          claimed_at?: string | null
+          claimed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          one_liner?: string
+          sectors?: string[]
+          stage?: string | null
+          startup_id?: string | null
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "startup_drafts_claimed_by_fkey"
+            columns: ["claimed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "startup_drafts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "startup_drafts_startup_id_fkey"
+            columns: ["startup_id"]
+            isOneToOne: false
+            referencedRelation: "startups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       startup_invites: {
         Row: {
           created_at: string
@@ -920,6 +1245,7 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          moderation_hidden: boolean
           startup_id: string
           title: string
           updated_at: string
@@ -930,6 +1256,7 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
+          moderation_hidden?: boolean
           startup_id: string
           title: string
           updated_at?: string
@@ -939,6 +1266,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          moderation_hidden?: boolean
           startup_id?: string
           title?: string
           updated_at?: string
@@ -994,6 +1322,7 @@ export type Database = {
           location: string | null
           logo_path: string | null
           looking_for: string[]
+          moderation_hidden: boolean
           name: string
           one_liner: string
           raising: boolean | null
@@ -1018,6 +1347,7 @@ export type Database = {
           location?: string | null
           logo_path?: string | null
           looking_for?: string[]
+          moderation_hidden?: boolean
           name: string
           one_liner: string
           raising?: boolean | null
@@ -1041,6 +1371,7 @@ export type Database = {
           location?: string | null
           logo_path?: string | null
           looking_for?: string[]
+          moderation_hidden?: boolean
           name?: string
           one_liner?: string
           raising?: boolean | null
@@ -1203,6 +1534,58 @@ export type Database = {
     }
     Functions: {
       accept_startup_invite: { Args: { invite_token: string }; Returns: string }
+      admin_event_applications: {
+        Args: { target_event_id: string }
+        Returns: {
+          answers: Json
+          applicant_id: string
+          applicant_snapshot: Json
+          application_id: string
+          as_role: string
+          average_score: number
+          created_at: string
+          email: string
+          review_count: number
+          status: string
+        }[]
+      }
+      admin_moderate: {
+        Args: { decision: string; target_report_id: string }
+        Returns: undefined
+      }
+      admin_record: {
+        Args: {
+          action: string
+          details?: Json
+          target_id?: string
+          target_kind?: string
+        }
+        Returns: undefined
+      }
+      admin_report_queue: {
+        Args: { include_closed?: boolean }
+        Returns: {
+          created_at: string
+          intro_kind: string
+          intro_note: string
+          intro_request_id: string
+          note: string
+          reason: string
+          report_id: string
+          same_target_reports: number
+          startup_hidden: boolean
+          startup_id: string
+          startup_listed: boolean
+          startup_name: string
+          startup_slug: string
+          status: string
+          target_kind: string
+          update_body: string
+          update_hidden: boolean
+          update_id: string
+          update_title: string
+        }[]
+      }
       application_contacts: {
         Args: { target_application_id: string }
         Returns: {
@@ -1217,6 +1600,7 @@ export type Database = {
           resume_path: string
         }[]
       }
+      claim_startup_draft: { Args: { claim_token: string }; Returns: string }
       cofounder_decide: {
         Args: { choice: string; target_user_id: string }
         Returns: boolean
@@ -1270,6 +1654,17 @@ export type Database = {
         Returns: {
           resume_name: string
           resume_path: string
+        }[]
+      }
+      startup_event_applications: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          application_id: string
+          created_at: string
+          event_id: string
+          event_title: string
+          status: string
+          status_changed_at: string
         }[]
       }
       startup_follower_count: {

@@ -140,14 +140,27 @@ export async function readDossier(
     ? Boolean(verification[0]?.owner_verified)
     : Boolean(verification?.owner_verified);
   // The team's accounts (names, roles, verification; never ids or emails to outsiders).
-  const { data: teamRows, error: teamError } = await supabase.rpc("startup_team", { target_startup_id: rest.id });
+  // On the team's own read (session client), also whether moderators hid it:
+  // moderation_hidden isn't granted to anon, so the public select never names it.
+  const [{ data: teamRows, error: teamError }, moderation] = await Promise.all([
+    supabase.rpc("startup_team", { target_startup_id: rest.id }),
+    teamStartupId
+      ? supabase.from("startups").select("moderation_hidden").eq("id", rest.id).maybeSingle()
+      : Promise.resolve(null),
+  ]);
   if (teamError) console.error("Loading a startup's team failed:", teamError.code, teamError.message);
+  if (moderation?.error) console.error("Loading a startup's moderation state failed:", moderation.error.code, moderation.error.message);
+  const moderationHidden = Boolean(moderation?.data?.moderation_hidden);
   const team = (teamRows ?? []).map((m) => ({
     name: m.display_name?.trim() || null,
     role: m.role === "owner" ? ("owner" as const) : ("editor" as const),
     verified: Boolean(m.stanford_verified),
   }));
-  return { kind: "found", startup: { ...rest, founders: parseFounders(founders), ownerVerified, team, roles: roles ?? [] }, updates };
+  return {
+    kind: "found",
+    startup: { ...rest, founders: parseFounders(founders), ownerVerified, team, roles: roles ?? [], moderationHidden },
+    updates,
+  };
 }
 
 /**

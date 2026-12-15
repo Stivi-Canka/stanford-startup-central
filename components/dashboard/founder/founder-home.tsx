@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { loadOwnStartup, loadOwnUpdates, type OwnStartup, type OwnUpdates } from "@/components/dashboard/founder/data";
 import { FounderEditor } from "@/components/dashboard/founder/editor";
 import { ApplicationsPanel } from "@/components/dashboard/founder/applications";
@@ -16,6 +17,7 @@ import { TeamPanel } from "@/components/dashboard/founder/team";
 import { maxFoundedYear } from "@/components/dashboard/founder/startup-model";
 import { UpdatesSection } from "@/components/dashboard/founder/updates";
 import { DashboardProfileCard, DashboardWorkspace } from "@/components/dashboard/workspace";
+import { MyEventApplications } from "@/components/events/my-event-applications";
 import { StartupFolder } from "@/components/paper/folder";
 import { Meter } from "@/components/paper/meter";
 import { LABEL, LINK, TOUCH_LINK } from "@/components/paper/tokens";
@@ -306,6 +308,9 @@ export async function FounderInboxHome({ viewer }: { viewer: Viewer }) {
       tabsLabel="Founder dashboard"
       main={
         <div className="space-y-12">
+          <Suspense fallback={null}>
+            <MyEventApplications viewerId={viewer.id} />
+          </Suspense>
           {applications.status === "error" ? (
             <LoadError what="your applications" retryHref={FOUNDER_INBOX_PATH} />
           ) : (

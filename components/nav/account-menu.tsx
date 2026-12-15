@@ -16,7 +16,7 @@ import { ICON_BUTTON } from "./styles";
  * The signed-in visitor's menu in the header: a 36px account button (in the
  * sky's tone) opening a paper menu with who's signed in (+ Stanford-verified
  * badge when verified), a 1-click Dashboard mode switcher for held roles,
- * Dashboard, Profile, Settings, and Sign out. Active links and modes are marked
+ * Dashboard, Profile, Settings, Admin (admins only), and Sign out. Active links and modes are marked
  * with ink colour and semibold weight (no underline). Radix handles focus
  * (into the menu, Esc closes and returns focus to the button). Sign out submits
  * the signOut Server Action through a form outside the menu, which stays
@@ -28,12 +28,15 @@ export function AccountMenu({
   activeRole,
   roles,
   stanfordVerified,
+  isAdmin = false,
 }: {
   name: string;
   email: string | null;
   activeRole: Role | null;
   roles: Role[];
   stanfordVerified: boolean;
+  /** On the admin allowlist (checked on the server): show the Admin item. */
+  isAdmin?: boolean;
 }) {
   const form = useRef<HTMLFormElement>(null);
   const pathname = usePathname();
@@ -42,6 +45,7 @@ export function AccountMenu({
 
   const isProfile = pathname === "/dashboard/profile" || pathname.startsWith("/dashboard/profile/");
   const isSettings = pathname === "/dashboard/account" || pathname.startsWith("/dashboard/account/");
+  const isAdminArea = pathname === "/admin" || pathname.startsWith("/admin/");
   const isDashboard = !isProfile && !isSettings && (pathname === "/dashboard" || pathname.startsWith("/dashboard/"));
 
   return (
@@ -127,6 +131,13 @@ export function AccountMenu({
               Settings
             </Link>
           </MenuItem>
+          {isAdmin && (
+            <MenuItem asChild className={isAdminArea ? "font-semibold text-ink" : "text-ink-2 hover:text-ink"}>
+              <Link href="/admin" aria-current={pathname === "/admin" ? "page" : isAdminArea ? "true" : undefined}>
+                Admin
+              </Link>
+            </MenuItem>
+          )}
           <MenuSeparator />
           <MenuItem onSelect={() => form.current?.requestSubmit()} className="text-ink-2 hover:text-ink">
             Sign out
