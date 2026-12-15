@@ -1,15 +1,33 @@
 # Stanford Startup Central
 
-A year-round home for startups from the Stanford Founders Club community. Founders list their startup and post progress updates; students and investors, and anyone curious, browse the startups and follow them to keep track of their progress.
+A year-round home for startups from the Stanford Founders Club community. Founders list their startup, run it with their team, post progress updates and hire; students and investors follow startups, reach out, apply to roles and find cofounders; the club runs its events and keeps the site safe from one admin area.
 
 A student-led project of Stanford Founders Club. Not an official Stanford University website.
+
+## What it does
+
+- **Catalogue and dossiers.** Anyone can browse listed startups (`/startups`) and open each one's dossier: pitch, details, founders, team, open roles and updates. Search engines can index listed startups.
+- **Accounts with several roles.** An account can be a student, a founder and an investor at once; the active role picks the dashboard. Each role has its own private profile, built for matching (skills, availability, focus, cofounder preferences). Roles are dashboard preferences, never authorization.
+- **Stanford-verified badge.** Earned by a confirmed stanford.edu sign-in email, or by verifying a secondary stanford.edu address with a one-time link (needs email switched on).
+- **Teams.** A startup has one owner and any number of editors, who join through one-time invite links. Every member edits the dossier, posts updates and manages roles; only the owner deletes the startup or manages the team, and the owner can hand the startup to an editor.
+- **Follows, feed and investor notes.** Students and investors follow startups and read their updates in a feed. Investors keep a private note and pipeline stage per startup. Founders never see who follows them, only how many.
+- **Intros and interest.** Investors request an intro and students say they're interested. The startup sees a profile card built by the database; emails are shared only after the team accepts, and a student's resume and LinkedIn only with consent.
+- **Open roles board.** Teams post roles (`/roles` and on dossiers); students apply with consented fields, and contact emails are shared once the team marks them contacted.
+- **Cofounder matching.** Stanford-verified students open to cofounding and verified founders looking for a cofounder get ranked suggestions; emails are shared only on a mutual yes.
+- **Recommendations.** Roles and startups for students, startups matching an investor's focus, computed in the viewer's own session.
+- **Events.** The club publishes events (`/events`) with custom questions; people apply as founders (with their dossier), students or investors. Admins review with scores and notes, set statuses and export a CSV.
+- **Notifications.** In-app notifications for intros, applications, matches, event decisions, team joins and new updates, with per-kind preferences.
+- **Email (off by default).** Email notifications, a weekly digest and secondary Stanford email verification, sent through Resend from a cron worker once switched on (see [Email](#email)).
+- **Reports and moderation.** Anyone signed in reports a startup, an update or an intro request; admins dismiss reports or hide content. Every admin action goes to an audit log.
+- **Account deletion.** Self-serve in Settings, with ownership transfer for teams (see [Account deletion](#account-deletion)).
 
 ## Stack
 
 - **Next.js 16** (App Router) with `cacheComponents` and `partialPrefetching` on (`next.config.ts`). React 19, TypeScript.
 - **Supabase**: Postgres with row level security, Auth (email and password) and Storage (startup logos, private student resumes), through `@supabase/ssr` and `@supabase/supabase-js`.
 - **Tailwind CSS v3** with `tailwindcss-animate`, and the site's own primitives in `components/paper/` (no shadcn/ui). Icons from `lucide-react` at stroke 1.5; fonts are Schibsted Grotesk, IBM Plex Mono and Doto through `next/font`.
-- Hosted on **Vercel**.
+- **Resend** for email (only when switched on), called with `fetch` (no SDK).
+- Hosted on **Vercel**, with Vercel Cron for the email worker.
 
 `next`, `@supabase/ssr` and `@supabase/supabase-js` are pinned to exact versions in `package.json`. Next.js 16 differs from older versions in places (for example `proxy.ts` replaces `middleware.ts`); its docs ship in `node_modules/next/dist/docs/`.
 
@@ -25,9 +43,11 @@ A student-led project of Stanford Founders Club. Not an official Stanford Univer
    | --- | --- |
    | `NEXT_PUBLIC_SUPABASE_URL` | The project URL. |
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The publishable key (a legacy anon key also works). |
-   | `NEXT_PUBLIC_SITE_URL` | Optional. The site's public origin, used for metadata, the sitemap and robots.txt. Without it, Vercel's production or deployment URL is used, or `http://localhost:3000`. |
+   | `NEXT_PUBLIC_SITE_URL` | Optional. The site's public origin, used for metadata, the sitemap, robots.txt and links in emails. Without it, Vercel's production or deployment URL is used, or `http://localhost:3000`. |
+   | `EMAIL_FEATURES_ENABLED`, `RESEND_API_KEY`, `EMAIL_FROM`, `CRON_SECRET` | Optional, server only. Leave unset to keep email off. See [Email](#email). |
+   | `RESEND_API_URL` | Optional, for tests: a stand-in for `https://api.resend.com`. |
 
-   Never put a secret or service-role key in a `NEXT_PUBLIC_` variable: Next.js sends those to the browser. `.env.local` is git-ignored; keep it that way.
+   Never put a secret or service-role key in a `NEXT_PUBLIC_` variable: Next.js sends those to the browser. `.env.local` is git-ignored; keep it that way. The app uses only the publishable key, even for the email worker.
 
 2. Install and start:
 
@@ -56,10 +76,20 @@ There's no test framework. Check changes with the type-check, lint and a build. 
 app/
   page.tsx               landing page: the full-screen halftone hero
   startups/              the catalogue (/startups) and each startup's dossier (/startups/<slug>)
-  auth/                  sign in, sign up, password reset, and confirm/ (the route every email link opens)
-  onboarding/            the 2-3 step setup after sign-up, per account type
-  dashboard/             the signed-in app: home (by account type), profile/, Settings (account/), founder pages (startup/), following/ and feed/
-  actions/               shared Server Actions (sign out, follow, account settings and deletion, role profiles, resumes)
+  roles/                 the public Open roles board
+  events/                public events and applying (/events, /events/<id>)
+  auth/                  sign in, sign up, password reset, and confirm/ (the route every auth email link opens)
+  onboarding/            the 2-3 step setup after sign-up, per role
+  dashboard/             the signed-in app: home (by active role), profile/, Settings (account/, account/digest/), notifications/,
+                         founder tabs (startup/: dossier, updates, team, roles, inbox), student tabs (following/, feed/,
+                         opportunities/, matches/), investor tabs (following/, feed/, discover/)
+  join/[token]           accept a team invite
+  claim/[token]          claim a draft dossier made by an admin
+  admin/                 admin-only: overview, events and applications (reviews, CSV export), drafts, moderation, audit log
+  email/                 email links: verify a secondary address, unsubscribe
+  api/                   search (command palette), cron/ (email worker), email/unsubscribe (one-click POST)
+  actions/               shared Server Actions (account, follows, notes, intros, applications, matching, roles, team,
+                         reports, notifications, email settings, admin)
   privacy/               the privacy page (a draft for the site owner to review)
   not-found.tsx          the site's 404
   error.tsx              the error screen for any page; global-error.tsx if the root layout fails
@@ -68,82 +98,197 @@ app/
 components/
   paper/                 the one component set: buttons, fields, selects, chips, file upload, tabs, folder, dossier, marks, toasts, dialogs, empty states, skeletons
   masthead-page.tsx      server header and shared masthead-frame.tsx for pages and error boundaries
-  card-page.tsx          compact single-task shell for authentication and onboarding
+  card-page.tsx          compact single-task shell for authentication, onboarding, invites and claims
   backdrop/              the single fixed sky canvas behind every page (home, masthead and card forms)
   dashboard/             student, founder and investor dashboard screens, profile forms
-  onboarding/            the per-type onboarding wizards
+  intro/, roles/, opportunities/, matching/, recommendations/, team/, events/, admin/, claim/, email/
+                         the screens for each feature
+  onboarding/            the per-role onboarding wizards
   catalogue/             filters, search, folder grid, dossier overlay and loading states
   auth/                  shared role selector, password field, validation and authentication cards
   skyline/               the landing hero's WebGL halftone scene, with a 2D and CSS fallback
   home/, nav/, about/    the landing page, the header and mobile menu, the About panel
 lib/
   supabase/              clients (browser, server, proxy, public) and generated database types
-  auth.ts                getViewer(), requireViewer(), ownership checks (server only)
-  startups.ts, updates.ts, logos.ts, profiles.ts, resumes.ts
+  auth.ts, admin.ts      getViewer(), requireViewer(), team membership checks; requireAdmin() (server only)
+  email/                 config (on/off), send (Resend), templates, worker (drain the outbox)
+  startups.ts, updates.ts, logos.ts, profiles.ts, resumes.ts, intros.ts, roles.ts, events.ts, matching.ts
                          rules and labels mirrored from the database's check constraints
+  recommendations.ts     suggestions computed in the viewer's own session
   site.ts, seo.ts        site name and copy, absolute URLs, the share image's metadata
   sky-time.ts            day or night, by the time at Stanford
   layout.ts, page-form.ts  the grid and masthead heights; which scene form the current page uses
 supabase/migrations/     every schema change, as applied
+vercel.json              the cron schedule for the email worker
 proxy.ts                 session refresh and route protection (Next 16's middleware)
 DESIGN.md                the design rules
-docs/roadmap.md          written plans for the larger features not built yet
+docs/roadmap.md          what's built, and ideas for later
 ```
 
 ### Routes and access
 
-`proxy.ts` (through `lib/supabase/proxy.ts`) refreshes the session on every request and sends signed-out visitors to `/auth/login?next=<path>` unless the path is public: `/`, `/privacy`, `/auth/*`, `/startups`, `/startups/<slug>`, and the metadata routes (sitemap, robots, icons, share images). Everything else, including all of `/dashboard`, needs an account, and each dashboard page checks the session again with `requireViewer()`. To make a new route public, add it to `isPublic()` in `lib/supabase/proxy.ts`.
+`proxy.ts` (through `lib/supabase/proxy.ts`) refreshes the session on every request and sends signed-out visitors to `/auth/login?next=<path>` unless the path is public: `/`, `/privacy`, `/auth/*`, `/startups`, `/startups/<slug>`, `/roles`, `/events`, `/events/<id>`, `/email/*` (verification and unsubscribe links work signed out), `/api/search`, `/api/email/unsubscribe`, `/api/cron/*` (which check `CRON_SECRET` themselves), and the metadata routes (sitemap, robots, icons, share images). Everything else, including all of `/dashboard`, needs an account, and each dashboard page checks the session again with `requireViewer()`. To make a new route public, add it to `isPublic()` in `lib/supabase/proxy.ts`.
 
-Redirects for retired pages are in `next.config.ts`: `/founders` to `/`, `/protected` to `/dashboard`, `/startups/new` to `/dashboard`, `/startups/<id>/edit` to `/dashboard/startup/edit`.
+`/admin` and everything under it is hidden: the proxy rewrites anyone who isn't an admin (signed out included) to the 404 page, every admin page and action calls `requireAdmin()` (`lib/admin.ts`), and RLS checks again.
+
+Redirects for retired pages are in `next.config.ts`: `/founders` to `/`, `/protected` to `/dashboard`, `/startups/new` to `/dashboard`, `/startups/<id>/edit` to `/dashboard/startup/edit`. `/dashboard/intros` redirects to Opportunities or Discover.
 
 ## Data model
 
-All tables are in `public`, with row level security on and explicit column grants. Generated types are in `lib/supabase/database.types.ts`.
+All app tables are in `public`, with row level security on and explicit column grants. Generated types are in `lib/supabase/database.types.ts`. `CLAUDE.md` has the detailed rules for each table.
 
 | Table | What it holds | Who can do what |
 | --- | --- | --- |
-| `profiles` | One row per account: `role` (student, founder, investor, or null until chosen) and an optional `display_name`. Created by a trigger from the sign-up metadata. | Each account reads and changes only its own row. The role picks the dashboard; it's never used for authorization. |
-| `student_profiles`, `founder_profiles`, `investor_profiles` | One table per account type, keyed by `user_id`. Required onboarding answers are `NOT NULL`, so a row means that type's onboarding is done. Switching type in Settings keeps every table's answers. Students: affiliation, major, LinkedIn, resume metadata, opportunities, industries, expertise, connections. Founders: affiliation, `founder_role`, LinkedIn, website. Investors: type, firm, title, affiliation, industry focus, firm description, LinkedIn, firm website. | Private: each account reads and writes only its own rows. |
-| `startups` | One per founder account (unique `created_by`): name, one-liner, description (up to 200 words), website, `demo_url` (https), stage, sectors, `looking_for` (investors, students), location, founded year, team size, founders (JSON: name, role, affiliation, LinkedIn), raising, `logo_path`, `listed`. The `slug` is set by a trigger when the startup is added and never changes. | Anyone reads listed startups; owners also read their own unlisted one. Owners add, edit and delete their own. |
-| `startup_updates` | A startup's progress updates: title (up to 120 characters) and body (up to 2,000). Posting one bumps the startup's `updated_at`. | Readable when the startup is visible to the reader; only the startup's owner posts, edits and deletes. |
-| `follows` | Which account (student or investor) follows which startup. | Private: only the follower sees, adds or removes their own follows, and only listed startups can be followed. Founders never see who follows them. |
-| `milestones` | Dated milestones from the earlier journey timeline. | Same visibility as the startup; owners write. |
+| `profiles` | One row per account: `roles` (every role held), `role` (the active dashboard, or null until chosen) and an optional `display_name`. Created by a trigger from the sign-up metadata. | Each account reads and changes only its own row. Roles pick the dashboard; they're never used for authorization. |
+| `student_profiles`, `founder_profiles`, `investor_profiles` | One table per role, keyed by `user_id`. Required onboarding answers are `NOT NULL`, so a row means that role's onboarding is done. Matching fields: students' headline, skills, availability, work authorization, cofounding preferences and `visibility`; founders' `looking_for_cofounder`; investors' stage focus, check size and geography. | Private: each account reads and writes only its own rows. |
+| `discoverable_student_profiles` | A trigger-synced copy of students who chose to be visible to verified founders, without resume, work authorization or email. | The student and Stanford-verified founders read it. |
+| `user_verifications`, `startup_verifications` | Stanford verification per account (`stanford_email` or `secondary_stanford_email`), and a public `owner_verified` per startup. | Own row only; the per-startup flag follows the startup's visibility. |
+| `secondary_emails` | One secondary Stanford address per account and when it was verified. Tokens live in `private`. | Own row, read only; writes go through `request_secondary_email`, `verify_secondary_email` and `remove_secondary_email`. |
+| `startups` | The dossier (name, one-liner, description, links, stage, sectors, founders JSON, raising, logo, `listed`), `hiring` (kept by a trigger) and `moderation_hidden`. The `slug` is set by a trigger and never changes. | Anyone reads listed startups; team members also read their unlisted one and edit it. One startup per account; only the owner deletes it. |
+| `startup_members`, `startup_invites` | The team (one owner, editors; one team per account) and one-time invite links (hashed, 7 days, at most 10 open). | Members see their team; the owner removes editors and manages invites; editors can leave. |
+| `startup_updates` | Progress updates (title up to 120 characters, body up to 2,000). `author_id` is never readable and is set null when the author leaves. | Readable when the startup is visible (hidden updates only to the team); any team member writes. |
+| `startup_roles` | A team's roles: title, type, area, location, commitment, pay and equity ranges, description, `is_open`. | Anyone reads open roles of listed startups; the team manages its own. |
+| `follows` | Which account follows which startup, plus an investor's private `note` and `pipeline_stage`. | Only the follower. The team gets a count from `startup_follower_count()`, never who. |
+| `intro_requests`, `startup_blocks` | Intro requests and interest, with a server-built requester snapshot and consent flags; a team's blocks. | Requester and the startup's team read; only the team answers. Emails come from `intro_contacts()` after acceptance. |
+| `role_applications` | Applications to roles, with consent flags, a server-built snapshot and a status. | Applicant and the startup's team read; only the team changes status. Emails come from `application_contacts()` once contacted. |
+| `cofounder_decisions` | Yes or no answers in cofounder matching. | Own rows, read only; writes through `cofounder_decide()`. Suggestions and matches come from `cofounder_suggestions()` and `cofounder_matches()`. |
+| `notifications`, `notification_preferences` | Notifications written by triggers (`in_app` says whether the bell shows them), and per-kind in-app and email choices (email off by default). | Own rows only; only `in_app` notifications are readable. |
+| `reports` | Reports on startups, updates and intro requests, with reason, note and status. | Reporters insert and read their own; admins work them through `admin_report_queue()` and `admin_moderate()`. |
+| `admins` | The admin allowlist. | Managed only in the SQL editor or migrations; an account can read only its own row. |
+| `admin_audit_logs` | Every admin write (by trigger) and recorded reads and exports, with `actor_id` (no foreign key, so it outlives the account). | Admins read; no client writes. |
+| `events`, `event_applications`, `event_application_reviews` | Events with custom questions; applications with answers and a snapshot; per-admin scores and notes. | Published events are public. Applicants read their own applications (teammates see their startup's statuses through `startup_event_applications()`); admins read and review all. |
+| `startup_drafts` | Draft dossiers made by admins, with a hashed one-time claim link. | Admins only; `claim_startup_draft()` turns one into a real, unlisted startup. |
+| `milestones` | Dated milestones from the earlier journey timeline, no longer used. | Same visibility as the startup. |
 
 - **View** `startup_latest_updates`: each visible startup's newest update, with `security_invoker` so the reader's RLS applies.
-- **Storage**: the public `startup-logos` bucket (PNG, JPEG or WebP, up to 1 MB). Files live at `<startup id>/logo-<16 hex>.(png|jpg|webp)`; only the startup's owner can upload, list or delete in that folder, each account can hold at most 5 files at once, and nothing is overwritten (a new logo is a new file, then the old one is removed). The Server Action checks each file's real type from its bytes; files uploaded straight through the Storage API are checked only by their declared type, and the site shows logos only through `next/image`.
-- **Storage**: the private `resumes` bucket (PDF, up to 5 MB). Files live at `<user id>/resume-<16 hex>.pdf`; only the owner can upload, read or delete, at most 5 files per account, never overwritten. The browser uploads straight to the bucket (Vercel caps Function request bodies at 4.5 MB), then a Server Action reads the file back, checks its size and `%PDF-` header, saves it on `student_profiles` and deletes the account's other resume files. Downloads use 60-second signed URLs.
-- **Deleting an account**: people delete their own account at the end of Settings (`/dashboard/account`), confirming in a dialog by typing their account email. The Server Action `deleteAccount` (`app/actions/account.ts`) checks the session and the typed email (case-insensitive), then, with the person's own session (the owner-only storage policies allow it), clears the database references and removes their files in `resumes/<user id>/` and, if they own a startup, `startup-logos/<startup id>/`. It then calls `public.delete_own_account()`, a `SECURITY DEFINER` function that takes no arguments, deletes only `auth.uid()` from `auth.users`, and is executable by `authenticated` only. The foreign keys cascade to the profile rows, startup, updates and follows. Finally it signs out and redirects home. Storage objects aren't covered by the cascade, which is why the files go first. To delete an account by hand (for example someone who can't sign in), do the same in that order: their files in both folders, then the user in Authentication.
-- **`private` schema**: trigger helpers the Data API must not reach (slug assignment, `updated_at` touches, the update bump), with execute revoked from `anon` and `authenticated`.
+- **Storage**: the public `startup-logos` bucket (PNG, JPEG or WebP, up to 1 MB). Files live at `<startup id>/logo-<16 hex>.(png|jpg|webp)`; team members can upload, list or delete in their startup's folder, each account can hold at most 5 files at once, and nothing is overwritten (a new logo is a new file, then the old one is removed). The Server Action checks each file's real type from its bytes; the site shows logos only through `next/image`.
+- **Storage**: the private `resumes` bucket (PDF, up to 5 MB). Files live at `<user id>/resume-<16 hex>.pdf`; only the owner can upload, read or delete, at most 5 files per account, never overwritten. The browser uploads straight to the bucket (Vercel caps Function request bodies at 4.5 MB), then a Server Action reads the file back, checks its size and `%PDF-` header, saves it on `student_profiles` and deletes the account's other resume files. A startup's team can read a resume only when the student shared it with an intro or an application (`private.can_read_shared_resume`). Downloads use 60-second signed URLs.
+- **`private` schema**: trigger helpers and tables the Data API must not reach: the email outbox, the worker secret's hash, unsubscribe tokens and secondary-email tokens (all hashed where they're secrets), with execute revoked from `anon` and `authenticated` except the few helpers policies and check constraints need (listed in `CLAUDE.md`).
 - An event trigger (`public.rls_auto_enable()`) turns RLS on for every new table in `public`.
 
-The rules in `lib/startups.ts`, `lib/updates.ts`, `lib/logos.ts` and `lib/profiles.ts` mirror the check constraints. Keep them in step with the migrations.
+The rules in `lib/startups.ts`, `lib/updates.ts`, `lib/logos.ts`, `lib/profiles.ts`, `lib/intros.ts`, `lib/roles.ts`, `lib/events.ts` and `lib/matching.ts` mirror the check constraints. Keep them in step with the migrations.
+
+### Security advisor notes
+
+`get_advisors` (security) reports some findings on purpose. They're expected, and each one is guarded:
+
+- **`SECURITY DEFINER` functions callable by `authenticated`**: `accept_startup_invite`, `account_deletion_blocker`, `application_contacts`, `application_shared_resume`, `claim_startup_draft`, `cofounder_decide`, `cofounder_matches`, `cofounder_suggestions`, `delete_own_account`, `email_sending_ready`, `intro_contacts`, `intro_shared_resume`, `my_digest_preview`, `remove_secondary_email`, `request_secondary_email`, `startup_event_applications`, `startup_follower_count`, `startup_team`, `transfer_startup_ownership`. Each checks the caller itself (`auth.uid()`, team membership, request ownership or the mutual yes) and returns or changes only what that caller may see.
+- **Admin-only functions**: `admin_record`, `admin_event_applications`, `admin_report_queue`, `admin_moderate`. Each refuses anyone `private.is_admin()` doesn't list, and records itself in the audit log.
+- **Also callable by `anon`**: `startup_team` (names, roles and verification for listed startups only; account ids only to the team); the email worker's `email_outbox_take`, `email_outbox_done`, `email_outbox_release`, `email_enqueue_digests` and `email_outbox_purge`, which refuse any call without the worker secret (compared by SHA-256 against `private.email_worker`); and `email_unsubscribe` and `verify_secondary_email`, which act only on a valid single-use token (stored hashed; verification links expire after 24 hours).
+- **INFO "RLS enabled, no policy"** on `private.email_outbox`, `private.email_unsubscribe_tokens`, `private.email_worker`, `private.secondary_email_tokens` and `private.secondary_email_attempts`: no client access by design. The `private` schema isn't exposed, all grants are revoked, and only the `SECURITY DEFINER` functions above touch these tables.
+- **Leaked password protection**: a dashboard setting (see [Supabase Auth settings for the owner](#supabase-auth-settings-for-the-owner)).
+
+## Admins
+
+Admins run events, draft dossiers and moderation from `/admin`, and can read the audit log. Admin rights are never granted through the app: add an admin in the Supabase SQL editor, with the account's user id from `auth.users`:
+
+```sql
+-- Find the account.
+select id, email from auth.users where email = 'person@example.com';
+
+-- Make it an admin (the note is optional, up to 200 characters).
+insert into public.admins (user_id, note) values ('<user id>', 'Events lead, 2026-27');
+
+-- Remove an admin.
+delete from public.admins where user_id = '<user id>';
+```
+
+The person sees the Admin link the next time a page loads. Everything an admin changes, exports or opens in the report queue is recorded in `admin_audit_logs` with their account id, which stays after their account is deleted.
+
+## Email
+
+Email is **off by default**, and nothing looks broken while it is: Settings explains that email isn't switched on for this site yet, the email toggles are kept for later, and secondary Stanford email verification says it needs email. Settings offers email only once the flag is on **and** the worker secret is registered in the database (`email_sending_ready()`), so nobody is offered email that can't be sent. Team news ("Your team") is in-app only. Supabase Auth's own emails (confirmation, password reset) are separate and go through the SMTP settings below.
+
+When it's on, three kinds of email go out through Resend, each with a plain-text version, links only to this site, no tracking pixels and (except verification) a one-click unsubscribe link with `List-Unsubscribe` headers:
+
+- **Notifications** for people who turn them on in Settings: intros, applications, matches and event decisions (`intros_email`), and the first update of the day from a followed startup (`updates_email`).
+- **A weekly digest** (`digest_email`): the week's updates from followed startups, and for investors, newly listed startups matching their focus. `/dashboard/account/digest` previews it.
+- **Secondary Stanford email verification** links (24 hours, three requests a day).
+
+How it works: database triggers queue emails in `private.email_outbox`, only for people who opted in and have a confirmed address, and only once the worker secret is registered. The cron routes drain the queue with the publishable key and the worker secret: `/api/cron/email` sends what's queued, and `/api/cron/digest` queues the weekly digests. Server Actions that create notifications also start a drain right after responding (`after()`), so the cron is a backstop. Each run sends verification links first, then notifications, then digests, and hands back rows it claimed but didn't get to (`email_outbox_release`). Sent rows lose their content at once and are deleted after 30 days; unsent rows expire after 7 days (verification emails after 24 hours).
+
+### Turning email on
+
+1. In Resend, verify the domain you'll send from and create an API key.
+2. In the Vercel project (Production), set these server-only variables (never with a `NEXT_PUBLIC_` prefix), then redeploy:
+
+   | Variable | Value |
+   | --- | --- |
+   | `EMAIL_FEATURES_ENABLED` | `true` |
+   | `RESEND_API_KEY` | The Resend API key. |
+   | `EMAIL_FROM` | A sender on the verified domain, for example `Stanford Startup Central <updates@your-domain>`. |
+   | `CRON_SECRET` | A random string of at least 32 characters, for example from `openssl rand -base64 32`. Vercel Cron sends it as a bearer token, and the database checks it. |
+
+   Set `NEXT_PUBLIC_SITE_URL` too if the production domain isn't Vercel's production URL, since email links use it.
+
+3. Register the worker secret once, in the Supabase SQL editor (only its SHA-256 is stored; run it again whenever you rotate `CRON_SECRET`):
+
+   ```sql
+   select private.set_email_worker_secret('<CRON_SECRET>');
+   ```
+
+   Nothing is queued until this is done.
+
+4. The crons are in `vercel.json`: `/api/cron/email` once a day at 15:30 UTC (`30 15 * * *`) and `/api/cron/digest` on Mondays at 16:00 UTC (`0 16 * * 1`, morning in California). The email drain runs daily by default because Vercel's Hobby plan allows only daily crons; the drain after each action still sends most emails right away. On a Pro plan you can make it hourly (`30 * * * *`).
+
+### Turning email off
+
+1. Unset `EMAIL_FEATURES_ENABLED` (or set it to anything but `true`) in Vercel and redeploy. Nothing is sent from then on.
+2. In the SQL editor, clear the queued data together with the worker secret, in one step:
+
+   ```sql
+   delete from private.email_outbox;
+   delete from private.email_unsubscribe_tokens;
+   delete from private.secondary_email_tokens;
+   delete from private.secondary_email_attempts;
+   delete from private.email_worker;
+   ```
+
+   This stops queuing too. Clear the tables along with the secret rather than deleting only the secret: old rows are purged only inside the worker's calls, which need the secret, so without it nothing purges, and queued emails and tokens would stay past the retention periods above.
+
+## Account deletion
+
+People delete their own account at the end of Settings (`/dashboard/account`), confirming in a dialog by typing their account email. The Server Action `deleteAccount` (`app/actions/account.ts`):
+
+1. Checks the session and the typed email (case-insensitive).
+2. Calls `account_deletion_blocker()`. An owner whose startup has other members gets `transfer_required` and must first hand the startup to an editor on the Team tab (`transfer_startup_ownership`, after which they're an editor) or delete the startup. This runs before any file is touched.
+3. Revokes the open invite links of a startup they own (so nobody can join between the check and the deletion), then, with the person's own session (the owner-only storage policies allow it), clears the database references and removes their files in `resumes/<user id>/` and, for a startup they own alone, `startup-logos/<startup id>/`.
+4. Calls `public.delete_own_account()`, a `SECURITY DEFINER` function that takes no arguments, refuses with hint `transfer_required` in the same case (holding a lock so nobody joins in between), and deletes only `auth.uid()` from `auth.users`.
+5. Signs out and redirects home.
+
+What's removed: the account, its profiles and verification, secondary email, follows and notes, intro requests, role and event applications sent as themselves, cofounder decisions, notifications and preferences, reports they filed, queued emails and tokens, their team membership, and a startup they were the only member of (with its updates, roles and the requests and applications sent to it). Admin reviews they wrote go too.
+
+What stays with a team's startup: updates they posted (`author_id` becomes null; no author is ever shown), the startup's founder event applications (handed to a teammate, the owner first, without the leaver's name), and contact emails for accepted intros and contacted applicants, which fall back to the startup's owner. Their `admin_audit_logs` entries stay, with the actor id.
+
+Storage objects aren't covered by the database cascade, which is why the files go first. To delete an account by hand (for example someone who can't sign in), do the same in that order: if they own a startup with teammates, move ownership first (the same three updates `transfer_startup_ownership` makes, on `startup_members` and `startups.created_by`), because deleting the owner deletes the startup; then remove their files in both folders; then delete the user in Authentication.
 
 ## Design
 
-[DESIGN.md](DESIGN.md) defines the layout, typography, colours, controls and transitions. The homepage shows the full Stanford halftone scene. Browse and work pages use a sky masthead over full-width paper. Authentication and onboarding use a compact paper card. Day and night follow Stanford time.
+[DESIGN.md](DESIGN.md) defines the layout, typography, colours, controls and transitions. The homepage shows the full Stanford halftone scene. Browse and work pages use a sky masthead over full-width paper. Authentication, onboarding, invites and claims use a compact paper card. Day and night follow Stanford time.
 
 Use `components/paper/tokens.ts` for shared styles and `lib/layout.ts` for the grid. Reuse `RoleChoice`, `PasswordInput`, the form helpers in `components/paper/form.ts` and `SaveRow` across account screens. Show results inline while the form stays visible. Use a toast when the action closes the form or navigates away.
 
 ## Conventions
 
-- **Schema changes** are migrations applied through the Supabase MCP server (`apply_migration`; the linked project is set in `.mcp.json`). Save the exact SQL to `supabase/migrations/<version>_<name>.sql` with the version `list_migrations` reports, then regenerate `lib/supabase/database.types.ts` (`generate_typescript_types`). Don't run DDL through `execute_sql` or change the schema in the dashboard.
+- **Schema changes** are migrations applied through the Supabase MCP server (`apply_migration`; the linked project is set in `.mcp.json`). Save the exact SQL to `supabase/migrations/<version>_<name>.sql` with the version `list_migrations` reports, then regenerate `lib/supabase/database.types.ts` (`generate_typescript_types`) and run `get_advisors`. Don't run DDL through `execute_sql` or change the schema in the dashboard.
 - **New tables**: the migration that creates a table also enables RLS, adds its policies and grants explicit access to `anon` and/or `authenticated`.
-- **Supabase clients**: `lib/supabase/client.ts` in client components, `lib/supabase/server.ts` in Server Components, Server Actions and Route Handlers, `lib/supabase/public.ts` for public reads without cookies. Create a client per request; never keep one in a module variable. Check auth with `getClaims()` (or `getViewer()` from `lib/auth.ts`), not `getUser()`.
+- **Supabase clients**: `lib/supabase/client.ts` in client components, `lib/supabase/server.ts` in Server Components, Server Actions and Route Handlers, `lib/supabase/public.ts` for public reads and the email worker (no cookies). Create a client per request; never keep one in a module variable. Check auth with `getClaims()` (or `getViewer()` from `lib/auth.ts`), not `getUser()`.
 - **Suspense around cookie reads**: with `cacheComponents`, every component that reads cookies (anything using `lib/supabase/server.ts` or `lib/auth.ts`) needs a `<Suspense>` boundary above it. `params` and `searchParams` are promises.
 - **`io()` before clock reads**: both Supabase clients await `io()` from `next/cache`, because Supabase reads the clock. Add `await io()` before any other `Date.now()`, `new Date()` or `Math.random()` in server components that run after `cookies()`.
-- **Server-side validation**: every Server Action and Route Handler checks the session and ownership on the server, and validates its input (types, lengths, allowed values, UUIDs). RLS is the final guard. User content renders as text only; links from user data must be http or https.
-- **Secrets** never go in `NEXT_PUBLIC_` variables or in git.
+- **Server-side validation**: every Server Action and Route Handler checks the session and team membership or admin rights on the server, validates its input (types, lengths, allowed values, UUIDs) and checks that a write touched a row. RLS is the final guard. User content renders as text only; links from user data must be http or https.
+- **Secrets** never go in `NEXT_PUBLIC_` variables, logs or git, and are compared in constant time.
 
 ## Deployment
 
-Pushes to `main` deploy to production on Vercel. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the Vercel project (and `NEXT_PUBLIC_SITE_URL` if the production domain differs from Vercel's production URL).
+Pushes to `main` deploy to production on Vercel. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the Vercel project (and `NEXT_PUBLIC_SITE_URL` if the production domain differs from Vercel's production URL). The email variables are optional (see [Email](#email)).
 
 ### Supabase Auth settings for the owner
 
 Set these in the Supabase dashboard under Authentication:
 
 - **Site URL**: the production URL, for example `https://<your-domain>`.
-- **Redirect URLs**: every email link goes to `/auth/confirm` with a `next` parameter, so allow that route on each origin, for example `https://<your-domain>/**`, `http://localhost:3000/**`, and your Vercel preview pattern if you test sign-up on previews.
-- **Custom SMTP**: Supabase's built-in email service is meant for testing: it sends only a few emails an hour, and only to your Supabase team's addresses. Set up a custom SMTP provider before real people sign up; confirmation and password reset emails depend on it.
-- **Leaked password protection**: turn it on so sign-up and password changes reject passwords found in known breaches (a Supabase Pro plan feature).
+- **Redirect URLs**: every auth email link goes to `/auth/confirm` with a `next` parameter, so allow that route on each origin, for example `https://<your-domain>/**`, `http://localhost:3000/**`, and your Vercel preview pattern if you test sign-up on previews.
+- **Custom SMTP**: Supabase's built-in email service is meant for testing: it sends only a few emails an hour, and only to your Supabase team's addresses. Set up a custom SMTP provider before real people sign up; confirmation and password reset emails depend on it. (Resend offers SMTP too, so the same verified domain can serve both.)
+- **Minimum password length**: 8 characters, matching the sign-up and password forms.
+- **Leaked password protection**: turn it on so sign-up and password changes reject passwords found in known breaches (a Supabase Pro plan feature). The security advisor warns until it's on.
 - **Email templates** (optional): the default templates work. They only confirm in the browser that asked for the email; to make links work in any browser, point the templates at `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ .RedirectTo }}` (`type=recovery` for password reset). `app/auth/confirm/route.ts` accepts both.

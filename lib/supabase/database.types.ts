@@ -690,6 +690,7 @@ export type Database = {
           day: string
           event_application_id: string | null
           id: string
+          in_app: boolean
           intro_request_id: string | null
           kind: string
           read_at: string | null
@@ -705,6 +706,7 @@ export type Database = {
           day?: string
           event_application_id?: string | null
           id?: string
+          in_app?: boolean
           intro_request_id?: string | null
           kind: string
           read_at?: string | null
@@ -719,6 +721,7 @@ export type Database = {
           day?: string
           event_application_id?: string | null
           id?: string
+          in_app?: boolean
           intro_request_id?: string | null
           kind?: string
           read_at?: string | null
@@ -951,6 +954,36 @@ export type Database = {
             foreignKeyName: "role_applications_status_changed_by_fkey"
             columns: ["status_changed_by"]
             isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      secondary_emails: {
+        Row: {
+          created_at: string
+          email: string
+          user_id: string
+          verified_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          user_id: string
+          verified_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          user_id?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "secondary_emails_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -1241,7 +1274,7 @@ export type Database = {
       }
       startup_updates: {
         Row: {
-          author_id: string
+          author_id: string | null
           body: string
           created_at: string
           id: string
@@ -1252,7 +1285,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          author_id?: string
+          author_id?: string | null
           body: string
           created_at?: string
           id?: string
@@ -1262,7 +1295,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          author_id?: string
+          author_id?: string | null
           body?: string
           created_at?: string
           id?: string
@@ -1534,6 +1567,10 @@ export type Database = {
     }
     Functions: {
       accept_startup_invite: { Args: { invite_token: string }; Returns: string }
+      account_deletion_blocker: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       admin_event_applications: {
         Args: { target_event_id: string }
         Returns: {
@@ -1642,6 +1679,36 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      email_enqueue_digests: {
+        Args: { worker_secret: string }
+        Returns: number
+      }
+      email_outbox_done: {
+        Args: { outbox_id: number; send_error?: string; worker_secret: string }
+        Returns: undefined
+      }
+      email_outbox_purge: {
+        Args: { worker_secret: string }
+        Returns: undefined
+      }
+      email_outbox_take: {
+        Args: { max_rows?: number; worker_secret: string }
+        Returns: {
+          id: number
+          kind: string
+          payload: Json
+          to_email: string
+        }[]
+      }
+      email_outbox_release: {
+        Args: { outbox_ids: number[]; worker_secret: string }
+        Returns: undefined
+      }
+      email_sending_ready: { Args: Record<PropertyKey, never>; Returns: boolean }
+      email_unsubscribe: {
+        Args: { unsubscribe_token: string }
+        Returns: string
+      }
       intro_contacts: {
         Args: { target_request_id: string }
         Returns: {
@@ -1656,6 +1723,12 @@ export type Database = {
           resume_path: string
         }[]
       }
+      my_digest_preview: { Args: Record<PropertyKey, never>; Returns: Json }
+      remove_secondary_email: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      request_secondary_email: { Args: { address: string }; Returns: undefined }
       startup_event_applications: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1680,6 +1753,14 @@ export type Database = {
           stanford_verified: boolean
           user_id: string
         }[]
+      }
+      transfer_startup_ownership: {
+        Args: { new_owner: string }
+        Returns: undefined
+      }
+      verify_secondary_email: {
+        Args: { verify_token: string }
+        Returns: boolean
       }
     }
     Enums: {

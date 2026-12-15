@@ -1,10 +1,12 @@
 "use client";
 
-import { Check, Copy, Link2, UserMinus } from "lucide-react";
+import { Check, Copy, Crown, Link2, UserMinus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { createInvite, leaveTeam, removeMember, revokeInvite } from "@/app/actions/team";
-import { buttonClass } from "@/components/paper/button";
+import { transferStartupOwnership } from "@/app/actions/team-ownership";
+import { Button, buttonClass } from "@/components/paper/button";
+import { PaperDialog } from "@/components/paper/dialog";
 import { INPUT } from "@/components/paper/field";
 import { VerifiedBadge } from "@/components/paper/marks";
 import { Monogram } from "@/components/paper/monogram";
@@ -16,7 +18,8 @@ import type { OpenInvite, TeamMember } from "./connect-data";
 
 // The founder's Team tab: who can edit the startup, and (for the owner) the
 // one-time invite links. A new link is shown once, right after it is made:
-// only its hash is stored.
+// only its hash is stored. The owner can hand the startup to an editor ("Make
+// owner", confirmed in a small dialog) and becomes an editor.
 
 export function TeamPanel({
   members,
@@ -36,6 +39,10 @@ export function TeamPanel({
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const linkId = useId();
+  const handoverTitleId = useId();
+  // The editor the owner is about to hand the startup to (the confirm dialog).
+  const [handover, setHandover] = useState<{ userId: string; name: string } | null>(null);
+  const [handing, startHanding] = useTransition();
 
   const run = (work: () => Promise<{ ok: boolean; error?: string }>, done?: string) => {
     setError(null);
@@ -64,6 +71,23 @@ export function TeamPanel({
     });
   };
 
+  const confirmHandover = () => {
+    if (!handover || handing) return;
+    const { userId, name } = handover;
+    setError(null);
+    startHanding(async () => {
+      const result = await transferStartupOwnership(userId);
+      setHandover(null);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setLink(null);
+      toast({ message: `${name} is now the owner`, tone: "ok" });
+      router.refresh();
+    });
+  };
+
   const copy = async () => {
     if (!link) return;
     try {
@@ -83,7 +107,7 @@ export function TeamPanel({
         </h2>
         <p className="mt-1 text-[15px] leading-[22px] text-ink-2">
           Everyone here can edit the listing, post updates and answer intro requests. Only the owner can invite, remove
-          teammates or delete the startup.
+          teammates, hand the startup to an editor or delete it.
         </p>
         <ul className="mt-5 divide-y divide-rule border-y border-rule">
           {members.map((m) => {
@@ -103,22 +127,46 @@ export function TeamPanel({
                   </span>
                 </div>
                 {isOwner && m.role === "editor" && (
-                  <button
-                    type="button"
-                    aria-disabled={pending || undefined}
-                    onClick={() => run(() => removeMember(m.userId), `${name} was removed from the team`)}
-                    className={buttonClass({ variant: "quiet", size: "xs" })}
-                  >
-                    <UserMinus aria-hidden="true" strokeWidth={1.5} />
-                    Remove<span className="sr-only"> {name}</span>
-                  </button>
+                  <span className="flex flex-wrap items-center gap-1">
+                    <button
+                      type="button"
+                      aria-disabled={pending || handing || undefined}
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        if (pending || handing) return;
+                        setError(null);
+                        setHandover({ userId: m.userId, name });
+                      }}
+                      className={buttonClass({ variant: "quiet", size: "xs" })}
+                    >
+                      <Crown aria-hidden="true" strokeWidth={1.5} />
+                      Make owner<span className="sr-only"> {name}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-disabled={pending || handing || undefined}
+                      onClick={() => {
+                        if (pending || handing) return;
+                        run(() => removeMember(m.userId), `${name} was removed from the team`);
+                      }}
+                      className={buttonClass({ variant: "quiet", size: "xs" })}
+                    >
+                      <UserMinus aria-hidden="true" strokeWidth={1.5} />
+                      Remove<span className="sr-only"> {name}</span>
+                    </button>
+                  </span>
                 )}
                 {!isOwner && you && (
                   <button
                     type="button"
                     aria-disabled={pending || undefined}
                     onClick={() => {
-                      if (!window.confirm("Leave this startup's team? You'll lose access to edit it.")) return;
+                      if (
+                        !window.confirm(
+                          "Leave this startup's team? You'll lose access to edit it. Updates you posted stay with the startup.",
+                        )
+                      )
+                        return;
                       setError(null);
                       startTransition(async () => {
                         const result = await leaveTeam();
@@ -209,6 +257,33 @@ export function TeamPanel({
       <p aria-live="polite" className={error ? "text-sm leading-5 text-danger" : "sr-only"}>
         {error}
       </p>
+
+      {isOwner && (
+        <PaperDialog
+          open={handover !== null}
+          onClose={() => setHandover(null)}
+          labelledBy={handoverTitleId}
+          size="sm"
+        >
+          <div className="rounded-paper bg-paper-sheet p-5 shadow-sheet sm:p-6">
+            <h2 id={handoverTitleId} className={cn(H3, "pr-10")}>
+              Make {handover?.name ?? "this teammate"} the owner?
+            </h2>
+            <p className="mt-2 text-[15px] leading-[22px] text-ink-2">
+              They become the owner and you become an editor. You can still edit the listing, post updates and answer
+              intro requests, but only the owner can invite or remove teammates, hand the startup on or delete it.
+            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Button variant="primary" loading={handing} loadingLabel="Handing over…" onClick={confirmHandover}>
+                Make owner
+              </Button>
+              <Button variant="quiet" disabled={handing} onClick={() => setHandover(null)}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </PaperDialog>
+      )}
     </div>
   );
 }

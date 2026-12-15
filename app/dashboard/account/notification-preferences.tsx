@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { saveNotificationPreferences, type PreferencesState } from "@/app/actions/notifications";
 import { submitWithoutReset } from "@/components/paper/form";
 import { SaveRow } from "@/components/paper/save-row";
-import { FOCUS, LABEL, META } from "@/components/paper/tokens";
+import { FOCUS, LINK, META } from "@/components/paper/tokens";
 import { NOTIFICATION_GROUPS } from "@/lib/intros";
 import { cn } from "@/lib/utils";
 
@@ -29,11 +30,21 @@ const DEFAULTS: NotificationPreferences = {
 type Key = keyof NotificationPreferences;
 
 /**
- * In-app and email toggles per kind of notification. Native checkboxes in a
- * plain form, so it saves without JavaScript. Email isn't sent yet
- * (Milestone 7): those choices are stored and marked as coming soon.
+ * In-app and email toggles per kind of notification (team news is in app
+ * only). Native checkboxes in a plain form, so it saves without JavaScript.
+ * With email off for this site (the flag, or no worker secret yet) the
+ * Email boxes are disabled and keep their saved values (each disabled box
+ * posts its saved value as a hidden field, and with the flag off
+ * saveNotificationPreferences leaves the email columns alone).
  */
-export function NotificationPreferencesForm({ initial }: { initial: NotificationPreferences | null }) {
+export function NotificationPreferencesForm({
+  initial,
+  emailOn = false,
+}: {
+  initial: NotificationPreferences | null;
+  /** Whether email is switched on for this site. */
+  emailOn?: boolean;
+}) {
   const start = initial ?? DEFAULTS;
   const [values, setValues] = useState<NotificationPreferences>(start);
   const [saved, setSaved] = useState<NotificationPreferences>(start);
@@ -44,27 +55,33 @@ export function NotificationPreferencesForm({ initial }: { initial: Notification
   }, { status: "idle" });
   const dirty = (Object.keys(values) as Key[]).some((k) => values[k] !== saved[k]);
 
-  const box = (key: Key, label: string) => (
-    <label className="flex min-h-11 items-center gap-2 text-sm">
+  const box = (key: Key, label: string, disabled = false) => (
+    <label className={cn("flex min-h-11 items-center gap-2 text-sm", disabled && "cursor-not-allowed text-ink-3")}>
       <input
         type="checkbox"
         name={key}
         checked={values[key]}
+        disabled={disabled}
+        aria-describedby={disabled ? "notification-email-off" : undefined}
         onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.checked }))}
-        className={cn(FOCUS, "size-4 accent-[var(--ink)]")}
+        className={cn(FOCUS, "size-4 accent-[var(--ink)] disabled:cursor-not-allowed")}
       />
+      {/* A disabled box isn't posted: carry its saved value, so a save while
+          email can't be sent yet never turns saved email choices off. */}
+      {disabled && values[key] && <input type="hidden" name={key} value="on" />}
       {label}
     </label>
   );
 
-  const rows: { title: string; description: string; inApp: Key; email: Key }[] = [
-    ...NOTIFICATION_GROUPS.map((g) => ({
+  // Groups without an email column (team news) are in-app only.
+  const rows: { title: string; description: string; inApp: Key; email: Key | null }[] = NOTIFICATION_GROUPS.map(
+    (g) => ({
       title: g.title,
       description: g.description,
       inApp: `${g.key}_in_app` as Key,
-      email: `${g.key}_email` as Key,
-    })),
-  ];
+      email: g.email ? (`${g.key}_email` as Key) : null,
+    }),
+  );
 
   return (
     <form action={formAction} onSubmit={submitWithoutReset(formAction)} className="max-w-xl">
@@ -77,19 +94,36 @@ export function NotificationPreferencesForm({ initial }: { initial: Notification
             </div>
             <div className="flex gap-5">
               {box(row.inApp, "In app")}
-              {box(row.email, "Email")}
+              {row.email ? (
+                box(row.email, "Email", !emailOn)
+              ) : (
+                <p className={cn(META, "flex min-h-11 items-center")}>In app only</p>
+              )}
             </div>
           </li>
         ))}
         <li className="flex flex-wrap items-center gap-x-6 gap-y-1 py-3">
           <div className="min-w-0 flex-1 basis-56">
             <p className="text-[15px] font-semibold leading-[22px]">Weekly digest</p>
-            <p className={META}>New startups and updates, once a week.</p>
+            <p className={META}>
+              Updates from startups you follow, and for investors, new startups that match your focus. Sent once a week,
+              only when there&apos;s something new.
+            </p>
           </div>
-          {box("digest_email", "Email")}
+          {box("digest_email", "Email", !emailOn)}
         </li>
       </ul>
-      <p className={cn(LABEL, "mt-3")}>Email notifications are coming soon.</p>
+      {emailOn ? (
+        <p className="mt-3 text-sm leading-5">
+          <Link href="/dashboard/account/digest" className={LINK}>
+            Preview your weekly digest
+          </Link>
+        </p>
+      ) : (
+        <p id="notification-email-off" className={cn(META, "mt-3")}>
+          Email isn&apos;t switched on for this site yet.
+        </p>
+      )}
       <SaveRow
         className="mt-5"
         label="Save preferences"

@@ -211,16 +211,18 @@ export type NotificationKind =
   | "role_interest"
   | "application_status";
 
-/** The preference groups (notification_preferences columns `<group>_in_app` / `<group>_email`). */
+/** The preference groups (notification_preferences columns `<group>_in_app`, plus `<group>_email` when `email` is true). */
 export const NOTIFICATION_GROUPS = [
   {
     key: "intros",
     title: "Intros, applications, matches and events",
     description:
       "Requests and applications to your startup, answers to yours, decisions on your event applications, and new cofounder matches.",
+    email: true,
   },
-  { key: "updates", title: "Updates from startups you follow", description: "One note a day per startup." },
-  { key: "team", title: "Your team", description: "When someone joins your startup's team." },
+  { key: "updates", title: "Updates from startups you follow", description: "One note a day per startup.", email: true },
+  // Team news is in-app only: there's no team_email column.
+  { key: "team", title: "Your team", description: "When someone joins your startup's team.", email: false },
 ] as const;
 
 export type NotificationGroup = (typeof NOTIFICATION_GROUPS)[number]["key"];

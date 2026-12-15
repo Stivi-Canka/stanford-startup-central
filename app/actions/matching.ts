@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getViewer } from "@/lib/auth";
+import { kickEmailWorker } from "@/lib/email/worker";
 import { isUuid } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
 
@@ -54,6 +55,7 @@ export async function decideCofounder(targetUserId: string, choice: CofounderCho
   // The function either records the choice (or finds it already recorded) and
   // returns whether it is mutual, or raises; there is no silent no-op.
   if (typeof data !== "boolean") return { ok: false, error: "Couldn't save your choice. Please try again." };
+  if (data) kickEmailWorker();
 
   revalidatePath("/dashboard", "layout");
   return { ok: true, mutual: data };

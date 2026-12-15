@@ -8,13 +8,15 @@ import type { Role } from "@/lib/profiles";
 import { cn } from "@/lib/utils";
 import { DeleteAccount } from "./delete-account";
 import { NotificationPreferencesForm, type NotificationPreferences } from "./notification-preferences";
+import { SecondaryEmailSettings, type SecondaryEmail } from "./secondary-email";
 import { DisplayNameForm, PasswordForm } from "./settings-forms";
 import { YourRolesManager } from "./your-roles";
 
 // Settings page content (MastheadPage owns the <h1> "Settings"). No session
 // reads here: AccountPage streams the viewer in under <Suspense>. Sections:
-// your roles, display name, email (+ Stanford verification status), password,
-// sign out, then the danger section (delete account, confirmed in a dialog by
+// your roles, display name, email (+ Stanford verification status), a
+// secondary Stanford email, password, notifications, sign out, then the danger
+// section (delete account, confirmed in a dialog by
 // typing the email).
 
 /** Align each section with the first-visit account picker. */
@@ -51,14 +53,24 @@ export function SettingsContent({
   savedRoles,
   hasStartup = false,
   preferences = null,
+  emailOn = false,
+  secondaryEmail = null,
+  deletionBlocked = false,
 }: {
-  viewer: Pick<Viewer, "email" | "role" | "roles" | "displayName" | "stanfordVerified">;
+  viewer: Pick<Viewer, "email" | "role" | "roles" | "displayName" | "stanfordVerified" | "verificationMethod">;
   savedRoles: Record<Role, boolean>;
   /** Whether the account owns a startup, so role removal and delete confirmation can explain what happens to it. */
   hasStartup?: boolean;
   /** Saved notification preferences (null: never saved, so the defaults). */
   preferences?: NotificationPreferences | null;
+  /** Whether email can be sent: the flag is on (emailEnabled()) and the worker secret is registered (email_sending_ready()). */
+  emailOn?: boolean;
+  /** The account's secondary Stanford email, if one was added. */
+  secondaryEmail?: SecondaryEmail | null;
+  /** True when the account owns a startup with other members, so it must be transferred first. */
+  deletionBlocked?: boolean;
 }) {
+  const signInVerified = viewer.verificationMethod === "stanford_email";
   return (
     <div>
       <SettingsSection
@@ -83,9 +95,17 @@ export function SettingsContent({
           <p className="break-all text-[15px] leading-[22px] text-ink">
             {viewer.email ?? "No email address on this account."}
           </p>
-          {viewer.stanfordVerified && <VerifiedBadge />}
+          {signInVerified && <VerifiedBadge />}
         </div>
-        {viewer.stanfordVerified && <p className={cn(META, "mt-1.5")}>Confirmed Stanford domain</p>}
+        {signInVerified && <p className={cn(META, "mt-1.5")}>Confirmed Stanford domain</p>}
+      </SettingsSection>
+
+      <SettingsSection
+        id="secondary-email"
+        title="Stanford email"
+        hint="Sign in with another email? Confirm a stanford.edu address to earn the Stanford-verified badge."
+      >
+        <SecondaryEmailSettings current={secondaryEmail} emailOn={emailOn} signInVerified={signInVerified} />
       </SettingsSection>
 
       <SettingsSection id="password" title="Password" hint="Choose a new one to sign in with.">
@@ -95,9 +115,9 @@ export function SettingsContent({
       <SettingsSection
         id="notifications"
         title="Notifications"
-        hint="Choose what reaches your bell. Email is coming soon; your choices are saved for when it starts."
+        hint={emailOn ? "Choose what reaches your bell and your inbox." : "Choose what reaches your bell."}
       >
-        <NotificationPreferencesForm initial={preferences} />
+        <NotificationPreferencesForm initial={preferences} emailOn={emailOn} />
       </SettingsSection>
 
       <SettingsSection id="sign-out" title="Sign out" hint="Ends your session on every device.">
@@ -109,8 +129,14 @@ export function SettingsContent({
       </SettingsSection>
 
       {viewer.email && (
-        <SettingsSection id="delete-account" title="Delete account" hint="Permanently removes your account and everything on it.">
-          <DeleteAccount email={viewer.email} hasStartup={hasStartup} />
+        <SettingsSection id="delete-account" title="Delete account" hint="Permanently removes your account. Updates you posted on a team's startup stay with it.">
+          <DeleteAccount
+            email={viewer.email}
+            hasStartup={hasStartup}
+            blocked={deletionBlocked}
+            activeRole={viewer.role}
+            holdsFounder={viewer.roles.includes("founder")}
+          />
         </SettingsSection>
       )}
     </div>
@@ -152,6 +178,14 @@ export function SettingsSkeleton() {
           </>,
         )}
         {section("w-14", <Skeleton className="h-4 w-56" />)}
+        {section(
+          "w-32",
+          <>
+            <Skeleton className="mb-2 h-3 w-24" />
+            {field}
+            {button("w-44")}
+          </>,
+        )}
         {section(
           "w-24",
           <>

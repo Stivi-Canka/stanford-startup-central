@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getMembership, getViewer } from "@/lib/auth";
+import { kickEmailWorker } from "@/lib/email/worker";
 import { RESUME_BUCKET, RESUME_SIGNED_URL_TTL } from "@/lib/resumes";
 import { isApplicationStatus } from "@/lib/roles";
 import { isUuid } from "@/lib/startups";
@@ -41,6 +42,7 @@ export async function setApplicationStatus(applicationId: string, status: string
     return { ok: false, error: "Couldn't save the status. Please try again." };
   }
   if (!data?.length) return { ok: false, error: NOT_FOUND };
+  kickEmailWorker();
   revalidatePath("/dashboard", "layout");
   return { ok: true };
 }

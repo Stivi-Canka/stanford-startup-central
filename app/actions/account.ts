@@ -280,11 +280,25 @@ async function listFolder(supabase: SessionClient, bucket: string, folder: strin
   return { paths: (data ?? []).filter((file) => file.id).map((file) => `${folder}/${file.name}`), error: null };
 }
 
+/** Shown when the account owns a startup that has other members. */
+const TRANSFER_REQUIRED =
+  "You own a startup with teammates. Make one of them the owner on the Team tab, or delete the startup, then delete your account.";
+
 /**
- * Settings: permanently delete the signed-in account. Removes resume and
- * owned-startup logo storage files first, then calls public.delete_own_account()
- * which cascades through auth.users -> profiles, role profiles, verifications,
- * discoverable_student_profiles, owned startup, updates and follows.
+ * Settings: permanently delete the signed-in account.
+ *
+ * 1. public.account_deletion_blocker() first: an owner whose startup has other
+ *    members must hand it over (or delete it) before anything is touched.
+ * 2. Storage, which the cascade doesn't cover. The account's only files are
+ *    resumes/<uid>/ (lib/resumes.ts) and, when it owns the startup (and so is
+ *    its only member), startup-logos/<startup id>/ (lib/logos.ts). An editor's
+ *    team keeps its logo.
+ * 3. public.delete_own_account(), which re-checks the blocker under a lock,
+ *    hands the startup's event applications to a teammate, then deletes
+ *    auth.users; the rest cascades (profiles, role profiles, verifications,
+ *    follows, notes, intro requests, applications, cofounder decisions,
+ *    notifications and preferences, a solely owned startup). Updates posted on
+ *    a team's startup stay with it (author_id set null).
  */
 export async function deleteAccount(_prev: DeleteAccountState, formData: FormData): Promise<DeleteAccountState> {
   const viewer = await getViewer();
@@ -303,6 +317,14 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
   const PARTLY = "Couldn't finish deleting your account. Some of your files may already be gone, but your account is still here. Please try again.";
   const supabase = await createClient();
 
+  // Before listing or removing any file.
+  const { data: blocker, error: blockerError } = await supabase.rpc("account_deletion_blocker");
+  if (blockerError) {
+    console.error("deleteAccount: account_deletion_blocker failed:", blockerError.code, blockerError.message);
+    return { status: "error", message: FAILED };
+  }
+  if (blocker === "transfer_required") return { status: "error", message: TRANSFER_REQUIRED };
+
   const { data: startup, error: startupError } = await supabase
     .from("startups")
     .select("id, slug")
@@ -311,6 +333,20 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
   if (startupError) {
     console.error("deleteAccount: loading the startup failed:", startupError.code, startupError.message);
     return { status: "error", message: FAILED };
+  }
+  // Close the startup's open invite links first, so nobody can join between
+  // the check above and the file removal below (owner-only RLS allows it).
+  if (startup) {
+    const { error } = await supabase
+      .from("startup_invites")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("startup_id", startup.id)
+      .is("used_at", null)
+      .is("revoked_at", null);
+    if (error) {
+      console.error("deleteAccount: revoking invite links failed:", error.code, error.message);
+      return { status: "error", message: FAILED };
+    }
   }
   const resumes = await listFolder(supabase, RESUME_BUCKET, viewer.id);
   const logos = startup ? await listFolder(supabase, LOGO_BUCKET, startup.id) : { paths: [], error: null };
@@ -364,6 +400,13 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
   if (rpcError) {
     console.error("deleteAccount: delete_own_account failed:", rpcError.code, rpcError.message);
     if (touched) refresh();
+    // A teammate joined between the check above and now.
+    if (rpcError.hint === "transfer_required") {
+      return {
+        status: "error",
+        message: touched ? `${TRANSFER_REQUIRED} Your resume and logo files may already be gone.` : TRANSFER_REQUIRED,
+      };
+    }
     return { status: "error", message: touched ? PARTLY : FAILED };
   }
 

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/components/dashboard/founder/startup-model";
 import { readUpdateValues, validateUpdate, type UpdateFormState } from "@/components/dashboard/founder/update-model";
 import { getOwnStartupId, getViewer } from "@/lib/auth";
+import { kickEmailWorker } from "@/lib/email/worker";
 import { invalidatePublicStartups } from "@/lib/public-data";
 import { isUuid } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
@@ -64,6 +65,7 @@ export async function postUpdate(_prev: UpdateFormState, formData: FormData): Pr
     return { status: "error", message: "Couldn't post your update. Please try again.", values };
   }
 
+  kickEmailWorker();
   revalidateUpdates(startup.slug);
   return { status: "posted", message: "Update posted." };
 }

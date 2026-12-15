@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { pacificLocalToIso } from "@/components/admin/event-time";
 import { getAdmin } from "@/lib/admin";
+import { kickEmailWorker } from "@/lib/email/worker";
 import {
   EVENT_CAPACITY_MAX,
   EVENT_DESCRIPTION_MAX,
@@ -362,6 +363,7 @@ export async function setEventApplicationStatus(applicationId: string, status: E
     return { ok: false, error: error.code === "42501" ? NOT_ALLOWED : "Couldn't change the status. Please try again." };
   }
   if (!data?.length) return { ok: false, error: "This application couldn't be found. It may have been withdrawn." };
+  kickEmailWorker();
   return { ok: true };
 }
 

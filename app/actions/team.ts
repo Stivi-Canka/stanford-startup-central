@@ -4,6 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMembership, getViewer, hasProfileForRole } from "@/lib/auth";
+import { kickEmailWorker } from "@/lib/email/worker";
 import { invalidatePublicStartups } from "@/lib/public-data";
 import { siteUrl } from "@/lib/site";
 import { isUuid } from "@/lib/startups";
@@ -108,7 +109,7 @@ export async function leaveTeam(): Promise<TeamResult> {
   if (!viewer) return { ok: false, error: SIGNED_OUT };
   const membership = await getMembership(viewer.id);
   if (!membership) return { ok: false, error: "You're not on a team." };
-  if (membership.role === "owner") return { ok: false, error: "Owners can't leave their startup. Delete it instead." };
+  if (membership.role === "owner") return { ok: false, error: "Owners can't leave their startup. Make a teammate the owner first, or delete the startup." };
   const slug = await slugOf(membership.startupId);
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -147,6 +148,7 @@ export async function joinTeam(_prev: JoinState, formData: FormData): Promise<Jo
     return { status: "error", message: "This invite link has expired or was already used. Ask for a new one." };
   }
   invalidatePublicStartups(await slugOf(startupId));
+  kickEmailWorker();
   revalidatePath("/", "layout");
   // A new founder fills in their founder profile first.
   const onboarded = await hasProfileForRole(viewer.id, "founder");

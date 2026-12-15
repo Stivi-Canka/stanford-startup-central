@@ -4,13 +4,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { switchActiveRole } from "@/app/actions/account";
 import { getViewer } from "@/lib/auth";
+import { emailEnabled } from "@/lib/email/config";
 import type { Role } from "@/lib/profiles";
 import { isUuid } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
 
 // In-app notifications (public.notifications, own rows only) and preferences
-// (public.notification_preferences). Email preferences are stored now and used
-// once email sending is switched on (Milestone 7).
+// (public.notification_preferences). Email preferences can only be changed
+// while email is switched on for the site (lib/email/config.ts).
 
 const NOTIFICATIONS_PATH = "/dashboard/notifications";
 
@@ -101,14 +102,16 @@ export async function saveNotificationPreferences(_prev: PreferencesState, formD
   const viewer = await getViewer();
   if (!viewer) return { status: "error", message: "Your session has ended. Sign in again, then retry." };
   const on = (name: string) => formData.get(name) === "on";
-  const values = {
+  const inApp = {
     intros_in_app: on("intros_in_app"),
     updates_in_app: on("updates_in_app"),
     team_in_app: on("team_in_app"),
-    intros_email: on("intros_email"),
-    updates_email: on("updates_email"),
-    digest_email: on("digest_email"),
   };
+  // With email off the Email boxes are disabled (so not posted): keep the saved
+  // email choices instead of turning them all off.
+  const values = emailEnabled()
+    ? { ...inApp, intros_email: on("intros_email"), updates_email: on("updates_email"), digest_email: on("digest_email") }
+    : inApp;
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("notification_preferences")

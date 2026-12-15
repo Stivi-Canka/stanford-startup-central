@@ -7,6 +7,9 @@ import { NextResponse, type NextRequest } from "next/server";
  * - the landing page, the privacy page and the auth pages
  * - the catalogue, each dossier (/startups/<slug>, not deeper paths) and public search (/api/search)
  * - the open roles board (/roles)
+ * - email links (/email/*: unsubscribe, verify a secondary address), one-click
+ *   unsubscribe (/api/email/unsubscribe) and the cron routes (/api/cron/*,
+ *   which check their own bearer secret)
  * - metadata routes: sitemap, robots, icons and Open Graph images
  */
 function isPublic(path: string) {
@@ -18,6 +21,9 @@ function isPublic(path: string) {
     /^\/events(\/[^/]+)?\/?$/.test(path) ||
     path === "/api/search" ||
     path === "/roles" ||
+    /^\/email\/[^/]+\/?$/.test(path) ||
+    path === "/api/email/unsubscribe" ||
+    /^\/api\/cron\/[^/]+\/?$/.test(path) ||
     /^\/startups(\/[^/]+)?\/?$/.test(path) ||
     path.startsWith("/auth") ||
     path === "/sitemap.xml" ||

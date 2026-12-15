@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getMembership, getViewer } from "@/lib/auth";
+import { kickEmailWorker } from "@/lib/email/worker";
 import { cleanIntroNote, isIntroInterest, type IntroKind } from "@/lib/intros";
 import { RESUME_BUCKET, RESUME_SIGNED_URL_TTL } from "@/lib/resumes";
 import { isUuid } from "@/lib/startups";
@@ -84,6 +85,7 @@ export async function requestIntro(input: IntroRequestInput): Promise<IntroActio
     console.error("requestIntro failed:", error.code, error.message);
     return { ok: false, error: introError(error, "Couldn't send it. Please try again.") };
   }
+  kickEmailWorker();
   revalidatePath("/dashboard", "layout");
   return { ok: true };
 }
@@ -109,6 +111,7 @@ export async function answerIntro(requestId: string, accept: boolean): Promise<I
     return { ok: false, error: introError(error, "Couldn't save your answer. Please try again.") };
   }
   if (!data?.length) return { ok: false, error: "This request has already been answered." };
+  kickEmailWorker();
   revalidatePath("/dashboard", "layout");
   return { ok: true };
 }

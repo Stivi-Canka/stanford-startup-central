@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getMembership, getViewer } from "@/lib/auth";
+import { kickEmailWorker } from "@/lib/email/worker";
 import { APPLICATION_NOTE_MAX } from "@/lib/roles";
 import { isUuid } from "@/lib/startups";
 import type { TablesInsert } from "@/lib/supabase/database.types";
@@ -102,6 +103,7 @@ export async function applyToRole(input: ApplyInput): Promise<ApplyResult> {
     return { ok: false, error: applicationError(error), applied: error.code === "23505" || undefined };
   }
   if (!data?.length) return { ok: false, error: "Couldn't send your application. Please try again." };
+  kickEmailWorker();
   revalidatePath("/dashboard", "layout");
   return { ok: true };
 }
