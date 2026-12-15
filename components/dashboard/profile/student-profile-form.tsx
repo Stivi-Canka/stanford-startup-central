@@ -934,7 +934,9 @@ export function StudentProfileForm({
               Cofounder interest
             </h2>
             <p className="mt-2 text-sm text-ink-2">
-              Let Stanford founders and peers know if you&apos;re open to starting something together.
+              Turn this on, with visibility set to Visible to Stanford-verified founders and a Stanford-verified
+              account, to be suggested to other Stanford-verified people looking for a cofounder. Your email is shared
+              only when you both say yes.
             </p>
           </div>
 
@@ -943,7 +945,7 @@ export function StudentProfileForm({
               <label htmlFor="student-open-to-cofounding" className="text-[15px] font-semibold leading-[22px] text-ink">
                 Open to cofounding
               </label>
-              <p className={cn(META, "mt-0.5")}>Turn on to add your cofounder status and skills.</p>
+              <p className={cn(META, "mt-0.5")}>Add your cofounder status and skills, and see your suggestions in Matches.</p>
             </div>
             <Switch
               id="student-open-to-cofounding"

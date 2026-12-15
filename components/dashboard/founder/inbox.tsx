@@ -231,7 +231,7 @@ export function InboxPanel({ requests }: { requests: InboxRequest[] }) {
   if (requests.length === 0) {
     return (
       <EmptyState
-        title="No requests yet"
+        title="No intro requests yet"
         message="When investors ask for an intro or students say they're interested, they'll show up here."
       />
     );
@@ -241,9 +241,9 @@ export function InboxPanel({ requests }: { requests: InboxRequest[] }) {
   return (
     <div className="space-y-10">
       <section aria-labelledby="inbox-open-title">
-        <h2 id="inbox-open-title" className={H3}>
+        <h3 id="inbox-open-title" className={H3}>
           Waiting for you <span className={cn(META, "ml-1 align-middle")}>{open.length}</span>
-        </h2>
+        </h3>
         {open.length === 0 ? (
           <p className="mt-2 text-[15px] leading-[22px] text-ink-2">You&apos;re all caught up.</p>
         ) : (
@@ -256,9 +256,9 @@ export function InboxPanel({ requests }: { requests: InboxRequest[] }) {
       </section>
       {answered.length > 0 && (
         <section aria-labelledby="inbox-answered-title">
-          <h2 id="inbox-answered-title" className={H3}>
+          <h3 id="inbox-answered-title" className={H3}>
             Answered
-          </h2>
+          </h3>
           <ul className="mt-4 space-y-4">
             {answered.map((r) => (
               <RequestCard key={r.id} request={r} />

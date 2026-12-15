@@ -4,7 +4,7 @@ import { absoluteUrl, PRIVACY_LAST_UPDATED } from "@/lib/seo";
 import { startupHref } from "@/lib/startups";
 import { createPublicClient } from "@/lib/supabase/public";
 
-// sitemap.xml: the public pages and every listed startup's dossier. Unlisted
+// sitemap.xml: the public pages (the open roles board too) and every listed startup's dossier. Unlisted
 // startups never appear (they're filtered here, and RLS hides them from anon).
 //
 // With cacheComponents, an uncached database read would render this on every
@@ -33,7 +33,7 @@ async function listedStartups(): Promise<Row[]> {
     if (!data.length) break;
     rows.push(...data);
   }
-  return rows.slice(0, MAX_URLS - 3);
+  return rows.slice(0, MAX_URLS - 4);
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -56,12 +56,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return [
       home,
       { url: absoluteUrl("/startups"), ...(newest ? { lastModified: newest } : {}) },
+      { url: absoluteUrl("/roles") },
       privacy,
       ...startups.map((s) => ({ url: absoluteUrl(startupHref(s.slug)), lastModified: s.updated_at })),
     ];
   } catch (error) {
     console.error("Sitemap: loading listed startups failed:", error instanceof Error ? error.message : error);
     cacheLife("minutes");
-    return [home, { url: absoluteUrl("/startups") }, privacy];
+    return [home, { url: absoluteUrl("/startups") }, { url: absoluteUrl("/roles") }, privacy];
   }
 }

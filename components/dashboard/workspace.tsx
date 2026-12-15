@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 export function DashboardWorkspace({
   tabs,
   tabsLabel = "Dashboard sections",
+  tabsNode,
   framedMain,
   main,
   aside,
@@ -25,18 +26,24 @@ export function DashboardWorkspace({
 }: {
   tabs?: Tab[];
   tabsLabel?: string;
+  /** A ready-made tab row instead of `tabs` (e.g. one that streams in with the session). */
+  tabsNode?: React.ReactNode;
   /** Wrap `main` in the board-stock 20px desktop inset card (defaults to true when there are no tabs). */
   framedMain?: boolean;
   main: React.ReactNode;
   aside: React.ReactNode;
   className?: string;
 }) {
-  const boxMain = framedMain ?? !tabs?.length;
+  const boxMain = framedMain ?? !(tabs?.length || tabsNode);
 
   return (
     <div className={cn(GRID_12, "items-start gap-y-10 lg:gap-y-0", className)}>
       <div className="col-span-4 min-w-0 sm:col-span-8 lg:col-span-8">
-        {tabs && tabs.length > 0 && <Tabs tabs={tabs} label={tabsLabel} className="mb-8" />}
+        {tabsNode ? (
+          <div className="mb-8">{tabsNode}</div>
+        ) : (
+          tabs && tabs.length > 0 && <Tabs tabs={tabs} label={tabsLabel} className="mb-8" />
+        )}
         {boxMain ? (
           <div className="lg:rounded-paper lg:border lg:border-rule-strong lg:bg-paper-board lg:p-5">{main}</div>
         ) : (

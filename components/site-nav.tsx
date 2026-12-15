@@ -7,6 +7,7 @@ import { SiteName } from "@/components/nav/site-name";
 import { SkipLink } from "@/components/nav/skip-link";
 import { HEADER_LINK, HEADER_ROW } from "@/components/nav/styles";
 import { buttonClass } from "@/components/paper/button";
+import { RolesNavLink } from "@/components/roles/roles-nav-link";
 import { SkyModeToggle } from "@/components/sky-mode-toggle";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +15,7 @@ const ABOUT_HEADING_ID = "about-title-menu";
 
 /**
  * The right side of the header row. From md up: the sun/moon button, Browse
- * startups, then Sign in, or Dashboard and the account menu once the session
+ * startups, Open roles, then Sign in, or Dashboard and the account menu once the session
  * is read. Below md: the menu button and its paper menu, which also holds
  * About and the sun/moon switch.
  */
@@ -34,6 +35,9 @@ function HeaderActions({ home = false }: { home?: boolean }) {
           >
             Browse startups
           </NavLink>
+        </li>
+        <li>
+          <RolesNavLink className={HEADER_LINK.base} currentClassName={HEADER_LINK.current} />
         </li>
         <HeaderAccount />
       </ul>

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { loadOwnStartup, loadOwnUpdates, type OwnStartup, type OwnUpdates } from "@/components/dashboard/founder/data";
 import { FounderEditor } from "@/components/dashboard/founder/editor";
-import { followerCount, loadInbox, loadTeam, pendingIntroCount } from "@/components/dashboard/founder/connect-data";
+import { ApplicationsPanel } from "@/components/dashboard/founder/applications";
+import { loadApplications } from "@/components/dashboard/founder/applications-data";
+import { followerCount, inboxCount as loadInboxCount, loadInbox, loadTeam } from "@/components/dashboard/founder/connect-data";
 import { InboxPanel } from "@/components/dashboard/founder/inbox";
 import {
   founderTabs,
@@ -61,7 +63,7 @@ function ListingMeter({
   );
 }
 
-function FounderProfileCard({
+export function FounderProfileCard({
   viewer,
   profile,
   startup,
@@ -138,7 +140,7 @@ export async function FounderHome({ viewer }: { viewer: Viewer }) {
   const { startup } = result;
   const [own, inboxCount, followers, membership] = await Promise.all([
     loadOwnUpdates(startup.id),
-    pendingIntroCount(startup.id),
+    loadInboxCount(startup.id),
     followerCount(startup.id),
     getMembership(viewer.id),
   ]);
@@ -187,7 +189,7 @@ export async function FounderUpdatesHome({ viewer }: { viewer: Viewer }) {
 
   const startup = result.status === "ok" ? result.startup : null;
   const [own, inboxCount, followers]: [OwnUpdates, number, number | null] = startup
-    ? await Promise.all([loadOwnUpdates(startup.id), pendingIntroCount(startup.id), followerCount(startup.id)])
+    ? await Promise.all([loadOwnUpdates(startup.id), loadInboxCount(startup.id), followerCount(startup.id)])
     : [{ status: "ok", updates: [], total: 0 }, 0, null];
   const updates = own.status === "ok" ? own.updates : [];
   const updatesTotal = own.status === "ok" ? own.total : 0;
@@ -245,7 +247,7 @@ export async function FounderUpdatesHome({ viewer }: { viewer: Viewer }) {
 }
 
 /** Shared loader for the Team and Inbox tabs: the startup, counts and the aside. */
-async function loadFounderFrame(viewer: Viewer) {
+export async function loadFounderFrame(viewer: Viewer) {
   const [result, founderProfile, membership] = await Promise.all([
     loadOwnStartup(viewer.id),
     getOwnFounderProfile(viewer.id),
@@ -255,7 +257,7 @@ async function loadFounderFrame(viewer: Viewer) {
   const { startup } = result;
   const [own, inboxCount, followers] = await Promise.all([
     loadOwnUpdates(startup.id),
-    pendingIntroCount(startup.id),
+    loadInboxCount(startup.id),
     followerCount(startup.id),
   ]);
   const updatesTotal = own.status === "ok" ? own.total : 0;
@@ -297,28 +299,40 @@ export async function FounderInboxHome({ viewer }: { viewer: Viewer }) {
   const frame = await loadFounderFrame(viewer);
   if (frame.result.status === "error") return <LoadError what="your inbox" retryHref={FOUNDER_INBOX_PATH} />;
   if (!frame.membership) return <NoStartupYet />;
-  const inbox = await loadInbox(frame.startup.id);
+  const [applications, inbox] = await Promise.all([loadApplications(frame.startup.id), loadInbox(frame.startup.id)]);
   return (
     <DashboardWorkspace
       tabs={founderTabs("inbox", { updates: frame.updatesTotal, inbox: frame.inboxCount })}
       tabsLabel="Founder dashboard"
       main={
-        inbox.status === "error" ? (
-          <LoadError what="your inbox" retryHref={FOUNDER_INBOX_PATH} />
-        ) : (
-          <InboxPanel requests={inbox.requests} />
-        )
+        <div className="space-y-12">
+          {applications.status === "error" ? (
+            <LoadError what="your applications" retryHref={FOUNDER_INBOX_PATH} />
+          ) : (
+            <ApplicationsPanel applications={applications.applications} />
+          )}
+          <section aria-labelledby="inbox-intros-title" className="border-t border-rule pt-10">
+            <h2 id="inbox-intros-title" className={cn(LABEL, "mb-6 text-sm")}>
+              Intro requests
+            </h2>
+            {inbox.status === "error" ? (
+              <LoadError what="your intro requests" retryHref={FOUNDER_INBOX_PATH} />
+            ) : (
+              <InboxPanel requests={inbox.requests} />
+            )}
+          </section>
+        </div>
       }
       aside={frame.aside}
     />
   );
 }
 
-function NoStartupYet() {
+export function NoStartupYet() {
   return (
     <div className="max-w-xl">
       <p className="text-[15px] leading-[22px] text-ink-2">
-        List your startup first. Then you can invite teammates and answer intro requests here.
+        List your startup first. Then you can invite teammates, post roles, and review applications and intro requests here.
       </p>
       <p className="mt-4">
         <Link href="/dashboard" className={cn(LINK, TOUCH_LINK, "font-medium")}>

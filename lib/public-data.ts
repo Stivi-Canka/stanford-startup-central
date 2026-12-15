@@ -13,6 +13,7 @@ import {
   type FolderStartup,
 } from "@/lib/startups";
 import type { Database } from "@/lib/supabase/database.types";
+import { ROLE_COLUMNS, ROLES_PER_STARTUP_MAX } from "@/lib/roles";
 import { createPublicClient } from "@/lib/supabase/public";
 import { UPDATE_PUBLIC_COLUMNS, type PublicUpdate } from "@/lib/updates";
 
@@ -101,32 +102,40 @@ export type DossierRead =
   | { kind: "error" };
 
 const DOSSIER_SELECT =
-  `${STARTUP_PUBLIC_COLUMNS}, startup_updates(${UPDATE_PUBLIC_COLUMNS}), startup_verifications(owner_verified)` as const;
+  `${STARTUP_PUBLIC_COLUMNS}, startup_updates(${UPDATE_PUBLIC_COLUMNS}), startup_verifications(owner_verified), startup_roles(${ROLE_COLUMNS})` as const;
 
 /**
- * One startup by slug with its newest updates: a listed one (`teamStartupId`
- * null), or the viewer's own team's startup, listed or not (pass the session
- * client and the team's startup id; RLS enforces the same). Public columns
- * only: never created_by or author_id.
+ * One startup by slug with its newest updates and its open roles (newest
+ * first): a listed one (`teamStartupId` null), or the viewer's own team's
+ * startup, listed or not (pass the session client and the team's startup id;
+ * RLS enforces the same). Public columns only: never created_by or author_id.
  */
 export async function readDossier(
   supabase: SupabaseClient<Database>,
   slug: string,
   teamStartupId: string | null,
 ): Promise<DossierRead> {
-  const base = supabase.from("startups").select(DOSSIER_SELECT).eq("slug", slug);
+  const base = supabase
+    .from("startups")
+    .select(DOSSIER_SELECT)
+    .eq("slug", slug)
+    // Open roles only, even for the team (who may also read their closed ones).
+    .eq("startup_roles.is_open", true);
   const scoped = teamStartupId ? base.eq("id", teamStartupId) : base.eq("listed", true);
   const { data, error } = await scoped
     .order("created_at", { referencedTable: "startup_updates", ascending: false })
     .order("id", { referencedTable: "startup_updates", ascending: false })
     .limit(DOSSIER_UPDATES_LIMIT, { referencedTable: "startup_updates" })
+    .order("created_at", { referencedTable: "startup_roles", ascending: false })
+    .order("id", { referencedTable: "startup_roles", ascending: false })
+    .limit(ROLES_PER_STARTUP_MAX, { referencedTable: "startup_roles" })
     .maybeSingle();
   if (error) {
     console.error("Loading a dossier failed:", error.code, error.message);
     return { kind: "error" };
   }
   if (!data) return { kind: "missing" };
-  const { startup_updates: updates, startup_verifications: verification, founders, ...rest } = data;
+  const { startup_updates: updates, startup_verifications: verification, startup_roles: roles, founders, ...rest } = data;
   const ownerVerified = Array.isArray(verification)
     ? Boolean(verification[0]?.owner_verified)
     : Boolean(verification?.owner_verified);
@@ -138,7 +147,7 @@ export async function readDossier(
     role: m.role === "owner" ? ("owner" as const) : ("editor" as const),
     verified: Boolean(m.stanford_verified),
   }));
-  return { kind: "found", startup: { ...rest, founders: parseFounders(founders), ownerVerified, team }, updates };
+  return { kind: "found", startup: { ...rest, founders: parseFounders(founders), ownerVerified, team, roles: roles ?? [] }, updates };
 }
 
 /**

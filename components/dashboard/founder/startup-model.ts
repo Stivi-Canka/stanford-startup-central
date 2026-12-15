@@ -428,12 +428,13 @@ export function validateStartup(
  */
 export function folderDraft(
   values: Pick<StartupValues, "name" | "one_liner" | "stage" | "sectors" | "raising">,
-  base: Pick<FolderStartup, "id" | "slug" | "logo_path">,
+  base: Pick<FolderStartup, "id" | "slug" | "logo_path" | "hiring">,
 ): FolderStartup {
   return {
     id: base.id,
     slug: base.slug,
     logo_path: base.logo_path,
+    hiring: base.hiring ?? false,
     name: oneLine(values.name) || "Your startup's name",
     one_liner: oneLine(values.one_liner) || "Your one-liner shows here.",
     stage: isStage(values.stage) ? values.stage : null,

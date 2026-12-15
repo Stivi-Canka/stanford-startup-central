@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { switchActiveRole } from "@/app/actions/account";
 import { getViewer } from "@/lib/auth";
+import type { Role } from "@/lib/profiles";
 import { isUuid } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
 
@@ -27,15 +29,47 @@ export async function openNotification(formData: FormData) {
     .select("kind, startup_id, startups(slug)")
     .maybeSingle();
   revalidatePath("/", "layout");
-  redirect(data ? notificationTarget(data.kind, data.startups?.slug ?? null) : NOTIFICATIONS_PATH);
+  if (!data) redirect(NOTIFICATIONS_PATH);
+
+  // Some notifications belong to one dashboard mode. Switch to it first so a
+  // multi-role account lands on the page instead of bouncing to /dashboard.
+  const mode = modeFor(data.kind, viewer.roles);
+  if (mode === "missing") redirect(NOTIFICATIONS_PATH);
+  if (mode && viewer.role !== mode) {
+    const switched = await switchActiveRole(mode);
+    if (switched.status !== "ok") redirect(NOTIFICATIONS_PATH);
+  }
+  redirect(notificationTarget(data.kind, data.startups?.slug ?? null, mode ?? viewer.role));
+}
+
+/**
+ * The dashboard mode a notification needs: a role, null when any mode will do,
+ * or "missing" when the account no longer holds the role it needs.
+ */
+function modeFor(kind: string, roles: Role[]): Role | null | "missing" {
+  switch (kind) {
+    case "application_status":
+      return roles.includes("student") ? "student" : "missing";
+    case "cofounder_match":
+      // Matching prefers the student side when an account holds both (private.cofounder_side).
+      if (roles.includes("student")) return "student";
+      return roles.includes("founder") ? "founder" : "missing";
+    default:
+      return null;
+  }
 }
 
 /** Where a notification leads. Always a same-site path. */
-function notificationTarget(kind: string, slug: string | null): string {
+function notificationTarget(kind: string, slug: string | null, mode: Role | null): string {
   switch (kind) {
     case "intro_request":
     case "interest":
+    case "role_interest":
       return "/dashboard/startup/inbox";
+    case "application_status":
+      return "/dashboard/opportunities";
+    case "cofounder_match":
+      return mode === "founder" ? "/dashboard/startup/roles#cofounders" : "/dashboard/matches";
     case "team_joined":
       return "/dashboard/startup/team";
     case "intro_accepted":

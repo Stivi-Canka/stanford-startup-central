@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Notifications",
-  description: "Intro requests, answers, team news and updates from startups you follow.",
+  description: "Intro requests, applications, matches, team news and updates from startups you follow.",
 };
 
 const PATH = "/dashboard/notifications";
@@ -23,7 +23,7 @@ const PATH = "/dashboard/notifications";
 // goes where it points (a Server Action form, so it works without JavaScript).
 export default function NotificationsPage() {
   return (
-    <MastheadPage title="Notifications" context="Intros, answers, your team and updates you follow">
+    <MastheadPage title="Notifications" context="Intros, applications, matches, your team and updates you follow">
       <div className="mx-auto w-full max-w-2xl">
         <Suspense fallback={<SkeletonText lines={6} />}>
           <Notifications />
@@ -33,7 +33,10 @@ export default function NotificationsPage() {
   );
 }
 
-function describe(kind: string, name: string, count: number): string {
+type NotificationApplication = { role_title: string; status: string } | null;
+
+function describe(kind: string, name: string, count: number, application: NotificationApplication): string {
+  const role = application?.role_title?.trim() || null;
   switch (kind) {
     case "intro_request":
       return `New intro request for ${name}`;
@@ -50,7 +53,10 @@ function describe(kind: string, name: string, count: number): string {
     case "cofounder_match":
       return "You have a new cofounder match";
     case "role_interest":
-      return `Someone is interested in a role at ${name}`;
+      return role ? `New application for ${role} at ${name}` : `New application for ${name}`;
+    case "application_status":
+      if (application?.status === "not_a_fit") return `${name} answered your application: not a fit`;
+      return role ? `${name} contacted you about ${role}` : `${name} contacted you about your application`;
     default:
       return "Something new";
   }
@@ -61,7 +67,7 @@ async function Notifications() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("notifications")
-    .select("id, kind, count, updated_at, read_at, startups(name)")
+    .select("id, kind, count, updated_at, read_at, startups(name), role_applications(role_title, status)")
     .order("updated_at", { ascending: false })
     .limit(100);
   if (error) {
@@ -85,7 +91,7 @@ async function Notifications() {
     return (
       <EmptyState
         title="Nothing yet"
-        message="Intro requests, answers and updates from startups you follow will show up here."
+        message="Intro requests, applications, matches and updates from startups you follow will show up here."
       />
     );
   }
@@ -128,7 +134,7 @@ async function Notifications() {
                   />
                   <span className="min-w-0 flex-1">
                     <span className={cn("block text-[15px] leading-[22px]", n.read_at ? "text-ink-2" : "font-semibold text-ink")}>
-                      {describe(n.kind, name, n.count)}
+                      {describe(n.kind, name, n.count, n.role_applications)}
                       {!n.read_at && <span className="sr-only"> (unread)</span>}
                     </span>
                     <RelativeTime date={n.updated_at} className={cn(META, "mt-0.5 block")} />

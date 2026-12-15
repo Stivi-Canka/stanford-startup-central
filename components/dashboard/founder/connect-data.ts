@@ -123,6 +123,24 @@ export const pendingIntroCount = cache(async (startupId: string): Promise<number
   return count ?? 0;
 });
 
+/** Applications still marked New, for the Inbox tab's count. One query per request. */
+export const newApplicationCount = cache(async (startupId: string): Promise<number> => {
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from("role_applications")
+    .select("id", { count: "exact", head: true })
+    .eq("startup_id", startupId)
+    .eq("status", "new");
+  if (error) console.error("Counting new applications failed:", error.code, error.message);
+  return count ?? 0;
+});
+
+/** The Inbox tab's count: pending intro requests plus new applications. */
+export const inboxCount = cache(async (startupId: string): Promise<number> => {
+  const [intros, applications] = await Promise.all([pendingIntroCount(startupId), newApplicationCount(startupId)]);
+  return intros + applications;
+});
+
 /** How many accounts follow the startup: a number only, for its team. */
 export const followerCount = cache(async (startupId: string): Promise<number | null> => {
   const supabase = await createClient();

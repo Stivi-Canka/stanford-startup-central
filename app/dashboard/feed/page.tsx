@@ -4,9 +4,10 @@ import { Suspense } from "react";
 import { DashboardContext } from "@/components/dashboard/context";
 import { InvestorAside } from "@/components/dashboard/investor/investor-home";
 import { FeedSkeleton, InvestorAsideSkeleton } from "@/components/dashboard/investor/skeletons";
-import { FEED_PATH, investorTabs } from "@/components/dashboard/investor/states";
+import { FEED_PATH } from "@/components/dashboard/investor/states";
 import { FeedView } from "@/components/dashboard/investor/views";
 import { StudentAside } from "@/components/dashboard/student/student-home";
+import { ViewerTabs } from "@/components/dashboard/viewer-tabs";
 import { DashboardWorkspace } from "@/components/dashboard/workspace";
 import { MastheadPage } from "@/components/masthead-page";
 import { getViewer, hasProfileForRole, requireViewer } from "@/lib/auth";
@@ -25,8 +26,7 @@ export default function FeedPage({ searchParams }: { searchParams: SearchParams 
   return (
     <MastheadPage title="Dashboard" context={<DashboardContext />}>
       <DashboardWorkspace
-        tabs={investorTabs("feed")}
-        tabsLabel="Dashboard sections"
+        tabsNode={<ViewerTabs current="feed" />}
         main={
           <Suspense fallback={<FeedSkeleton />}>
             <Feed searchParams={searchParams} />

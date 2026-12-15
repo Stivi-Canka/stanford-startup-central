@@ -6,6 +6,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * /dashboard/**) redirects signed-out visitors to sign in, then back.
  * - the landing page, the privacy page and the auth pages
  * - the catalogue, each dossier (/startups/<slug>, not deeper paths) and public search (/api/search)
+ * - the open roles board (/roles)
  * - metadata routes: sitemap, robots, icons and Open Graph images
  */
 function isPublic(path: string) {
@@ -13,6 +14,7 @@ function isPublic(path: string) {
     path === "/" ||
     path === "/privacy" ||
     path === "/api/search" ||
+    path === "/roles" ||
     /^\/startups(\/[^/]+)?\/?$/.test(path) ||
     path.startsWith("/auth") ||
     path === "/sitemap.xml" ||

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { saveFounderProfile, type ProfileActionState } from "@/app/actions/profiles";
@@ -10,7 +11,7 @@ import { SaveRow } from "@/components/paper/save-row";
 import { Select } from "@/components/paper/select";
 import { useToast } from "@/components/paper/toast";
 import { Switch } from "@/components/paper/toggle";
-import { H2, META } from "@/components/paper/tokens";
+import { H2, LINK, META } from "@/components/paper/tokens";
 import { useHashFocus } from "@/components/paper/use-hash-focus";
 import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import {
@@ -414,7 +415,9 @@ export function FounderProfileForm({
             Cofounder search
           </h2>
           <p className="mt-2 text-sm text-ink-2">
-            Share whether you&apos;re looking for a cofounder to join your team.
+            Turn this on, with a Stanford-verified account, and we&apos;ll suggest you to Stanford-verified students open
+            to cofounding. They see your name, affiliation, what you need and your startup&apos;s sectors. Your email is
+            shared only when you both say yes.
           </p>
         </div>
 
@@ -423,7 +426,11 @@ export function FounderProfileForm({
             <label htmlFor="founder-looking-for-cofounder" className="text-[15px] font-semibold leading-[22px] text-ink">
               Looking for a cofounder
             </label>
-            <p className={cn(META, "mt-0.5")}>Turn on to specify the skills you need.</p>
+            <p className={cn(META, "mt-0.5")}>
+              <Link href="/dashboard/startup/roles#cofounders" className={LINK}>
+                See your suggestions on the Roles tab
+              </Link>
+            </p>
           </div>
           <Switch
             id="founder-looking-for-cofounder"

@@ -1,6 +1,7 @@
 import { ArrowUpRight, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { CopyLinkButton } from "@/components/catalogue/copy-link";
+import { DossierRoles, type DossierRole } from "@/components/roles/dossier-roles";
 import { formatAbsoluteDate } from "@/lib/dates";
 import { SITE_NAME } from "@/lib/site";
 import {
@@ -57,7 +58,11 @@ export type DossierStartup = Pick<
   /** Accounts on the startup's team (public_team RPC): names and verification only. */
   team?: DossierTeamMember[];
   hiring?: boolean;
+  /** Open roles, newest first (readDossier). */
+  roles?: DossierRole[];
 };
+
+export type { DossierRole };
 
 /** How many updates a dossier shows (the newest). Callers fetch at most this many. */
 export const DOSSIER_UPDATES_LIMIT = 50;
@@ -234,6 +239,7 @@ export function Dossier({
   intro,
   report,
   notes,
+  applyFor,
   headingId,
   headingLevel = "h1",
   logoSrc,
@@ -249,6 +255,12 @@ export function Dossier({
   report?: React.ReactNode;
   /** An investor's private notes on a followed startup, under the record. */
   notes?: React.ReactNode;
+  /**
+   * The action under each open role (Apply, Applied, or a sign-in link),
+   * supplied by the route; it streams inside its own Suspense. Left out on
+   * hidden previews, where the roles show without one.
+   */
+  applyFor?: (role: DossierRole) => React.ReactNode;
   headingId: string;
   headingLevel?: "h1" | "h2";
   logoSrc?: string | null;
@@ -329,6 +341,13 @@ export function Dossier({
           </dl>
           <Founders founders={startup.founders} ownerVerified={startup.ownerVerified} heading={Section} />
           <Team team={startup.team ?? []} heading={Section} />
+          <DossierRoles
+            roles={startup.roles ?? []}
+            heading={Section}
+            className={styles.founders}
+            titleClassName={styles.sectionTitle}
+            action={startup.listed ? applyFor : undefined}
+          />
           {notes}
           <div aria-hidden="true" className={styles.quad} />
         </div>

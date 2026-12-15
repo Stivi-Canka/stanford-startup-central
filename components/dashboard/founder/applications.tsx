@@ -1,0 +1,305 @@
+"use client";
+
+import { ArrowUpRight, Ban, Check, FileText, Mail } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useId, useState, useTransition } from "react";
+import { blockApplicant, getApplicationResumeUrl, setApplicationStatus } from "@/app/actions/applicants";
+import { buttonClass } from "@/components/paper/button";
+import { PaperTag, VerifiedBadge } from "@/components/paper/marks";
+import { Monogram } from "@/components/paper/monogram";
+import { RelativeTime } from "@/components/paper/relative-time";
+import { Select } from "@/components/paper/select";
+import { useToast } from "@/components/paper/toast";
+import { FOCUS, LABEL, LINK, META, TOUCH_LINK } from "@/components/paper/tokens";
+import { safeHttpUrl } from "@/lib/intros";
+import {
+  availabilityCommitmentLabel,
+  availabilityWhenLabel,
+  studentAffiliationLabel,
+  studentExpertiseLabel,
+  workAuthorizationLabel,
+  workLocationLabel,
+} from "@/lib/profiles";
+import { APPLICATION_STATUSES, applicationStatusLabel, type ApplicationStatus } from "@/lib/roles";
+import { cn } from "@/lib/utils";
+import type { InboxApplication } from "./applications-data";
+import { FOUNDER_ROLES_PATH } from "./states";
+
+// Applications in the founder's Inbox, newest first. Each card shows the
+// summary the database took when the student applied, a status control (New,
+// Reviewing, Contacted, Not a fit) and, once contacted, the applicant's email.
+// Work authorization and LinkedIn appear only when the applicant shared them.
+
+function ExternalLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer nofollow ugc" className={cn(LINK, "inline-flex items-center gap-1 text-sm")}>
+      {children}
+      <ArrowUpRight aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  if (!children) return null;
+  return (
+    <div className="grid grid-cols-[112px_1fr] gap-3 py-1 text-sm leading-5">
+      <dt className={META}>{label}</dt>
+      <dd className="min-w-0 text-ink [overflow-wrap:anywhere]">{children}</dd>
+    </div>
+  );
+}
+
+function statusTone(status: string) {
+  return status === "contacted" ? "ok" : status === "not_a_fit" ? "muted" : "default";
+}
+
+const STATUS_DONE: Record<ApplicationStatus, string> = {
+  new: "Moved back to New",
+  reviewing: "Marked Reviewing",
+  contacted: "Marked Contacted. You can now see each other's email.",
+  not_a_fit: "Marked Not a fit",
+};
+
+function ApplicantSummary({ application }: { application: InboxApplication }) {
+  const a = application.applicant;
+  const studies = [studentAffiliationLabel(a.stanfordAffiliation), a.major, a.graduationYear ? `Class of ${a.graduationYear}` : null]
+    .filter(Boolean)
+    .join(", ");
+  const availability = [availabilityWhenLabel(a.availabilityWhen), availabilityCommitmentLabel(a.availabilityCommitment)]
+    .filter(Boolean)
+    .join(", ");
+  const linkedin = application.shareLinkedin ? safeHttpUrl(a.linkedinUrl) : null;
+  const workAuthorization = application.shareWorkAuthorization ? workAuthorizationLabel(a.workAuthorization) : null;
+  return (
+    <dl>
+      <Row label="Studies">{studies}</Row>
+      <Row label="Headline">{a.headline}</Row>
+      <Row label="Skills">{a.skills?.length ? a.skills.join(", ") : null}</Row>
+      <Row label="Expertise">{a.expertise?.length ? a.expertise.map(studentExpertiseLabel).join(", ") : null}</Row>
+      <Row label="Availability">{availability}</Row>
+      <Row label="Work location">{workLocationLabel(a.workLocation)}</Row>
+      <Row label="Work authorization">{workAuthorization}</Row>
+      {linkedin && (
+        <Row label="LinkedIn">
+          <ExternalLink href={linkedin}>Profile</ExternalLink>
+        </Row>
+      )}
+    </dl>
+  );
+}
+
+function StatusControl({
+  current,
+  name,
+  disabled,
+  onChange,
+}: {
+  current: string;
+  name: string;
+  disabled: boolean;
+  onChange: (status: ApplicationStatus) => void;
+}) {
+  const labelId = useId();
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <span id={labelId} className={LABEL}>
+        Status<span className="sr-only"> of {name}&apos;s application</span>
+      </span>
+      <div
+        role="group"
+        aria-labelledby={labelId}
+        aria-busy={disabled || undefined}
+        className="inline-flex flex-wrap rounded-control border border-rule-strong bg-paper-sheet p-0.5"
+      >
+        {APPLICATION_STATUSES.map((s) => {
+          const selected = s.value === current;
+          return (
+            <button
+              key={s.value}
+              type="button"
+              aria-pressed={selected}
+              aria-disabled={disabled || undefined}
+              onClick={() => {
+                if (selected || disabled) return;
+                onChange(s.value);
+              }}
+              className={cn(
+                FOCUS,
+                "inline-flex h-8 items-center gap-1.5 rounded-[4px] px-2.5 text-sm transition-colors duration-120 ease-out aria-disabled:cursor-wait [@media(pointer:coarse)]:h-11",
+                selected ? "bg-ink font-semibold text-paper-board" : "text-ink-2 hover:bg-paper-wash hover:text-ink",
+              )}
+            >
+              {selected && <Check aria-hidden="true" className="size-3.5" strokeWidth={1.5} />}
+              {s.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ApplicationCard({ application }: { application: InboxApplication }) {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const a = application.applicant;
+  const name = a.name ?? "A student";
+
+  const act = (work: () => Promise<{ ok: boolean; error?: string }>, message: string) => {
+    setError(null);
+    startTransition(async () => {
+      const result = await work();
+      if (!result.ok) return setError(result.error ?? "Something went wrong. Please try again.");
+      toast({ message, tone: "ok" });
+      router.refresh();
+    });
+  };
+
+  const openResume = () => {
+    setError(null);
+    startTransition(async () => {
+      const result = await getApplicationResumeUrl(application.id);
+      if (!result.ok) return setError(result.error);
+      // Served as an attachment, so the page stays put; same-tab navigation
+      // avoids pop-up blockers after the await.
+      window.location.assign(result.url);
+    });
+  };
+
+  const canOpenResume = application.shareResume && application.status !== "not_a_fit";
+
+  return (
+    <li className="rounded-paper border border-rule-strong bg-paper-sheet p-4 sm:p-5" id={`application-${application.id}`}>
+      <div className="flex items-start gap-3">
+        <Monogram name={name} size="sm" tone="paper" />
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-2 font-semibold leading-5">
+            {name}
+            {a.verified && <VerifiedBadge compact />}
+          </p>
+          <p className={cn(META, "mt-1 flex flex-wrap gap-x-2")}>
+            <span className="[overflow-wrap:anywhere]">Applied for {application.roleTitle}</span>
+            <RelativeTime date={application.createdAt} />
+          </p>
+        </div>
+        <PaperTag tone={statusTone(application.status)}>{applicationStatusLabel(application.status)}</PaperTag>
+      </div>
+
+      <div className="mt-3 border-t border-rule pt-3">
+        <ApplicantSummary application={application} />
+        {application.note && (
+          <blockquote className="mt-3 whitespace-pre-line border-l-2 border-rule-strong pl-3 text-[15px] leading-[22px] text-ink [overflow-wrap:anywhere]">
+            {application.note}
+          </blockquote>
+        )}
+        {canOpenResume && (
+          <button
+            type="button"
+            onClick={openResume}
+            aria-disabled={pending || undefined}
+            className={buttonClass({ variant: "secondary", size: "xs", className: "mt-3" })}
+          >
+            <FileText aria-hidden="true" strokeWidth={1.5} />
+            Download shared resume
+          </button>
+        )}
+      </div>
+
+      {application.status === "contacted" && (
+        <div className="mt-4 rounded-paper bg-paper-wash p-3">
+          <p className="flex items-center gap-2 text-sm font-semibold">
+            <Check aria-hidden="true" className="size-4 text-ok" strokeWidth={1.5} />
+            Applicant contact
+          </p>
+          {application.applicantEmail ? (
+            <p className="mt-1 text-sm leading-5 text-ink-2">
+              Write to them at{" "}
+              <a href={`mailto:${application.applicantEmail}`} className={cn(LINK, "inline-flex items-center gap-1 [overflow-wrap:anywhere]")}>
+                <Mail aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
+                {application.applicantEmail}
+              </a>
+              . They see the email of whoever marked them contacted.
+            </p>
+          ) : (
+            <p className="mt-1 text-sm leading-5 text-ink-2">Their email couldn&apos;t be loaded. Reload the page to try again.</p>
+          )}
+        </div>
+      )}
+
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <StatusControl
+          current={application.status}
+          name={name}
+          disabled={pending}
+          onChange={(status) => act(() => setApplicationStatus(application.id, status), STATUS_DONE[status])}
+        />
+        <button
+          type="button"
+          aria-disabled={pending || undefined}
+          onClick={() => {
+            if (!window.confirm(`Block ${name}? They won't be able to apply to your roles or send your startup requests again.`)) return;
+            act(() => blockApplicant(application.id), `${name} is blocked`);
+          }}
+          className={cn(buttonClass({ variant: "quiet", size: "xs" }), "ml-auto")}
+        >
+          <Ban aria-hidden="true" strokeWidth={1.5} />
+          Block
+        </button>
+      </div>
+      <p aria-live="polite" className={error ? "mt-2 text-sm leading-5 text-danger" : "sr-only"}>
+        {error}
+      </p>
+    </li>
+  );
+}
+
+const ALL_ROLES = "all";
+
+export function ApplicationsPanel({ applications }: { applications: InboxApplication[] }) {
+  const [roleFilter, setRoleFilter] = useState(ALL_ROLES);
+  const roles = Array.from(new Map(applications.map((a) => [a.roleId, a.roleTitle])).entries());
+  const filter = roles.some(([id]) => id === roleFilter) ? roleFilter : ALL_ROLES;
+  const shown = filter === ALL_ROLES ? applications : applications.filter((a) => a.roleId === filter);
+  const newCount = applications.filter((a) => a.status === "new").length;
+
+  return (
+    <section aria-labelledby="inbox-applications-title">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h2 id="inbox-applications-title" className={cn(LABEL, "text-sm")}>
+          Applications
+          {newCount > 0 && <span className={cn(META, "ml-2")}>{newCount} new</span>}
+        </h2>
+        {roles.length > 1 && (
+          <Select
+            label="Role"
+            value={filter}
+            onChange={(e) => setRoleFilter(e.target.value)}
+            options={[{ value: ALL_ROLES, label: "All roles" }, ...roles.map(([value, label]) => ({ value, label }))]}
+            className="w-full sm:w-64"
+          />
+        )}
+      </div>
+      {applications.length === 0 ? (
+        <p className="mt-3 text-[15px] leading-[22px] text-ink-2">
+          No applications yet. When students apply to your open roles, they&apos;ll show up here.{" "}
+          <Link href={FOUNDER_ROLES_PATH} className={cn(LINK, TOUCH_LINK, "font-medium")}>
+            Manage roles
+          </Link>
+        </p>
+      ) : (
+        <>
+          <p className={cn(META, "mt-2")}>Contacted and Not a fit tell the applicant. Contacted also shares both emails.</p>
+          <ul className="mt-4 space-y-4">
+            {shown.map((a) => (
+              <ApplicationCard key={a.id} application={a} />
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}

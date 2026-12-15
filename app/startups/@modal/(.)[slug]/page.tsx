@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { dossierMetadata, loadDossier } from "@/app/startups/_lib/dossier";
 import { DossierFollow } from "@/components/catalogue/dossier-follow";
 import { DossierIntro, DossierNotes, DossierReport } from "@/components/intro/dossier-connect";
+import { applyForStartup } from "@/components/roles/dossier-apply";
 import { dossierTitleId } from "@/components/catalogue/dossier-ids";
 import { DossierOverlay, OverlayTitle } from "@/components/catalogue/dossier-overlay";
 import { DossierSkeleton } from "@/components/catalogue/dossier-skeleton";
@@ -77,6 +78,7 @@ async function OverlayDossier({ slug }: { slug: string }) {
           intro={<DossierIntro startup={startup} />}
           report={<DossierReport startup={startup} />}
           notes={<DossierNotes startup={startup} />}
+          applyFor={applyForStartup(startup)}
         className={SHEET}
       />
     </>

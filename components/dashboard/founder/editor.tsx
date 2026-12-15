@@ -95,6 +95,7 @@ export type EditorStartup = Pick<
   | "team_size"
   | "founders"
   | "raising"
+  | "hiring"
   | "logo_path"
   | "listed"
   | "created_at"
@@ -478,6 +479,7 @@ export function FounderEditor({
     id: startup?.id ?? NEW_ID,
     slug: startup?.slug ?? "",
     logo_path: startup?.logo_path ?? null,
+    hiring: startup?.hiring ?? false,
   });
   const markName = oneLine(draft.name) || "Your startup";
   const stageName = STAGES.find((s) => s.value === draft.stage)?.label ?? "Not set";

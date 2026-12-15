@@ -28,6 +28,7 @@ export type OwnStartup = Pick<
   | "team_size"
   | "founders"
   | "raising"
+  | "hiring"
   | "logo_path"
   | "listed"
   | "created_at"

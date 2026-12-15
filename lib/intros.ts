@@ -208,11 +208,16 @@ export type NotificationKind =
   | "startup_updates"
   | "team_joined"
   | "cofounder_match"
-  | "role_interest";
+  | "role_interest"
+  | "application_status";
 
 /** The preference groups (notification_preferences columns `<group>_in_app` / `<group>_email`). */
 export const NOTIFICATION_GROUPS = [
-  { key: "intros", title: "Intros and interest", description: "Requests to your startup, and answers to yours." },
+  {
+    key: "intros",
+    title: "Intros, applications and matches",
+    description: "Requests and applications to your startup, answers to yours, and new cofounder matches.",
+  },
   { key: "updates", title: "Updates from startups you follow", description: "One note a day per startup." },
   { key: "team", title: "Your team", description: "When someone joins your startup's team." },
 ] as const;

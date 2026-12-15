@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { AboutDialog } from "@/components/about/about-dialog";
 import { ABOUT_HEADING_ID, ABOUT_SECTION_ID, scrollToAbout } from "@/components/home/scroll-to-about";
+import { RolesNavLink } from "@/components/roles/roles-nav-link";
 import { SkyModeToggle } from "@/components/sky-mode-toggle";
 import { DISCLAIMER } from "@/lib/site";
 import { EASE_IN, EASE_OUT, prefersReducedMotion, useModalDialog } from "./dialog";
@@ -162,6 +163,9 @@ export function MobileMenu({
                 <NavLink href="/startups" section="startups" className={MENU_ITEM.base} currentClassName={MENU_ITEM.current}>
                   Browse startups
                 </NavLink>
+              </li>
+              <li>
+                <RolesNavLink className={MENU_ITEM.base} currentClassName={MENU_ITEM.current} />
               </li>
               {account}
             </ul>

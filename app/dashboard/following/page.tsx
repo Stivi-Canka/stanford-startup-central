@@ -4,9 +4,10 @@ import { Suspense } from "react";
 import { DashboardContext } from "@/components/dashboard/context";
 import { InvestorAside } from "@/components/dashboard/investor/investor-home";
 import { FollowingSkeleton, InvestorAsideSkeleton } from "@/components/dashboard/investor/skeletons";
-import { FOLLOWING_PATH, investorTabs } from "@/components/dashboard/investor/states";
+import { FOLLOWING_PATH } from "@/components/dashboard/investor/states";
 import { FollowingView } from "@/components/dashboard/investor/views";
 import { StudentAside } from "@/components/dashboard/student/student-home";
+import { ViewerTabs } from "@/components/dashboard/viewer-tabs";
 import { DashboardWorkspace } from "@/components/dashboard/workspace";
 import { MastheadPage } from "@/components/masthead-page";
 import { getViewer, hasProfileForRole, requireViewer } from "@/lib/auth";
@@ -22,8 +23,7 @@ export default function FollowingPage() {
   return (
     <MastheadPage title="Dashboard" context={<DashboardContext />}>
       <DashboardWorkspace
-        tabs={investorTabs("following")}
-        tabsLabel="Dashboard sections"
+        tabsNode={<ViewerTabs current="following" />}
         main={
           <Suspense fallback={<FollowingSkeleton />}>
             <Following />

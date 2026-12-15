@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { listFollowedFolders } from "@/components/dashboard/investor/following-data";
 import { FollowingSkeleton, InvestorAsideSkeleton } from "@/components/dashboard/investor/skeletons";
-import { investorTabs } from "@/components/dashboard/investor/states";
+import { studentTabs } from "@/components/dashboard/investor/states";
 import { FollowingView } from "@/components/dashboard/investor/views";
 import { DashboardProfileCard, DashboardWorkspace } from "@/components/dashboard/workspace";
 import { Meter } from "@/components/paper/meter";
@@ -10,8 +10,8 @@ import { studentAffiliationLabel, studentCompleteness } from "@/lib/profiles";
 
 // The student's dashboard (DESIGN.md): shares the exact 12-column
 // DashboardWorkspace with Founders and Investors.
-// - Main 8-col: Following and Feed tabs (reusing shared follow/feed loaders;
-//   leaves clean structural room for Jobs and Events later without placeholders).
+// - Main 8-col: Following, Feed, Opportunities and Matches tabs (Following and
+//   Feed reuse the shared follow/feed loaders).
 // - Aside 4-col: ProfileCard with monogram, Stanford affiliation/major summary,
 //   Doto % completeness Meter linking straight to missing profile/resume items,
 //   and Edit profile / Browse startups / Settings links.
@@ -74,7 +74,7 @@ export async function StudentAside({ viewer }: { viewer: Viewer }) {
 export function StudentHome({ viewer }: { viewer: Viewer }) {
   return (
     <DashboardWorkspace
-      tabs={investorTabs("following")}
+      tabs={studentTabs("following")}
       tabsLabel="Student dashboard"
       main={
         <Suspense fallback={<FollowingSkeleton />}>

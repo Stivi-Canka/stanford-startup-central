@@ -113,9 +113,13 @@ export async function answerIntro(requestId: string, accept: boolean): Promise<I
   return { ok: true };
 }
 
+const BLOCKED_NOT_CLOSED = "Blocked, but couldn't close their open requests. Please try again.";
+
 /**
- * Block a requester from the startup: no new requests from them. Their pending
- * request is answered "Not now". Team members only.
+ * Block a requester from the startup: no new requests or applications from
+ * them. Everything they still have waiting here is closed: pending requests are
+ * answered "Not now" and open role applications become not a fit (blockApplicant
+ * in applicants.ts does the same). Team members only.
  */
 export async function blockRequester(requestId: string): Promise<IntroActionResult> {
   if (!isUuid(requestId)) return { ok: false, error: "That request couldn't be found." };
@@ -142,10 +146,30 @@ export async function blockRequester(requestId: string): Promise<IntroActionResu
     console.error("blockRequester failed:", error.code, error.message);
     return { ok: false, error: "Couldn't block them. Please try again." };
   }
-  if (request.status === "pending") {
-    await supabase.from("intro_requests").update({ status: "declined" }).eq("id", requestId).eq("status", "pending");
+  // Close everything still waiting from them at this startup, not only this request:
+  // pending intro requests are declined and open role applications become not a fit.
+  const { error: requestsError } = await supabase
+    .from("intro_requests")
+    .update({ status: "declined" })
+    .eq("startup_id", membership.startupId)
+    .eq("requester_id", request.requester_id)
+    .eq("status", "pending");
+  if (requestsError) {
+    console.error("blockRequester declining requests failed:", requestsError.code, requestsError.message);
+    revalidatePath("/dashboard", "layout");
+    return { ok: false, error: BLOCKED_NOT_CLOSED };
   }
+  const { error: applicationsError } = await supabase
+    .from("role_applications")
+    .update({ status: "not_a_fit" })
+    .eq("startup_id", membership.startupId)
+    .eq("applicant_id", request.requester_id)
+    .in("status", ["new", "reviewing"]);
   revalidatePath("/dashboard", "layout");
+  if (applicationsError) {
+    console.error("blockRequester closing applications failed:", applicationsError.code, applicationsError.message);
+    return { ok: false, error: BLOCKED_NOT_CLOSED };
+  }
   return { ok: true };
 }
 

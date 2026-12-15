@@ -10,27 +10,51 @@ import { cn } from "@/lib/utils";
 
 export const FOLLOWING_PATH = "/dashboard/following";
 export const FEED_PATH = "/dashboard/feed";
+export const OPPORTUNITIES_PATH = "/dashboard/opportunities";
+export const MATCHES_PATH = "/dashboard/matches";
+export const DISCOVER_PATH = "/dashboard/discover";
+/** M4's Intros tab, now folded into Opportunities (students) and Discover (investors); redirects. */
 export const INTROS_PATH = "/dashboard/intros";
 
 /** Grid of followed folders inside the 8-col workspace: 2 cols from sm, 1 below. */
 export const FOLDER_GRID = "grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2";
 
-/** Following / Feed / Intros tabs shared by the student and investor dashboards. */
-export function investorTabs(current: "following" | "feed" | "intros", followingCount?: number): Tab[] {
+export type StudentTab = "following" | "feed" | "opportunities" | "matches";
+export type InvestorTab = "following" | "feed" | "discover";
+
+const followingTab = (current: boolean, followingCount?: number): Tab => ({
+  href: FOLLOWING_PATH,
+  label: "Following",
+  current,
+  count: followingCount !== undefined && followingCount > 0 ? followingCount : undefined,
+});
+
+/** Student dashboard tabs: Following, Feed, Opportunities, Matches. */
+export function studentTabs(current: StudentTab, followingCount?: number): Tab[] {
   return [
-    {
-      href: FOLLOWING_PATH,
-      label: "Following",
-      current: current === "following",
-      count: followingCount !== undefined && followingCount > 0 ? followingCount : undefined,
-    },
+    followingTab(current === "following", followingCount),
     { href: FEED_PATH, label: "Feed", current: current === "feed" },
-    { href: INTROS_PATH, label: "Intros", current: current === "intros" },
+    { href: OPPORTUNITIES_PATH, label: "Opportunities", current: current === "opportunities" },
+    { href: MATCHES_PATH, label: "Matches", current: current === "matches" },
   ];
 }
 
+/** Investor dashboard tabs: Following, Feed, Discover. */
+export function investorTabs(current: InvestorTab, followingCount?: number): Tab[] {
+  return [
+    followingTab(current === "following", followingCount),
+    { href: FEED_PATH, label: "Feed", current: current === "feed" },
+    { href: DISCOVER_PATH, label: "Discover", current: current === "discover" },
+  ];
+}
+
+/** Tabs for a student or investor viewer on a tab both share (Following, Feed). */
+export function sharedTabs(role: string | null, current: "following" | "feed"): Tab[] {
+  return role === "student" ? studentTabs(current) : investorTabs(current);
+}
+
 /** Tab navigation header (no duplicate h1; MastheadPage owns the page <h1>). */
-export function InvestorHeader({ current, followingCount }: { current: "following" | "feed"; followingCount?: number }) {
+export function InvestorHeader({ current, followingCount }: { current: InvestorTab; followingCount?: number }) {
   return <Tabs label="Your startups" tabs={investorTabs(current, followingCount)} />;
 }
 

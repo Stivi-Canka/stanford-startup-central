@@ -4,7 +4,7 @@
 //   ?q=      search in names, one-liners and descriptions (trimmed, at most SEARCH_MAX characters)
 //   ?sector= one of SECTORS        ?stage= one of STAGES
 //   ?raising=1                     only startups that are raising
-//   ?students=1                    only startups open to students (looking_for has "students")
+//   ?students=1                    only startups open to students (open roles, or looking_for has "students")
 //   ?sort=newest                   newly added first (default: recent activity, updated_at)
 //                                  (?sort=updated, from older links, is the default)
 //   ?page=N                        show N pages of CATALOGUE_PAGE_SIZE (works without JS)
@@ -50,7 +50,7 @@ export type CatalogueFilters = {
   sector: Sector | null;
   stage: Stage | null;
   raising: boolean;
-  /** Only startups looking for students. */
+  /** Only startups open to students: hiring (open roles) or looking for students. */
   students: boolean;
   sort: CatalogueSort;
   /** 1-based; the grid shows page * CATALOGUE_PAGE_SIZE startups. */
@@ -186,7 +186,9 @@ export async function fetchCatalogue(
   if (filters.sector) query = query.contains("sectors", [filters.sector]);
   if (filters.stage) query = query.eq("stage", filters.stage);
   if (filters.raising) query = query.eq("raising", true);
-  if (filters.students) query = query.contains("looking_for", ["students"]);
+  // Open to students: a startup with open roles (hiring, kept in sync by the
+  // database) or one looking for students. A fixed filter string, no user input.
+  if (filters.students) query = query.or("hiring.eq.true,looking_for.cs.{students}");
 
   // Search: each word must appear in the name, the one-liner or the description. Each .or() is
   // its own parameter, and PostgREST ANDs them. The words come from

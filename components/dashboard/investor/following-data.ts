@@ -18,7 +18,7 @@ export const listFollowedFolders = cache(async (viewerId: string): Promise<Loade
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("follows")
-    .select("created_at, note, pipeline_stage, startups!inner(id, slug, name, one_liner, stage, sectors, raising, logo_path, updated_at)")
+    .select("created_at, note, pipeline_stage, startups!inner(id, slug, name, one_liner, stage, sectors, raising, hiring, logo_path, updated_at)")
     .eq("follower_id", viewerId)
     .order("created_at", { ascending: false })
     .order("startup_id", { ascending: false });

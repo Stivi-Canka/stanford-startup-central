@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BriefcaseBusiness,
   Compass,
   CornerDownLeft,
   Home,
@@ -63,6 +64,14 @@ const PAGES: readonly PageEntry[] = [
     href: "/startups",
     keywords: ["catalogue", "directory", "companies", "explore"],
     icon: Compass,
+  },
+  {
+    id: "page-roles",
+    label: "Open roles",
+    detail: "Roles at startups from the community",
+    href: "/roles",
+    keywords: ["jobs", "hiring", "internships", "careers", "apply", "work"],
+    icon: BriefcaseBusiness,
   },
   {
     id: "page-dashboard",

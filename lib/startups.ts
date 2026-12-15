@@ -48,10 +48,10 @@ export type Startup = Tables<"startups">;
  * feeds). Never select created_by for public views: it's an account id.
  */
 export const STARTUP_PUBLIC_COLUMNS =
-  "id, slug, name, one_liner, description, website, demo_url, stage, sectors, looking_for, location, founded_year, team_size, founders, raising, logo_path, listed, created_at, updated_at";
+  "id, slug, name, one_liner, description, website, demo_url, stage, sectors, looking_for, location, founded_year, team_size, founders, raising, hiring, logo_path, listed, created_at, updated_at";
 
 /** What a closed folder in the catalogue shows. */
-export const STARTUP_FOLDER_COLUMNS = "id, slug, name, one_liner, stage, sectors, raising, logo_path, updated_at";
+export const STARTUP_FOLDER_COLUMNS = "id, slug, name, one_liner, stage, sectors, raising, hiring, logo_path, updated_at";
 /** `updated_at` is optional so drafts (the editor's live preview) can omit it; folders show "Updated <date>" when present. */
 export type FolderStartup = Pick<Startup, "id" | "slug" | "name" | "one_liner" | "stage" | "sectors" | "raising" | "logo_path"> &
   Partial<Pick<Startup, "updated_at">> & {
