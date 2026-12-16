@@ -2,8 +2,9 @@
 
 import { useActionState } from "react";
 import { claimStartup, type ClaimState } from "@/app/actions/claim";
-import { buttonClass } from "@/components/paper/button";
-import { CARD_TITLE } from "@/components/paper/tokens";
+import { Button } from "@/components/paper/button";
+import { CARD_TITLE, SMALL } from "@/components/paper/tokens";
+import { cn } from "@/lib/utils";
 
 /**
  * Claim a draft listing with the token from a claim link. Nothing about the
@@ -15,28 +16,28 @@ export function ClaimForm({ token }: { token: string }) {
   return (
     <form action={action} className="space-y-5">
       <div>
-        <h1 className={CARD_TITLE}>Claim a startup listing</h1>
-        <p className="mt-2 text-[15px] leading-[22px] text-ink-2">
-          The club prepared a draft listing for your startup. Claiming it makes you its owner and adds the Founder role
-          to your account. It starts hidden, so you can review and complete it before you publish it.
+        <h1 className={CARD_TITLE}>Claim startup listing</h1>
+        <p className={cn(SMALL, "mt-2 text-ink-2")}>
+          Claiming grants ownership of an unlisted draft to review before publishing.
         </p>
       </div>
       <input type="hidden" name="token" value={token} />
       <p
         id="claim-error"
         aria-live="polite"
-        className={state.status === "error" ? "text-sm leading-5 text-danger" : "sr-only"}
+        className={state.status === "error" ? cn(SMALL, "text-danger") : "sr-only"}
       >
         {state.message}
       </p>
-      <button
+      <Button
         type="submit"
-        aria-disabled={pending || undefined}
+        loading={pending}
+        loadingLabel="Claiming…"
         aria-describedby={state.status === "error" ? "claim-error" : undefined}
-        className={buttonClass({ loading: pending, className: "w-full" })}
+        className="w-full"
       >
-        Claim the listing
-      </button>
+        Claim listing
+      </Button>
     </form>
   );
 }

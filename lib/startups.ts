@@ -70,7 +70,6 @@ export const NAME_MAX = 80;               // startups_name_length
 export const ONE_LINER_MAX = 140;
 export const DESCRIPTION_MAX_WORDS = 200; // startups_description_valid
 export const DESCRIPTION_MAX_CHARS = 2000;
-export const DEMO_URL_MAX = 2048;
 export const LOCATION_MAX = 80;
 export const MAX_SECTORS = 3;
 export const MAX_FOUNDERS = 8;
@@ -190,16 +189,6 @@ export function displayHost(url: string) {
   } catch {
     return url;
   }
-}
-
-/** "Dec 7, 2026" for any timestamp (UTC, so server and browser agree). */
-export function formatDate(timestamp: string) {
-  return new Date(timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-}
-
-/** The date a startup was added, like "Dec 7, 2026" (UTC, so server and browser agree). */
-export function formatAdded(createdAt: string) {
-  return new Date(createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
 // ---------------------------------------------------------------------------

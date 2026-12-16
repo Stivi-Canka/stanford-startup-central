@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/paper/empty";
 import { VerifiedBadge } from "@/components/paper/marks";
 import { Monogram } from "@/components/paper/monogram";
 import { useToast } from "@/components/paper/toast";
-import { FOCUS, META } from "@/components/paper/tokens";
+import { FOCUS, META, SMALL } from "@/components/paper/tokens";
 import { cn } from "@/lib/utils";
 import type { SuggestionCard } from "./data";
 
@@ -97,7 +97,7 @@ function Card({
         </div>
       </div>
 
-      {s.reason && <p className="mt-3 font-mono text-xs font-medium leading-4 text-gold-ink">{s.reason}</p>}
+      {s.reason && <p className={cn(SMALL, "mt-3 font-medium text-gold-ink")}>{s.reason}</p>}
 
       <dl className="mt-3 border-t border-rule pt-3">
         <Row label="Major">{s.major}</Row>

@@ -5,7 +5,7 @@ import { removeSecondaryEmail, requestSecondaryEmail, type SecondaryEmailState }
 import { Button } from "@/components/paper/button";
 import { Field, Input } from "@/components/paper/field";
 import { VerifiedBadge } from "@/components/paper/marks";
-import { META } from "@/components/paper/tokens";
+import { SMALL } from "@/components/paper/tokens";
 import { cn } from "@/lib/utils";
 
 // Settings' "Stanford email": add a stanford.edu address to earn the
@@ -111,31 +111,31 @@ export function SecondaryEmailSettings({
   );
 
   const offNote = !emailOn && (
-    <p className={META}>
-      Sending a verification link needs email, which isn&apos;t switched on for this site yet.
+    <p className={cn(SMALL, "text-ink-3")}>
+      Email delivery is off; verification links cannot be sent.
     </p>
   );
 
   return (
     <div className="max-w-xl">
       {signInVerified && (
-        <p className={cn(META, "mb-4")}>Your sign-in email already earns the Stanford-verified badge, so this is optional.</p>
+        <p className={cn(SMALL, "mb-4 text-ink-2")}>Your sign-in email already grants the Stanford-verified badge.</p>
       )}
 
       {current?.verified ? (
         <div>
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-            <p className="break-all text-[15px] leading-[22px] text-ink">{current.email}</p>
+            <p className={cn(SMALL, "break-all text-ink")}>{current.email}</p>
             <VerifiedBadge />
           </div>
-          {!signInVerified && <p className={cn(META, "mt-1.5")}>Removing it also removes the Stanford-verified badge.</p>}
+          {!signInVerified && <p className={cn(SMALL, "mt-1.5 text-ink-2")}>Removing this address removes the verified badge.</p>}
           <div className="mt-4">{removeForm}</div>
         </div>
       ) : current ? (
         <div>
-          <p className="break-all text-[15px] leading-[22px] text-ink">{current.email}</p>
-          <p className="mt-1.5 text-sm leading-5 text-ink-2">
-            {emailOn ? "If that address can be verified, a link is on its way. Links work for 24 hours." : "Not confirmed yet."}
+          <p className={cn(SMALL, "break-all text-ink")}>{current.email}</p>
+          <p className={cn(SMALL, "mt-1.5 text-ink-2")}>
+            Waiting for confirmation.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-2.5">
             <form action={requestAction} onSubmit={submitResend}>
@@ -160,7 +160,7 @@ export function SecondaryEmailSettings({
           <Field
             id="settings-secondary-email"
             label="Stanford email"
-            hint={emailOn ? "We'll send a link to confirm it. It works for 24 hours." : undefined}
+            hint={emailOn ? "Verification links expire in 24 hours." : undefined}
             error={fieldError}
             className="max-w-md"
           >

@@ -76,6 +76,16 @@
     #3d3130 100%
   );
 
+  /* Soft scrim behind the masthead text only (DESIGN.md §3.4): darkest at the
+     lower left under the title and context line, gone by the middle so the
+     sky, skyline and sun keep their look. */
+  --masthead-scrim: radial-gradient(
+    ellipse 62% 86% at 10% 100%,
+    rgb(5 7 14 / 0.5) 0%,
+    rgb(5 7 14 / 0.24) 48%,
+    rgb(5 7 14 / 0) 80%
+  );
+
   /* Font role bindings (DESIGN.md §4, Tailwind font-sans / font-mono / font-dots). */
   --font-sans: var(--font-grotesk);
   --font-mono: var(--font-plex-mono);
@@ -108,6 +118,12 @@ html[data-sky="night"] {
     #101320 40%,
     #121623 72%,
     #131724 100%
+  );
+  --masthead-scrim: radial-gradient(
+    ellipse 62% 86% at 10% 100%,
+    rgb(4 6 12 / 0.46) 0%,
+    rgb(4 6 12 / 0.22) 48%,
+    rgb(4 6 12 / 0) 80%
   );
 }
 
@@ -549,6 +565,7 @@ html[data-form="home"]:not([data-vt]) [data-backdrop-wrap] {
   }
 
   header[data-site-nav],
+  [data-masthead-scrim],
   [data-masthead-band],
   [data-toast-host],
   [data-toast-region],

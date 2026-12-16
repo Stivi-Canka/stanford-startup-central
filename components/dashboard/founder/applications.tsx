@@ -6,12 +6,12 @@ import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { blockApplicant, getApplicationResumeUrl, setApplicationStatus } from "@/app/actions/applicants";
 import { buttonClass } from "@/components/paper/button";
-import { PaperTag, VerifiedBadge } from "@/components/paper/marks";
+import { StatusTag, VerifiedBadge } from "@/components/paper/marks";
 import { Monogram } from "@/components/paper/monogram";
 import { RelativeTime } from "@/components/paper/relative-time";
 import { Select } from "@/components/paper/select";
 import { useToast } from "@/components/paper/toast";
-import { FOCUS, LABEL, LINK, META, TOUCH_LINK } from "@/components/paper/tokens";
+import { FOCUS, H3, LABEL, LINK, META, SMALL, TABULAR, TOUCH_LINK } from "@/components/paper/tokens";
 import { safeHttpUrl } from "@/lib/intros";
 import {
   availabilityCommitmentLabel,
@@ -35,7 +35,7 @@ function ExternalLink({ href, children }: { href: string; children: React.ReactN
   return (
     <a href={href} target="_blank" rel="noopener noreferrer nofollow ugc" className={cn(LINK, "inline-flex items-center gap-1 text-sm")}>
       {children}
-      <ArrowUpRight aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
+      <ArrowUpRight aria-hidden="true" className="size-4" strokeWidth={1.5} />
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
@@ -131,7 +131,7 @@ function StatusControl({
                 selected ? "bg-ink font-semibold text-paper-board" : "text-ink-2 hover:bg-paper-wash hover:text-ink",
               )}
             >
-              {selected && <Check aria-hidden="true" className="size-3.5" strokeWidth={1.5} />}
+              {selected && <Check aria-hidden="true" className="size-4" strokeWidth={1.5} />}
               {s.label}
             </button>
           );
@@ -186,7 +186,7 @@ function ApplicationCard({ application }: { application: InboxApplication }) {
             <RelativeTime date={application.createdAt} />
           </p>
         </div>
-        <PaperTag tone={statusTone(application.status)}>{applicationStatusLabel(application.status)}</PaperTag>
+        <StatusTag tone={statusTone(application.status)}>{applicationStatusLabel(application.status)}</StatusTag>
       </div>
 
       <div className="mt-3 border-t border-rule pt-3">
@@ -219,7 +219,7 @@ function ApplicationCard({ application }: { application: InboxApplication }) {
             <p className="mt-1 text-sm leading-5 text-ink-2">
               Write to them at{" "}
               <a href={`mailto:${application.applicantEmail}`} className={cn(LINK, "inline-flex items-center gap-1 [overflow-wrap:anywhere]")}>
-                <Mail aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
+                <Mail aria-hidden="true" className="size-4" strokeWidth={1.5} />
                 {application.applicantEmail}
               </a>
               . They see the email of whoever marked them contacted.
@@ -269,9 +269,9 @@ export function ApplicationsPanel({ applications }: { applications: InboxApplica
   return (
     <section aria-labelledby="inbox-applications-title">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="inbox-applications-title" className={cn(LABEL, "text-sm")}>
+        <h2 id="inbox-applications-title" className={H3}>
           Applications
-          {newCount > 0 && <span className={cn(META, "ml-2")}>{newCount} new</span>}
+          {newCount > 0 && <span className={cn(SMALL, TABULAR, "ml-2 font-normal text-ink-3")}>{newCount} new</span>}
         </h2>
         {roles.length > 1 && (
           <Select
@@ -284,15 +284,15 @@ export function ApplicationsPanel({ applications }: { applications: InboxApplica
         )}
       </div>
       {applications.length === 0 ? (
-        <p className="mt-3 text-[15px] leading-[22px] text-ink-2">
-          No applications yet. When students apply to your open roles, they&apos;ll show up here.{" "}
+        <p className={cn(SMALL, "mt-3 text-ink-2")}>
+          No applications yet.{" "}
           <Link href={FOUNDER_ROLES_PATH} className={cn(LINK, TOUCH_LINK, "font-medium")}>
             Manage roles
           </Link>
         </p>
       ) : (
         <>
-          <p className={cn(META, "mt-2")}>Contacted and Not a fit tell the applicant. Contacted also shares both emails.</p>
+          <p className={cn(SMALL, "mt-2 text-ink-2")}>Contacted and Not a fit notify the applicant; Contacted shares emails.</p>
           <ul className="mt-4 space-y-4">
             {shown.map((a) => (
               <ApplicationCard key={a.id} application={a} />

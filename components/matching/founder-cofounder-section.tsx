@@ -12,8 +12,8 @@ import { CofounderBoard } from "./cofounder-board";
 export async function FounderCofounderSection({ viewer }: { viewer: Viewer }) {
   return (
     <div className="mt-1">
-      <p className="max-w-[60ch] text-[15px] leading-[22px] text-ink-2">
-        Stanford-verified students open to cofounding, picked for what your team needs.
+      <p className="max-w-[60ch] text-sm leading-5 text-ink-2">
+        Stanford-verified students open to cofounding.
       </p>
       <div className="mt-6">
         <CofounderBoard viewer={viewer} side="founder" headingLevel={3} retryHref={`${FOUNDER_ROLES_PATH}#cofounders`} />

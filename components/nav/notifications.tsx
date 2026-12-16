@@ -29,7 +29,7 @@ export async function NotificationBell() {
     <Link
       href={NOTIFICATIONS_PATH}
       className={cn(
-        "relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-paper text-paper-board/75 transition-colors duration-120 ease-out hover:text-paper-board [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 [&_svg]:size-[18px]",
+        "relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-paper-board/80 transition-colors duration-120 ease-out hover:text-white [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 [&_svg]:size-4 [&_svg]:stroke-[1.5]",
         FOCUS_SCENE,
       )}
     >
@@ -38,7 +38,7 @@ export async function NotificationBell() {
       {unread > 0 && (
         <span
           aria-hidden="true"
-          className="absolute right-0.5 top-1 min-w-[18px] rounded-full bg-gold px-1 text-center font-mono text-[11px] font-semibold leading-[18px] text-ink"
+          className="absolute right-0 top-0.5 min-w-[18px] rounded-full bg-gold px-1 text-center font-mono text-[11px] font-semibold leading-[18px] tabular-nums text-ink"
         >
           {countLabel(unread)}
         </span>

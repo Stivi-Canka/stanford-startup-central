@@ -15,7 +15,7 @@ import { FOLDER_GRID } from "@/components/catalogue/grid";
 import { MastheadPage } from "@/components/masthead-page";
 import { Dossier, type DossierStartup } from "@/components/paper/dossier";
 import { StartupFolder } from "@/components/paper/folder";
-import { FOCUS_SCENE, H2, LINK, TOUCH_LINK } from "@/components/paper/tokens";
+import { H2, LINK, MASTHEAD_BACK_LINK, TOUCH_LINK } from "@/components/paper/tokens";
 import { CATALOGUE_PATH } from "@/lib/catalogue";
 import { JsonLd, startupJsonLd } from "@/lib/json-ld";
 import { getRelatedStartups } from "@/lib/public-data";
@@ -29,12 +29,6 @@ const RECORD_COLUMN = "mx-auto w-full max-w-[1116px]";
 
 /** Full-bleed white record on phones aligned to the 20px container edge; lifted paper sheet from 640px. */
 const ON_PAPER = "max-sm:-mx-5 max-sm:rounded-none max-sm:border-y max-sm:border-rule max-sm:shadow-none";
-
-const MASTHEAD_BACK_LINK = cn(
-  "inline-flex items-center gap-1.5 rounded-paper text-paper-board/90 underline decoration-paper-board/45 underline-offset-[3px] [text-shadow:0_1px_8px_rgb(4_6_11/0.85)] transition-colors duration-120 ease-out hover:text-paper-board hover:decoration-paper-board",
-  FOCUS_SCENE,
-  TOUCH_LINK,
-);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -55,7 +49,7 @@ export default function StartupPage({ params }: Props) {
       titleAs="p"
       context={
         <Link href={CATALOGUE_PATH} className={MASTHEAD_BACK_LINK}>
-          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+          <ArrowLeft aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.5} />
           All startups
         </Link>
       }

@@ -74,11 +74,11 @@ export function DossierUpdates({
           <div aria-hidden="true" className={cn(styles.emptyDots, "print:hidden")}>
             <DotPatch className="text-rule-strong" />
           </div>
-          <p className={styles.emptyTitle}>No updates posted yet.</p>
+          <p className={styles.emptyTitle}>No updates yet.</p>
           <p className={cn(styles.emptyNote, "print:hidden")}>
             {canFollow
-              ? `Follow ${name} to see progress updates in your feed.`
-              : "Updates you publish from your dashboard will appear here."}
+              ? `Follow ${name} to see updates in your feed.`
+              : "Published updates appear here."}
           </p>
         </div>
       ) : (
@@ -100,7 +100,7 @@ export function DossierUpdates({
                       {wasEdited(update) && <span>Edited</span>}
                     </span>
                   </div>
-                  <span className="-mr-2 flex shrink-0 items-center print:hidden">
+                  <span className="-mr-1.5 flex shrink-0 items-center gap-0.5 print:hidden">
                     {reportable && <ReportButton target="update" targetId={update.id} label={update.title} iconOnly />}
                     <CopyLinkButton path={`${path}#update-${update.id}`} title={update.title} iconLabel={update.title} />
                   </span>

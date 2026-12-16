@@ -1,7 +1,7 @@
 import { CalendarDays, MapPin, Users } from "lucide-react";
 import Link from "next/link";
-import { PaperTag } from "@/components/paper/marks";
-import { FOCUS, META } from "@/components/paper/tokens";
+import { StatusTag } from "@/components/paper/marks";
+import { FOCUS, H3, TABULAR } from "@/components/paper/tokens";
 import { applicationsOpen, eventEndMs, eventKindLabel, eventRolesLabel } from "@/lib/events";
 import type { PublicEvent } from "@/lib/events-data";
 import { cn } from "@/lib/utils";
@@ -21,35 +21,40 @@ export function eventAudience(roles: readonly string[]): string {
 }
 
 /**
- * One event on /events: its kind, the title (the card's single link, stretched
- * over the card), when and where, who it's for, capacity, and whether
- * applications are open, or "Happening now" once it has started and until
- * eventEndMs. Past events drop the tag.
+ * One event on /events (DESIGN.md §6.9b):
+ * - Kind and status in shared StatusTag (<= 13px mono)
+ * - (1) Bold Schibsted H3 event name (single stretched card link)
+ * - (2) Date & place
+ * - (3) Eligibility & capacity below a hairline rule
  */
 export function EventCard({ event, nowMs, past = false }: { event: PublicEvent; nowMs: number; past?: boolean }) {
   const open = applicationsOpen(event, nowMs);
   const happening = !past && Date.parse(event.starts_at) <= nowMs && nowMs <= eventEndMs(event);
   const audience = eventAudience(event.eligible_roles);
-  const row = "flex items-start gap-2 text-sm leading-5 text-ink-2";
+  const eligibilityLine = [audience, event.capacity ? capacityLabel(event.capacity).toLowerCase() : null]
+    .filter(Boolean)
+    .join(", ");
   const icon = "mt-0.5 size-4 shrink-0 text-ink-3";
 
   return (
     <article
       className={cn(
-        "group relative flex h-full flex-col rounded-paper border bg-paper-board p-4 transition-colors duration-120 ease-out hover:border-ink-2 sm:p-5",
-        past ? "border-rule" : "border-rule-strong",
+        "group relative flex h-full flex-col rounded-paper border p-4 transition-colors duration-120 ease-out sm:p-5",
+        past
+          ? "border-rule bg-paper-wash hover:border-rule-strong hover:bg-paper-board"
+          : "border-rule-strong bg-paper-board hover:border-ink",
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className={META}>{eventKindLabel(event.kind)}</p>
+        <StatusTag tone={past ? "muted" : "default"}>{eventKindLabel(event.kind)}</StatusTag>
         {happening ? (
-          <PaperTag tone="ok">Happening now</PaperTag>
+          <StatusTag tone="ok">Happening now</StatusTag>
         ) : (
-          !past && <PaperTag tone={open ? "ok" : "muted"}>{open ? "Applications open" : "Applications closed"}</PaperTag>
+          !past && <StatusTag tone={open ? "ok" : "muted"}>{open ? "Applications open" : "Applications closed"}</StatusTag>
         )}
       </div>
 
-      <h3 className="mt-3 text-lg font-semibold leading-6 tracking-[-0.01em] text-ink [overflow-wrap:anywhere]">
+      <h3 className={cn(H3, "mt-3 font-bold [overflow-wrap:anywhere]", past && "text-ink-2")}>
         <Link
           href={eventHref(event.id)}
           className={cn(
@@ -62,27 +67,26 @@ export function EventCard({ event, nowMs, past = false }: { event: PublicEvent; 
       </h3>
 
       <ul className="mt-3 space-y-1.5">
-        <li className={row}>
+        <li className={cn("flex items-start gap-2 text-sm leading-5", TABULAR, past ? "text-ink-2" : "font-medium text-ink")}>
           <CalendarDays aria-hidden="true" className={icon} strokeWidth={1.5} />
           <span className="min-w-0 [overflow-wrap:anywhere]">{formatEventRange(event.starts_at, event.ends_at)}</span>
         </li>
         {event.location && (
-          <li className={row}>
+          <li className="flex items-start gap-2 text-sm leading-5 text-ink-2">
             <MapPin aria-hidden="true" className={icon} strokeWidth={1.5} />
             <span className="min-w-0 [overflow-wrap:anywhere]">{event.location}</span>
           </li>
         )}
-        {(audience || event.capacity) && (
-          <li className={row}>
-            <Users aria-hidden="true" className={icon} strokeWidth={1.5} />
-            <span className="min-w-0">
-              {[audience, event.capacity ? capacityLabel(event.capacity).toLowerCase() : null]
-                .filter(Boolean)
-                .join(", ")}
-            </span>
-          </li>
-        )}
       </ul>
+
+      {eligibilityLine && (
+        <div className="mt-auto pt-4">
+          <p className={cn("flex items-start gap-2 border-t border-rule pt-3 text-sm leading-5 text-ink-3", TABULAR)}>
+            <Users aria-hidden="true" className={icon} strokeWidth={1.5} />
+            <span className="min-w-0">{eligibilityLine}</span>
+          </p>
+        </div>
+      )}
     </article>
   );
 }

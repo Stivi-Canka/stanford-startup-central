@@ -5,7 +5,7 @@ import { createRole, updateRole, type RoleField, type RoleInput } from "@/app/ac
 import { buttonClass } from "@/components/paper/button";
 import { Field, Input, Textarea } from "@/components/paper/field";
 import { Select } from "@/components/paper/select";
-import { META } from "@/components/paper/tokens";
+import { META, SMALL } from "@/components/paper/tokens";
 import {
   COMP_PERIODS,
   ROLE_AREAS,
@@ -198,7 +198,7 @@ export function RoleForm({
           <span className="text-[15px] font-semibold leading-[22px] text-ink">Pay</span>
           <span className={META}>Optional</span>
         </legend>
-        <p className={cn(META, "mb-3")}>In US dollars. Give one number or a range, and the period.</p>
+        <p className={cn(SMALL, "mb-3 text-ink-2")}>US dollars; enter one figure or a range with period.</p>
         <div className="grid gap-x-4 gap-y-6 sm:grid-cols-3">
           <Field id={id("compMin")} label="From" error={fieldErrors.compMin}>
             {(control) => (
@@ -243,7 +243,7 @@ export function RoleForm({
           <span className="text-[15px] font-semibold leading-[22px] text-ink">Equity</span>
           <span className={META}>Optional</span>
         </legend>
-        <p className={cn(META, "mb-3")}>A percentage from 0 to 100, with up to 2 decimals.</p>
+        <p className={cn(SMALL, "mb-3 text-ink-2")}>Percentage from 0 to 100, up to two decimals.</p>
         <div className="grid gap-x-4 gap-y-6 sm:grid-cols-3">
           <Field id={id("equityMin")} label="From (%)" error={fieldErrors.equityMin}>
             {(control) => (

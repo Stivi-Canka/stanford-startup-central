@@ -56,14 +56,14 @@ export function AccountMenu({
           <UserRound aria-hidden="true" strokeWidth={1.5} />
           <span className="sr-only">Account menu, signed in as {name}</span>
         </MenuTrigger>
-        <MenuContent align="end" className="w-64">
+        <MenuContent align="end" sideOffset={8} collisionPadding={12} className="w-60">
           <div className="px-2.5 pb-2 pt-1.5">
             <p className="font-mono text-xs leading-4 text-ink-3">Signed in as</p>
             <div className="mt-0.5 flex items-center gap-1.5">
-              <p className="min-w-0 truncate text-sm font-semibold text-ink">{name}</p>
+              <p className="min-w-0 truncate text-sm font-semibold leading-5 text-ink">{name}</p>
               {stanfordVerified && <VerifiedBadge compact />}
             </div>
-            {email && email !== name && <p className="mt-0.5 truncate text-[13px] text-ink-2">{email}</p>}
+            {email && email !== name && <p className="mt-0.5 truncate text-sm leading-5 text-ink-2">{email}</p>}
           </div>
 
           {roles.length > 0 && (
@@ -90,9 +90,9 @@ export function AccountMenu({
                     >
                       <span>{roleLabel(role)}</span>
                       {isPending ? (
-                        <Loader2 aria-hidden="true" className="h-3.5 w-3.5 motion-safe:animate-spin" strokeWidth={1.5} />
+                        <Loader2 aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" strokeWidth={1.5} />
                       ) : isActive ? (
-                        <Check aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        <Check aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
                       ) : null}
                     </MenuItem>
                   );
@@ -100,7 +100,7 @@ export function AccountMenu({
                 {roles.length < 3 && (
                   <MenuItem asChild className="text-ink-3 hover:text-ink">
                     <Link href="/dashboard/account#your-roles">
-                      <Plus aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      <Plus aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
                       Add a role
                     </Link>
                   </MenuItem>

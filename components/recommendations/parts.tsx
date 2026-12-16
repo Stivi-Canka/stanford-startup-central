@@ -2,7 +2,7 @@ import Link from "next/link";
 import { FOLDER_GRID } from "@/components/dashboard/investor/states";
 import { StartupFolder } from "@/components/paper/folder";
 import { StartupMark } from "@/components/paper/mark";
-import { LINK, META } from "@/components/paper/tokens";
+import { LINK, META, SMALL } from "@/components/paper/tokens";
 import type { RecommendedRole, RecommendedStartup } from "@/lib/recommendations";
 import { formatComp, formatEquity, roleAnchor, roleFacts } from "@/lib/roles";
 import { startupHref } from "@/lib/startups";
@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 // (also used on cofounder suggestions). Plain markup, safe on server and client.
 
 /** The one concise reason a person, role or startup is suggested ("Matches: Intern, Engineering"). */
-export const REASON = "font-mono text-xs font-medium leading-4 text-gold-ink";
+export const REASON = cn(SMALL, "font-medium text-gold-ink");
 
 /** A sub-heading inside a recommendations section. */
 export const SUBHEAD = "text-base font-semibold leading-6 text-ink";

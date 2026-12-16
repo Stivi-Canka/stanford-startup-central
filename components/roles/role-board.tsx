@@ -2,7 +2,7 @@ import Link from "next/link";
 import { buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
 import { Skeleton } from "@/components/paper/skeleton";
-import { LINK, META, TOUCH_LINK } from "@/components/paper/tokens";
+import { META, TABULAR } from "@/components/paper/tokens";
 import {
   ROLES_PATH,
   hasRoleFilters,
@@ -33,7 +33,8 @@ export async function RoleBoard({ searchParams }: { searchParams: Promise<RoleSe
       <div role="alert">
         <EmptyState
           art="folder"
-          message="Couldn't load roles."
+          title="Couldn't load roles"
+          message="Try again in a moment."
           action={
             // A plain link: a full reload retries the query.
             <a href={rolesHref(filters)} className={buttonClass({ variant: "secondary" })}>
@@ -51,7 +52,7 @@ export async function RoleBoard({ searchParams }: { searchParams: Promise<RoleSe
       <EmptyState
         art="folder"
         title="No matching roles"
-        message="Try a different title or clear your filters."
+        message="Try another title or clear your filters."
         action={
           <Link href={ROLES_PATH} className={buttonClass({ variant: "secondary" })}>
             Clear filters
@@ -62,7 +63,7 @@ export async function RoleBoard({ searchParams }: { searchParams: Promise<RoleSe
       <EmptyState
         art="folder"
         title="No open roles yet"
-        message="When startups from the community post roles, they show up here."
+        message="Open roles from community startups appear here."
         action={
           <Link href={CATALOGUE_PATH} className={buttonClass({ variant: "secondary" })}>
             Browse startups
@@ -77,11 +78,11 @@ export async function RoleBoard({ searchParams }: { searchParams: Promise<RoleSe
     <>
       {(filtered || capped) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 sm:mb-5">
-          <p role="status" className={cn(META, "text-[13px] leading-5")}>
+          <p role="status" className={cn(META, TABULAR)}>
             {capped ? `Showing the newest ${count(roles.length)}` : `Showing ${count(roles.length)}`}
           </p>
           {filtered && (
-            <Link href={ROLES_PATH} scroll={false} className={cn(LINK, TOUCH_LINK, "text-sm leading-5")}>
+            <Link href={ROLES_PATH} scroll={false} className={buttonClass({ variant: "quiet", size: "xs" })}>
               Clear filters
             </Link>
           )}

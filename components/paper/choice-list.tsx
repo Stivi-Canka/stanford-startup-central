@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import { useId, type Ref } from "react";
 import { cn } from "@/lib/utils";
+import { StatusTag } from "./marks";
 import { FOCUS_WITHIN, LABEL, META } from "./tokens";
 
 // Generalized N-option selectable radio card list (DESIGN.md). Extends the
@@ -132,11 +133,11 @@ export function ChoiceList<T extends string = string>({
                 />
               )}
               <span className="flex min-w-0 items-center gap-2">
-                {Icon && <Icon aria-hidden={true} className="h-5 w-5 shrink-0" strokeWidth={1.5} />}
-                <span id={labelId} className="text-[15px] font-semibold leading-[22px]">{option.title}</span>
+                {Icon && <Icon aria-hidden={true} className="h-4 w-4 shrink-0" strokeWidth={1.5} />}
+                <span id={labelId} className="text-base font-semibold leading-6">{option.title}</span>
               </span>
               {isSoon ? (
-                <span className="font-mono text-xs">Soon</span>
+                <StatusTag tone="muted">Soon</StatusTag>
               ) : (
                 <span
                   aria-hidden="true"

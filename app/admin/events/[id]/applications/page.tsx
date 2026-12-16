@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Download } from "lucide-react";
 import { Suspense } from "react";
 import { AdminPage, AdminSkeleton, AdminTabs } from "@/components/admin/admin-shell";
+import { parsePage } from "@/components/admin/admin-table";
 import {
   EventApplicationsTable,
   type AdminApplicationRow,
@@ -13,7 +14,8 @@ import {
 import { parseAnswers, parseEventSnapshot } from "@/components/admin/event-snapshot";
 import { formatEventDates } from "@/components/admin/event-time";
 import { buttonClass } from "@/components/paper/button";
-import { H2 } from "@/components/paper/tokens";
+import { EmptyState } from "@/components/paper/empty";
+import { H2, SMALL } from "@/components/paper/tokens";
 import { recordAdminView, requireAdmin } from "@/lib/admin";
 import { eventKindLabel, isEventApplicationStatus, parseQuestions, type EventApplicationStatus } from "@/lib/events";
 import { isUuid } from "@/lib/startups";
@@ -24,7 +26,7 @@ export const metadata: Metadata = { title: "Admin", robots: { index: false, foll
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ status?: string | string[] }>;
+  searchParams: Promise<{ status?: string | string[]; page?: string | string[] }>;
 };
 
 // /admin/events/<id>/applications: every application to an event, read
@@ -48,6 +50,7 @@ async function Content({ params, searchParams }: Props) {
   const eventId = id.toLowerCase();
   const rawStatus = Array.isArray(query.status) ? query.status[0] : query.status;
   const status: EventApplicationStatus | null = isEventApplicationStatus(rawStatus) ? rawStatus : null;
+  const page = parsePage(query.page);
   await recordAdminView("view event applications", "events", eventId);
 
   const supabase = await createClient();
@@ -110,8 +113,8 @@ async function Content({ params, searchParams }: Props) {
       </Link>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h2 className={cn(H2, "[overflow-wrap:anywhere]")}>Applications to {event.title}</h2>
-          <p className="mt-1 flex flex-wrap gap-x-4 text-sm leading-5 text-ink-2">
+          <h2 className={cn(H2, "[overflow-wrap:anywhere]")}>{event.title}</h2>
+          <p className={cn(SMALL, "mt-1 flex flex-wrap gap-x-4 text-ink-2")}>
             <span className="font-semibold text-ink">{eventKindLabel(event.kind)}</span>
             <span>{formatEventDates(event.starts_at, event.ends_at)}</span>
           </p>
@@ -128,14 +131,12 @@ async function Content({ params, searchParams }: Props) {
       </div>
 
       {reviewsError && !error && (
-        <p role="alert" className="mb-4 text-[15px] leading-[22px] text-danger">
-          Couldn&apos;t load the reviews. Refresh the page before scoring, so you see every score and note.
+        <p role="alert" className={cn(SMALL, "mb-4 text-danger")}>
+          Reviews failed to load. Reload before scoring.
         </p>
       )}
       {error ? (
-        <p role="alert" className="text-[15px] leading-[22px] text-danger">
-          Couldn&apos;t load the applications. Refresh the page to try again.
-        </p>
+        <EmptyState art="none" title="Applications unavailable" message="Reload the page to try again." />
       ) : (
         <EventApplicationsTable
           eventId={event.id}
@@ -145,6 +146,7 @@ async function Content({ params, searchParams }: Props) {
           ownReviews={ownReviews}
           otherReviews={otherReviews}
           status={status}
+          page={page}
         />
       )}
     </>

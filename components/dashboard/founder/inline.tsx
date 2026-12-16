@@ -16,8 +16,8 @@ export const INLINE =
 
 /** Record values: UI 15/22. */
 export const INLINE_VALUE = cn("text-base sm:text-[15px] leading-[22px]", INLINE);
-/** Numbers in the record: mono 13. */
-export const INLINE_NUMBER = cn("font-mono text-base sm:text-[13px] leading-[22px] tabular-nums", INLINE);
+/** Numbers in the record: tabular Schibsted Grotesk. */
+export const INLINE_NUMBER = cn("font-sans text-base sm:text-[15px] leading-[22px] tabular-nums", INLINE);
 
 /**
  * A one-line value that wraps like the text it becomes (the name, the

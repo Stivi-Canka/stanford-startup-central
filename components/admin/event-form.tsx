@@ -300,7 +300,7 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
         </Field>
       </Section>
 
-      <Section title="Applications" hint="Who can apply, and until when. Applicants send their profile or their startup's dossier.">
+      <Section title="Applications" hint="Choose eligible roles and application window.">
         <div id={id("eligibleRoles")} tabIndex={-1} className="outline-none">
           <ChipGroup
             legend="Who can apply"
@@ -322,13 +322,13 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
             checked={values.applicationsOpen}
             onCheckedChange={(checked) => patch({ applicationsOpen: checked })}
           />
-          <p className={cn(META, "mt-2")}>People can apply only while the event is published and applications are open.</p>
+          <p className={cn(META, "mt-2")}>Requires the event to be published.</p>
         </div>
         <Field
           id={id("applicationsCloseAt")}
           label="Applications close at"
           tag="Optional"
-          hint="Pacific time. Leave empty to close them by hand."
+          hint="Pacific time; leave blank to close manually."
           error={fieldErrors.applicationsCloseAt}
           className="sm:max-w-xs"
         >
@@ -346,7 +346,7 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
 
       <Section
         title="Questions"
-        hint={`Up to ${EVENT_QUESTIONS_MAX} questions for applicants, answered in plain text (up to 2,000 characters each).`}
+        hint={`Up to ${EVENT_QUESTIONS_MAX} plain-text applicant questions.`}
       >
         {values.questions.length > 0 ? (
           <ol className="space-y-4">
@@ -429,10 +429,10 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
             ))}
           </ol>
         ) : (
-          <p className="text-[15px] leading-[22px] text-ink-2">No questions yet. Applicants will send only their profile.</p>
+          <p className="text-sm leading-5 text-ink-2">No custom questions added yet.</p>
         )}
         {editing && values.questions.some((q) => q.id) && (
-          <p className={META}>Editing a question keeps the answers already sent to it.</p>
+          <p className={META}>Editing keeps existing applicant answers.</p>
         )}
         <div className="flex flex-wrap items-center gap-3">
           <Button id={id("add-question")} variant="secondary" size="sm" onClick={addQuestion} disabled={atLimit}>

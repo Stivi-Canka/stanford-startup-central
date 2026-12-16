@@ -56,10 +56,11 @@ async function Opportunities() {
     return (
       <section aria-labelledby="opportunities-mode-title" className="max-w-[560px]">
         <h2 id="opportunities-mode-title" className={H3}>
-          You&apos;re in {viewer.role ? roleLabel(viewer.role) : "another"} mode.
+          Switch to student mode
         </h2>
-        <p className="mb-5 mt-1 text-[15px] leading-[22px] text-ink-2">
-          Switch to student to see your applications and recommendations.
+        <p className="mb-5 mt-1 text-sm leading-5 text-ink-2">
+          {viewer.role ? `Currently in ${roleLabel(viewer.role)} mode; switch` : "Switch"} to student to view applications
+          and recommendations.
         </p>
         <SwitchToStudent />
       </section>

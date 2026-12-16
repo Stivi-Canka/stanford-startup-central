@@ -1,18 +1,12 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { buttonClass } from "@/components/paper/button";
-import { CONTAINER } from "@/components/paper/tokens";
+import { CONTAINER, DISPLAY, H2, TABULAR } from "@/components/paper/tokens";
 import { STANFORD_COMPANIES, type StanfordCompany } from "@/data/stanford-companies";
 import { cn } from "@/lib/utils";
-import { BlinkWhenVisible } from "./blink-cursor";
 import { GRADIENT_STOP_CONTRAST, plaqueColor } from "./brand-color";
-import { DotFigure } from "./dot-figure";
 import styles from "./landing.module.css";
 import { ABOUT_HEADING_ID, ABOUT_SECTION_ID } from "./scroll-to-about";
-
-/** Section heading step shared with the Paper Founders' Club section. */
-export const LANDING_H2 =
-  "text-[30px] font-bold leading-[34px] tracking-[-0.02em] sm:text-[38px] sm:leading-[42px] lg:text-[44px] lg:leading-[48px]";
 
 const COMPANIES = STANFORD_COMPANIES;
 
@@ -54,10 +48,7 @@ function BrandName({ company }: { company: StanfordCompany }) {
       .join(", ")})`;
   }
   return (
-    <h3
-      style={vars as CSSProperties}
-      className={cn(styles.name, variantClass)}
-    >
+    <h3 style={vars as CSSProperties} className={cn(styles.name, variantClass)}>
       <span className={styles.nameLit}>{lit}</span>
       {/* Unlit etched copy for opacity crossfade on reveal. Hidden from assistive tech. */}
       <span aria-hidden="true" className={styles.nameDim}>
@@ -72,12 +63,9 @@ function BrandName({ company }: { company: StanfordCompany }) {
 }
 
 /**
- * The plaque story (DESIGN.md §6.17): a full-measure editorial opening and
- * the wall of twenty plaques, oldest first, closing on a full-width blank
- * "20__" plaque that leads into the catalogue. Each plaque reveals once as
- * its row enters (LandingReveal): year dots assemble on a short-lived
- * DPR-scaled canvas before handing off to the static SVG, then the company
- * name ignites with a GPU-composited ember glow.
+ * The plaque story (DESIGN.md §6.17): editorial opening and the wall of twenty
+ * plaques, oldest first, closing on a full-width blank "20__" plaque that leads
+ * into the catalogue.
  */
 export function PlaqueStory() {
   return (
@@ -90,16 +78,11 @@ export function PlaqueStory() {
 
       <div className={cn(CONTAINER, "relative")}>
         <div className="max-w-[1040px]">
-          <h2
-            id={ABOUT_HEADING_ID}
-            tabIndex={-1}
-            className={cn(styles.storyHeading, "outline-none", styles.ink)}
-          >
-            Started at Stanford.
+          <h2 id={ABOUT_HEADING_ID} tabIndex={-1} className={cn(DISPLAY, "outline-none", styles.ink)}>
+            Started at Stanford
           </h2>
-          <p className={cn("mt-5 max-w-[54ch] text-base leading-[26px] text-pretty sm:mt-6 sm:text-lg sm:leading-7 lg:text-xl lg:leading-8", styles.copy)}>
-            Like the bronze class plaques laid in front of Memorial Church since 1896, these twenty mark companies
-            started by Stanford students, alumni and faculty.
+          <p className={cn("mt-4 max-w-[54ch] text-base leading-[26px] text-pretty sm:mt-5 sm:text-lg sm:leading-7", styles.copy)}>
+            Twenty companies founded by Stanford students, alumni and faculty.
           </p>
         </div>
 
@@ -112,13 +95,8 @@ export function PlaqueStory() {
             <li key={company.name} data-reveal="" className={styles.slot}>
               <article data-plaque="" className={styles.plaque}>
                 {pins}
-                <div className="flex items-center gap-2.5">
-                  <p className="shrink-0">
-                    <span className="sr-only">{company.year}</span>
-                    <span className={styles.yearWrap} data-plaque-year={String(company.year)}>
-                      <DotFigure text={String(company.year)} className={styles.year} />
-                    </span>
-                  </p>
+                <div className="flex items-baseline gap-2.5">
+                  <p className={cn(styles.year, TABULAR)}>{company.year}</p>
                   {company.foundedAs && <p className={styles.foundedAs}>as {company.foundedAs}</p>}
                 </div>
                 <BrandName company={company} />
@@ -131,14 +109,14 @@ export function PlaqueStory() {
           <li data-reveal="" className={cn(styles.slot, "col-span-full")}>
             <div className={cn(styles.plaque, styles.plaqueOpen)}>
               {pins}
-              <p className="shrink-0">
+              <p className={cn("shrink-0 font-sans text-[44px] font-bold leading-none tracking-[-0.03em] sm:text-[60px]", TABULAR, styles.ink)}>
                 <span className="sr-only">The next plaque, not yet set.</span>
-                <BlinkWhenVisible>
-                  <DotFigure text="20__" grid cursor animate className={styles.blankFigure} />
-                </BlinkWhenVisible>
+                <span aria-hidden="true">
+                  20<span className={styles.blankUnderline}>__</span>
+                </span>
               </p>
               <div className={styles.blankCopy}>
-                <p className={cn("text-[24px] font-bold leading-[30px] tracking-[-0.015em] sm:text-[28px] sm:leading-[34px]", styles.ink)}>
+                <p className={cn(H2, styles.ink)}>
                   The next one might already be in the catalogue.
                 </p>
                 <Link href="/startups" className={buttonClass({ scene: true, className: "mt-5 w-full sm:w-auto" })}>

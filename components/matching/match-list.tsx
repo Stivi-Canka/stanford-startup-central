@@ -26,17 +26,17 @@ export function MatchList({ matches, headingLevel = 3 }: { matches: MatchCard[];
               {m.headline && <p className="mt-1 text-[15px] leading-[22px] text-ink-2 [overflow-wrap:anywhere]">{m.headline}</p>}
               <p className="mt-3 flex flex-wrap items-center gap-1.5 rounded-paper bg-paper-wash p-3 text-sm leading-5">
                 <Check aria-hidden="true" className="size-4 text-ok" strokeWidth={1.5} />
-                <strong className="font-semibold">You both said yes.</strong>
+                <strong className="font-semibold">Mutual match.</strong>
                 {m.email ? (
                   <>
-                    Write to them at
+                    Contact
                     <a href={`mailto:${m.email}`} className={cn(LINK, "inline-flex items-center gap-1 [overflow-wrap:anywhere]")}>
-                      <Mail aria-hidden="true" className="size-3.5 shrink-0" strokeWidth={1.5} />
+                      <Mail aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.5} />
                       {m.email}
                     </a>
                   </>
                 ) : (
-                  "They can see your email too."
+                  "Both emails are now visible."
                 )}
               </p>
               {m.matchedAt && (

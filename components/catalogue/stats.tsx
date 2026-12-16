@@ -1,7 +1,8 @@
+import { MASTHEAD_CONTEXT, SMALL, TABULAR } from "@/components/paper/tokens";
 import { getCatalogueStats } from "@/lib/public-data";
 import { cn } from "@/lib/utils";
 
-// The catalogue's masthead context line (mono 12–13/20): specific and useful,
+// The catalogue's masthead context line (Schibsted MASTHEAD_CONTEXT, never mono):
 // at most two facts, where every number says what it counts. Read as anon
 // through the shared cache (lib/public-data.ts), so it counts only what
 // everyone can see.
@@ -25,17 +26,18 @@ function Line({
   return (
     <span
       className={cn(
-        "inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs leading-5 sm:text-[13px]",
-        tone === "paper" ? "text-ink-3" : "text-paper-board/90 [text-shadow:0_1px_8px_rgb(4_6_11/0.85)]",
+        "inline-flex flex-wrap items-center gap-x-2 gap-y-1",
+        TABULAR,
+        tone === "paper" ? cn(SMALL, "text-ink-2") : MASTHEAD_CONTEXT,
       )}
     >
-      <span className="tabular-nums">{primary}</span>
+      <span>{primary}</span>
       {secondary && (
         <>
           <span aria-hidden="true" className={tone === "paper" ? "text-ink-3/70" : "text-paper-board/60"}>
             ·
           </span>
-          <span className="inline-flex items-center gap-1.5 tabular-nums">
+          <span className="inline-flex items-center gap-1.5">
             {secondary.goldDot && (
               <span aria-hidden="true" className="h-[7px] w-[7px] shrink-0 rounded-full bg-gold" />
             )}
@@ -57,7 +59,7 @@ export async function CatalogueStats({ tone = "sky" }: { tone?: "sky" | "paper" 
 
   const secondary: SecondaryFact | null =
     stats.raising > 0
-      ? { label: `${stats.raising.toLocaleString("en-US")} raising a round now`, goldDot: true }
+      ? { label: `${stats.raising.toLocaleString("en-US")} raising now`, goldDot: true }
       : stats.updates > 0
         ? { label: `${count(stats.updates, "update", "updates")} this month` }
         : null;

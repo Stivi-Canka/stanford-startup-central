@@ -8,7 +8,7 @@ import { Button } from "@/components/paper/button";
 import { FileUpload, type UploadedFileInfo } from "@/components/paper/file-upload";
 import { RelativeTime } from "@/components/paper/relative-time";
 import { useToast } from "@/components/paper/toast";
-import { H2, META } from "@/components/paper/tokens";
+import { H2, META, SMALL } from "@/components/paper/tokens";
 import { RESUME_ACCEPT, RESUME_MAX_BYTES, RESUME_MIME } from "@/lib/resumes";
 import { removeResumeFile, uploadResumeFile } from "@/lib/resume-upload";
 
@@ -167,8 +167,8 @@ export function ResumeControl({
           <h2 id="resume-heading" className={H2}>
             Resume
           </h2>
-          <p className={`${META} mt-1.5`}>
-            Private to your account. Only you can view or download your resume.
+          <p className={`${SMALL} mt-1.5 text-ink-2`}>
+            Private unless attached to an application.
           </p>
         </div>
         {resumeName && uploadedAt && <RelativeTime date={uploadedAt} prefix="Uploaded" className={META} />}
@@ -229,7 +229,7 @@ export function ResumeControl({
           }}
         >
           <p className="mr-auto text-sm leading-5 text-ink">
-            Remove your resume? You can upload a new PDF anytime.
+            Remove your uploaded resume?
           </p>
           <span className="flex gap-2">
             <Button variant="quiet" size="xs" onClick={() => setConfirming(false)}>

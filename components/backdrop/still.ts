@@ -12,7 +12,7 @@
 import { cappedDpr } from "@/components/skyline/still";
 import { palmBox, type PlacedPalm, type SkylinePose, type Vec4 } from "./layout";
 import {
-  G_DARK, G_LOW, G_MID, G_RIM, G_SUN, G_TOP, GAIN, GLOW, GROUND_DARK, N_LOW, N_TOP, PALM, PALM_RIM, paperAt,
+  G_DARK, G_LOW, G_MID, G_RIM, G_SUN, G_TOP, GAIN, GLOW, GROUND_DARK, mastheadCalmEnd, N_LOW, N_TOP, PALM, PALM_RIM, paperAt,
   SIL_G_ARCH, SIL_G_BASE, SIL_G_RIM, SIL_N_ARCH, SIL_N_BASE, SIL_N_BELFRY, SIL_N_RIM, STAR,
   type Mute, type V3,
 } from "./palette";
@@ -416,15 +416,25 @@ export function renderStillPixels(out: Uint8ClampedArray, W: number, H: number, 
   const sky: V3 = [0, 0, 0];
   const sum: V3 = [0, 0, 0];
   const S7 = f32(7.7), S3 = f32(3.1);
+  const calmEnd = mastheadCalmEnd(F.w);
+  const hor = Math.max(F.horizon, 1);
 
   for (let row = 0; row < maxRow; row++) {
     const y0 = row * cell, y1 = y0 + cell;
+    const ny = clamp((y0 + 0.5 * cell) / hor, 0, 1);
+    const lowBand = F.mastheadCalm > 0.001 ? smoothstep(0.24, 0.74, ny) : 0;
     for (let c = 0; c < cols; c++) {
       const x0 = c * cell, x1 = x0 + cell;
+      let textDim = 0;
+      if (lowBand > 0) {
+        const nx = (x0 + 0.5 * cell) / Math.max(F.w, 1);
+        const leftZone = 1 - smoothstep(calmEnd - 0.3, calmEnd, nx);
+        textDim = F.mastheadCalm * leftZone * lowBand;
+      }
       star[0] = star[1] = star[2] = 0;
       if (day < 1 && hash12(c, row) > 0.9945) {
         const s2 = hash12(f32(c + S7), f32(row + S7)), s3 = hash12(f32(c + S3), f32(row + S3));
-        const k = (0.3 + 0.6 * s2) * (0.75 + 0.25 * Math.sin(s3 * TAU));
+        const k = (0.3 + 0.6 * s2) * (0.75 + 0.25 * Math.sin(s3 * TAU)) * (1 - textDim * 0.85);
         star[0] = STAR[0] * k;
         star[1] = STAR[1] * k;
         star[2] = STAR[2] * k;
@@ -476,13 +486,16 @@ export function renderStillPixels(out: Uint8ClampedArray, W: number, H: number, 
       g = lum + (g - lum) * mute.sat;
       b = lum + (b - lum) * mute.sat;
       const tone = (lum + mute.lift) / (1 + mute.knee * lum);
-      const radius = 0.5 * Math.sqrt(clamp(tone * GAIN, 0, 1));
+      const radius = 0.5 * Math.sqrt(clamp(tone * GAIN, 0, 1)) * (1 - 0.15 * textDim);
       if (radius < 0.07) continue;
       const stamp = stampFor(cellPx, Math.round(radius * RADIUS_STEPS));
       if (stamp.i1 <= stamp.i0) continue;
       const m = Math.max(r, g, b, 0.0001);
       const k = (mix(mute.inkLo, mute.inkHi, Math.sqrt(m)) / m) * 255;
-      const ir = r * k, ig = g * k, ib = b * k;
+      const keep = 1 - 0.45 * textDim;
+      const ir = bg[0] + (r * k - bg[0]) * keep;
+      const ig = bg[1] + (g * k - bg[1]) * keep;
+      const ib = bg[2] + (b * k - bg[2]) * keep;
       const px0 = c * cellPx, py0 = row * cellPx;
       const jEnd = Math.min(stamp.j1, H - py0), iEnd = Math.min(stamp.i1, W - px0);
       for (let j = stamp.j0; j < jEnd; j++) {

@@ -61,8 +61,8 @@ async function FeedBody({ viewerId, before, here }: { viewerId: string; before: 
   if (followed.data.length === 0) {
     return (
       <EmptyState
-        title="Your feed is empty"
-        message="Updates from the startups you follow show up here, newest first."
+        title="Feed is empty"
+        message="Updates from followed startups appear here."
         action={{ href: "/startups", label: "Browse startups" }}
       />
     );
@@ -78,7 +78,7 @@ async function FeedBody({ viewerId, before, here }: { viewerId: string; before: 
     ) : (
       <EmptyState
         title="No updates yet"
-        message="The startups you follow haven't posted an update yet."
+        message="Followed startups have not posted updates yet."
         action={{ href: "/startups", label: "Browse startups" }}
       />
     );

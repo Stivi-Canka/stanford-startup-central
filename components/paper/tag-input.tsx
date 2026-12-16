@@ -3,6 +3,8 @@
 import { Plus, X } from "lucide-react";
 import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
+import { Button } from "./button";
+import { INPUT } from "./field";
 import { EASE, FOCUS, LABEL, META } from "./tokens";
 
 // Accessible short-tag editor on paper (DESIGN.md §6.3): e.g. up to 10 student
@@ -62,11 +64,11 @@ export function TagInput({
       const code = ch.codePointAt(0) ?? 0;
       return code < 0x20 || (code >= 0x7f && code <= 0x9f);
     })) {
-      setLocalError("Remove hidden control characters from the tag.");
+      setLocalError("Remove control characters from this tag.");
       return;
     }
     if ([...cleaned].length > maxTagLength) {
-      setLocalError(`Keep each tag to ${maxTagLength} characters or fewer.`);
+      setLocalError(`Keep tags under ${maxTagLength} characters.`);
       return;
     }
     if (value.some((t) => t.toLowerCase() === cleaned.toLowerCase())) {
@@ -75,7 +77,7 @@ export function TagInput({
       return;
     }
     if (value.length >= maxTags) {
-      setLocalError(`Add up to ${maxTags} tags.`);
+      setLocalError(`Maximum of ${maxTags} tags.`);
       return;
     }
     const next = [...value, cleaned];
@@ -127,7 +129,7 @@ export function TagInput({
                   FOCUS,
                 )}
               >
-                <X aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <X aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </li>
           ))}
@@ -156,11 +158,11 @@ export function TagInput({
                 const cleaned = part.replace(/\s+/g, " ").trim();
                 if (!cleaned) continue;
                 if ([...cleaned].length > maxTagLength) {
-                  setLocalError(`Keep each tag to ${maxTagLength} characters or fewer.`);
+                  setLocalError(`Keep tags under ${maxTagLength} characters.`);
                   continue;
                 }
                 if (running.length >= maxTags) {
-                  setLocalError(`Add up to ${maxTags} tags.`);
+                  setLocalError(`Maximum of ${maxTags} tags.`);
                   break;
                 }
                 if (!running.some((t) => t.toLowerCase() === cleaned.toLowerCase())) {
@@ -184,27 +186,16 @@ export function TagInput({
           onBlur={() => {
             if (draft.trim()) addRaw(draft);
           }}
-          className={cn(
-            "h-10 min-w-0 flex-1 rounded-control border bg-paper-sheet px-3 text-base text-ink placeholder:text-ink-3 sm:text-[15px] [@media(pointer:coarse)]:h-11",
-            activeError ? "border-danger" : "border-field hover:border-ink-2 focus:border-ink",
-            disabled || atLimit ? "border-dashed border-rule-strong bg-paper-wash text-ink-3" : "",
-            EASE,
-            FOCUS,
-          )}
+          className={cn(INPUT, "min-w-0 flex-1")}
         />
-        <button
-          type="button"
+        <Button
+          variant="secondary"
           disabled={disabled || atLimit || !draft.trim()}
           onClick={() => addRaw(draft)}
-          className={cn(
-            "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-control border border-field bg-paper-sheet px-3 text-sm font-semibold text-ink hover:bg-paper-wash disabled:border-dashed disabled:border-rule-strong disabled:bg-transparent disabled:text-ink-3 [@media(pointer:coarse)]:h-11",
-            EASE,
-            FOCUS,
-          )}
         >
-          <Plus aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
+          <Plus aria-hidden="true" strokeWidth={1.5} />
           Add
-        </button>
+        </Button>
       </div>
 
       {hint && (

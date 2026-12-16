@@ -71,6 +71,14 @@ export function SiteNav({ home = false }: { home?: boolean }) {
   return (
     <ViewTransition name="site-header" share="auto" default="none">
       <header data-site-nav="" className={cn("z-30 print:hidden", home ? "absolute inset-x-0 top-0" : "relative")}>
+        {/* A light veil keeps the links readable over bright stars on masthead
+            and card pages; the homepage scene stays untouched. */}
+        {!home && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-20 bg-gradient-to-b from-[rgb(4_6_12/0.5)] via-[rgb(4_6_12/0.22)] to-transparent"
+          />
+        )}
         <SkipLink />
         <nav aria-label="Main" className={HEADER_ROW}>
           <SiteName variant="scene" />

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, ViewTransition } from "react";
 import { SignMark } from "@/components/about/sign-mark";
 import { buttonClass } from "@/components/paper/button";
-import { CONTAINER, FOCUS_SCENE } from "@/components/paper/tokens";
+import { CONTAINER, FOCUS_SCENE, HERO_WORDMARK, SMALL } from "@/components/paper/tokens";
 import { aboutSignRect, cellCssFor, type SignAvoid, type SignRect } from "@/components/skyline/renderer";
 import type { SceneMode } from "@/components/skyline/scene-mode";
 import { Skyline } from "@/components/skyline/skyline";
@@ -108,7 +108,7 @@ export function Hero({
               {
                 "--copy-top": box ? `${Math.round(box.h - box.avoid.height)}px` : "60%",
                 background:
-                  "linear-gradient(to bottom, rgb(var(--hero-ground-rgb) / 0) calc(var(--copy-top) - 180px), rgb(var(--hero-ground-rgb) / 0.62) var(--copy-top), rgb(var(--hero-ground-rgb) / 0.88) calc(var(--copy-top) + 140px), rgb(var(--hero-ground-rgb) / 1) 100%)",
+                  "linear-gradient(to bottom, rgb(var(--hero-ground-rgb) / 0) calc(var(--copy-top) - 180px), rgb(var(--hero-ground-rgb) / 0.72) var(--copy-top), rgb(var(--hero-ground-rgb) / 0.92) calc(var(--copy-top) + 140px), rgb(var(--hero-ground-rgb) / 1) 100%)",
               } as React.CSSProperties
             }
             className="pointer-events-none absolute inset-0"
@@ -132,11 +132,11 @@ export function Hero({
                 "home-copy mt-auto flex flex-col gap-6 pb-6 sm:pb-10 lg:flex-row lg:items-end lg:justify-between lg:gap-10 lg:pb-14",
               )}
             >
-              <div ref={textRef} className="w-fit max-w-full">
-                <h1 className="font-dots text-[40px] font-bold leading-[0.95] text-paper-board [font-variation-settings:'ROND'_100] sm:text-[56px] lg:text-[64px]">
+              <div ref={textRef} className="w-fit max-w-full [text-shadow:0_1px_12px_rgb(4_6_11/0.75)] [&_a]:[text-shadow:none]">
+                <h1 className={HERO_WORDMARK}>
                   {SITE_NAME}
                 </h1>
-                <p className="mt-3 max-w-xl text-lg leading-7 text-paper-board/85 [text-wrap:pretty] sm:mt-4">{SITE_TAGLINE}</p>
+                <p className="mt-3 max-w-xl text-lg leading-7 text-paper-board/90 [text-wrap:pretty] sm:mt-4">{SITE_TAGLINE}</p>
                 <div className="mt-5 flex flex-wrap items-center gap-2 max-[359px]:[&>a]:w-full min-[360px]:max-sm:[&>a]:flex-1 min-[360px]:max-sm:[&>a]:px-2 sm:mt-6 sm:gap-3">
                   <Link href="/startups" className={buttonClass({ scene: true })}>
                     Browse startups
@@ -144,7 +144,7 @@ export function Hero({
                   {addStartup}
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-3 sm:mt-4 sm:justify-start">
-                  <p className="min-w-0 font-mono text-xs leading-4 text-paper-board/75 [text-wrap:balance]">{STUDENT_LED}</p>
+                  <p className={cn(SMALL, "min-w-0 text-paper-board/85 [text-wrap:balance]")}>{STUDENT_LED}</p>
                   {/* Where the framing has no sign. Hidden (but in place) until the hero is measured. */}
                   {sign === undefined || sign === null ? (
                     <button

@@ -8,9 +8,10 @@ import { capacityLabel, eventAudience } from "@/components/events/event-card";
 import { eventHref, EVENTS_PATH, formatEventMoment, formatEventRange } from "@/components/events/format";
 import { MastheadPage } from "@/components/masthead-page";
 import { buttonClass } from "@/components/paper/button";
+import { StatusTag } from "@/components/paper/marks";
 import { Notice } from "@/components/paper/notice";
 import { Skeleton, SkeletonText } from "@/components/paper/skeleton";
-import { FOCUS_SCENE, H1, H2, LABEL, META, TOUCH_LINK } from "@/components/paper/tokens";
+import { H1, H2, LABEL, MASTHEAD_BACK_LINK, TABULAR } from "@/components/paper/tokens";
 import { eventKindLabel } from "@/lib/events";
 import { getPublishedEvent, type PublicEvent } from "@/lib/events-data";
 import { GRID_12 } from "@/lib/layout";
@@ -18,12 +19,6 @@ import { SITE_NAME } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 type Props = { params: Promise<{ id: string }> };
-
-const MASTHEAD_BACK_LINK = cn(
-  "inline-flex items-center gap-1.5 rounded-paper text-paper-board/90 underline decoration-paper-board/45 underline-offset-[3px] [text-shadow:0_1px_8px_rgb(4_6_11/0.85)] transition-colors duration-120 ease-out hover:text-paper-board hover:decoration-paper-board",
-  FOCUS_SCENE,
-  TOUCH_LINK,
-);
 
 /** A one-line summary for search results and link previews. */
 function summary(e: PublicEvent): string {
@@ -59,7 +54,7 @@ export default function EventPage({ params }: Props) {
       titleAs="p"
       context={
         <Link href={EVENTS_PATH} className={MASTHEAD_BACK_LINK}>
-          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+          <ArrowLeft aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.5} />
           All events
         </Link>
       }
@@ -103,7 +98,7 @@ async function EventDetail({ id }: { id: string }) {
           </>
         }
       >
-        Check your connection, then try again.
+        Try again in a moment.
       </Notice>
     );
   }
@@ -112,8 +107,8 @@ async function EventDetail({ id }: { id: string }) {
   return (
     <article aria-labelledby="event-title" className={GRID_12}>
       <header className="col-span-full lg:col-span-8">
-        <p className={META}>{eventKindLabel(e.kind)}</p>
-        <h1 id="event-title" className={cn(H1, "mt-2 [overflow-wrap:anywhere] [text-wrap:balance]")}>
+        <StatusTag>{eventKindLabel(e.kind)}</StatusTag>
+        <h1 id="event-title" className={cn(H1, "mt-3 [overflow-wrap:anywhere] [text-wrap:balance]")}>
           {e.title}
         </h1>
       </header>
@@ -123,12 +118,20 @@ async function EventDetail({ id }: { id: string }) {
         className="col-span-full rounded-paper border border-rule-strong bg-paper-board p-4 sm:p-5 lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-1 lg:self-start"
       >
         <dl className="divide-y divide-rule">
-          <Fact label="When">{formatEventRange(e.starts_at, e.ends_at)}</Fact>
+          <Fact label="When">
+            <span className={TABULAR}>{formatEventRange(e.starts_at, e.ends_at)}</span>
+          </Fact>
           {e.location && <Fact label="Where">{e.location}</Fact>}
-          <Fact label="Who it's for">{eventAudience(e.eligible_roles)}</Fact>
-          {e.capacity && <Fact label="Capacity">{capacityLabel(e.capacity)}</Fact>}
+          <Fact label="Eligibility">{eventAudience(e.eligible_roles)}</Fact>
+          {e.capacity && (
+            <Fact label="Capacity">
+              <span className={TABULAR}>{capacityLabel(e.capacity)}</span>
+            </Fact>
+          )}
           {e.applications_close_at && (
-            <Fact label="Applications close">{formatEventMoment(e.applications_close_at)}</Fact>
+            <Fact label="Applications close">
+              <span className={TABULAR}>{formatEventMoment(e.applications_close_at)}</span>
+            </Fact>
           )}
         </dl>
       </aside>

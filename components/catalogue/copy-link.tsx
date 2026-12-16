@@ -92,12 +92,15 @@ export function CopyLinkButton({
       <button
         type="button"
         onClick={copy}
-        title={iconLabel ? label : undefined}
-        className={buttonClass({
-          variant: "quiet",
-          size: iconLabel ? "icon" : "sm",
-          className: iconLabel ? "[&_svg]:size-[18px]" : "min-w-[8.25rem] justify-start",
-        })}
+        title={iconLabel ? action : undefined}
+        aria-label={iconLabel ? label : undefined}
+        className={cn(
+          buttonClass({
+            variant: "quiet",
+            size: iconLabel ? "icon-sm" : "sm",
+            className: iconLabel ? "group relative" : "min-w-[8.25rem] justify-start",
+          }),
+        )}
       >
         {state === "copied" ? (
           <Check aria-hidden="true" className="text-ok" strokeWidth={1.5} />
@@ -106,7 +109,16 @@ export function CopyLinkButton({
         ) : (
           <Link2 aria-hidden="true" strokeWidth={1.5} />
         )}
-        {iconLabel ? <span className="sr-only">{label}</span> : action}
+        {iconLabel ? (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-full right-0 z-20 mb-1.5 whitespace-nowrap rounded-paper border border-rule-strong bg-paper-sheet px-2 py-0.5 font-mono text-xs font-medium leading-4 text-ink opacity-0 shadow-menu transition-opacity duration-120 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+          >
+            {action}
+          </span>
+        ) : (
+          action
+        )}
       </button>
       {state === "manual" && (
         <span className="flex max-w-full flex-col gap-1.5">
@@ -119,7 +131,7 @@ export function CopyLinkButton({
             readOnly
             value={url}
             onFocus={(e) => e.currentTarget.select()}
-            className={cn(INPUT, "w-72 max-w-full font-mono text-xs")}
+            className={cn(INPUT, "w-72 max-w-full font-mono text-xs sm:text-xs")}
           />
         </span>
       )}

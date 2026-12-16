@@ -9,7 +9,7 @@ import { ChoiceList } from "@/components/paper/choice-list";
 import { PaperDialog } from "@/components/paper/dialog";
 import { Field, Textarea } from "@/components/paper/field";
 import { useToast } from "@/components/paper/toast";
-import { FOCUS, H3, META } from "@/components/paper/tokens";
+import { FOCUS, H3, META, SMALL } from "@/components/paper/tokens";
 import { INTEREST_OPTIONS, INTRO_NOTE_MAX, introStatusLabel, type IntroInterest, type IntroKind } from "@/lib/intros";
 import { cn } from "@/lib/utils";
 
@@ -90,10 +90,8 @@ export function IntroButton({ startupId, startupName, kind, existing, hasResume 
               <h2 id={titleId} className={H3}>
                 {student ? `Interested in ${startupName}?` : `Request an intro to ${startupName}`}
               </h2>
-              <p className="mt-1 text-[15px] leading-[22px] text-ink-2">
-                {student
-                  ? "The team sees your student profile summary. Your email is shared only if they accept."
-                  : "The team sees your investor profile. Your email is shared only if they accept."}
+              <p className={cn(SMALL, "mt-1 text-ink-2")}>
+                Shares your profile summary; your email is revealed only if accepted.
               </p>
             </div>
 
@@ -132,7 +130,7 @@ export function IntroButton({ startupId, startupName, kind, existing, hasResume 
                 />
                 <span>
                   My resume
-                  {!hasResume && <span className={cn(META, "block")}>Upload one in your profile to share it.</span>}
+                  {!hasResume && <span className={cn(SMALL, "block text-ink-3")}>Upload a resume in your profile first.</span>}
                 </span>
               </label>
               <label className={cn("flex items-start gap-3 text-[15px] leading-[22px]", !hasLinkedin && "text-ink-3")}>
@@ -145,7 +143,7 @@ export function IntroButton({ startupId, startupName, kind, existing, hasResume 
                 />
                 <span>
                   My LinkedIn
-                  {!hasLinkedin && <span className={cn(META, "block")}>Add it to your profile to share it.</span>}
+                  {!hasLinkedin && <span className={cn(SMALL, "block text-ink-3")}>Add LinkedIn in your profile first.</span>}
                 </span>
               </label>
             </fieldset>

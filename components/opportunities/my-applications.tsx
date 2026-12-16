@@ -1,6 +1,6 @@
 import { Check, Mail } from "lucide-react";
 import Link from "next/link";
-import { PaperTag } from "@/components/paper/marks";
+import { StatusTag } from "@/components/paper/marks";
 import { RelativeTime } from "@/components/paper/relative-time";
 import { H3, LINK, META } from "@/components/paper/tokens";
 import { applicantStatusLabel } from "@/lib/roles";
@@ -32,31 +32,31 @@ function ApplicationRow({ application }: { application: MyApplication }) {
             <RelativeTime date={a.createdAt} prefix="Sent" />
           </p>
         </div>
-        <PaperTag tone={a.status === "contacted" ? "ok" : a.status === "not_a_fit" ? "muted" : "default"}>
+        <StatusTag tone={a.status === "contacted" ? "ok" : a.status === "not_a_fit" ? "muted" : "default"}>
           {applicantStatusLabel(a.status)}
-        </PaperTag>
+        </StatusTag>
       </div>
       {a.note && <p className="mt-2 whitespace-pre-line text-sm leading-5 text-ink-2 [overflow-wrap:anywhere]">{a.note}</p>}
       {a.status === "contacted" && (
         <p className="mt-3 flex flex-wrap items-center gap-1.5 rounded-paper bg-paper-wash p-3 text-sm leading-5">
           <Check aria-hidden="true" className="size-4 text-ok" strokeWidth={1.5} />
-          <strong className="font-semibold">The team contacted you.</strong>
+          <strong className="font-semibold">Team contacted you.</strong>
           {a.contact ? (
             <>
-              Write to them at
+              Contact
               <a href={`mailto:${a.contact}`} className={cn(LINK, "inline-flex items-center gap-1 [overflow-wrap:anywhere]")}>
-                <Mail aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
+                <Mail aria-hidden="true" className="size-4" strokeWidth={1.5} />
                 {a.contact}
               </a>
             </>
           ) : (
-            "They have your email."
+            "Your email has been shared."
           )}
         </p>
       )}
       {a.status === "not_a_fit" && (
         <p className="mt-2 text-sm leading-5 text-ink-2">
-          The team went another way this time. Thanks for applying, and keep an eye out for their next role.
+          Not moving forward for this role.
         </p>
       )}
     </li>

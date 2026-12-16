@@ -4,21 +4,23 @@ import { EyeOff, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, useTransition } from "react";
 import { moderateReport, type ModerationDecision } from "@/app/actions/admin-moderation";
-import { buttonClass } from "@/components/paper/button";
+import { AdminPagination, clampPage, TABLE, TABLE_SHELL, TD, TH, THEAD, TR } from "@/components/admin/admin-table";
+import { Button } from "@/components/paper/button";
 import { PaperDialog } from "@/components/paper/dialog";
 import { EmptyState } from "@/components/paper/empty";
-import { PaperTag, type PaperTagTone } from "@/components/paper/marks";
+import { StatusTag, type StatusTagTone } from "@/components/paper/marks";
 import { RelativeTime } from "@/components/paper/relative-time";
 import { useToast } from "@/components/paper/toast";
-import { H2, H3, LABEL, LINK, META } from "@/components/paper/tokens";
+import { H3, LINK, META, SMALL, TABULAR } from "@/components/paper/tokens";
 import { REPORT_REASONS } from "@/lib/intros";
 import { startupHref } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 
-// The moderation queue (/admin/moderation): one card per report with what it
-// points at, rendered as plain text, and the decisions that apply to it.
-// Hiding asks for confirmation first; every decision goes through
-// moderateReport (admin_moderate), which checks the allowlist again.
+// The moderation queue (/admin/moderation): unified operations table with
+// StatusTag statuses, pagination, plain-text target previews, and confirmation
+// dialog for hiding startups or updates.
+
+const PAGE_SIZE = 25;
 
 export type ReportItem = {
   id: string;
@@ -40,14 +42,13 @@ const TARGET_LABEL: Record<string, string> = {
   intro_request: "Intro request",
 };
 
-const STATUS: Record<string, { label: string; tone: PaperTagTone }> = {
+const STATUS: Record<string, { label: string; tone: StatusTagTone }> = {
   open: { label: "Open", tone: "default" },
   dismissed: { label: "Dismissed", tone: "muted" },
-  actioned: { label: "Action taken", tone: "ok" },
+  actioned: { label: "Hidden", tone: "ok" },
 };
 
-const reasonLabel = (reason: string) => REPORT_REASONS.find((r) => r.value === reason)?.title ?? "Something else";
-const reportsOnThis = (n: number) => (n === 1 ? "1 report on this" : `${n.toLocaleString("en-US")} reports on this`);
+const reasonLabel = (reason: string) => REPORT_REASONS.find((r) => r.value === reason)?.title ?? "Other";
 
 type HideDecision = "hide_startup" | "hide_update";
 
@@ -55,13 +56,13 @@ const SUCCESS: Record<ModerationDecision, string> = {
   dismiss: "Report dismissed",
   hide_startup: "Startup hidden",
   hide_update: "Update hidden",
-  restore_startup: "Startup restored. Its team can list it again.",
+  restore_startup: "Startup restored",
   restore_update: "Update restored",
 };
 
 function StartupState({ startup }: { startup: NonNullable<ReportItem["startup"]> }) {
-  if (startup.hidden) return <PaperTag tone="danger">Hidden</PaperTag>;
-  return startup.listed ? <PaperTag tone="ok">Listed</PaperTag> : <PaperTag tone="muted">Unlisted</PaperTag>;
+  if (startup.hidden) return <StatusTag tone="danger">Hidden</StatusTag>;
+  return startup.listed ? <StatusTag tone="ok">Listed</StatusTag> : <StatusTag tone="muted">Unlisted</StatusTag>;
 }
 
 function StartupName({ startup }: { startup: NonNullable<ReportItem["startup"]> }) {
@@ -73,61 +74,90 @@ function StartupName({ startup }: { startup: NonNullable<ReportItem["startup"]> 
       </Link>
     );
   }
-  return <span className="font-semibold [overflow-wrap:anywhere]">{name}</span>;
+  return <span className="font-semibold text-ink [overflow-wrap:anywhere]">{name}</span>;
 }
 
-/** What the report points at, as plain text. */
-function Target({ report }: { report: ReportItem }) {
+/** What the report points at, as plain text inside the Target cell. */
+function TargetCell({ report }: { report: ReportItem }) {
   const { startup, update, intro } = report;
+  const kindTag = <StatusTag tone="default">{TARGET_LABEL[report.targetKind] ?? "Report"}</StatusTag>;
+
   if (report.targetKind === "intro_request") {
-    if (!intro) return <p className="text-sm leading-5 text-ink-2">The intro request was deleted.</p>;
+    if (!intro) {
+      return (
+        <div className="space-y-1">
+          {kindTag}
+          <p className="text-ink-3">Intro request deleted.</p>
+        </div>
+      );
+    }
     return (
-      <div className="space-y-2">
-        <p className={LABEL}>{intro.kind === "interest" ? "Interest from a student" : "Intro request from an investor"}</p>
+      <div className="min-w-[200px] space-y-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {kindTag}
+          <span className={META}>{intro.kind === "interest" ? "Student interest" : "Investor intro"}</span>
+        </div>
         {startup && (
-          <p className="min-w-0 text-sm leading-5 text-ink-2 [overflow-wrap:anywhere]">
-            Sent to <StartupName startup={startup} />
+          <p className="text-ink-2 [overflow-wrap:anywhere]">
+            To <StartupName startup={startup} />
           </p>
         )}
-        {intro.note ? (
-          <p className="whitespace-pre-line text-[15px] leading-[22px] text-ink [overflow-wrap:anywhere]">{intro.note}</p>
-        ) : (
-          <p className="text-sm leading-5 text-ink-3">No note.</p>
+        {intro.note && (
+          <p className="line-clamp-3 whitespace-pre-line text-ink-2 [overflow-wrap:anywhere]">{intro.note}</p>
         )}
       </div>
     );
   }
+
   if (report.targetKind === "update") {
-    if (!update) return <p className="text-sm leading-5 text-ink-2">The update was deleted.</p>;
+    if (!update) {
+      return (
+        <div className="space-y-1">
+          {kindTag}
+          <p className="text-ink-3">Update deleted.</p>
+        </div>
+      );
+    }
     return (
-      <div className="space-y-2">
-        <p className="flex flex-wrap items-center gap-2">
-          <span className={LABEL}>Update</span>
-          {update.hidden && <PaperTag tone="danger">Hidden</PaperTag>}
-        </p>
-        <h3 className={cn(H3, "min-w-0 [overflow-wrap:anywhere]")}>{update.title}</h3>
-        <p className="max-w-[66ch] whitespace-pre-line text-[15px] leading-[22px] text-ink [overflow-wrap:anywhere]">{update.body}</p>
+      <div className="min-w-[220px] space-y-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {kindTag}
+          {update.hidden && <StatusTag tone="danger">Hidden</StatusTag>}
+        </div>
+        <p className="font-semibold text-ink [overflow-wrap:anywhere]">{update.title}</p>
+        <p className="line-clamp-3 whitespace-pre-line text-ink-2 [overflow-wrap:anywhere]">{update.body}</p>
         {startup && (
-          <p className="flex flex-wrap items-center gap-2 pt-1 text-sm leading-5 text-ink-2">
-            <span className="min-w-0 [overflow-wrap:anywhere]">
-              Posted by <StartupName startup={startup} />
-            </span>
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-ink-2">
+            <StartupName startup={startup} />
             <StartupState startup={startup} />
-          </p>
+          </div>
         )}
       </div>
     );
   }
-  if (!startup) return <p className="text-sm leading-5 text-ink-2">The startup was deleted.</p>;
+
+  if (!startup) {
+    return (
+      <div className="space-y-1">
+        {kindTag}
+        <p className="text-ink-3">Startup deleted.</p>
+      </div>
+    );
+  }
   return (
-    <p className="flex min-w-0 flex-wrap items-center gap-2 text-[15px] leading-[22px]">
-      <StartupName startup={startup} />
-      <StartupState startup={startup} />
-    </p>
+    <div className="min-w-[180px] space-y-1">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {kindTag}
+        <StartupState startup={startup} />
+      </div>
+      <p>
+        <StartupName startup={startup} />
+      </p>
+    </div>
   );
 }
 
-function ReportCard({ report }: { report: ReportItem }) {
+function ReportRow({ report }: { report: ReportItem }) {
   const { toast } = useToast();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -147,179 +177,176 @@ function ReportCard({ report }: { report: ReportItem }) {
         setError(result.error);
         return;
       }
-      // The action revalidates /admin, so the queue re-renders with the new state.
       toast({ message: SUCCESS[decision], tone: "ok" });
     });
   };
 
   const startupActions = startup !== null && (report.targetKind === "startup" || report.targetKind === "update");
   const updateActions = update !== null && report.targetKind === "update";
-  const quietDanger = buttonClass({ variant: "danger", size: "xs" });
-  const secondary = buttonClass({ variant: "secondary", size: "xs" });
 
   return (
-    <li className="rounded-paper border border-rule-strong bg-paper-sheet p-4 sm:p-5">
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-        <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-2">
-            <PaperTag>{TARGET_LABEL[report.targetKind] ?? "Report"}</PaperTag>
-            <span className="font-semibold leading-5 text-ink">{reasonLabel(report.reason)}</span>
-          </p>
-          <p className={cn(META, "mt-1.5 flex flex-wrap gap-x-3 gap-y-1")}>
-            <RelativeTime date={report.createdAt} prefix="Reported" />
-            <span>{reportsOnThis(report.sameTarget)}</span>
-          </p>
+    <tr className={TR}>
+      <td className={TD}>
+        <TargetCell report={report} />
+      </td>
+      <td className={TD}>
+        <div className="min-w-[160px] max-w-[320px] space-y-1">
+          <p className="font-semibold text-ink">{reasonLabel(report.reason)}</p>
+          {report.note && (
+            <blockquote className="whitespace-pre-line border-l-2 border-rule-strong pl-2.5 text-ink-2 [overflow-wrap:anywhere]">
+              {report.note}
+            </blockquote>
+          )}
+          {report.sameTarget > 1 && (
+            <p className={cn(META, TABULAR)}>{report.sameTarget.toLocaleString("en-US")} reports on target</p>
+          )}
+          {error && (
+            <p aria-live="polite" className={cn(SMALL, "pt-1 text-danger")}>
+              {error}
+            </p>
+          )}
         </div>
-        <PaperTag tone={status.tone}>{status.label}</PaperTag>
-      </div>
-
-      {report.note && (
-        <div className="mt-3">
-          <p className={LABEL}>Reporter&apos;s note</p>
-          <blockquote className="mt-1 whitespace-pre-line border-l-2 border-rule-strong pl-3 text-[15px] leading-[22px] text-ink [overflow-wrap:anywhere]">
-            {report.note}
-          </blockquote>
+      </td>
+      <td className={cn(TD, "whitespace-nowrap")}>
+        <StatusTag tone={status.tone}>{status.label}</StatusTag>
+      </td>
+      <td className={cn(TD, "whitespace-nowrap text-ink-2")}>
+        <RelativeTime date={report.createdAt} className={META} />
+      </td>
+      <td className={cn(TD, "text-right")}>
+        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+          {report.status === "open" && (
+            <Button variant="secondary" size="xs" disabled={pending} onClick={() => decide("dismiss")}>
+              <X aria-hidden="true" strokeWidth={1.5} />
+              Dismiss
+            </Button>
+          )}
+          {updateActions &&
+            (update.hidden ? (
+              <Button variant="secondary" size="xs" disabled={pending} onClick={() => decide("restore_update")}>
+                <RotateCcw aria-hidden="true" strokeWidth={1.5} />
+                Restore update
+              </Button>
+            ) : (
+              <Button variant="danger" size="xs" disabled={pending} onClick={() => setConfirming("hide_update")}>
+                <EyeOff aria-hidden="true" strokeWidth={1.5} />
+                Hide update
+              </Button>
+            ))}
+          {startupActions &&
+            (startup.hidden ? (
+              <Button variant="secondary" size="xs" disabled={pending} onClick={() => decide("restore_startup")}>
+                <RotateCcw aria-hidden="true" strokeWidth={1.5} />
+                Restore startup
+              </Button>
+            ) : (
+              <Button variant="danger" size="xs" disabled={pending} onClick={() => setConfirming("hide_startup")}>
+                <EyeOff aria-hidden="true" strokeWidth={1.5} />
+                Hide startup
+              </Button>
+            ))}
         </div>
-      )}
 
-      <div className="mt-4 rounded-paper border border-rule bg-paper-wash p-3 sm:p-4">
-        <Target report={report} />
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        {report.status === "open" && (
-          <button type="button" aria-disabled={pending || undefined} onClick={() => decide("dismiss")} className={secondary}>
-            <X aria-hidden="true" strokeWidth={1.5} />
-            Dismiss
-          </button>
-        )}
-        {updateActions &&
-          (update.hidden ? (
-            <button type="button" aria-disabled={pending || undefined} onClick={() => decide("restore_update")} className={secondary}>
-              <RotateCcw aria-hidden="true" strokeWidth={1.5} />
-              Restore update
-            </button>
-          ) : (
-            <button
-              type="button"
-              aria-disabled={pending || undefined}
-              onClick={() => setConfirming("hide_update")}
-              className={quietDanger}
-            >
-              <EyeOff aria-hidden="true" strokeWidth={1.5} />
-              Hide update
-            </button>
-          ))}
-        {startupActions &&
-          (startup.hidden ? (
-            <button type="button" aria-disabled={pending || undefined} onClick={() => decide("restore_startup")} className={secondary}>
-              <RotateCcw aria-hidden="true" strokeWidth={1.5} />
-              Restore startup
-            </button>
-          ) : (
-            <button
-              type="button"
-              aria-disabled={pending || undefined}
-              onClick={() => setConfirming("hide_startup")}
-              className={quietDanger}
-            >
-              <EyeOff aria-hidden="true" strokeWidth={1.5} />
-              Hide startup
-            </button>
-          ))}
-      </div>
-      <p aria-live="polite" className={error ? "mt-2 text-sm leading-5 text-danger" : "sr-only"}>
-        {error}
-      </p>
-
-      <PaperDialog open={confirming !== null} onClose={() => !pending && setConfirming(null)} labelledBy={titleId} size="sm">
-        {confirming && (
-          <div className="space-y-5 p-5 sm:p-8">
-            <div className="min-w-0 pr-10">
-              <h2 id={titleId} className={cn(H3, "[overflow-wrap:anywhere]")}>
-                {confirming === "hide_startup" ? `Hide ${startupName}?` : "Hide this update?"}
-              </h2>
-              <p className="mt-1 text-[15px] leading-[22px] text-ink-2">
-                {confirming === "hide_startup"
-                  ? "It leaves the catalogue and its dossier stops being public. Its team keeps access but can't list it again or delete it until you restore it."
-                  : "It disappears from the dossier and from feeds. The startup's team still sees it, marked as hidden, and can't delete it."}
-              </p>
-              <p className="mt-2 text-sm leading-5 text-ink-3">The report is marked as action taken. You can restore it later.</p>
+        <PaperDialog open={confirming !== null} onClose={() => !pending && setConfirming(null)} labelledBy={titleId} size="sm">
+          {confirming && (
+            <div className="space-y-5 p-5 text-left sm:p-8">
+              <div className="min-w-0 pr-10">
+                <h2 id={titleId} className={cn(H3, "[overflow-wrap:anywhere]")}>
+                  {confirming === "hide_startup" ? `Hide ${startupName}?` : "Hide this update?"}
+                </h2>
+                <p className={cn(SMALL, "mt-1.5 text-ink-2")}>
+                  {confirming === "hide_startup"
+                    ? "It leaves public pages. Its team can't relist or delete it until restored."
+                    : "It leaves the dossier and feeds. Its team still sees it but can't delete it."}
+                </p>
+              </div>
+              <div className="flex flex-wrap justify-end gap-3">
+                <Button variant="secondary" onClick={() => setConfirming(null)} disabled={pending}>
+                  Cancel
+                </Button>
+                <Button variant="danger" loading={pending} onClick={() => decide(confirming)}>
+                  {confirming === "hide_startup" ? "Hide startup" : "Hide update"}
+                </Button>
+              </div>
             </div>
-            <div className="flex flex-wrap justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setConfirming(null)}
-                disabled={pending}
-                className={buttonClass({ variant: "secondary" })}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                aria-disabled={pending || undefined}
-                onClick={() => decide(confirming)}
-                className={buttonClass({ variant: "danger", loading: pending })}
-              >
-                {confirming === "hide_startup" ? "Hide startup" : "Hide update"}
-              </button>
-            </div>
-          </div>
-        )}
-      </PaperDialog>
-    </li>
+          )}
+        </PaperDialog>
+      </td>
+    </tr>
   );
 }
 
-function ReportList({ reports }: { reports: ReportItem[] }) {
-  return (
-    <ul className="space-y-4">
-      {reports.map((report) => (
-        <ReportCard key={report.id} report={report} />
-      ))}
-    </ul>
-  );
-}
+export function ModerationQueue({
+  reports,
+  includeClosed,
+  page: requestedPage = 1,
+}: {
+  reports: ReportItem[];
+  includeClosed: boolean;
+  page?: number;
+}) {
+  const ordered = includeClosed
+    ? [...reports.filter((r) => r.status === "open"), ...reports.filter((r) => r.status !== "open")]
+    : reports.filter((r) => r.status === "open");
 
-export function ModerationQueue({ reports, includeClosed }: { reports: ReportItem[]; includeClosed: boolean }) {
-  const open = reports.filter((r) => r.status === "open");
-  const closed = reports.filter((r) => r.status !== "open");
+  const { page, totalPages, start, end } = clampPage(requestedPage, ordered.length, PAGE_SIZE);
+  const pageRows = ordered.slice(start, end);
 
-  if (reports.length === 0) {
+  const hrefForPage = (p: number) => {
+    const sp = new URLSearchParams();
+    if (includeClosed) sp.set("all", "1");
+    if (p > 1) sp.set("page", String(p));
+    const qs = sp.toString();
+    return qs ? `/admin/moderation?${qs}` : "/admin/moderation";
+  };
+
+  if (ordered.length === 0) {
     return (
       <EmptyState
+        art="none"
         title={includeClosed ? "No reports yet" : "No open reports"}
-        message={
-          includeClosed
-            ? "When members report a startup, an update or an intro request, it shows up here."
-            : "Nothing is waiting for a decision. Closed reports are under All reports."
-        }
+        message={includeClosed ? "Member reports appear here." : "No reports are waiting for review."}
       />
     );
   }
 
-  if (!includeClosed) return <ReportList reports={open} />;
-
   return (
-    <div className="space-y-10">
-      <section aria-labelledby="reports-open">
-        <h2 id="reports-open" className={cn(H2, "mb-4")}>
-          Open <span className="font-mono text-base font-normal tabular-nums text-ink-3">{open.length}</span>
-        </h2>
-        {open.length > 0 ? (
-          <ReportList reports={open} />
-        ) : (
-          <p className="text-[15px] leading-[22px] text-ink-2">Nothing is waiting for a decision.</p>
-        )}
-      </section>
-      {closed.length > 0 && (
-        <section aria-labelledby="reports-closed">
-          <h2 id="reports-closed" className={cn(H2, "mb-4")}>
-            Closed <span className="font-mono text-base font-normal tabular-nums text-ink-3">{closed.length}</span>
-          </h2>
-          <ReportList reports={closed} />
-        </section>
-      )}
-    </div>
+    <>
+      <div className={TABLE_SHELL}>
+        <table className={TABLE}>
+          <thead className={THEAD}>
+            <tr>
+              <th scope="col" className={TH}>
+                Target
+              </th>
+              <th scope="col" className={TH}>
+                Reason
+              </th>
+              <th scope="col" className={TH}>
+                Status
+              </th>
+              <th scope="col" className={TH}>
+                Reported
+              </th>
+              <th scope="col" className={cn(TH, "text-right")}>
+                Actions
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {pageRows.map((report) => (
+              <ReportRow key={report.id} report={report} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <AdminPagination
+        page={page}
+        totalPages={totalPages}
+        totalItems={ordered.length}
+        pageSize={PAGE_SIZE}
+        hrefForPage={hrefForPage}
+      />
+    </>
   );
 }

@@ -23,7 +23,7 @@ export type SecondaryEmailState = {
 
 const SETTINGS_PATH = "/dashboard/account";
 const EMAIL_OFF = "Email isn't switched on for this site yet, so a link can't be sent.";
-const SENT = "If that address can be verified, a link is on its way. Links work for 24 hours.";
+const SENT = "If that address can be verified, a link is on its way. It expires in 24 hours.";
 
 /** Same shape as private.is_stanford_email: stanford.edu or one of its subdomains. */
 const STANFORD_EMAIL = /^[^@\s]+@([a-z0-9-]+\.)*stanford\.edu$/;

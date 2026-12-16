@@ -12,7 +12,7 @@ import { VerifiedBadge } from "@/components/paper/marks";
 import { Monogram } from "@/components/paper/monogram";
 import { RelativeTime } from "@/components/paper/relative-time";
 import { useToast } from "@/components/paper/toast";
-import { H3, META } from "@/components/paper/tokens";
+import { H3, META, SMALL } from "@/components/paper/tokens";
 import { cn } from "@/lib/utils";
 import type { OpenInvite, TeamMember } from "./connect-data";
 
@@ -105,9 +105,8 @@ export function TeamPanel({
         <h2 id="team-members-title" className={H3}>
           Team
         </h2>
-        <p className="mt-1 text-[15px] leading-[22px] text-ink-2">
-          Everyone here can edit the listing, post updates and answer intro requests. Only the owner can invite, remove
-          teammates, hand the startup to an editor or delete it.
+        <p className={cn(SMALL, "mt-1 text-ink-2")}>
+          All members can edit; only the owner manages access and deletion.
         </p>
         <ul className="mt-5 divide-y divide-rule border-y border-rule">
           {members.map((m) => {
@@ -192,13 +191,13 @@ export function TeamPanel({
           <h2 id="team-invite-title" className={H3}>
             Invite a teammate
           </h2>
-          <p className="mt-1 text-[15px] leading-[22px] text-ink-2">
-            Make a link and send it to them yourself. Each link works once and expires in 7 days.
+          <p className={cn(SMALL, "mt-1 text-ink-2")}>
+            Generate a one-time invite link valid for seven days.
           </p>
           {link ? (
             <div className="mt-4 rounded-paper border border-rule-strong bg-paper-sheet p-4">
-              <label htmlFor={linkId} className={cn(META, "block")}>
-                Copy it now: for safety it won&apos;t be shown again.
+              <label htmlFor={linkId} className={cn(SMALL, "block text-ink-2")}>
+                Copy now; this link is shown once.
               </label>
               <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                 <input
@@ -206,7 +205,7 @@ export function TeamPanel({
                   readOnly
                   value={link.url}
                   onFocus={(e) => e.currentTarget.select()}
-                  className={cn(INPUT, "font-mono text-sm sm:text-sm")}
+                  className={cn(INPUT, "font-mono text-xs sm:text-xs")}
                 />
                 <button type="button" onClick={copy} className={buttonClass({ variant: copied ? "secondary" : "primary" })}>
                   {copied ? <Check aria-hidden="true" strokeWidth={1.5} /> : <Copy aria-hidden="true" strokeWidth={1.5} />}
@@ -269,9 +268,8 @@ export function TeamPanel({
             <h2 id={handoverTitleId} className={cn(H3, "pr-10")}>
               Make {handover?.name ?? "this teammate"} the owner?
             </h2>
-            <p className="mt-2 text-[15px] leading-[22px] text-ink-2">
-              They become the owner and you become an editor. You can still edit the listing, post updates and answer
-              intro requests, but only the owner can invite or remove teammates, hand the startup on or delete it.
+            <p className={cn(SMALL, "mt-2 text-ink-2")}>
+              They become owner while you remain an editor with full editing access.
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Button variant="primary" loading={handing} loadingLabel="Handing over…" onClick={confirmHandover}>

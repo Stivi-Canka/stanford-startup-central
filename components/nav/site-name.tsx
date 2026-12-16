@@ -5,8 +5,8 @@ import { SITE_NAME_CLASS, type NavVariant } from "./styles";
 
 /**
  * The site name at the left of the header and the phone menu, linking home:
- * Schibsted 17/24 650, one line that never wraps (the links collapse into the
- * menu before it would). On touch screens its hit area is 44px tall.
+ * Schibsted Grotesk 16px on phones / 18px (H3) from sm+, one line that never
+ * wraps. On touch screens its hit area is 44px tall.
  */
 export function SiteName({
   variant,
@@ -19,7 +19,7 @@ export function SiteName({
     <Link
       href="/"
       className={cn(
-        "relative inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-paper text-[17px] font-[650] leading-6 tracking-[-0.01em] transition-colors duration-120 ease-out",
+        "relative inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-paper text-base font-semibold leading-6 tracking-[-0.01em] transition-colors duration-120 ease-out sm:text-lg",
         SITE_NAME_CLASS[variant],
         className,
       )}

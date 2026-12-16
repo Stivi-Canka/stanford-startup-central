@@ -84,7 +84,7 @@ export function useRoleSwitch(activeRole: Role | null) {
         setCurrentRole(previous);
         options?.onDone?.();
         toast({
-          message: "Couldn't switch dashboard mode. Please try again.",
+          message: "Could not switch dashboard mode.",
           tone: "danger",
           action: { label: "Retry", onClick: () => void switchTo(role) },
         });
@@ -132,9 +132,9 @@ export function MobileRoleSwitcher({ activeRole, roles }: { activeRole: Role | n
               )}
             >
               {isPending ? (
-                <Loader2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0 motion-safe:animate-spin" strokeWidth={1.5} />
+                <Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 motion-safe:animate-spin" strokeWidth={1.5} />
               ) : isActive ? (
-                <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink" strokeWidth={1.5} />
+                <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-ink" strokeWidth={1.5} />
               ) : null}
               <span>{roleLabel(role)}</span>
             </button>
@@ -148,7 +148,7 @@ export function MobileRoleSwitcher({ activeRole, roles }: { activeRole: Role | n
               "inline-flex min-h-10 items-center gap-1 px-1 text-sm text-ink-2 hover:text-ink [@media(pointer:coarse)]:min-h-11",
             )}
           >
-            <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+            <Plus aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.5} />
             <span>Add a role</span>
           </Link>
         )}

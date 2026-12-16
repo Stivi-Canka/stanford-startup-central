@@ -8,7 +8,7 @@ import { StudentProfileForm } from "@/components/dashboard/profile/student-profi
 import { DashboardSkeleton } from "@/components/dashboard/skeleton";
 import { DashboardProfileCard, DashboardWorkspace } from "@/components/dashboard/workspace";
 import { MastheadPage } from "@/components/masthead-page";
-import { PaperTag } from "@/components/paper/marks";
+import { StatusTag } from "@/components/paper/marks";
 import { Meter } from "@/components/paper/meter";
 import type { Tab } from "@/components/paper/tabs";
 import { getOwnProfiles, requireViewer } from "@/lib/auth";
@@ -118,9 +118,9 @@ async function ProfileForViewer({ searchParams }: Props) {
             roleOverride="student"
             badge={
               isVisibleToFounders ? (
-                <PaperTag tone="ok">Visible to verified founders</PaperTag>
+                <StatusTag tone="ok">Visible to verified founders</StatusTag>
               ) : (
-                <PaperTag tone="muted">Private</PaperTag>
+                <StatusTag tone="muted">Private</StatusTag>
               )
             }
             meta={[
@@ -176,7 +176,7 @@ async function ProfileForViewer({ searchParams }: Props) {
           <DashboardProfileCard
             viewer={viewer}
             roleOverride="founder"
-            badge={<PaperTag tone="muted">Private</PaperTag>}
+            badge={<StatusTag tone="muted">Private</StatusTag>}
             meta={[
               ...(role ? [{ label: "Role", value: role }] : []),
               ...(affiliation ? [{ label: "Affiliation", value: affiliation }] : []),
@@ -222,7 +222,7 @@ async function ProfileForViewer({ searchParams }: Props) {
         <DashboardProfileCard
           viewer={viewer}
           roleOverride="investor"
-          badge={<PaperTag tone="muted">Private</PaperTag>}
+          badge={<StatusTag tone="muted">Private</StatusTag>}
           meta={[
             ...(investorType ? [{ label: "Type", value: investorType }] : []),
             ...(firm ? [{ label: "Firm", value: firm }] : []),

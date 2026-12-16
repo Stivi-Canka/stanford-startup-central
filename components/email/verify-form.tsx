@@ -20,13 +20,11 @@ export function VerifyEmailForm({ token }: { token: string }) {
     return (
       <AuthCard
         title="Stanford email verified"
-        description={
-          <p role="status">Your Stanford email is verified. The Stanford-verified badge now shows on your profile.</p>
-        }
+        description={<p role="status">The Stanford-verified badge now appears on your profile.</p>}
       >
         <div className="flex flex-col gap-3">
           <Link href="/dashboard" className={authButtonClass()}>
-            Go to your dashboard
+            Open dashboard
           </Link>
           <Link href="/dashboard/account#secondary-email" className={authButtonClass("secondary")}>
             Open Settings
@@ -40,22 +38,22 @@ export function VerifyEmailForm({ token }: { token: string }) {
 
   return (
     <AuthCard
-      title="Confirm your Stanford email"
-      description={<p>Confirm this address to add the Stanford-verified badge to your account.</p>}
+      title="Confirm Stanford email"
+      description={<p>Confirm this address to display the Stanford-verified badge.</p>}
     >
       <form action={formAction} className="flex flex-col gap-3">
         <input type="hidden" name="token" value={token} />
         <Button type="submit" loading={pending} loadingLabel="Confirming…" className="w-full">
-          Confirm my Stanford email
+          Confirm Stanford email
         </Button>
         {state.status === "error" && (
           <p role="alert" className="text-sm leading-5 text-danger">
-            Couldn&apos;t confirm right now. Please try again.
+            Verification failed. Try again.
           </p>
         )}
         {state.status === "wrong_account" && (
           <p role="alert" className="text-sm leading-5 text-danger">
-            This link is for a different account. Sign out, or open it in a private window, then confirm.
+            This link is for a different account. Sign out, or open it in a private window.
           </p>
         )}
       </form>
@@ -67,12 +65,8 @@ export function VerifyEmailForm({ token }: { token: string }) {
 export function VerifyLinkExpired() {
   return (
     <AuthCard
-      title="This link doesn't work"
-      description={
-        <p role="status">
-          This link has expired or was already used. Ask for a new one in Settings, under Stanford email.
-        </p>
-      }
+      title="Link expired"
+      description={<p role="status">Request a new verification link in Settings.</p>}
     >
       <Link href="/dashboard/account#secondary-email" className={authButtonClass()}>
         Open Settings

@@ -6,11 +6,11 @@ import { useState, useTransition } from "react";
 import { answerIntro, blockRequester, getSharedResumeUrl } from "@/app/actions/intros";
 import { buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
-import { PaperTag, VerifiedBadge } from "@/components/paper/marks";
+import { StatusTag, VerifiedBadge } from "@/components/paper/marks";
 import { Monogram } from "@/components/paper/monogram";
 import { RelativeTime } from "@/components/paper/relative-time";
 import { useToast } from "@/components/paper/toast";
-import { FOCUS, H3, LINK, META } from "@/components/paper/tokens";
+import { FOCUS, H3, LINK, META, SMALL, TABULAR } from "@/components/paper/tokens";
 import { ReportButton } from "@/components/report-button";
 import { interestLabel, introStatusLabel, safeHttpUrl, type RequesterSnapshot } from "@/lib/intros";
 import {
@@ -32,7 +32,7 @@ function ExternalLink({ href, children }: { href: string; children: React.ReactN
   return (
     <a href={href} target="_blank" rel="noopener noreferrer nofollow ugc" className={cn(LINK, "inline-flex items-center gap-1 text-sm")}>
       {children}
-      <ArrowUpRight aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
+      <ArrowUpRight aria-hidden="true" className="size-4" strokeWidth={1.5} />
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
@@ -143,7 +143,7 @@ function RequestCard({ request }: { request: InboxRequest }) {
             <RelativeTime date={request.createdAt} />
           </p>
         </div>
-        <PaperTag tone={statusTone(request.status)}>{introStatusLabel(request.status)}</PaperTag>
+        <StatusTag tone={statusTone(request.status)}>{introStatusLabel(request.status)}</StatusTag>
       </div>
 
       <div className="mt-3 border-t border-rule pt-3">
@@ -172,13 +172,13 @@ function RequestCard({ request }: { request: InboxRequest }) {
             <Check aria-hidden="true" className="size-4 text-ok" strokeWidth={1.5} />
             Intro accepted
           </p>
-          <p className="mt-1 text-sm leading-5 text-ink-2">
-            Write to them at{" "}
+          <p className={cn(SMALL, "mt-1 text-ink-2")}>
+            Contact{" "}
             <a href={`mailto:${request.contact.requester}`} className={cn(LINK, "inline-flex items-center gap-1")}>
-              <Mail aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
+              <Mail aria-hidden="true" className="size-4" strokeWidth={1.5} />
               {request.contact.requester}
-            </a>
-            . They can see your email too.
+            </a>{" "}
+            (both emails are now visible).
           </p>
         </div>
       )}
@@ -231,8 +231,8 @@ export function InboxPanel({ requests }: { requests: InboxRequest[] }) {
   if (requests.length === 0) {
     return (
       <EmptyState
-        title="No intro requests yet"
-        message="When investors ask for an intro or students say they're interested, they'll show up here."
+        title="No intro requests"
+        message="Investor intros and student interest appear here."
       />
     );
   }
@@ -242,10 +242,10 @@ export function InboxPanel({ requests }: { requests: InboxRequest[] }) {
     <div className="space-y-10">
       <section aria-labelledby="inbox-open-title">
         <h3 id="inbox-open-title" className={H3}>
-          Waiting for you <span className={cn(META, "ml-1 align-middle")}>{open.length}</span>
+          Pending <span className={cn(SMALL, TABULAR, "ml-1 font-normal text-ink-3")}>{open.length}</span>
         </h3>
         {open.length === 0 ? (
-          <p className="mt-2 text-[15px] leading-[22px] text-ink-2">You&apos;re all caught up.</p>
+          <p className={cn(SMALL, "mt-2 text-ink-2")}>No pending requests.</p>
         ) : (
           <ul className="mt-4 space-y-4">
             {open.map((r) => (

@@ -103,8 +103,8 @@ export function DeleteStartup({ name, className }: { name: string; className?: s
             }}
             className="max-w-[640px] space-y-4 rounded-paper border border-danger/40 bg-paper-sheet p-5"
           >
-            <p className="text-[15px] leading-[22px] text-ink">
-              This deletes {shownName}, its updates and its logo, and takes it out of everyone&apos;s follows. It can&apos;t be undone.
+            <p className="text-sm leading-5 text-ink">
+              Permanently deletes {shownName}, its updates, logo, and follower links.
             </p>
             <Field
               id={`${ids}-name`}

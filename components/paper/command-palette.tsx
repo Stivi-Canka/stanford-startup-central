@@ -20,6 +20,7 @@ import { catalogueHref, normalizeQuery } from "@/lib/catalogue";
 import { stageLabel, startupHref } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 import { StartupMark } from "./mark";
+import { StatusTag } from "./marks";
 import { Skeleton } from "./skeleton";
 import { EASE, FOCUS, META } from "./tokens";
 
@@ -53,7 +54,7 @@ const PAGES: readonly PageEntry[] = [
   {
     id: "page-home",
     label: "Home",
-    detail: "Stanford campus scene",
+    detail: "Campus overview",
     href: "/",
     keywords: ["landing", "stanford", "start"],
     icon: Home,
@@ -61,7 +62,7 @@ const PAGES: readonly PageEntry[] = [
   {
     id: "page-startups",
     label: "Browse startups",
-    detail: "Public startup catalogue",
+    detail: "Startup directory",
     href: "/startups",
     keywords: ["catalogue", "directory", "companies", "explore"],
     icon: Compass,
@@ -69,7 +70,7 @@ const PAGES: readonly PageEntry[] = [
   {
     id: "page-roles",
     label: "Open roles",
-    detail: "Roles at startups from the community",
+    detail: "Jobs and internships",
     href: "/roles",
     keywords: ["jobs", "hiring", "internships", "careers", "apply", "work"],
     icon: BriefcaseBusiness,
@@ -77,7 +78,7 @@ const PAGES: readonly PageEntry[] = [
   {
     id: "page-events",
     label: "Events",
-    detail: "Demo Days, VC dinners, panels and site visits",
+    detail: "Demo Days, dinners and panels",
     href: "/events",
     keywords: ["demo day", "dinner", "panel", "site visit", "apply", "club"],
     icon: CalendarDays,
@@ -85,7 +86,7 @@ const PAGES: readonly PageEntry[] = [
   {
     id: "page-dashboard",
     label: "Dashboard",
-    detail: "Following, feed, or your startup",
+    detail: "Following, feed and startup",
     href: "/dashboard",
     keywords: ["following", "feed", "manage", "founder", "investor", "student"],
     icon: LayoutDashboard,
@@ -93,7 +94,7 @@ const PAGES: readonly PageEntry[] = [
   {
     id: "page-profile",
     label: "Profile",
-    detail: "Your role profile and resume",
+    detail: "Role profile and resume",
     href: "/dashboard/profile",
     keywords: ["resume", "affiliation", "firm", "bio"],
     icon: UserRound,
@@ -101,7 +102,7 @@ const PAGES: readonly PageEntry[] = [
   {
     id: "page-settings",
     label: "Settings",
-    detail: "Account, privacy and sign-in",
+    detail: "Account, roles and privacy",
     href: "/dashboard/account",
     keywords: ["account", "password", "role", "type", "delete"],
     icon: Settings,
@@ -109,7 +110,7 @@ const PAGES: readonly PageEntry[] = [
   {
     id: "page-privacy",
     label: "Privacy",
-    detail: "What the site stores and who sees it",
+    detail: "Data and visibility policy",
     href: "/privacy",
     keywords: ["policy", "data", "cookies"],
     icon: Shield,
@@ -238,7 +239,7 @@ export function CommandPalette() {
         }
       } catch (err) {
         if (controller.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
-        setError("Couldn't search startups right now.");
+        setError("Could not search startups.");
         setLoading(false);
       }
     }, delay);
@@ -410,19 +411,14 @@ export function CommandPalette() {
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
                         <span className="truncate text-sm font-semibold text-ink">{name}</span>
-                        {item.startup.raising === true && (
-                          <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] font-medium text-gold-ink">
-                            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-gold" />
-                            Raising
-                          </span>
-                        )}
+                        {item.startup.raising === true && <StatusTag tone="gold">Raising</StatusTag>}
                       </span>
                       {item.startup.one_liner && (
-                        <span className="mt-0.5 block truncate text-xs leading-4 text-ink-2">{item.startup.one_liner}</span>
+                        <span className="mt-0.5 block truncate text-sm leading-5 text-ink-2">{item.startup.one_liner}</span>
                       )}
                     </span>
-                    {stage && <span className="hidden shrink-0 font-mono text-[11px] text-ink-3 sm:inline">{stage}</span>}
-                    {selected && <CornerDownLeft aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-3" strokeWidth={1.5} />}
+                    {stage && <span className={cn(META, "hidden shrink-0 sm:inline")}>{stage}</span>}
+                    {selected && <CornerDownLeft aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-3" strokeWidth={1.5} />}
                   </button>
                 </li>
               );
@@ -468,9 +464,9 @@ export function CommandPalette() {
                   <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-2" strokeWidth={1.5} />
                   <span className="min-w-0 flex-1">
                     <span className="text-sm font-medium text-ink">{item.page.label}</span>
-                    <span className="ml-2 hidden text-xs text-ink-3 sm:inline">{item.page.detail}</span>
+                    <span className="ml-2 hidden text-sm text-ink-3 sm:inline">{item.page.detail}</span>
                   </span>
-                  {selected && <CornerDownLeft aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-3" strokeWidth={1.5} />}
+                  {selected && <CornerDownLeft aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-3" strokeWidth={1.5} />}
                 </button>
               </li>
             );
@@ -522,10 +518,10 @@ export function CommandPalette() {
                 setActiveIndex(0);
               }}
               onKeyDown={onInputKeyDown}
-              placeholder="Jump to a startup or page…"
+              placeholder="Search startups or pages…"
               autoComplete="off"
               spellCheck={false}
-              className="h-12 min-w-0 flex-1 bg-transparent text-[15px] text-ink placeholder:text-ink-3 focus:outline-none"
+              className="h-12 min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-ink-3 focus:outline-none"
             />
             {query && (
               <button
@@ -578,7 +574,7 @@ export function CommandPalette() {
 
             {noMatches && (
               <p className="px-3.5 py-5 text-sm text-ink-2">
-                No listed startups or pages match &ldquo;{normalized}&rdquo;.
+                No results for &ldquo;{normalized}&rdquo;.
               </p>
             )}
 
@@ -610,7 +606,7 @@ export function CommandPalette() {
                     Search catalogue for <span className="font-semibold text-ink">&ldquo;{searchAllEntry.item.query}&rdquo;</span>
                   </span>
                   {searchAllEntry.index === clampedIndex && (
-                    <CornerDownLeft aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-3" strokeWidth={1.5} />
+                    <CornerDownLeft aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-3" strokeWidth={1.5} />
                   )}
                 </button>
               </div>

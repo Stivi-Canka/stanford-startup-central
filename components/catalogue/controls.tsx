@@ -116,7 +116,7 @@ function FilterMenu<T extends string>({
 
 /** A filter toggle: outlined when off. Shared shape of Raising and Open to students. */
 const TOGGLE =
-  "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-control border px-2 text-sm sm:px-3 sm:text-[15px] font-semibold transition-colors duration-120 ease-out [@media(pointer:coarse)]:h-11";
+  "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-control border px-2.5 text-sm leading-5 font-semibold transition-colors duration-120 ease-out sm:px-3 [@media(pointer:coarse)]:h-11";
 const TOGGLE_OFF = "border-field bg-paper-sheet text-ink-2 hover:border-ink-2 hover:text-ink active:bg-paper-wash";
 
 /** Raising: outlined when off, solid gold Raising fill when on. A link, so it works without JavaScript. */
@@ -306,8 +306,9 @@ function SearchBox({ filters }: { filters: CatalogueFilters }) {
       {value && (
         <button
           type="button"
+          title="Clear search"
           onClick={clear}
-          className={buttonClass({ variant: "quiet", size: "icon", className: "absolute right-0.5 top-1/2 h-9 w-9 -translate-y-1/2 [&_svg]:size-4" })}
+          className={buttonClass({ variant: "quiet", size: "icon-sm", className: "absolute right-0.5 top-1/2 -translate-y-1/2" })}
         >
           <X aria-hidden="true" strokeWidth={1.5} />
           <span className="sr-only">Clear search</span>

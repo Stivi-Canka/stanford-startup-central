@@ -1,11 +1,11 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { DOTO, LABEL, LINK, META } from "./tokens";
+import { BIG_NUMBER, LABEL, LINK, META, SMALL, TABULAR } from "./tokens";
 
-// Profile completeness meter (DESIGN.md): Doto big-number % readout, thin
-// paper track with gold fill bar (the single accent), and optional checklist
-// links pointing directly to missing profile items.
+// Profile completeness meter (DESIGN.md §6.6): Schibsted Grotesk tabular %
+// readout (never Doto), paper track with gold fill bar, and optional checklist
+// links pointing directly to missing profile fields.
 
 export type MeterChecklistItem = {
   id?: string;
@@ -51,15 +51,13 @@ export function Meter({
         <span
           aria-hidden="true"
           className={cn(
-            DOTO,
-            // Black weight: at readout sizes Doto's bold dots antialias into pale rings.
-            "shrink-0 font-black leading-none tabular-nums text-ink",
-            compact ? "text-[32px]" : "text-[40px]",
+            compact
+              ? cn("font-sans text-[24px] font-bold leading-none tracking-[-0.02em] text-ink", TABULAR)
+              : BIG_NUMBER,
+            "shrink-0",
           )}
         >
-          {pct}
-          {/* Doto has no clean percent sign: set it in mono, smaller, on the baseline. */}
-          <span className="ml-0.5 font-mono text-base font-medium text-ink-2">%</span>
+          {pct}%
         </span>
       </div>
 
@@ -78,15 +76,15 @@ export function Meter({
         />
       </div>
 
-      {summary && <p className={cn(META, "mt-2")}>{summary}</p>}
+      {summary && <p className={cn(META, "mt-2", TABULAR)}>{summary}</p>}
 
       {visibleItems.length > 0 && (
         <ul className="mt-3.5 space-y-2 border-t border-rule pt-3">
           {visibleItems.map((item) => (
-            <li key={item.id ?? item.label} className="flex items-center gap-2 text-sm leading-5">
+            <li key={item.id ?? item.label} className={cn(SMALL, "flex items-center gap-2")}>
               {item.done ? (
                 <>
-                  <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ok" strokeWidth={1.5} />
+                  <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-ok" strokeWidth={1.5} />
                   <span className="min-w-0 text-ink-3 line-through decoration-rule-strong">
                     {item.label}
                     <span className="sr-only"> (completed)</span>
@@ -96,10 +94,10 @@ export function Meter({
                 <>
                   <span
                     aria-hidden="true"
-                    className="h-1.5 w-1.5 shrink-0 rounded-full ring-1 ring-inset ring-field"
+                    className="mx-[5px] h-1.5 w-1.5 shrink-0 rounded-full bg-rule-strong"
                   />
                   {item.href ? (
-                    <Link href={item.href} className={cn(LINK, "min-w-0 text-sm leading-5")}>
+                    <Link href={item.href} className={cn(LINK, SMALL, "min-w-0")}>
                       {item.label}
                     </Link>
                   ) : (

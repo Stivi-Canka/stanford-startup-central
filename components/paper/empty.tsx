@@ -1,9 +1,9 @@
 import { cn } from "@/lib/utils";
 import { EmptyFolder } from "./folder";
-import { H3 } from "./tokens";
+import { BODY, H3 } from "./tokens";
 
-// Empty states (DESIGN.md): never blank — one short sentence (optional title),
-// one quiet action, and one small piece of print (dashed folder or halftone dots).
+// Empty states (DESIGN.md §6.12): one concise sentence (optional title),
+// one clear next action, and optional print ornament (dashed folder or halftone dots).
 
 /** A 5 x 3 patch of halftone dots in three sizes. Decorative. */
 export function DotPatch({ className }: { className?: string }) {
@@ -31,21 +31,22 @@ export function EmptyState({
   art = "dots",
   className,
 }: {
-  /** Optional concise heading above the message. */
+  /** Optional concise heading above the message (1–4 words). */
   title?: React.ReactNode;
   message: React.ReactNode;
   action?: React.ReactNode;
   /**
-   * "folder": a compact dashed folder above the message (the
-   * catalogue). "dots": a 5 x 3 dot patch above them (dashboards, lists).
+   * "folder": a compact dashed folder above the message (the catalogue).
+   * "dots": a 5 x 3 dot patch above them (dashboards, lists).
+   * "none": plain empty block without artwork (compact tables, admin panels).
    */
-  art?: "folder" | "dots";
+  art?: "folder" | "dots" | "none";
   className?: string;
 }) {
   const body = (
     <>
       {title && <h2 className={cn(H3, "mb-1")}>{title}</h2>}
-      <p className={cn("text-base leading-6", title ? "text-ink-2" : "text-ink")}>{message}</p>
+      <p className={cn(BODY, title ? "text-ink-2" : "text-ink")}>{message}</p>
       {action && <div className="mt-4">{action}</div>}
     </>
   );
@@ -59,7 +60,7 @@ export function EmptyState({
   }
   return (
     <div className={cn("flex flex-col items-start", className)}>
-      <DotPatch className="mb-5" />
+      {art === "dots" && <DotPatch className="mb-5" />}
       {body}
     </div>
   );

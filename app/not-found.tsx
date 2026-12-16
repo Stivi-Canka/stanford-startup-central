@@ -18,7 +18,7 @@ export default function NotFound() {
       <Notice
         as="div"
         headingLevel="h2"
-        title="Looking for a startup?"
+        title="Page not found"
         actions={
           <>
             <Link href="/startups" className={buttonClass()}>
@@ -30,7 +30,7 @@ export default function NotFound() {
           </>
         }
       >
-        Search the catalogue by name or return to the homepage.
+        Browse the startup catalogue or return to the homepage.
       </Notice>
     </MastheadPage>
   );

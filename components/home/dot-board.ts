@@ -1,7 +1,6 @@
-// Dot-matrix boards for the landing page: the "$5T+" readout, plaque years,
-// the blank "20__" and the Founders Club figures. One technique everywhere:
-// every lit dot has a deterministic scatter offset and a left-to-right delay,
-// so a board can fly in and settle from its own resting state.
+// Dot-matrix board builder for the landing page "$2.7T" readout.
+// Every lit dot gets a deterministic scatter offset and a left-to-right delay,
+// so the board flies in and settles from its own resting state.
 
 export type Glyph = { rows: readonly string[]; accent?: boolean };
 export type Font = Record<string, Glyph>;
@@ -78,20 +77,3 @@ export function buildBoard(
   });
   return { cols: x, rows, dots };
 }
-
-/** A 5x7 dot-matrix face for figures: digits, ",", "+" and "_". */
-export const FIGURE_FONT: Font = {
-  "0": { rows: [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."] },
-  "1": { rows: ["..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###."] },
-  "2": { rows: [".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####"] },
-  "3": { rows: ["#####", "...#.", "..#..", "...#.", "....#", "#...#", ".###."] },
-  "4": { rows: ["...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#."] },
-  "5": { rows: ["#####", "#....", "####.", "....#", "....#", "#...#", ".###."] },
-  "6": { rows: ["..##.", ".#...", "#....", "####.", "#...#", "#...#", ".###."] },
-  "7": { rows: ["#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..."] },
-  "8": { rows: [".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."] },
-  "9": { rows: [".###.", "#...#", "#...#", ".####", "....#", "...#.", ".##.."] },
-  ",": { rows: ["..", "..", "..", "..", "..", ".#", ".#", "#."] },
-  "+": { rows: [".....", "..#..", "..#..", "#####", "..#..", "..#..", "....."] },
-  _: { accent: true, rows: [".....", ".....", ".....", ".....", ".....", ".....", "#####"] },
-};

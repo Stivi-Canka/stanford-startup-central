@@ -222,8 +222,8 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
             {pending && <Loader2 aria-hidden="true" className="motion-safe:animate-spin" strokeWidth={1.5} />}
             {pending ? "Creating your account…" : "Create account"}
           </button>
-          <p className="text-[13px] leading-5 text-ink-3">
-            We store your email and account type.{" "}
+          <p className="text-sm leading-5 text-ink-3">
+            We store your email and role.{" "}
             <Link href="/privacy" className={AUTH_LINK}>
               Privacy
             </Link>

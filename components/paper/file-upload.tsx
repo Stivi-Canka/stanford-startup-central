@@ -76,32 +76,32 @@ export function formatFileSize(bytes: number): string {
 
 const DEFAULT_COPY: Record<FileUploadKind, { prompt: string; browse: string; typeError: string }> = {
   image: {
-    prompt: "Drop a logo image here, or choose a file",
+    prompt: "Drop a logo or choose a file",
     browse: "Choose image",
     typeError: "Choose a PNG, JPEG or WebP image.",
   },
   pdf: {
-    prompt: "Drop a PDF resume here, or choose a file",
+    prompt: "Drop a PDF resume or choose a file",
     browse: "Choose PDF",
     typeError: "Choose a PDF file.",
   },
   file: {
-    prompt: "Drop a file here, or choose one",
+    prompt: "Drop a file or choose one",
     browse: "Choose file",
-    typeError: "That file type isn't supported.",
+    typeError: "Unsupported file type.",
   },
 };
 
 function EmptyIcon({ kind }: { kind: FileUploadKind }) {
-  if (kind === "image") return <ImageUp aria-hidden="true" className="h-5 w-5 text-ink-2" strokeWidth={1.5} />;
-  if (kind === "pdf") return <FileUp aria-hidden="true" className="h-5 w-5 text-ink-2" strokeWidth={1.5} />;
-  return <Upload aria-hidden="true" className="h-5 w-5 text-ink-2" strokeWidth={1.5} />;
+  if (kind === "image") return <ImageUp aria-hidden="true" className="h-4 w-4 text-ink-2" strokeWidth={1.5} />;
+  if (kind === "pdf") return <FileUp aria-hidden="true" className="h-4 w-4 text-ink-2" strokeWidth={1.5} />;
+  return <Upload aria-hidden="true" className="h-4 w-4 text-ink-2" strokeWidth={1.5} />;
 }
 
 function PreviewIcon({ kind }: { kind: FileUploadKind }) {
-  if (kind === "image") return <ImageIcon aria-hidden="true" className="h-5 w-5 text-ink-2" strokeWidth={1.5} />;
-  if (kind === "pdf") return <FileText aria-hidden="true" className="h-5 w-5 text-ink-2" strokeWidth={1.5} />;
-  return <FileIcon aria-hidden="true" className="h-5 w-5 text-ink-2" strokeWidth={1.5} />;
+  if (kind === "image") return <ImageIcon aria-hidden="true" className="h-4 w-4 text-ink-2" strokeWidth={1.5} />;
+  if (kind === "pdf") return <FileText aria-hidden="true" className="h-4 w-4 text-ink-2" strokeWidth={1.5} />;
+  return <FileIcon aria-hidden="true" className="h-4 w-4 text-ink-2" strokeWidth={1.5} />;
 }
 
 export function FileUpload({
@@ -156,7 +156,7 @@ export function FileUpload({
       return copy.typeError;
     }
     if (maxBytes !== undefined && candidate.size > maxBytes) {
-      return `That file is ${formatFileSize(candidate.size)}; maximum size is ${formatFileSize(maxBytes)}.`;
+      return `File is ${formatFileSize(candidate.size)}. Maximum size is ${formatFileSize(maxBytes)}.`;
     }
     return null;
   }
@@ -282,7 +282,7 @@ export function FileUpload({
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-paper border border-rule bg-paper-board"
             >
               {loading ? (
-                <Loader2 className="h-5 w-5 text-ink-2 motion-safe:animate-spin" strokeWidth={1.5} />
+                <Loader2 className="h-4 w-4 text-ink-2 motion-safe:animate-spin" strokeWidth={1.5} />
               ) : (
                 <PreviewIcon kind={kind} />
               )}
@@ -345,7 +345,7 @@ export function FileUpload({
               className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-paper border border-rule bg-paper-sheet"
             >
               {loading ? (
-                <Loader2 className="h-5 w-5 text-ink-2 motion-safe:animate-spin" strokeWidth={1.5} />
+                <Loader2 className="h-4 w-4 text-ink-2 motion-safe:animate-spin" strokeWidth={1.5} />
               ) : (
                 <EmptyIcon kind={kind} />
               )}
@@ -391,7 +391,7 @@ export function FileUpload({
 
       {showSuccess && (
         <p id={successId} aria-live="polite" className="mt-1.5 flex items-center gap-1.5 text-sm leading-5 text-ok">
-          <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+          <Check aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.5} />
           <span>{success}</span>
         </p>
       )}

@@ -9,10 +9,10 @@ import { FOUNDER_INBOX_PATH } from "@/components/dashboard/founder/states";
 import { buttonClass } from "@/components/paper/button";
 import { PaperDialog } from "@/components/paper/dialog";
 import { EmptyState } from "@/components/paper/empty";
-import { PaperTag } from "@/components/paper/marks";
+import { StatusTag } from "@/components/paper/marks";
 import { RelativeTime } from "@/components/paper/relative-time";
 import { useToast } from "@/components/paper/toast";
-import { H3, LINK, META, TOUCH_LINK } from "@/components/paper/tokens";
+import { H3, LINK, META, SMALL, TOUCH_LINK } from "@/components/paper/tokens";
 import { formatComp, formatEquity, roleAnchor, roleFacts, type StartupRole } from "@/lib/roles";
 import { startupHref } from "@/lib/startups";
 import { cn } from "@/lib/utils";
@@ -90,16 +90,15 @@ export function RolesPanel({
             <h2 id="roles-title" className={H3}>
               Roles
             </h2>
-            <p className="mt-1 text-[15px] leading-[22px] text-ink-2">
-              Open roles show on your dossier and the public Open roles board, and add a Hiring badge to your startup.
-              Applications arrive in your{" "}
+            <p className={cn(SMALL, "mt-1 text-ink-2")}>
+              Open roles appear on your dossier and board; applications arrive in{" "}
               <Link href={FOUNDER_INBOX_PATH} className={LINK}>
                 Inbox
               </Link>
               .
             </p>
             {!listed && roles.length > 0 && (
-              <p className={cn(META, "mt-2")}>Your startup is hidden, so its roles aren&apos;t public right now.</p>
+              <p className={cn(SMALL, "mt-2 text-ink-3")}>Your startup is hidden, so roles are not public.</p>
             )}
           </div>
           {!adding && roles.length > 0 && (
@@ -127,7 +126,7 @@ export function RolesPanel({
             <EmptyState
               className="mt-6"
               title="No roles yet"
-              message="Add the first role you're hiring for. Students can apply from your dossier."
+              message="Add an open role so students can apply from your dossier."
               action={
                 <button type="button" onClick={() => setAdding(true)} className={buttonClass({ variant: "primary" })}>
                   <Plus aria-hidden="true" strokeWidth={1.5} />
@@ -155,7 +154,7 @@ export function RolesPanel({
                         <h3 className="min-w-0 break-words text-[15px] font-semibold leading-[22px] text-ink">
                           {role.title}
                         </h3>
-                        <PaperTag tone={role.is_open ? "ok" : "muted"}>{role.is_open ? "Open" : "Closed"}</PaperTag>
+                        <StatusTag tone={role.is_open ? "ok" : "muted"}>{role.is_open ? "Open" : "Closed"}</StatusTag>
                       </div>
                       {facts.length > 0 && <p className="mt-1 text-sm leading-5 text-ink-2">{facts.join(" · ")}</p>}
                       {pay && <p className="mt-0.5 text-sm leading-5 text-ink-2">{pay}</p>}

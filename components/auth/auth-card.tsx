@@ -1,4 +1,4 @@
-import { CARD_TITLE } from "@/components/paper/tokens";
+import { CARD_TITLE, SMALL } from "@/components/paper/tokens";
 import { cn } from "@/lib/utils";
 
 /**
@@ -38,7 +38,7 @@ export function AuthCard({
       >
         {title}
       </h1>
-      {description && <div className="mt-2.5 space-y-2 text-[15px] leading-[22px] text-ink-2">{description}</div>}
+      {description && <div className={cn(SMALL, "mt-2.5 space-y-2 text-ink-2")}>{description}</div>}
       {children && <div className="mt-5 sm:mt-6">{children}</div>}
       {footer && (
         <div className="mt-5 flex flex-col gap-2 border-t border-rule pt-4 sm:mt-6 sm:pt-5 text-sm leading-5 text-ink-2">{footer}</div>
@@ -54,9 +54,8 @@ export function AuthCard({
  */
 export function EmailDeliveryNote({ className }: { className?: string }) {
   return (
-    <p className={cn("text-[13px] leading-5 text-ink-3", className)}>
-      Check your spam folder after a few minutes. Email delivery is currently limited to project team addresses
-      and a few messages per hour.
+    <p className={cn(SMALL, "text-ink-3", className)}>
+      Check spam after a few minutes; email delivery is currently rate-limited.
     </p>
   );
 }

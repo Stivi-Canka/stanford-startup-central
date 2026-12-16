@@ -32,7 +32,7 @@ export function SwitchToStudent({ modeLabel }: { modeLabel: string | null }) {
     <Notice
       as="div"
       headingLevel="h2"
-      title="Matches are in student mode"
+      title="Switch to student mode"
       actions={
         <Button onClick={onSwitch} loading={pending} aria-describedby={error ? "switch-to-student-error" : undefined}>
           Switch to student
@@ -40,7 +40,7 @@ export function SwitchToStudent({ modeLabel }: { modeLabel: string | null }) {
       }
     >
       <p>
-        {modeLabel ? `You're in ${modeLabel} mode. ` : ""}Switch to student to see your matches.
+        {modeLabel ? `Currently in ${modeLabel} mode; switch to student to view matches.` : "Switch to student mode to view matches."}
       </p>
       <p
         id="switch-to-student-error"

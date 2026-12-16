@@ -2,7 +2,7 @@ import { io } from "next/cache";
 import { buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
 import { Skeleton } from "@/components/paper/skeleton";
-import { H2 } from "@/components/paper/tokens";
+import { H2, META, TABULAR } from "@/components/paper/tokens";
 import { getPublishedEvents, splitEvents, type PublicEvent } from "@/lib/events-data";
 import { cn } from "@/lib/utils";
 import { EventCard } from "./event-card";
@@ -13,6 +13,8 @@ import { EVENTS_PATH } from "./format";
 // the clock per request, after io().
 
 const GRID = "grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2";
+
+const count = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "event" : "events"}`;
 
 function Section({
   id,
@@ -28,10 +30,16 @@ function Section({
   past?: boolean;
 }) {
   return (
-    <section aria-labelledby={id}>
-      <h2 id={id} className={cn(H2, "mb-4 sm:mb-6")}>
-        {title}
-      </h2>
+    <section
+      aria-labelledby={id}
+      className={cn(past && "border-t border-rule pt-10 sm:pt-12")}
+    >
+      <div className="mb-4 flex items-baseline justify-between gap-4 sm:mb-6">
+        <h2 id={id} className={cn(H2, past && "text-ink-2")}>
+          {title}
+        </h2>
+        <span className={cn(META, TABULAR)}>{count(events.length)}</span>
+      </div>
       <ul className={GRID}>
         {events.map((e) => (
           <li key={e.id}>
@@ -53,7 +61,7 @@ export async function EventList() {
       <div role="alert">
         <EmptyState
           title="Couldn't load events"
-          message="Check your connection, then try again."
+          message="Try again in a moment."
           action={
             <a href={EVENTS_PATH} className={buttonClass({ variant: "secondary" })}>
               Try again
@@ -66,7 +74,7 @@ export async function EventList() {
 
   const { upcoming, past } = splitEvents(result.events, nowMs);
   return (
-    <div className="space-y-12 sm:space-y-14">
+    <div className="space-y-12 sm:space-y-16">
       {upcoming.length > 0 ? (
         <Section id="events-upcoming" title="Upcoming" events={upcoming} nowMs={nowMs} />
       ) : (
@@ -75,7 +83,8 @@ export async function EventList() {
             Upcoming
           </h2>
           <EmptyState
-            message="No upcoming events right now. Demo Days, VC dinners, panels and site visits show up here once they're announced."
+            title="No upcoming events"
+            message="Demo Days, dinners, panels and site visits appear here when announced."
           />
         </section>
       )}

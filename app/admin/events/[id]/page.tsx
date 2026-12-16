@@ -70,7 +70,7 @@ async function Content({ params }: Props) {
           )}
           <Link href={`/admin/events/${event.id}/applications`} className={buttonClass({ variant: "secondary", size: "sm" })}>
             Applications
-            <span className="font-mono text-xs font-normal tabular-nums">{applications.toLocaleString("en-US")}</span>
+            <span className="tabular-nums text-ink-2">{applications.toLocaleString("en-US")}</span>
           </Link>
         </div>
       </div>

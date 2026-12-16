@@ -56,8 +56,8 @@ export function HeaderAccount() {
   return (
     <li className="grid shrink-0">
       <div className={cn(row, "invisible")} aria-hidden="true">
-        <span className={HEADER_LINK.base}>Dashboard</span>
-        <span className="h-10 w-10 [@media(pointer:coarse)]:w-11" />
+        <span className={cn(HEADER_LINK.base, HEADER_LINK.current)}>Dashboard</span>
+        <span className="h-9 w-9 [@media(pointer:coarse)]:w-11" />
         <span className={ICON_BUTTON.scene} />
       </div>
       <div className={row}>

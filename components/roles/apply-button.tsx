@@ -8,7 +8,7 @@ import { buttonClass } from "@/components/paper/button";
 import { PaperDialog } from "@/components/paper/dialog";
 import { Field, Textarea } from "@/components/paper/field";
 import { useToast } from "@/components/paper/toast";
-import { FOCUS, H3, META } from "@/components/paper/tokens";
+import { FOCUS, H3, LABEL, META, SMALL } from "@/components/paper/tokens";
 import { APPLICATION_NOTE_MAX, applicantStatusLabel } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
@@ -95,7 +95,7 @@ export function ApplyButton({
   };
 
   const checkbox = cn("mt-[3px] size-4 shrink-0 accent-[var(--ink)]", FOCUS);
-  const option = (enabled: boolean) => cn("flex items-start gap-3 text-[15px] leading-[22px]", !enabled && "text-ink-3");
+  const option = (enabled: boolean) => cn("flex items-start gap-3 text-sm leading-5", !enabled && "text-ink-3");
 
   return (
     <>
@@ -123,13 +123,13 @@ export function ApplyButton({
               <h2 id={titleId} className={cn(H3, "[overflow-wrap:anywhere]")}>
                 Apply to {roleTitle} at {startupName}
               </h2>
-              <p className="mt-1 text-[15px] leading-[22px] text-ink-2">
-                The team sees your student profile summary. Your email is shared only if they contact you.
+              <p className={cn(SMALL, "mt-1 text-ink-2")}>
+                Shares your profile summary now; email only if they contact you.
               </p>
             </div>
 
             <fieldset className="space-y-3">
-              <legend className="mb-2 font-mono text-xs font-medium leading-4 text-ink-2">Share with the team</legend>
+              <legend className={cn(LABEL, "mb-2")}>Share with team</legend>
               <label className={option(hasResume)}>
                 <input
                   type="checkbox"
@@ -140,7 +140,7 @@ export function ApplyButton({
                 />
                 <span>
                   Share my resume
-                  {!hasResume && <span className={cn(META, "block")}>Upload one in your profile to share it.</span>}
+                  {!hasResume && <span className="block text-sm leading-5 text-ink-3">Upload in profile to share.</span>}
                 </span>
               </label>
               <label className={option(Boolean(workAuthorization))}>
@@ -153,8 +153,8 @@ export function ApplyButton({
                 />
                 <span>
                   Share my work authorization
-                  <span className={cn(META, "block")}>
-                    {workAuthorization ?? "Add it to your profile to share it."}
+                  <span className="block text-sm leading-5 text-ink-3">
+                    {workAuthorization ?? "Add in profile to share."}
                   </span>
                 </span>
               </label>
@@ -168,12 +168,12 @@ export function ApplyButton({
                 />
                 <span>
                   Share my LinkedIn
-                  {!hasLinkedin && <span className={cn(META, "block")}>Add it to your profile to share it.</span>}
+                  {!hasLinkedin && <span className="block text-sm leading-5 text-ink-3">Add in profile to share.</span>}
                 </span>
               </label>
             </fieldset>
 
-            <Field id={noteId} label="A short note" tag="Optional" count={noteLength} max={APPLICATION_NOTE_MAX}>
+            <Field id={noteId} label="Note" tag="Optional" count={noteLength} max={APPLICATION_NOTE_MAX}>
               {(control) => (
                 <Textarea
                   {...control}

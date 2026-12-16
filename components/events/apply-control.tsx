@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/paper/button";
+import { StatusTag } from "@/components/paper/marks";
 import { Skeleton, SkeletonText } from "@/components/paper/skeleton";
-import { LINK, META } from "@/components/paper/tokens";
+import { LINK, META, SMALL, TABULAR } from "@/components/paper/tokens";
 import { getMembership, getOwnProfiles, getViewer, signInPath, type Viewer } from "@/lib/auth";
 import { applicationsOpen, eventEndMs, EVENT_ROLES, parseQuestions, type EventRole } from "@/lib/events";
 import type { PublicEvent } from "@/lib/events-data";
@@ -27,7 +28,7 @@ import { eventHref, formatEventMoment } from "./format";
 //   (founders must be on a startup team; students and investors need their
 //   profile).
 
-const TEXT = "text-[15px] leading-[22px] text-ink-2";
+const TEXT = cn(SMALL, "text-ink-2");
 
 function Message({ children }: { children: React.ReactNode }) {
   return <div className={cn(TEXT, "space-y-3")}>{children}</div>;
@@ -87,7 +88,7 @@ export async function ApplyControl({ event }: { event: PublicEvent }) {
   if (!viewer) {
     return (
       <Message>
-        <p>Sign in to apply with your startup or your profile.</p>
+        <p>Sign in to apply with your startup or profile.</p>
         <p>
           <Link href={signInPath(path)} className={buttonClass({ variant: "secondary" })}>
             Sign in to apply
@@ -154,9 +155,8 @@ export async function ApplyControl({ event }: { event: PublicEvent }) {
   if (!open) {
     return (
       <Message>
-        <p>
-          {happening ? "Happening now. Applications for this event are closed." : "Applications for this event are closed."}
-        </p>
+        {happening && <StatusTag tone="ok">Happening now</StatusTag>}
+        <p>Applications are closed.</p>
       </Message>
     );
   }
@@ -164,9 +164,8 @@ export async function ApplyControl({ event }: { event: PublicEvent }) {
   if (eligible.length === 0) {
     return (
       <Message>
-        <p>{eventAudience(event.eligible_roles)} only.</p>
         <p>
-          If that&apos;s you, add the role in{" "}
+          {eventAudience(event.eligible_roles)} only. Add the role in{" "}
           <Link href="/dashboard/account" className={LINK}>
             Settings
           </Link>
@@ -212,9 +211,9 @@ export async function ApplyControl({ event }: { event: PublicEvent }) {
           <p className={TEXT}>You can also apply on your own.</p>
         </>
       )}
-      {happening && <p className={META}>Happening now</p>}
+      {happening && <StatusTag tone="ok">Happening now</StatusTag>}
       {event.applications_close_at && (
-        <p className={META}>Applications close {formatEventMoment(event.applications_close_at)}</p>
+        <p className={cn(META, TABULAR)}>Applications close {formatEventMoment(event.applications_close_at)}</p>
       )}
       <ApplyForm eventId={event.id} eventTitle={event.title} options={options} questions={parseQuestions(event.questions)} />
     </div>

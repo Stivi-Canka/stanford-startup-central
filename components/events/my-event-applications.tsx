@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PaperTag } from "@/components/paper/marks";
+import { StatusTag } from "@/components/paper/marks";
 import { RelativeTime } from "@/components/paper/relative-time";
 import { H3, LINK, META } from "@/components/paper/tokens";
 import { eventApplicationStatusLabel } from "@/lib/events";
@@ -107,7 +107,7 @@ export async function MyEventApplications({ viewerId }: { viewerId: string }) {
                 <RelativeTime date={a.createdAt} />
               </p>
             </div>
-            <PaperTag tone={eventStatusTone(a.status)}>{eventApplicationStatusLabel(a.status)}</PaperTag>
+            <StatusTag tone={eventStatusTone(a.status)}>{eventApplicationStatusLabel(a.status)}</StatusTag>
           </li>
         ))}
       </ul>

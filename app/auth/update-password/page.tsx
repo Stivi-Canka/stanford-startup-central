@@ -21,8 +21,8 @@ async function NewPassword() {
   if (!viewer) {
     return (
       <AuthCard
-        title="Open your reset link first"
-        description="To set a new password, open the link from your reset email in this browser. Links work once and expire after a while, so you may need a new one."
+        title="Open reset link"
+        description="Open your one-time reset link in this browser, or request a new one."
         footer={
           <p>
             Know your password?{" "}
@@ -33,7 +33,7 @@ async function NewPassword() {
         }
       >
         <Link href="/auth/forgot-password" className={authButtonClass()}>
-          Request a new reset link
+          Request reset link
         </Link>
       </AuthCard>
     );
@@ -41,14 +41,14 @@ async function NewPassword() {
 
   return (
     <AuthCard
-      title="Set a new password"
+      title="Set new password"
       description={
         viewer.email ? (
           <p>
-            For <span className={AUTH_EMAIL}>{viewer.email}</span>. You&apos;ll go to your dashboard after saving.
+            Updating password for <span className={AUTH_EMAIL}>{viewer.email}</span>.
           </p>
         ) : (
-          "You'll go to your dashboard after saving."
+          "Choose a new password for your account."
         )
       }
     >

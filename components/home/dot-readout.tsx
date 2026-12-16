@@ -7,8 +7,8 @@ import styles from "./landing.module.css";
 
 // Dot-matrix glyphs in the campus halftone language (components/skyline/banner.ts).
 // Digits and letters are 7 dots tall on rows 1-7 of a 9-row board; the dollar
-// sign's bar runs the full 9 rows, above and below the S, so it can't be read
-// as anything else. "$" and "+" light in accent gold; "5" and "T" in warm white.
+// sign's bar runs the full 9 rows so it reads cleanly at half scale. "$" lights
+// in accent gold; "2.7T" in warm white.
 const GLYPHS: Font = {
   $: {
     accent: true,
@@ -24,23 +24,21 @@ const GLYPHS: Font = {
       "...#...",
     ],
   },
-  "5": { rows: [".....", "#####", "#....", "####.", "....#", "....#", "#...#", ".###.", "....."] },
+  "2": { rows: [".....", ".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####", "....."] },
+  ".": { rows: ["..", "..", "..", "..", "..", "..", "##", "##", ".."] },
+  "7": { rows: [".....", "#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#...", "....."] },
   T: { rows: [".....", "#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#..", "....."] },
-  "+": {
-    accent: true,
-    rows: [".....", ".....", "..#..", "..#..", "#####", "..#..", "..#..", ".....", "....."],
-  },
 };
 
 const ROWS = 9;
 
-const BOARD = buildBoard("$5T+", GLYPHS, ROWS);
+const BOARD = buildBoard("$2.7T", GLYPHS, ROWS);
 
 /**
- * The monumental "$5T+" readout. Its dots fly in and settle once, the first
- * time a third of it is on screen. It renders settled on the server, so it is
- * complete without JavaScript, under reduced motion, and when the page loads
- * with it already in view; the waiting pose is armed only while it is off screen.
+ * The compact "$2.7T" dot-matrix readout (tablet/desktop only). Its dots fly in
+ * and settle once, the first time a third of it is on screen. It renders settled
+ * on the server, so it is complete without JavaScript, under reduced motion, and
+ * when the page loads with it already in view.
  */
 export function DotReadout({ className }: { className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -53,7 +51,7 @@ export function DotReadout({ className }: { className?: string }) {
     if (!el || settled.current) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight && rect.bottom > 0 && el.dataset.state !== "waiting") {
+    if (rect.height > 0 && rect.top < window.innerHeight && rect.bottom > 0 && el.dataset.state !== "waiting") {
       settled.current = true;
       return;
     }

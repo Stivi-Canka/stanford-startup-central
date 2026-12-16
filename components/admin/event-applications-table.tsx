@@ -2,22 +2,23 @@
 
 import { ArrowUpRight, Check, ChevronDown } from "lucide-react";
 import Link from "next/link";
-import { useId, useRef, useState, useTransition } from "react";
+import { Fragment, useId, useRef, useState, useTransition } from "react";
 import { saveReview, setEventApplicationStatus, type OtherReview } from "@/app/actions/admin-events";
+import { AdminPagination, clampPage, TABLE, TABLE_SHELL, TD, TH, THEAD, TR } from "@/components/admin/admin-table";
 import {
   appliedAsLabel,
   snapshotRows,
   type EventApplicantSnapshot,
 } from "@/components/admin/event-snapshot";
-import { Button } from "@/components/paper/button";
+import { Button, buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
 import { CharCount, Textarea } from "@/components/paper/field";
-import { VerifiedBadge } from "@/components/paper/marks";
+import { StatusTag, VerifiedBadge, type StatusTagTone } from "@/components/paper/marks";
 import { RelativeTime } from "@/components/paper/relative-time";
 import { SaveRow } from "@/components/paper/save-row";
 import { Select } from "@/components/paper/select";
 import { Tabs } from "@/components/paper/tabs";
-import { EASE, FOCUS, FOCUS_WITHIN, H3, LABEL, LINK, META } from "@/components/paper/tokens";
+import { EASE, FOCUS_WITHIN, LABEL, LINK, META, SMALL, TABULAR } from "@/components/paper/tokens";
 import {
   EVENT_APPLICATION_STATUSES,
   REVIEW_NOTE_MAX,
@@ -29,12 +30,12 @@ import { safeHttpUrl } from "@/lib/intros";
 import { startupHref } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 
-// The admin list of an event's applications: who applied (name, Verified,
-// role, startup, email), a status saved deliberately with its own button (some
-// statuses notify the applicant), the review summary, the viewer's own score
-// and note, every other reviewer's score and note, and the full snapshot with
-// the answers labelled by the event's questions. Everything from applicants is text only;
-// links from their data are http(s) only with rel="... nofollow ugc".
+// The admin list of an event's applications: dense scannable operations table
+// with StatusTag statuses, tabular Schibsted scores, URL pagination, and inline
+// expandable review drawers preserving status saving, review scoring, other
+// reviewers' notes, profile snapshot, and answers.
+
+const PAGE_SIZE = 25;
 
 export type AdminApplicationRow = {
   id: string;
@@ -56,6 +57,14 @@ const NOTIFYING: ReadonlySet<EventApplicationStatus> = new Set(["accepted", "wai
 
 const STATUS_OPTIONS = EVENT_APPLICATION_STATUSES.map(({ value, label }) => ({ value, label }));
 
+const STATUS_TONE: Record<EventApplicationStatus, StatusTagTone> = {
+  submitted: "default",
+  under_review: "ink",
+  accepted: "ok",
+  waitlisted: "default",
+  not_selected: "muted",
+};
+
 export function EventApplicationsTable({
   eventId,
   capacity,
@@ -64,6 +73,7 @@ export function EventApplicationsTable({
   ownReviews,
   otherReviews,
   status,
+  page: requestedPage = 1,
 }: {
   eventId: string;
   capacity: number | null;
@@ -74,6 +84,8 @@ export function EventApplicationsTable({
   otherReviews: Record<string, OtherReview[]>;
   /** The ?status= filter, or null for all. */
   status: EventApplicationStatus | null;
+  /** 1-based page from ?page=. */
+  page?: number;
 }) {
   // Live statuses, so the counts follow changes made here. The list itself
   // keeps the rows it was filtered with, so a row doesn't vanish mid-review.
@@ -87,34 +99,46 @@ export function EventApplicationsTable({
   const shown = status ? applications.filter((a) => a.status === status) : applications;
   const base = `/admin/events/${eventId}/applications`;
 
+  const { page, totalPages, start, end } = clampPage(requestedPage, shown.length, PAGE_SIZE);
+  const pageRows = shown.slice(start, end);
+
+  const hrefForPage = (p: number) => {
+    const sp = new URLSearchParams();
+    if (status) sp.set("status", status);
+    if (p > 1) sp.set("page", String(p));
+    const qs = sp.toString();
+    return qs ? `${base}?${qs}` : base;
+  };
+
   if (total === 0) {
     return (
       <EmptyState
+        art="none"
         title="No applications yet"
-        message="Applications appear here as people apply. They can apply only while the event is published and applications are open."
+        message="Submitted applications appear here once the event is open."
       />
     );
   }
 
   return (
     <div>
-      <p className="mb-4 flex flex-wrap gap-x-6 gap-y-1 text-[15px] leading-[22px] text-ink-2">
+      <p className={cn(SMALL, TABULAR, "mb-4 flex flex-wrap gap-x-6 gap-y-1 text-ink-2")}>
         <span>
-          <span className="font-mono tabular-nums text-ink">{total.toLocaleString("en-US")}</span>{" "}
+          <span className="font-semibold text-ink">{total.toLocaleString("en-US")}</span>{" "}
           {total === 1 ? "application" : "applications"}
         </span>
         <span>
-          <span className="font-mono tabular-nums text-ink">{accepted.toLocaleString("en-US")}</span> accepted
+          <span className="font-semibold text-ink">{accepted.toLocaleString("en-US")}</span> accepted
           {capacity != null ? (
             <>
               {" "}
-              of <span className="font-mono tabular-nums text-ink">{capacity.toLocaleString("en-US")}</span> places
+              of <span className="font-semibold text-ink">{capacity.toLocaleString("en-US")}</span> places
             </>
           ) : (
             <span className="text-ink-3"> (no capacity set)</span>
           )}
         </span>
-        {capacity != null && accepted > capacity && <span className="text-danger">Over capacity</span>}
+        {capacity != null && accepted > capacity && <span className="font-semibold text-danger">Over capacity</span>}
       </p>
 
       <Tabs
@@ -133,27 +157,61 @@ export function EventApplicationsTable({
 
       {shown.length === 0 ? (
         <EmptyState
-          message="No applications have this status."
+          art="none"
+          title="No matching applications"
+          message="No applications currently have this status."
           action={
-            <Link href={base} className={cn(LINK, "text-[15px]")}>
-              Show all applications
+            <Link href={base} className={buttonClass({ variant: "secondary", size: "xs" })}>
+              Show all
             </Link>
           }
         />
       ) : (
-        <ul className="space-y-4">
-          {shown.map((a) => (
-            <ApplicationRow
-              key={a.id}
-              application={a}
-              questions={questions}
-              status={statuses[a.id] ?? a.status}
-              onStatus={(next) => setStatuses((current) => ({ ...current, [a.id]: next }))}
-              ownReview={ownReviews[a.id] ?? null}
-              otherReviews={otherReviews[a.id] ?? []}
-            />
-          ))}
-        </ul>
+        <>
+          <div className={TABLE_SHELL}>
+            <table className={TABLE}>
+              <thead className={THEAD}>
+                <tr>
+                  <th scope="col" className={TH}>
+                    Applicant
+                  </th>
+                  <th scope="col" className={TH}>
+                    Status
+                  </th>
+                  <th scope="col" className={TH}>
+                    Score
+                  </th>
+                  <th scope="col" className={TH}>
+                    Applied
+                  </th>
+                  <th scope="col" className={cn(TH, "text-right")}>
+                    Review
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {pageRows.map((a) => (
+                  <ApplicationRow
+                    key={a.id}
+                    application={a}
+                    questions={questions}
+                    status={statuses[a.id] ?? a.status}
+                    onStatus={(next) => setStatuses((current) => ({ ...current, [a.id]: next }))}
+                    ownReview={ownReviews[a.id] ?? null}
+                    otherReviews={otherReviews[a.id] ?? []}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <AdminPagination
+            page={page}
+            totalPages={totalPages}
+            totalItems={shown.length}
+            pageSize={PAGE_SIZE}
+            hrefForPage={hrefForPage}
+          />
+        </>
       )}
     </div>
   );
@@ -161,9 +219,14 @@ export function EventApplicationsTable({
 
 function ExternalLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer nofollow ugc" className={cn(LINK, "inline-flex items-center gap-1 [overflow-wrap:anywhere]")}>
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer nofollow ugc"
+      className={cn(LINK, "inline-flex items-center gap-1 [overflow-wrap:anywhere]")}
+    >
       {children}
-      <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" strokeWidth={1.5} />
+      <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.5} />
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
@@ -184,107 +247,115 @@ function ApplicationRow({
   ownReview: OwnReview | null;
   otherReviews: OtherReview[];
 }) {
+  const [expanded, setExpanded] = useState(false);
   const [summary, setSummary] = useState({ count: a.reviewCount, average: a.averageScore });
   const [others, setOthers] = useState(initialOthers);
+  const drawerId = useId();
   const snap = a.snapshot;
   const name = snap.name ?? "No name given";
   const startup = snap.startup;
 
   return (
-    <li className="rounded-paper border border-rule-strong bg-paper-sheet">
-      <div className="grid gap-x-8 gap-y-4 p-4 sm:p-5 lg:grid-cols-[1fr_300px]">
-        <div className="min-w-0">
-          <h3 className={cn(H3, "flex flex-wrap items-center gap-x-2 gap-y-1 [overflow-wrap:anywhere]")}>
-            <span>{name}</span>
-            {snap.verified && <VerifiedBadge compact />}
-          </h3>
-          <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm leading-5 sm:grid-cols-[auto_1fr]">
-            <dt className={META}>Applied as</dt>
-            <dd className="text-ink">{appliedAsLabel(a.asRole)}</dd>
-            {a.asRole === "founder" && (
-              <>
-                <dt className={META}>Startup</dt>
-                <dd className="min-w-0 text-ink [overflow-wrap:anywhere]">
-                  {startup?.name ? (
-                    startup.listed && startup.slug ? (
-                      <Link href={startupHref(startup.slug)} className={LINK}>
-                        {startup.name}
-                      </Link>
-                    ) : (
-                      <>
-                        {startup.name} <span className="text-ink-3">(not listed)</span>
-                      </>
-                    )
-                  ) : (
-                    <span className="text-ink-3">Not available</span>
-                  )}
-                </dd>
-              </>
+    <Fragment>
+      <tr className={TR}>
+        <td className={TD}>
+          <div className="min-w-[200px] space-y-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="font-semibold text-ink [overflow-wrap:anywhere]">{name}</span>
+              {snap.verified && <VerifiedBadge compact />}
+              <StatusTag tone="muted">{appliedAsLabel(a.asRole)}</StatusTag>
+            </div>
+            {a.asRole === "founder" && startup?.name && (
+              <p className="text-ink-2 [overflow-wrap:anywhere]">
+                {startup.listed && startup.slug ? (
+                  <Link href={startupHref(startup.slug)} className={LINK}>
+                    {startup.name}
+                  </Link>
+                ) : (
+                  <>
+                    {startup.name} <span className="text-ink-3">(unlisted)</span>
+                  </>
+                )}
+              </p>
             )}
-            <dt className={META}>Email</dt>
-            <dd className="min-w-0 select-all text-ink [overflow-wrap:anywhere]">{a.email || <span className="text-ink-3">Not available</span>}</dd>
-            <dt className={META}>Applied</dt>
-            <dd className="text-ink-2">
-              <RelativeTime date={a.createdAt} />
-            </dd>
-          </dl>
-        </div>
-        <div>
-          <StatusControl
-            applicationId={a.id}
-            name={name}
-            founder={a.asRole === "founder"}
-            saved={status}
-            onSaved={onStatus}
-          />
-          <p className="mt-4 text-sm leading-5 text-ink-2">
-            <span className={cn(LABEL, "block")}>Average score</span>
-            {summary.average != null ? (
-              <span className="mt-1 block">
-                <span className="font-mono text-lg tabular-nums text-ink">{summary.average.toFixed(2).replace(/\.?0+$/, "")}</span>
-                <span className="text-ink-3"> / 5</span>
+            <p className="select-all text-ink-2 [overflow-wrap:anywhere]">
+              {a.email || <span className="text-ink-3">No email</span>}
+            </p>
+          </div>
+        </td>
+        <td className={cn(TD, "whitespace-nowrap")}>
+          <StatusTag tone={STATUS_TONE[status]}>{eventApplicationStatusLabel(status)}</StatusTag>
+        </td>
+        <td className={cn(TD, TABULAR, "whitespace-nowrap")}>
+          {summary.average != null ? (
+            <div>
+              <span className="text-base font-semibold leading-5 text-ink">
+                {summary.average.toFixed(2).replace(/\.?0+$/, "")}
               </span>
-            ) : (
-              <span className="mt-1 block text-ink-3">No scores yet</span>
-            )}
-            <span className={cn(META, "mt-0.5 block")}>
-              {summary.count === 0 ? "No reviews" : summary.count === 1 ? "1 review" : `${summary.count} reviews`}
-            </span>
-          </p>
-        </div>
-      </div>
-
-      <ReviewEditor
-        applicationId={a.id}
-        name={name}
-        initial={ownReview}
-        onSaved={(count, average, nextOthers) => {
-          setSummary({ count, average });
-          if (nextOthers) setOthers(nextOthers);
-        }}
-      />
-
-      {others.length > 0 && <OtherReviews reviews={others} name={name} />}
-
-      <details className="group border-t border-rule">
-        <summary
-          className={cn(
-            "flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-ink-2 hover:bg-paper-wash hover:text-ink sm:px-5 [&::-webkit-details-marker]:hidden [@media(pointer:coarse)]:min-h-11",
-            EASE,
-            FOCUS,
-            "focus-visible:-outline-offset-2",
+              <span className="text-ink-3"> / 5</span>
+              <span className={cn(META, "mt-0.5 block")}>
+                {summary.count === 1 ? "1 review" : `${summary.count} reviews`}
+              </span>
+            </div>
+          ) : (
+            <span className="text-ink-3">No score</span>
           )}
-        >
-          <ChevronDown aria-hidden="true" className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" strokeWidth={1.5} />
-          Profile and answers
-          <span className="sr-only"> from {name}</span>
-        </summary>
-        <div className="grid gap-x-8 gap-y-6 px-4 pb-5 sm:px-5 lg:grid-cols-2">
-          <SnapshotSummary snapshot={snap} />
-          <Answers questions={questions} answers={a.answers} />
-        </div>
-      </details>
-    </li>
+        </td>
+        <td className={cn(TD, "whitespace-nowrap text-ink-2")}>
+          <RelativeTime date={a.createdAt} className={META} />
+        </td>
+        <td className={cn(TD, "whitespace-nowrap text-right")}>
+          <Button
+            variant={expanded ? "primary" : "secondary"}
+            size="xs"
+            aria-expanded={expanded}
+            aria-controls={drawerId}
+            onClick={() => setExpanded((v) => !v)}
+          >
+            {expanded ? "Hide" : "Review"}
+            <ChevronDown
+              aria-hidden="true"
+              className={cn("transition-transform motion-reduce:transition-none", expanded && "rotate-180")}
+              strokeWidth={1.5}
+            />
+            <span className="sr-only"> {name}</span>
+          </Button>
+        </td>
+      </tr>
+
+      {/* Always mounted (hidden when collapsed) so a saved review, an unsaved
+          edit or a staged status survives Hide/Review: ReviewEditor's state
+          starts from the page-load value and saveReview doesn't revalidate. */}
+      <tr id={drawerId} hidden={!expanded} className="border-b border-rule bg-paper-board/40 last:border-b-0">
+          <td colSpan={5} className="p-0">
+            <div className="divide-y divide-rule">
+              <div className="grid gap-6 p-4 sm:p-5 lg:grid-cols-[minmax(0,320px)_1fr]">
+                <StatusControl
+                  applicationId={a.id}
+                  name={name}
+                  founder={a.asRole === "founder"}
+                  saved={status}
+                  onSaved={onStatus}
+                />
+                <ReviewEditor
+                  applicationId={a.id}
+                  name={name}
+                  initial={ownReview}
+                  onSaved={(count, average, nextOthers) => {
+                    setSummary({ count, average });
+                    if (nextOthers) setOthers(nextOthers);
+                  }}
+                />
+              </div>
+              {others.length > 0 && <OtherReviews reviews={others} name={name} />}
+              <div className="grid gap-x-8 gap-y-6 bg-paper-sheet px-4 py-5 sm:px-5 lg:grid-cols-2">
+                <SnapshotSummary snapshot={snap} />
+                <Answers questions={questions} answers={a.answers} />
+              </div>
+            </div>
+          </td>
+        </tr>
+    </Fragment>
   );
 }
 
@@ -331,8 +402,8 @@ function StatusControl({
         onSaved(chosen);
         setMessage(
           NOTIFYING.has(chosen)
-            ? `Status saved as ${eventApplicationStatusLabel(chosen).toLowerCase()}. ${founder ? "The applicant and their team were" : "The applicant was"} notified.`
-            : `Status saved as ${eventApplicationStatusLabel(chosen).toLowerCase()}.`,
+            ? `Saved as ${eventApplicationStatusLabel(chosen).toLowerCase()} and notified.`
+            : `Saved as ${eventApplicationStatusLabel(chosen).toLowerCase()}.`,
         );
       }
       if (focusLost) selectRef.current?.focus();
@@ -375,14 +446,14 @@ function StatusControl({
         </Button>
       </div>
       <p id={`${uid}-status-hint`} className={cn(META, "mt-1.5", !notifies && "sr-only")}>
-        {notifies ? `Saving notifies ${who}.` : changed ? "Saving doesn't send a notification." : "Choose a status, then save it."}
+        {notifies ? `Saving notifies ${who}.` : changed ? "Saving sends no notification." : "Choose a status, then save."}
       </p>
       <div aria-live="polite" className="min-w-0">
         {error ? (
-          <p className="mt-1.5 text-sm leading-5 text-danger">{error}</p>
+          <p className={cn(SMALL, "mt-1.5 text-danger")}>{error}</p>
         ) : message ? (
-          <p className="mt-1.5 flex items-start gap-1.5 text-sm leading-5 text-ok">
-            <Check aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" strokeWidth={1.5} />
+          <p className={cn(SMALL, "mt-1.5 flex items-start gap-1.5 text-ok")}>
+            <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
             <span>{message}</span>
           </p>
         ) : null}
@@ -394,20 +465,20 @@ function StatusControl({
 /** Every other admin's score and note, read only. */
 function OtherReviews({ reviews, name }: { reviews: OtherReview[]; name: string }) {
   return (
-    <section className="border-t border-rule px-4 py-4 sm:px-5">
+    <section className="px-4 py-4 sm:px-5">
       <h4 className={cn(LABEL, "mb-2")}>
         Other reviews<span className="sr-only"> of {name}</span>
       </h4>
       <ul className="space-y-3">
         {reviews.map((r) => (
-          <li key={r.reviewerId} className="text-sm leading-5">
+          <li key={r.reviewerId} className={SMALL}>
             <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
               <span className="font-semibold text-ink">Reviewer {r.reviewerId.slice(0, 8)}</span>
-              <span className="text-ink-2">
+              <span className={cn(TABULAR, "text-ink-2")}>
                 {r.score != null ? (
                   <>
-                    <span className="font-mono tabular-nums text-ink">{r.score}</span>
-                    <span className="text-ink-3">/5</span>
+                    <span className="font-semibold text-ink">{r.score}</span>
+                    <span className="text-ink-3"> / 5</span>
                   </>
                 ) : (
                   <span className="text-ink-3">No score</span>
@@ -429,18 +500,18 @@ function SnapshotSummary({ snapshot }: { snapshot: EventApplicantSnapshot }) {
   const rows = snapshotRows(snapshot);
   return (
     <section>
-      <h4 className={cn(LABEL, "mb-2")}>Profile when they applied</h4>
+      <h4 className={cn(LABEL, "mb-2")}>Applicant profile</h4>
       {rows.length === 0 ? (
-        <p className="text-sm leading-5 text-ink-3">No profile details.</p>
+        <p className={cn(SMALL, "text-ink-3")}>No profile details.</p>
       ) : (
         <dl>
           {rows.map((r) => {
             const href = r.link ? safeHttpUrl(r.value) : null;
             return (
-              <div key={r.label} className="grid grid-cols-[96px_1fr] gap-3 py-1 text-sm leading-5">
+              <div key={r.label} className={cn(SMALL, "grid grid-cols-[96px_1fr] gap-3 py-1")}>
                 <dt className={META}>{r.label}</dt>
                 <dd className="min-w-0 whitespace-pre-line text-ink [overflow-wrap:anywhere]">
-                  {r.link ? href ? <ExternalLink href={href}>{r.value}</ExternalLink> : r.value : r.value}
+                  {r.link ? (href ? <ExternalLink href={href}>{r.value}</ExternalLink> : r.value) : r.value}
                 </dd>
               </div>
             );
@@ -458,15 +529,21 @@ function Answers({ questions, answers }: { questions: EventQuestion[]; answers: 
     <section>
       <h4 className={cn(LABEL, "mb-2")}>Answers</h4>
       {questions.length === 0 && extra.length === 0 ? (
-        <p className="text-sm leading-5 text-ink-3">This event has no questions.</p>
+        <p className={cn(SMALL, "text-ink-3")}>No questions on this event.</p>
       ) : (
         <dl className="space-y-3">
           {questions.map((q) => {
             const answer = answers[q.id]?.trim();
             return (
               <div key={q.id}>
-                <dt className="text-sm font-semibold leading-5 text-ink [overflow-wrap:anywhere]">{q.label}</dt>
-                <dd className={cn("mt-0.5 whitespace-pre-line text-sm leading-5 [overflow-wrap:anywhere]", answer ? "text-ink-2" : "text-ink-3")}>
+                <dt className={cn(SMALL, "font-semibold text-ink [overflow-wrap:anywhere]")}>{q.label}</dt>
+                <dd
+                  className={cn(
+                    SMALL,
+                    "mt-0.5 whitespace-pre-line [overflow-wrap:anywhere]",
+                    answer ? "text-ink-2" : "text-ink-3",
+                  )}
+                >
                   {answer || "No answer"}
                 </dd>
               </div>
@@ -474,8 +551,8 @@ function Answers({ questions, answers }: { questions: EventQuestion[]; answers: 
           })}
           {extra.map(([k, v]) => (
             <div key={k}>
-              <dt className="text-sm font-semibold leading-5 text-ink-3">A question since removed</dt>
-              <dd className="mt-0.5 whitespace-pre-line text-sm leading-5 text-ink-2 [overflow-wrap:anywhere]">{v}</dd>
+              <dt className={cn(SMALL, "font-semibold text-ink-3")}>Removed question</dt>
+              <dd className={cn(SMALL, "mt-0.5 whitespace-pre-line text-ink-2 [overflow-wrap:anywhere]")}>{v}</dd>
             </div>
           ))}
         </dl>
@@ -517,7 +594,7 @@ function ReviewEditor({
     event.preventDefault();
     if (pending) return;
     if (noteLength > REVIEW_NOTE_MAX) {
-      setError(`Keep your note to ${REVIEW_NOTE_MAX.toLocaleString("en-US")} characters.`);
+      setError(`Keep your note under ${REVIEW_NOTE_MAX.toLocaleString("en-US")} characters.`);
       return;
     }
     const sentNote = note.trim() ? note : null;
@@ -543,7 +620,7 @@ function ReviewEditor({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-4 border-t border-rule bg-paper-board/60 p-4 sm:p-5">
+    <form onSubmit={submit} noValidate className="space-y-4">
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
         <fieldset>
           <legend className={cn(LABEL, "mb-1.5")}>
@@ -602,7 +679,7 @@ function ReviewEditor({
           <label htmlFor={`${uid}-note`} className={LABEL}>
             Your note<span className="sr-only"> on {name}</span>
           </label>
-          <span className={META}>Only admins see reviews</span>
+          <span className={META}>Admins only</span>
         </div>
         <Textarea
           id={`${uid}-note`}
@@ -620,7 +697,7 @@ function ReviewEditor({
         </div>
       </div>
       {dirty && score === null && !note.trim() && (baseline.score !== null || baseline.note) && (
-        <p className={META}>Saving with no score and no note removes your review.</p>
+        <p className={META}>Saving empty removes your review.</p>
       )}
       <SaveRow
         label="Save review"

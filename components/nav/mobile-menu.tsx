@@ -141,7 +141,7 @@ export function MobileMenu({
           if ((event.target as Element).closest("a[href]")) closeAll();
         }}
         onSubmit={closeAll}
-        className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden border-0 bg-paper p-0 text-ink backdrop:bg-transparent"
+        className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden border-0 bg-paper p-0 text-ink [color-scheme:light] backdrop:bg-transparent"
       >
         <div ref={bodyRef} className="absolute inset-0 flex flex-col overflow-y-auto overscroll-contain">
           {/* The header row again, so the close button sits where the menu button was. */}
@@ -204,7 +204,7 @@ export function MobileMenu({
             </ul>
           </nav>
 
-          <p className="px-5 pb-8 font-mono text-xs leading-5 text-ink-3 sm:px-8">
+          <p className="px-5 pb-8 text-xs leading-5 text-ink-3 sm:px-8">
             {DISCLAIMER}{" "}
             <Link href="/privacy" className="text-ink-2 underline decoration-rule-strong underline-offset-4 hover:text-ink">
               Privacy

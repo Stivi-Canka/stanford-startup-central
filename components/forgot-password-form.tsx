@@ -92,8 +92,7 @@ export function ForgotPasswordForm() {
         size="message"
         description={
           <p>
-            If an account uses <span className={AUTH_EMAIL}>{sentTo}</span>, we&apos;ve sent it a
-            link to set a new password. Open the link in this browser.
+            If an account exists for <span className={AUTH_EMAIL}>{sentTo}</span>, open the reset link in this browser.
           </p>
         }
         footer={
@@ -155,8 +154,8 @@ export function ForgotPasswordForm() {
 
   return (
     <AuthCard
-      title="Reset your password"
-      description="We'll email you a link to set a new one."
+      title="Reset password"
+      description="Enter your email to receive a password reset link."
       footer={
         <p>
           Remembered it?{" "}

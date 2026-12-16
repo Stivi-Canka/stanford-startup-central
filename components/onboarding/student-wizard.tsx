@@ -12,7 +12,7 @@ import { useHydrated } from "@/components/paper/form";
 import { Select } from "@/components/paper/select";
 import { StepTrack, type StepItem } from "@/components/paper/step-track";
 import { useToast } from "@/components/paper/toast";
-import { CARD_TITLE, META } from "@/components/paper/tokens";
+import { CARD_TITLE, SMALL } from "@/components/paper/tokens";
 import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import {
   AVAILABILITY_COMMITMENTS,
@@ -464,9 +464,9 @@ export function StudentOnboarding({
       {step === 0 && (
         <form onSubmit={handleStep1Next} noValidate className="space-y-5">
           <div>
-            <h1 className={CARD_TITLE}>Set up your student profile</h1>
-            <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
-              Start with the essentials. Your student profile is private by default, and you can edit it anytime.
+            <h1 className={CARD_TITLE}>Student profile</h1>
+            <p className={`${SMALL} mt-1.5 text-ink-2`}>
+              Private by default and editable anytime in Profile.
             </p>
           </div>
 
@@ -610,9 +610,9 @@ export function StudentOnboarding({
       {step === 1 && (
         <form onSubmit={handleStep2Next} noValidate className="space-y-5">
           <div>
-            <h1 className={CARD_TITLE}>Add your links and resume</h1>
-            <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
-              All optional. You can skip this step and add or update them later in Profile.
+            <h1 className={CARD_TITLE}>Links and resume</h1>
+            <p className={`${SMALL} mt-1.5 text-ink-2`}>
+              Optional details you can edit anytime in Profile.
             </p>
           </div>
 
@@ -722,7 +722,7 @@ export function StudentOnboarding({
               accept={RESUME_ACCEPT}
               acceptedTypes={[RESUME_MIME]}
               maxBytes={RESUME_MAX_BYTES}
-              hint="PDF only, up to 5 MB. Private — stored for your own access via short-lived links."
+              hint="PDF up to 5 MB; stored privately for your account."
               file={resumeFile}
               loading={uploading}
               loadingLabel="Uploading PDF…"
@@ -801,9 +801,9 @@ export function StudentOnboarding({
           className="space-y-6"
         >
           <div>
-            <h1 className={CARD_TITLE}>Goals and matching</h1>
-            <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
-              All optional and editable anytime in Profile. Choose whether Stanford-verified founders can see your profile.
+            <h1 className={CARD_TITLE}>Goals and visibility</h1>
+            <p className={`${SMALL} mt-1.5 text-ink-2`}>
+              Optional preferences and founder visibility settings.
             </p>
           </div>
 
@@ -912,8 +912,8 @@ export function StudentOnboarding({
               error={errors.visibility}
               disabled={saving}
             />
-            <p className={META}>
-              Your resume and work authorization are never visible to anyone unless you attach them to an application.
+            <p className={`${SMALL} text-ink-3`}>
+              Resume and work authorization stay private unless attached to an application.
             </p>
           </div>
 

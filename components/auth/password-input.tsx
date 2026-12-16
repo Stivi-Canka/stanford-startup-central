@@ -37,13 +37,14 @@ export function PasswordInput({
         onClick={() => setVisible((v) => !v)}
         aria-controls={id}
         aria-pressed={visible}
+        title={visible ? "Hide password" : "Show password"}
         className={cn(
           "absolute right-1 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-control text-ink-2 transition-colors duration-120 ease-out hover:bg-paper-wash hover:text-ink active:bg-paper-back disabled:pointer-events-none disabled:text-ink-3",
           "focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-gold-ink",
           "[@media(pointer:coarse)]:right-0 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11",
         )}
       >
-        <Icon aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={1.5} />
+        <Icon aria-hidden="true" className="size-4" strokeWidth={1.5} />
         <span className="sr-only">{visible ? "Hide password" : "Show password"}</span>
       </button>
     </div>

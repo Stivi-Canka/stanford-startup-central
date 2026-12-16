@@ -2,7 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Monogram, type MonogramTone } from "./monogram";
-import { EASE, FOCUS, LINK, META } from "./tokens";
+import { CARD, EASE, FOCUS, H3, LABEL, LINK, META } from "./tokens";
 
 // Profile summary card for dashboards (DESIGN.md): sits on paper-board stock
 // with hairline rules, monogram/avatar, display name, account type label,
@@ -71,16 +71,16 @@ export function ProfileCard({
   return (
     <section
       aria-label="Profile summary"
-      className={cn("rounded-paper border border-rule-strong bg-paper-board p-5 text-ink", className)}
+      className={cn(CARD, "p-5", className)}
     >
       <div className="flex items-start gap-3.5">
         {avatar ?? <Monogram name={displayName} initials={initials} tone={monogramTone} size="md" />}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="font-mono text-xs font-medium leading-4 text-ink-2">{accountType}</span>
+            <span className={LABEL}>{accountType}</span>
             {badge}
           </div>
-          <h2 className="mt-0.5 break-words text-[17px] font-semibold leading-6 tracking-[-0.01em] text-ink">
+          <h2 className={cn(H3, "mt-0.5 break-words")}>
             {displayName}
           </h2>
           {subtitle && <p className="mt-0.5 break-words text-sm leading-5 text-ink-2">{subtitle}</p>}
@@ -121,7 +121,7 @@ export function ProfileCard({
                 )}
               >
                 {item.label}
-                <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-2" strokeWidth={1.5} />
+                <ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-2" strokeWidth={1.5} />
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
             ) : (

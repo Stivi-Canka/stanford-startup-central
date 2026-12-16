@@ -1,22 +1,25 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ADMIN_PATHS, AdminPage, AdminSkeleton, AdminTabs } from "@/components/admin/admin-shell";
+import { parsePage } from "@/components/admin/admin-table";
 import { FilterLinks } from "@/components/admin/audit-filters";
 import { ModerationQueue, type ReportItem } from "@/components/admin/moderation-queue";
 import { EmptyState } from "@/components/paper/empty";
+import { H2, META, TABULAR } from "@/components/paper/tokens";
 import { recordAdminView, requireAdmin } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 
 // /admin/moderation: the report queue (public.admin_report_queue, admins only,
 // recorded in the audit log), open reports by default, ?all=1 for every report.
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
 
-type SearchParams = Promise<{ all?: string | string[] }>;
+type SearchParams = Promise<{ all?: string | string[]; page?: string | string[] }>;
 
 export default function Page({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <AdminPage context="Reports from members">
+    <AdminPage context="Moderation queue">
       <Suspense fallback={<AdminSkeleton />}>
         <Content searchParams={searchParams} />
       </Suspense>
@@ -27,7 +30,9 @@ export default function Page({ searchParams }: { searchParams: SearchParams }) {
 async function Content({ searchParams }: { searchParams: SearchParams }) {
   await requireAdmin();
   const params = await searchParams;
-  const includeClosed = params.all === "1";
+  const rawAll = Array.isArray(params.all) ? params.all[0] : params.all;
+  const includeClosed = rawAll === "1";
+  const page = parsePage(params.page);
   await recordAdminView("view moderation queue");
 
   const supabase = await createClient();
@@ -58,13 +63,17 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
       <AdminTabs current="moderation" />
-      {!error && (
-        <p className="mb-4 font-mono text-xs leading-4 text-ink-2">
-          {openCount === 1 ? "1 open report" : `${openCount.toLocaleString("en-US")} open reports`}
-        </p>
-      )}
+      <div className="mb-6">
+        <h2 className={H2}>Moderation</h2>
+        {!error && (
+          <p className={cn(META, TABULAR, "mt-1")}>
+            {openCount === 1 ? "1 open report" : `${openCount.toLocaleString("en-US")} open reports`}
+            {includeClosed ? ` · ${reports.length.toLocaleString("en-US")} total` : ""}
+          </p>
+        )}
+      </div>
       <FilterLinks
-        label="Which reports"
+        label="Filter reports"
         className="mb-6"
         links={[
           { href: ADMIN_PATHS.moderation, label: "Open reports", current: !includeClosed },
@@ -72,9 +81,9 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
         ]}
       />
       {error ? (
-        <EmptyState title="The reports didn't load" message="Reload the page to try again." />
+        <EmptyState art="none" title="Reports unavailable" message="Reload the page to try again." />
       ) : (
-        <ModerationQueue reports={reports} includeClosed={includeClosed} />
+        <ModerationQueue reports={reports} includeClosed={includeClosed} page={page} />
       )}
     </>
   );

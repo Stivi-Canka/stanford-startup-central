@@ -99,7 +99,7 @@ function renderText(l: Layout): string {
   const out: string[] = [l.heading, ""];
   for (const b of l.blocks) {
     if (b.type === "p") out.push(b.text, "");
-    else if (b.type === "h2") out.push(b.text.toUpperCase(), "");
+    else if (b.type === "h2") out.push(b.text, "");
     else {
       for (const item of b.items) {
         out.push(`- ${item.title}`);
@@ -124,7 +124,7 @@ function renderHtml(l: Layout): string {
     .map((b) => {
       if (b.type === "p") return p(b.text);
       if (b.type === "h2") {
-        return `<h2 style="margin:24px 0 8px;font-family:${FONT};font-size:13px;line-height:18px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:${INK_3};">${e(b.text)}</h2>`;
+        return `<h2 style="margin:24px 0 8px;font-family:${FONT};font-size:14px;line-height:20px;font-weight:600;color:${INK_2};">${e(b.text)}</h2>`;
       }
       const items = b.items
         .map(
@@ -216,41 +216,41 @@ function notificationCopy(kind: string, details: Obj): NotificationCopy {
     case "intro_request":
       return {
         subject: `New intro request for ${name}`,
-        body: [`An investor asked for an intro to ${name}. Read their note and answer from your inbox.`],
+        body: [`An investor requested an intro to ${name}. Review their note in your inbox.`],
         cta: inbox,
       };
     case "interest":
       return {
-        subject: `A student is interested in ${name}`,
-        body: [`A student told ${name} they're interested. Read what they shared and answer from your inbox.`],
+        subject: `New student interest in ${name}`,
+        body: [`A student expressed interest in ${name}. Review their profile in your inbox.`],
         cta: inbox,
       };
     case "intro_accepted":
       return {
         subject: `${name} accepted your request`,
-        body: [`${name} accepted your request. Their contact details are on your intros page.`],
+        body: [`${name} accepted your request. Contact details are available on your intros page.`],
         cta: intros,
       };
     case "intro_declined":
       return {
-        subject: `${name} answered your request`,
-        body: [`${name} answered your request: not now. You can keep following them for updates.`],
+        subject: `Update on your request to ${name}`,
+        body: [`${name} declined your request at this time.`],
         cta: intros,
       };
     case "role_interest":
       return {
         subject: role ? `New application for ${role}` : `New application for ${name}`,
         heading: role ? `New application for ${role} at ${name}` : `New application for ${name}`,
-        body: ["A student applied. Read their note and answer from your inbox."],
-        cta: { label: "Review the application", path: "/dashboard/startup/inbox" },
+        body: ["A student submitted an application. Review it in your inbox."],
+        cta: { label: "Review application", path: "/dashboard/startup/inbox" },
       };
     case "application_status": {
-      const opportunities = { label: "See your applications", path: "/dashboard/opportunities" };
+      const opportunities = { label: "View applications", path: "/dashboard/opportunities" };
       if (details.application_status === "contacted") {
         return {
-          subject: `${name} wants to talk`,
+          subject: `${name} contacted you`,
           heading: role ? `${name} contacted you about ${role}` : `${name} contacted you about your application`,
-          body: [`Good news: ${name} wants to talk. Their contact details are with your application.`],
+          body: [`${name} wants to connect. Their contact details are available on your applications page.`],
           cta: opportunities,
         };
       }
@@ -259,44 +259,43 @@ function notificationCopy(kind: string, details: Obj): NotificationCopy {
           subject: `Update on your application to ${name}`,
           body: [
             role
-              ? `${name} reviewed your application for ${role} and decided it isn't a fit this time.`
-              : `${name} reviewed your application and decided it isn't a fit this time.`,
-            "There are more open roles on the board.",
+              ? `${name} reviewed your application for ${role} and is not moving forward at this time.`
+              : `${name} reviewed your application and is not moving forward at this time.`,
           ],
           cta: { label: "Browse open roles", path: "/dashboard/opportunities" },
         };
       }
       return {
         subject: `Update on your application to ${name}`,
-        body: [`${name} updated your application.`],
+        body: [`${name} updated your application status.`],
         cta: opportunities,
       };
     }
     case "cofounder_match":
       return {
-        subject: "You have a new cofounder match",
-        body: ["You and someone else both said you'd like to build together. See who it is and say hello."],
-        cta: { label: "See your matches", path: "/dashboard/matches" },
+        subject: "New cofounder match",
+        body: ["You have a mutual cofounder match. View their details on your matches page."],
+        cta: { label: "View matches", path: "/dashboard/matches" },
       };
     case "event_status": {
       const title = clean(details.event_title, 120) ?? "An event";
       const eventId = uuid(details.event_id);
       const cta = eventId
-        ? { label: "View the event", path: `/events/${eventId}` }
+        ? { label: "View event", path: `/events/${eventId}` }
         : { label: "Open notifications", path: NOTIFICATIONS_PATH };
       switch (details.event_status) {
         case "accepted":
-          return { subject: `You're accepted: ${title}`, body: [`You're accepted to ${title}. The details are on the event page.`], cta };
+          return { subject: `Accepted: ${title}`, body: [`Your application to ${title} was accepted.`], cta };
         case "waitlisted":
           return {
-            subject: `You're waitlisted: ${title}`,
-            body: [`You're on the waitlist for ${title}. We'll let you know if a spot opens.`],
+            subject: `Waitlisted: ${title}`,
+            body: [`Your application to ${title} is on the waitlist.`],
             cta,
           };
         case "not_selected":
           return {
             subject: `Update on ${title}`,
-            body: [`Thanks for applying to ${title}. You weren't selected this time.`],
+            body: [`Your application to ${title} was not selected this cycle.`],
             cta,
           };
         default:
@@ -306,15 +305,15 @@ function notificationCopy(kind: string, details: Obj): NotificationCopy {
     case "startup_updates":
       return {
         subject: `${name} posted an update`,
-        body: [`${name}, a startup you follow, posted an update.`],
+        body: [`${name} posted a new update.`],
         cta: startupSlug
-          ? { label: "Read the update", path: `/startups/${startupSlug}` }
-          : { label: "Open your feed", path: "/dashboard/feed" },
+          ? { label: "Read update", path: `/startups/${startupSlug}` }
+          : { label: "Open feed", path: "/dashboard/feed" },
       };
     default:
       return {
-        subject: `Something new on ${SITE_NAME}`,
-        body: ["There's something new for you."],
+        subject: `New notification on ${SITE_NAME}`,
+        body: ["You have a new notification."],
         cta: { label: "Open notifications", path: NOTIFICATIONS_PATH },
       };
   }
@@ -335,8 +334,8 @@ export function notificationEmail(payload: unknown, origin: string): BuiltEmail 
     blocks: copy.body.map((text) => ({ type: "p", text })),
     cta: { label: copy.cta.label, href: link(origin, copy.cta.path) },
     footnote: updates
-      ? "You're getting this because you turned on update emails for startups you follow."
-      : "You're getting this because you turned on emails for intros, applications, matches and events.",
+      ? "You received this because update emails are enabled in your preferences."
+      : "You received this because notification emails are enabled in your preferences.",
     manage: manageLinks(origin, unsubscribe, "notifications"),
   });
   return { ...content, unsubscribeUrl: oneClickUrl(origin, unsubscribe) };
@@ -410,7 +409,7 @@ export function digestEmail(payload: unknown, origin: string): BuiltEmail | null
   if (startups.length > 0) summary.push(startups.length === 1 ? "1 new startup" : `${startups.length} new startups`);
   blocks.push({ type: "p", text: `This week: ${summary.join(" and ")}.` });
   if (updates.length > 0) {
-    blocks.push({ type: "h2", text: "From startups you follow" });
+    blocks.push({ type: "h2", text: "Updates from followed startups" });
     blocks.push({
       type: "items",
       items: updates.map((u) => ({
@@ -421,7 +420,7 @@ export function digestEmail(payload: unknown, origin: string): BuiltEmail | null
     });
   }
   if (startups.length > 0) {
-    blocks.push({ type: "h2", text: "New startups that match your focus" });
+    blocks.push({ type: "h2", text: "Matching new startups" });
     blocks.push({
       type: "items",
       items: startups.map((s) => ({
@@ -433,12 +432,12 @@ export function digestEmail(payload: unknown, origin: string): BuiltEmail | null
   }
 
   const content = render({
-    subject: "Your week on Stanford Startup Central",
-    heading: "Your week",
+    subject: `Weekly digest | ${SITE_NAME}`,
+    heading: "Weekly digest",
     preheader: `This week: ${summary.join(" and ")}.`,
     blocks,
-    cta: { label: updates.length > 0 ? "Open your feed" : "Browse startups", href: link(origin, updates.length > 0 ? "/dashboard/feed" : "/startups") },
-    footnote: "You're getting this because you turned on the weekly digest.",
+    cta: { label: updates.length > 0 ? "Open feed" : "Browse startups", href: link(origin, updates.length > 0 ? "/dashboard/feed" : "/startups") },
+    footnote: "You received this because the weekly digest is enabled in your preferences.",
     manage: manageLinks(origin, unsubscribe, "digest"),
   });
   return { ...content, unsubscribeUrl: oneClickUrl(origin, unsubscribe) };
@@ -455,13 +454,13 @@ export function verifySecondaryEmail(payload: unknown, origin: string): BuiltEma
   return render({
     subject: "Confirm your Stanford email",
     heading: "Confirm your Stanford email",
-    preheader: "Confirm this address to add it to your account. The link works for 24 hours.",
+    preheader: "Someone asked to add this address to their account.",
     blocks: [
-      { type: "p", text: `Someone asked to add this address to their ${SITE_NAME} account. If it was you, confirm it below.` },
-      { type: "p", text: "The link works for 24 hours." },
+      { type: "p", text: `Someone asked to add this address to their ${SITE_NAME} account. Confirm only if it was you.` },
+      { type: "p", text: "This link expires in 24 hours." },
     ],
     cta: { label: "Confirm this address", href: link(origin, `/email/verify?t=${encodeURIComponent(t)}`) },
-    footnote: "If you didn't ask for this, you can ignore this email. Nothing changes unless you open the link and press Confirm.",
+    footnote: "If you didn't ask for this, ignore this email. Nothing changes unless you open the link and press Confirm.",
   });
 }
 

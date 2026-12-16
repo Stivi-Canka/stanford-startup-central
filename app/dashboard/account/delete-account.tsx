@@ -9,7 +9,7 @@ import { Button, buttonClass } from "@/components/paper/button";
 import { PaperDialog } from "@/components/paper/dialog";
 import { Field, Input } from "@/components/paper/field";
 import { useToast } from "@/components/paper/toast";
-import { H3, LABEL, LINK } from "@/components/paper/tokens";
+import { H3, LABEL, LINK, SMALL } from "@/components/paper/tokens";
 import type { Role } from "@/lib/profiles";
 import { cn } from "@/lib/utils";
 
@@ -43,17 +43,16 @@ function TransferFirst({ activeRole, holdsFounder }: { activeRole: Role | null; 
   if (activeRole === "founder") {
     return (
       <div className="max-w-prose space-y-4">
-        <p className="text-[15px] leading-[22px] text-ink-2">
-          You own a startup with teammates, so your account can&apos;t be deleted yet. Make one of them the owner on the
-          Team tab, or{" "}
+        <p className={cn(SMALL, "text-ink-2")}>
+          Your startup has teammates. Transfer ownership on the Team tab or{" "}
           <Link href={STARTUP_PATH} className={LINK}>
-            delete the startup
-          </Link>
-          , then come back here.
+            delete your startup
+          </Link>{" "}
+          first.
         </p>
         <Link href={TEAM_PATH} className={buttonClass({ variant: "secondary" })}>
           <Users aria-hidden="true" strokeWidth={1.5} />
-          Go to the Team tab
+          Open Team tab
         </Link>
       </div>
     );
@@ -75,13 +74,12 @@ function TransferFirst({ activeRole, holdsFounder }: { activeRole: Role | null; 
 
   return (
     <div className="max-w-prose space-y-4">
-      <p className="text-[15px] leading-[22px] text-ink-2">
-        You own a startup with teammates, so your account can&apos;t be deleted yet. Switch to Founder mode and make one
-        of them the owner on the Team tab, or{" "}
+      <p className={cn(SMALL, "text-ink-2")}>
+        Your startup has teammates. Switch to Founder to transfer ownership or{" "}
         <button type="button" className={LINK} disabled={pending} onClick={() => goAsFounder(STARTUP_PATH)}>
-          delete the startup
-        </button>
-        , then come back here.
+          delete your startup
+        </button>{" "}
+        first.
       </p>
       <Button
         variant="secondary"
@@ -91,7 +89,7 @@ function TransferFirst({ activeRole, holdsFounder }: { activeRole: Role | null; 
         onClick={() => goAsFounder(TEAM_PATH)}
       >
         <Users aria-hidden="true" strokeWidth={1.5} />
-        Go to the Team tab
+        Open Team tab
       </Button>
     </div>
   );
@@ -175,8 +173,8 @@ function DeleteAccountDialog({ email, hasStartup }: { email: string; hasStartup:
           <h2 id={headingId} className={cn(H3, "pr-10")}>
             Delete your account?
           </h2>
-          <p className="mt-2 text-[15px] leading-[22px] text-ink-2">
-            This permanently deletes your account. It can&apos;t be undone.
+          <p className={cn(SMALL, "mt-2 text-ink-2")}>
+            This permanently deletes your account and cannot be undone.
           </p>
           <div className="mt-4 space-y-3 text-sm leading-5 text-ink-2">
             <div>

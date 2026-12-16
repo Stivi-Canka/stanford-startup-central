@@ -30,8 +30,8 @@ export const metadata: Metadata = {
 };
 
 // The catalogue: a drawer of closed folders, one per listed startup, laid out
-// on the 1200px paper grid below the calm Masthead. The Doto title is static;
-// the quiet mono stats context line streams in. Controls read the URL in the
+// on the 1200px paper grid below the calm Masthead. The Schibsted title is static;
+// the Schibsted stats context line streams in. Controls read the URL in the
 // browser while folders query the server inside <Suspense>. Opening a folder is
 // intercepted into the dossier overlay (app/startups/@modal).
 export default function StartupsPage({ searchParams }: { searchParams: Promise<CatalogueSearchParams> }) {

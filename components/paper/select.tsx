@@ -16,7 +16,7 @@ export type SelectOption = {
 
 /** Class string for a native <select> matching INPUT in field.tsx. */
 export const SELECT =
-  "block h-10 w-full appearance-none rounded-control border border-field bg-paper-sheet pl-3 pr-9 text-base sm:text-[15px] text-ink transition-colors duration-120 ease-out hover:border-ink-2 active:border-ink focus-visible:border-ink aria-[invalid=true]:border-danger data-[state=success]:border-ok disabled:cursor-not-allowed disabled:border-dashed disabled:border-rule-strong disabled:bg-paper-wash disabled:text-ink-3 [@media(pointer:coarse)]:h-11 " +
+  "block h-10 w-full appearance-none rounded-control border border-field bg-paper-sheet pl-3 pr-9 text-base text-ink transition-colors duration-120 ease-out hover:border-ink-2 active:border-ink focus-visible:border-ink aria-[invalid=true]:border-danger data-[state=success]:border-ok disabled:cursor-not-allowed disabled:border-dashed disabled:border-rule-strong disabled:bg-paper-wash disabled:text-ink-3 [@media(pointer:coarse)]:h-11 " +
   FOCUS;
 
 export type SelectProps = Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "children"> & {
@@ -144,7 +144,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
         </p>
         {successMessage && (
           <p id={successId ?? undefined} aria-live="polite" className="flex items-center gap-1.5 text-sm leading-5 text-ok">
-            <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+            <Check aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.5} />
             <span>{successMessage}</span>
           </p>
         )}

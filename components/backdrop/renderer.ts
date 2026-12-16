@@ -8,7 +8,7 @@ import { createContext, maxCanvasSide, type GL } from "@/components/skyline/gl";
 import { VERT } from "@/components/skyline/glsl";
 import { cappedDpr } from "@/components/skyline/still";
 import type { PlacedPalm, SkylinePose, Vec4 } from "./layout";
-import { GAIN, paperAt, type Mute } from "./palette";
+import { GAIN, mastheadCalmEnd, paperAt, type Mute } from "./palette";
 import { BACKDROP_DRAW_FRAG, backdropFieldFrag, MAX_BACKDROP_PALMS } from "./shaders";
 
 type Program = { program: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
@@ -57,7 +57,7 @@ const FIELD_UNIFORMS = [
   "uSkyline",
   "uSkylineFade",
 ];
-const DRAW_UNIFORMS = ["uField", "uGrid", "uCellPx", "uHeight", "uBg", "uGain", "uMute", "uInk"];
+const DRAW_UNIFORMS = ["uField", "uGrid", "uCellPx", "uHeight", "uBg", "uGain", "uMute", "uInk", "uTextCalm"];
 
 type PendingProgram = { program: WebGLProgram; vs: WebGLShader; fs: WebGLShader; uniforms: readonly string[] };
 
@@ -312,6 +312,13 @@ export class BackdropRenderer {
     gl.uniform1f(d.uGain, GAIN);
     gl.uniform3f(d.uMute, frame.mute.sat, frame.mute.lift, frame.mute.knee);
     gl.uniform2f(d.uInk, frame.mute.inkLo, frame.mute.inkHi);
+    gl.uniform4f(
+      d.uTextCalm,
+      gl.drawingBufferWidth,
+      (frame.horizon / size.h) * gl.drawingBufferHeight,
+      mastheadCalmEnd(size.w),
+      frame.mastheadCalm,
+    );
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (scissored) gl.disable(gl.SCISSOR_TEST);
   }

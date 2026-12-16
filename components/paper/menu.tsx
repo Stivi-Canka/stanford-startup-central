@@ -17,7 +17,7 @@ export const MenuGroup = Dropdown.Group;
 /** An input-like menu button, or a quiet one (no border) for the sort control. */
 export function menuButtonClass({ quiet = false, className }: { quiet?: boolean; className?: string } = {}) {
   return cn(
-    "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control text-[15px] transition-colors duration-120 ease-out disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-rule-strong disabled:bg-paper-wash disabled:text-ink-3 [@media(pointer:coarse)]:h-11 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0 [&>svg]:text-ink-2 [&>svg]:transition-transform data-[state=open]:[&>svg]:rotate-180 motion-reduce:[&>svg]:transition-none",
+    "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control text-sm leading-5 transition-colors duration-120 ease-out disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-rule-strong disabled:bg-paper-wash disabled:text-ink-3 [@media(pointer:coarse)]:h-11 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>svg]:text-ink-2 [&>svg]:transition-transform data-[state=open]:[&>svg]:rotate-180 motion-reduce:[&>svg]:transition-none",
     quiet
       ? "px-2.5 text-ink hover:bg-paper-wash active:bg-paper-back data-[state=open]:bg-paper-wash"
       : "border border-field bg-paper-sheet px-3 text-ink hover:border-ink-2 active:border-ink active:bg-paper-wash aria-[invalid=true]:border-danger data-[state=open]:border-ink",
@@ -72,12 +72,13 @@ export const MENU_SHEET =
   "z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[200px] overflow-y-auto overscroll-contain rounded-control border border-rule-strong bg-paper-sheet p-1 text-ink shadow-menu [color-scheme:light]";
 
 export const MenuContent = forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef<typeof Dropdown.Content>>(
-  function MenuContent({ className, sideOffset = 6, align = "start", ...props }, ref) {
+  function MenuContent({ className, sideOffset = 6, collisionPadding = 12, align = "start", ...props }, ref) {
     return (
       <Dropdown.Portal>
         <Dropdown.Content
           ref={ref}
           sideOffset={sideOffset}
+          collisionPadding={collisionPadding}
           align={align}
           className={cn(
             MENU_SHEET,
@@ -111,7 +112,7 @@ export const MenuRadioItem = forwardRef<HTMLDivElement, React.ComponentPropsWith
       >
         {children}
         <Dropdown.ItemIndicator className="absolute right-2.5 inline-flex">
-          <Check aria-hidden="true" className="h-3.5 w-3.5 text-ink" strokeWidth={1.5} />
+          <Check aria-hidden="true" className="h-4 w-4 text-ink" strokeWidth={1.5} />
         </Dropdown.ItemIndicator>
       </Dropdown.RadioItem>
     );

@@ -22,46 +22,42 @@ const NEW_CONFIRMATION: Action = { label: "Send a new confirmation email", href:
 /** What each reason from /auth/confirm means, and the way forward for each kind of email. */
 const REASONS: Record<string, { title: string; body: Record<Flow, string>; actions: Record<Flow, [Action, Action?]> }> = {
   link_expired: {
-    title: "This link has expired",
+    title: "Link expired",
     body: {
-      signup:
-        "Links in our emails work once, for a limited time. If you've already confirmed your email, sign in. If not, send yourself a new confirmation email.",
-      recovery: "Reset links work once, for a limited time. Request a new one and open it in this browser.",
+      signup: "Sign in if already confirmed, or request a new confirmation email.",
+      recovery: "Request a new reset link and open it in this browser.",
     },
     actions: { signup: [SIGN_IN, NEW_CONFIRMATION], recovery: [NEW_RESET_LINK, SIGN_IN] },
   },
   link_invalid: {
-    title: "This link doesn't work",
+    title: "Invalid link",
     body: {
-      signup:
-        "It may be incomplete or already used. Open it straight from the email. If you've already confirmed your email, sign in.",
-      recovery: "It may be incomplete or already used. Request a new reset link and open it straight from the email.",
+      signup: "Open the link directly from your email, or sign in.",
+      recovery: "Request a new reset link and open it directly from email.",
     },
     actions: { signup: [SIGN_IN, NEW_CONFIRMATION], recovery: [NEW_RESET_LINK, SIGN_IN] },
   },
   other_browser: {
-    title: "Open the link in the same browser",
+    title: "Use same browser",
     body: {
-      signup:
-        "Confirmation links finish in the browser where you created your account. Your email is most likely confirmed already, so try signing in here.",
-      recovery:
-        "Reset links only work in the browser where you asked for them. Request a new link from this browser, or open the email in the other one.",
+      signup: "Finish confirmation in the browser where you signed up, or sign in.",
+      recovery: "Open the reset link in the browser where you requested it.",
     },
     actions: { signup: [SIGN_IN, NEW_CONFIRMATION], recovery: [NEW_RESET_LINK, SIGN_IN] },
   },
   missing_link: {
-    title: "This link is incomplete",
+    title: "Incomplete link",
     body: {
-      signup: "Open the link straight from the email, or copy the whole address into your browser.",
-      recovery: "Open the link straight from the email, or copy the whole address into your browser.",
+      signup: "Open the link directly from your email or paste the full address.",
+      recovery: "Open the link directly from your email or paste the full address.",
     },
     actions: { signup: [SIGN_IN, NEW_CONFIRMATION], recovery: [NEW_RESET_LINK, SIGN_IN] },
   },
   rate_limited: {
     title: "Too many attempts",
     body: {
-      signup: "Wait a few minutes, then open the link again.",
-      recovery: "Wait a few minutes, then open the link again.",
+      signup: "Wait a few minutes before trying again.",
+      recovery: "Wait a few minutes before trying again.",
     },
     actions: { signup: [SIGN_IN], recovery: [SIGN_IN] },
   },
@@ -110,8 +106,8 @@ async function ErrorDetails({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <AuthCard
-      title="Something went wrong"
-      description="We couldn't finish that step. Open the link from the email again, or sign in."
+      title="Request failed"
+      description="Open the link from your email again or sign in."
     >
       <Actions actions={[SIGN_IN]} />
     </AuthCard>

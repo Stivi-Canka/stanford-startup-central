@@ -80,15 +80,27 @@ export function ReportButton({
         onClick={() => setOpen(true)}
         className={cn(
           iconOnly
-            ? buttonClass({ variant: "quiet", size: "icon" })
+            ? buttonClass({ variant: "quiet", size: "icon-sm", className: "group relative" })
             : buttonClass({ variant: "quiet", size: "xs" }),
           "print:hidden",
           className,
         )}
         title={iconOnly ? `Report this ${NOUN[target]}` : undefined}
+        aria-label={iconOnly ? `Report ${label}` : undefined}
       >
         <Flag aria-hidden="true" strokeWidth={1.5} />
-        {iconOnly ? <span className="sr-only">Report {label}</span> : <>Report<span className="sr-only"> {label}</span></>}
+        {iconOnly ? (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-paper border border-rule-strong bg-paper-sheet px-2 py-0.5 font-mono text-xs font-medium leading-4 text-ink opacity-0 shadow-menu transition-opacity duration-120 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+          >
+            Report
+          </span>
+        ) : (
+          <>
+            Report<span className="sr-only"> {label}</span>
+          </>
+        )}
       </button>
       <PaperDialog open={open} onClose={close} labelledBy={titleId} size="sm">
         {/* Only while open: closed, no form controls sit in the action rows (their :has(input) layout is for copy fallback). */}
@@ -98,9 +110,8 @@ export function ReportButton({
               <h2 id={titleId} className={H3}>
                 Report this {NOUN[target]}
               </h2>
-              <p className="mt-1 text-[15px] leading-[22px] text-ink-2">
-                Moderators review every report. The {target === "intro_request" ? "sender" : "startup"} won&apos;t see who
-                sent it.
+              <p className="mt-1 text-sm leading-5 text-ink-2">
+                Moderators review every report confidentially.
               </p>
             </div>
             <ChoiceList
@@ -110,7 +121,7 @@ export function ReportButton({
               onChange={(v) => setReason(v)}
               columns={1}
             />
-            <Field id={noteId} label="Anything else?" tag="Optional" count={Array.from(note).length} max={REPORT_NOTE_MAX}>
+            <Field id={noteId} label="Details" tag="Optional" count={Array.from(note).length} max={REPORT_NOTE_MAX}>
               {(control) => (
                 <Textarea
                   {...control}

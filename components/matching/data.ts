@@ -69,9 +69,9 @@ export function profileHref(viewer: Pick<Viewer, "roles">, role: CofounderSide, 
 
 const NOT_VERIFIED: MissingSetting = {
   id: "verified",
-  text: "Your account isn't Stanford-verified. Matching is only between accounts on a stanford.edu email address.",
-  href: "/dashboard/account",
-  linkLabel: "See your account",
+  text: "Verify a stanford.edu email address.",
+  href: "/dashboard/account#secondary-email",
+  linkLabel: "Open Settings",
 };
 
 /**
@@ -97,17 +97,17 @@ export async function cofounderEligibility(viewer: Viewer, side: CofounderSide):
     if (profile.visibility !== "verified_founders") {
       missing.push({
         id: "visibility",
-        text: "Your profile is private. Set its visibility to Visible to Stanford-verified founders.",
+        text: "Set profile visibility to Stanford-verified founders.",
         href: profileHref(viewer, "student", "visibility"),
-        linkLabel: "Change visibility",
+        linkLabel: "Update visibility",
       });
     }
     if (!profile.open_to_cofounding) {
       missing.push({
         id: "open",
-        text: "Open to cofounding is off. Turn it on and add what you bring and what you're looking for.",
+        text: "Enable Open to cofounding in your profile.",
         href: profileHref(viewer, "student", "cofounder"),
-        linkLabel: "Turn on Open to cofounding",
+        linkLabel: "Update cofounder settings",
       });
     }
   } else {
@@ -132,9 +132,9 @@ export async function cofounderEligibility(viewer: Viewer, side: CofounderSide):
     if (!profile.looking_for_cofounder) {
       missing.push({
         id: "looking",
-        text: "Looking for a cofounder is off. Turn it on and choose what your team needs.",
+        text: "Enable Looking for a cofounder in your profile.",
         href: profileHref(viewer, "founder", "founder-cofounder"),
-        linkLabel: "Turn on Looking for a cofounder",
+        linkLabel: "Update cofounder settings",
       });
     }
   }

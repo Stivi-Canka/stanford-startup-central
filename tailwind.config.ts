@@ -12,8 +12,10 @@ export default {
   ],
   theme: {
     extend: {
-      // The faces by role (DESIGN.md §4). Each page sets --font-sans,
-      // --font-mono, and --font-doto (lib/fonts.ts, app/globals.css).
+      // The faces by role (DESIGN.md §4). Schibsted Grotesk carries all titles,
+      // headings, body, UI, and tabular numbers; IBM Plex Mono is strictly <= 13px
+      // labels and metadata; Doto (`font-dots`) is strictly for the homepage hero
+      // wordmark and the landing-page $2.7T readout (Schibsted on phones).
       fontFamily: {
         sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],

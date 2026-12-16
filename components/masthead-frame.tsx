@@ -1,14 +1,14 @@
 import { ViewTransition } from "react";
 import { SiteFooter } from "@/components/site-footer";
-import { MASTHEAD_TITLE } from "@/components/paper/tokens";
+import { MASTHEAD_CONTEXT, MASTHEAD_TITLE } from "@/components/paper/tokens";
 import { CONTAINER } from "@/lib/layout";
 import { PageForm } from "@/lib/page-form";
 import { cn } from "@/lib/utils";
 
 export type MastheadPageProps = {
-  /** Page title rendered in the masthead band in Doto light dots (36 / 52 / 64px). */
+  /** Page title rendered in the masthead band in bold Schibsted Grotesk (DISPLAY scale). */
   title: React.ReactNode;
-  /** Optional quiet context line below the title (Plex Mono 13/20, light). */
+  /** Optional quiet context line below the title in Schibsted Grotesk (15–16px). */
   context?: React.ReactNode;
   /** Heading tag for the masthead title. Use `"p"` when page content owns the `<h1>` (e.g. dossier). */
   titleAs?: "h1" | "p";
@@ -27,7 +27,8 @@ export type MastheadPageProps = {
 /**
  * Standard browse/work page layout (DESIGN.md §2, §5, §8):
  * - Top full-width masthead band (height `--mh`: 176 / 240 / 280px) over the
- *   shared sky backdrop with the Doto title and a quiet context line.
+ *   shared sky backdrop with dimmed dots and a soft dark scrim behind the
+ *   Schibsted title and context line for >= 4.5:1 contrast in day and night.
  * - Full-width white paper surface starting at `top: var(--mh)` down
  *   to the bottom of the page, with content on the centered 1200px grid.
  *
@@ -52,6 +53,13 @@ export function MastheadFrame({
       <PageForm form="masthead" />
       {header}
 
+      <div
+        aria-hidden="true"
+        data-masthead-scrim=""
+        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[var(--mh)] print:hidden"
+        style={{ backgroundImage: "var(--masthead-scrim)" }}
+      />
+
       <ViewTransition name="masthead-text" enter="auto" exit="auto" share="auto" default="none">
         <div
           data-masthead-band=""
@@ -61,12 +69,12 @@ export function MastheadFrame({
           )}
         >
           <div className="flex flex-nowrap items-end justify-between gap-x-4 sm:flex-wrap sm:gap-x-6 sm:gap-y-2">
-            <div className="min-w-0 [text-shadow:0_1px_8px_rgb(4_6_11/0.85)]">
+            <div className="min-w-0 [text-shadow:0_1px_10px_rgb(4_6_11/0.72)]">
               <TitleTag className={MASTHEAD_TITLE}>
                 {title}
               </TitleTag>
               {context ? (
-                <div className="mt-2 font-mono text-[13px] leading-5 text-paper-board">
+                <div className={cn(MASTHEAD_CONTEXT, "mt-2")}>
                   {context}
                 </div>
               ) : null}

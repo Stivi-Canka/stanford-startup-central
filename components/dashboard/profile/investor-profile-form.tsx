@@ -10,7 +10,7 @@ import { SaveRow } from "@/components/paper/save-row";
 import { Select } from "@/components/paper/select";
 import { useToast } from "@/components/paper/toast";
 import { Switch } from "@/components/paper/toggle";
-import { H2, META } from "@/components/paper/tokens";
+import { H2, SMALL } from "@/components/paper/tokens";
 import { useHashFocus } from "@/components/paper/use-hash-focus";
 import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import {
@@ -360,8 +360,8 @@ export function InvestorProfileForm({
           <h2 id="investor-basics-heading" className={H2}>
             Personal details
           </h2>
-          <p className="mt-2 text-sm text-ink-2">
-            Your investor profile stays private and is shown to a founder only alongside an intro request.
+          <p className={cn(SMALL, "mt-2 text-ink-2")}>
+            Private profile shown to founders only with intro requests.
           </p>
         </div>
 
@@ -489,11 +489,11 @@ export function InvestorProfileForm({
 
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-paper border border-rule bg-paper-board px-4 py-3.5">
           <div className="min-w-0">
-            <label htmlFor="investor-currently-investing" className="text-[15px] font-semibold leading-[22px] text-ink">
+            <label htmlFor="investor-currently-investing" className={cn(SMALL, "font-semibold text-ink")}>
               Currently investing
             </label>
-            <p className={cn(META, "mt-0.5")}>
-              Let founders know whether you are actively deploying capital.
+            <p className={cn(SMALL, "mt-0.5 text-ink-2")}>
+              Indicate whether you are actively deploying capital.
             </p>
           </div>
           <Switch
@@ -582,7 +582,7 @@ export function InvestorProfileForm({
             tag="Optional"
             count={charLength(firmDescription)}
             max={FIRM_DESCRIPTION_MAX}
-            hint="Plain text. Line breaks are kept."
+            hint="Plain text with line breaks preserved."
             error={fieldErrors.firm_description}
           >
             {(control) => (

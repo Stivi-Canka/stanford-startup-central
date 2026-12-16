@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { addAccountRole, removeAccountRole, switchActiveRole } from "@/app/actions/account";
 import { Button, buttonClass } from "@/components/paper/button";
-import { PaperTag } from "@/components/paper/marks";
+import { StatusTag } from "@/components/paper/marks";
 import { useToast } from "@/components/paper/toast";
-import { META } from "@/components/paper/tokens";
+import { META, SMALL } from "@/components/paper/tokens";
 import { ROLES, roleLabel, type Role } from "@/lib/profiles";
 import { cn } from "@/lib/utils";
 
@@ -138,19 +138,17 @@ export function YourRolesManager({
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-[15px] font-semibold leading-5 text-ink">{item.label}</h3>
-                  {isActive && <PaperTag tone="ok">Active mode</PaperTag>}
-                  {held && !hasSavedProfile && <PaperTag tone="muted">Needs onboarding</PaperTag>}
+                  <h3 className={cn(SMALL, "font-semibold text-ink")}>{item.label}</h3>
+                  {isActive && <StatusTag tone="ok">Active</StatusTag>}
+                  {held && !hasSavedProfile && <StatusTag tone="muted">Needs onboarding</StatusTag>}
                 </div>
-                <p className="mt-1 text-sm leading-5 text-ink-2">{item.description}</p>
+                <p className={cn(SMALL, "mt-1 text-ink-2")}>{item.description}</p>
                 {!held && hasSavedProfile && (
                   <p className={cn(META, "mt-1.5")}>Saved profile ready to restore</p>
                 )}
                 {role === "founder" && hasStartup && (
-                  <p className={cn(META, "mt-1.5")}>
-                    {held
-                      ? "Your startup stays listed if you remove this role unless you hide or delete it from the founder dashboard."
-                      : "Your startup stays listed unless you re-add Founder and hide or delete it from the founder dashboard."}
+                  <p className={cn(SMALL, "mt-1.5 text-ink-3")}>
+                    Your startup stays listed until hidden or deleted from the Founder dashboard.
                   </p>
                 )}
               </div>
@@ -222,7 +220,7 @@ export function YourRolesManager({
       </div>
 
       {activeRoles.length === 0 && (
-        <p className={META}>No active roles right now. Add any role above to open its dashboard.</p>
+        <p className={cn(SMALL, "text-ink-2")}>No active roles. Add a role above to open its dashboard.</p>
       )}
 
       {errorState && (

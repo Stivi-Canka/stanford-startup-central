@@ -7,13 +7,13 @@ import { ChipGroup } from "@/components/paper/chips";
 import { ChoiceList } from "@/components/paper/choice-list";
 import { Field, Input } from "@/components/paper/field";
 import { useFocusFirstError, useHydrated } from "@/components/paper/form";
-import { PaperTag } from "@/components/paper/marks";
+import { StatusTag } from "@/components/paper/marks";
 import { SaveRow } from "@/components/paper/save-row";
 import { Select } from "@/components/paper/select";
 import { TagInput } from "@/components/paper/tag-input";
 import { useToast } from "@/components/paper/toast";
 import { Switch } from "@/components/paper/toggle";
-import { H2, META } from "@/components/paper/tokens";
+import { H2, SMALL } from "@/components/paper/tokens";
 import { useHashFocus } from "@/components/paper/use-hash-focus";
 import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import {
@@ -519,10 +519,10 @@ export function StudentProfileForm({
             <h2 id="student-basics-heading" className={H2}>
               Personal details
             </h2>
-            <p className="mt-2 text-sm text-ink-2">
+            <p className={cn(SMALL, "mt-2 text-ink-2")}>
               {visibility === "verified_founders"
-                ? "Visible to Stanford-verified founders. Your resume and work authorization always stay private."
-                : "Private by default. Only you can see this profile unless you turn on founder visibility below."}
+                ? "Visible to Stanford-verified founders; resume and work authorization stay private."
+                : "Private until you enable founder visibility below."}
             </p>
           </div>
 
@@ -828,8 +828,8 @@ export function StudentProfileForm({
               id="student-work-authorization"
               name="work_authorization"
               label="Work authorization"
-              tag={<PaperTag tone="muted">Private</PaperTag>}
-              hint="Optional and private. Shared only when you choose to include it in a role application."
+              tag={<StatusTag tone="muted">Private</StatusTag>}
+              hint="Private; shared only when attached to an application."
               options={WORK_AUTHORIZATIONS}
               placeholder="Select work authorization"
               placeholderDisabled={false}
@@ -855,7 +855,7 @@ export function StudentProfileForm({
               label="Skills"
               tag="Optional"
               placeholder="e.g. Python, PyTorch, Figma, Go-to-Market"
-              hint="Up to 10 short skills. Press Enter or comma to add."
+              hint="Up to 10 skills; press Enter or comma to add."
               value={skills}
               onChange={(next) => {
                 setSkills(next);
@@ -933,19 +933,17 @@ export function StudentProfileForm({
             <h2 id="student-cofounder-heading" className={H2}>
               Cofounder interest
             </h2>
-            <p className="mt-2 text-sm text-ink-2">
-              Turn this on, with visibility set to Visible to Stanford-verified founders and a Stanford-verified
-              account, to be suggested to other Stanford-verified people looking for a cofounder. Your email is shared
-              only when you both say yes.
+            <p className={cn(SMALL, "mt-2 text-ink-2")}>
+              Requires verified status and founder visibility; emails share only on mutual match.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-paper border border-rule bg-paper-board px-4 py-3.5">
             <div className="min-w-0">
-              <label htmlFor="student-open-to-cofounding" className="text-[15px] font-semibold leading-[22px] text-ink">
+              <label htmlFor="student-open-to-cofounding" className={cn(SMALL, "font-semibold text-ink")}>
                 Open to cofounding
               </label>
-              <p className={cn(META, "mt-0.5")}>Add your cofounder status and skills, and see your suggestions in Matches.</p>
+              <p className={cn(SMALL, "mt-0.5 text-ink-2")}>Set status and skills to view suggestions under Matches.</p>
             </div>
             <Switch
               id="student-open-to-cofounding"
@@ -1027,8 +1025,8 @@ export function StudentProfileForm({
             error={fieldErrors.visibility}
           />
 
-          <p className={META}>
-            Your resume and work authorization are never visible to anyone unless you attach them to an application.
+          <p className={cn(SMALL, "text-ink-3")}>
+            Resume and work authorization remain private unless attached to an application.
           </p>
         </section>
 

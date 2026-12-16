@@ -62,8 +62,8 @@ export function EventDelete({
 
   const applications =
     applicationCount === 0
-      ? "It has no applications yet."
-      : `Its ${applicationCount === 1 ? "application" : `${applicationCount.toLocaleString("en-US")} applications`} and every review of ${applicationCount === 1 ? "it" : "them"} go with it.`;
+      ? `This permanently deletes ${title}.`
+      : `This permanently deletes ${title} and its ${applicationCount === 1 ? "application" : `${applicationCount.toLocaleString("en-US")} applications`}.`;
 
   return (
     <section aria-labelledby={`${ids}-heading`} className={className}>
@@ -96,8 +96,8 @@ export function EventDelete({
             }}
             className="max-w-[640px] space-y-4 rounded-paper border border-danger/40 bg-paper-sheet p-5"
           >
-            <p className="text-[15px] leading-[22px] text-ink [overflow-wrap:anywhere]">
-              This deletes {title} for everyone. {applications} It can&apos;t be undone.
+            <p className="text-sm leading-5 text-ink [overflow-wrap:anywhere]">
+              {applications}
             </p>
             <p role="alert" className={error ? "text-sm leading-5 text-danger" : "sr-only"}>
               {error}

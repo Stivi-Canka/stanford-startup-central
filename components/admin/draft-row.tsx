@@ -2,21 +2,22 @@
 
 import { Archive, ArchiveRestore, Check, Copy, Link2, Link2Off, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useId, useState, useTransition } from "react";
+import { Fragment, useId, useState, useTransition } from "react";
 import { deleteDraft, makeClaimLink, revokeClaimLink, setDraftArchived } from "@/app/actions/admin-drafts";
-import { buttonClass } from "@/components/paper/button";
+import { TD, TR } from "@/components/admin/admin-table";
+import { Button, buttonClass } from "@/components/paper/button";
 import { INPUT } from "@/components/paper/field";
+import { StatusTag } from "@/components/paper/marks";
 import { useToast } from "@/components/paper/toast";
-import { LINK, META, TOUCH_LINK } from "@/components/paper/tokens";
+import { LINK, META, SMALL, TABULAR } from "@/components/paper/tokens";
 import { formatAbsoluteDate } from "@/lib/dates";
 import { safeHttpUrl } from "@/lib/intros";
 import { displayHost, sectorLabel, stageLabel, startupHref } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 import { DraftForm, type DraftFields } from "./draft-form";
 
-// One draft dossier in the admin list: its facts, where its claim link stands
-// and what an admin can do next. A new claim link is shown once, right after
-// it is made: only its hash is stored, so it can never be shown again.
+// One draft dossier table row in the admin drafts table: startup facts,
+// StatusTag state, row actions, and expandable inline edit / one-time claim link.
 
 export type DraftState =
   | { kind: "unclaimed" }
@@ -27,39 +28,40 @@ export type DraftState =
 
 export type DraftItem = DraftFields & { createdAt: string; state: DraftState };
 
-function StateLine({ state }: { state: DraftState }) {
-  const date = (iso: string) => <time dateTime={iso}>{formatAbsoluteDate(iso)}</time>;
+function StateCell({ state }: { state: DraftState }) {
+  const date = (iso: string) => (
+    <time dateTime={iso} className={cn(META, TABULAR, "mt-1 block")}>
+      {formatAbsoluteDate(iso)}
+    </time>
+  );
   switch (state.kind) {
     case "unclaimed":
-      return <span className="text-ink-2">Unclaimed, no link yet</span>;
+      return <StatusTag tone="muted">Pending</StatusTag>;
     case "active":
       return (
-        <span className="inline-flex items-center gap-1.5 text-ok">
-          <Link2 aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.5} />
-          <span>Link active, expires {date(state.expiresAt)}</span>
-        </span>
+        <div>
+          <StatusTag tone="ok">Link active</StatusTag>
+          <span className={cn(META, TABULAR, "mt-1 block")}>
+            Expires <time dateTime={state.expiresAt}>{formatAbsoluteDate(state.expiresAt)}</time>
+          </span>
+        </div>
       );
     case "expired":
       return (
-        <span className="inline-flex items-center gap-1.5 text-ink-2">
-          <Link2Off aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.5} />
-          <span>Link expired {date(state.expiredAt)}</span>
-        </span>
+        <div>
+          <StatusTag tone="muted">Expired</StatusTag>
+          {date(state.expiredAt)}
+        </div>
       );
     case "claimed":
       return (
-        <span className="inline-flex items-center gap-1.5 text-ink">
-          <Check aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.5} />
-          <span>Claimed {date(state.claimedAt)}</span>
-        </span>
+        <div>
+          <StatusTag tone="ink">Claimed</StatusTag>
+          {date(state.claimedAt)}
+        </div>
       );
     case "archived":
-      return (
-        <span className="inline-flex items-center gap-1.5 text-ink-2">
-          <Archive aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.5} />
-          <span>Archived</span>
-        </span>
-      );
+      return <StatusTag tone="muted">Archived</StatusTag>;
   }
 }
 
@@ -119,147 +121,144 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
   };
 
   const remove = () => {
-    if (!window.confirm(`Delete the draft for ${draft.name}? Its claim link stops working. This can't be undone.`)) return;
+    if (!window.confirm(`Delete the draft for ${draft.name}? This cannot be undone.`)) return;
     run(() => deleteDraft(draft.id), "Draft deleted");
   };
 
   if (editing) {
     return (
-      <li className="py-6">
-        <p className={cn(META, "mb-4 min-w-0 [overflow-wrap:anywhere]")}>Editing {draft.name}</p>
-        <DraftForm draft={draft} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} />
-      </li>
+      <tr className="border-b border-rule bg-paper-board/40 last:border-b-0">
+        <td colSpan={3} className="p-4 sm:p-5">
+          <p className={cn(META, "mb-4 min-w-0 [overflow-wrap:anywhere]")}>Editing {draft.name}</p>
+          <DraftForm draft={draft} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} />
+        </td>
+      </tr>
     );
   }
 
   return (
-    <li className="py-5">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h3 className="min-w-0 text-[17px] font-semibold leading-6 text-ink [overflow-wrap:anywhere]">
-          {draft.name}
-        </h3>
-        <p className="min-w-0 text-[15px] leading-[22px] text-ink-2 [overflow-wrap:anywhere]">{draft.one_liner}</p>
-        {(facts || website) && (
-          <p className={cn(META, "mt-1 flex flex-wrap gap-x-4 gap-y-1")}>
-            {facts && <span>{facts}</span>}
-            {website && (
-              <a href={website} target="_blank" rel="noopener noreferrer nofollow ugc" className={LINK}>
-                {displayHost(website)}
-              </a>
+    <Fragment>
+      <tr className={TR}>
+        <td className={TD}>
+          <div className="min-w-[200px] space-y-1">
+            <p className="font-semibold text-ink [overflow-wrap:anywhere]">{draft.name}</p>
+            <p className="text-ink-2 [overflow-wrap:anywhere]">{draft.one_liner}</p>
+            {(facts || website) && (
+              <p className={cn(META, "flex flex-wrap gap-x-4 gap-y-1")}>
+                {facts && <span>{facts}</span>}
+                {website && (
+                  <a href={website} target="_blank" rel="noopener noreferrer nofollow ugc" className={LINK}>
+                    {displayHost(website)}
+                  </a>
+                )}
+              </p>
             )}
-          </p>
-        )}
-        <p className="mt-2 font-mono text-xs leading-4">
-          <StateLine state={state} />
-        </p>
-      </div>
+            {error && (
+              <p aria-live="polite" className={cn(SMALL, "pt-1 text-danger")}>
+                {error}
+              </p>
+            )}
+          </div>
+        </td>
+        <td className={cn(TD, "whitespace-nowrap")}>
+          <StateCell state={state} />
+        </td>
+        <td className={cn(TD, "text-right")}>
+          <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+            {open && canLink && (
+              <Button variant="secondary" size="xs" onClick={makeLink} disabled={pending}>
+                <Link2 aria-hidden="true" strokeWidth={1.5} />
+                {state.kind === "unclaimed" && !link ? "Claim link" : "New claim link"}
+                <span className="sr-only"> for {draft.name}</span>
+              </Button>
+            )}
+            {open && state.kind === "active" && (
+              <Button
+                variant="quiet"
+                size="xs"
+                disabled={pending}
+                onClick={() => run(() => revokeClaimLink(draft.id), "Claim link revoked", () => setLink(null))}
+              >
+                <Link2Off aria-hidden="true" strokeWidth={1.5} />
+                Revoke<span className="sr-only"> link for {draft.name}</span>
+              </Button>
+            )}
+            {open && state.kind !== "archived" && (
+              <Button
+                variant="quiet"
+                size="xs"
+                disabled={pending}
+                onClick={() => {
+                  setError(null);
+                  setEditing(true);
+                }}
+              >
+                <Pencil aria-hidden="true" strokeWidth={1.5} />
+                Edit<span className="sr-only"> {draft.name}</span>
+              </Button>
+            )}
+            {open &&
+              (state.kind === "archived" ? (
+                <Button
+                  variant="quiet"
+                  size="xs"
+                  disabled={pending}
+                  onClick={() => run(() => setDraftArchived(draft.id, false), "Draft restored")}
+                >
+                  <ArchiveRestore aria-hidden="true" strokeWidth={1.5} />
+                  Restore<span className="sr-only"> {draft.name}</span>
+                </Button>
+              ) : (
+                <Button
+                  variant="quiet"
+                  size="xs"
+                  disabled={pending}
+                  onClick={() => run(() => setDraftArchived(draft.id, true), "Draft archived", () => setLink(null))}
+                >
+                  <Archive aria-hidden="true" strokeWidth={1.5} />
+                  Archive<span className="sr-only"> {draft.name}</span>
+                </Button>
+              ))}
+            {open && (
+              <Button variant="danger" size="xs" disabled={pending} onClick={remove}>
+                <Trash2 aria-hidden="true" strokeWidth={1.5} />
+                Delete<span className="sr-only"> {draft.name}</span>
+              </Button>
+            )}
+            {state.kind === "claimed" && state.slug && (
+              <Link href={startupHref(state.slug)} className={buttonClass({ variant: "secondary", size: "xs" })}>
+                View dossier<span className="sr-only"> for {draft.name}</span>
+              </Link>
+            )}
+          </div>
+        </td>
+      </tr>
 
       {link && (
-        <div className="mt-4 rounded-paper border border-rule-strong bg-paper-sheet p-4">
-          <label htmlFor={linkId} className={cn(META, "block")}>
-            Copy it now and send it yourself: for safety it won&apos;t be shown again. It works once and expires{" "}
-            {formatAbsoluteDate(link.expiresAt)}.
-          </label>
-          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-            <input
-              id={linkId}
-              readOnly
-              value={link.url}
-              onFocus={(e) => e.currentTarget.select()}
-              className={cn(INPUT, "font-mono text-sm sm:text-sm")}
-            />
-            <button type="button" onClick={copy} className={buttonClass({ variant: copied ? "secondary" : "primary" })}>
-              {copied ? <Check aria-hidden="true" strokeWidth={1.5} /> : <Copy aria-hidden="true" strokeWidth={1.5} />}
-              {copied ? "Copied" : "Copy link"}
-            </button>
-          </div>
-          <span aria-live="polite" className="sr-only">
-            {copied ? "Claim link copied" : ""}
-          </span>
-        </div>
+        <tr className="border-b border-rule bg-paper-board/40 last:border-b-0">
+          <td colSpan={3} className="px-4 py-3">
+            <label htmlFor={linkId} className={cn(SMALL, "block text-ink-2")}>
+              Copy now; this link is shown once and expires {formatAbsoluteDate(link.expiresAt)}.
+            </label>
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+              <input
+                id={linkId}
+                readOnly
+                value={link.url}
+                onFocus={(e) => e.currentTarget.select()}
+                className={cn(INPUT, "font-mono text-xs sm:text-xs")}
+              />
+              <Button variant={copied ? "secondary" : "primary"} size="sm" onClick={copy}>
+                {copied ? <Check aria-hidden="true" strokeWidth={1.5} /> : <Copy aria-hidden="true" strokeWidth={1.5} />}
+                {copied ? "Copied" : "Copy link"}
+              </Button>
+            </div>
+            <span aria-live="polite" className="sr-only">
+              {copied ? "Claim link copied" : ""}
+            </span>
+          </td>
+        </tr>
       )}
-
-      {open && (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {canLink && (
-            <button
-              type="button"
-              onClick={makeLink}
-              aria-disabled={pending || undefined}
-              className={buttonClass({ variant: "secondary", size: "xs" })}
-            >
-              <Link2 aria-hidden="true" strokeWidth={1.5} />
-              {state.kind === "unclaimed" && !link ? "Make claim link" : "Make a new link"}
-              <span className="sr-only"> for {draft.name}</span>
-            </button>
-          )}
-          {state.kind === "active" && (
-            <button
-              type="button"
-              aria-disabled={pending || undefined}
-              onClick={() => run(() => revokeClaimLink(draft.id), "Claim link revoked", () => setLink(null))}
-              className={buttonClass({ variant: "quiet", size: "xs" })}
-            >
-              <Link2Off aria-hidden="true" strokeWidth={1.5} />
-              Revoke link<span className="sr-only"> for {draft.name}</span>
-            </button>
-          )}
-          {state.kind !== "archived" && (
-            <button
-              type="button"
-              aria-disabled={pending || undefined}
-              onClick={() => {
-                setError(null);
-                setEditing(true);
-              }}
-              className={buttonClass({ variant: "quiet", size: "xs" })}
-            >
-              <Pencil aria-hidden="true" strokeWidth={1.5} />
-              Edit<span className="sr-only"> {draft.name}</span>
-            </button>
-          )}
-          {state.kind === "archived" ? (
-            <button
-              type="button"
-              aria-disabled={pending || undefined}
-              onClick={() => run(() => setDraftArchived(draft.id, false), "Draft restored")}
-              className={buttonClass({ variant: "quiet", size: "xs" })}
-            >
-              <ArchiveRestore aria-hidden="true" strokeWidth={1.5} />
-              Unarchive<span className="sr-only"> {draft.name}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              aria-disabled={pending || undefined}
-              onClick={() => run(() => setDraftArchived(draft.id, true), "Draft archived", () => setLink(null))}
-              className={buttonClass({ variant: "quiet", size: "xs" })}
-            >
-              <Archive aria-hidden="true" strokeWidth={1.5} />
-              Archive<span className="sr-only"> {draft.name}</span>
-            </button>
-          )}
-          <button
-            type="button"
-            aria-disabled={pending || undefined}
-            onClick={remove}
-            className={buttonClass({ variant: "danger", size: "xs" })}
-          >
-            <Trash2 aria-hidden="true" strokeWidth={1.5} />
-            Delete<span className="sr-only"> {draft.name}</span>
-          </button>
-        </div>
-      )}
-
-      {state.kind === "claimed" && state.slug && (
-        <Link href={startupHref(state.slug)} className={cn(LINK, TOUCH_LINK, "mt-3 inline-block text-sm leading-5")}>
-          View the dossier<span className="sr-only"> for {draft.name}</span>
-        </Link>
-      )}
-
-      <p aria-live="polite" className={error ? "mt-3 text-sm leading-5 text-danger" : "sr-only"}>
-        {error}
-      </p>
-    </li>
+    </Fragment>
   );
 }

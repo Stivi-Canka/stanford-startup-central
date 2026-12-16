@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { EmptyState, LoadError, OPPORTUNITIES_PATH } from "@/components/dashboard/investor/states";
-import { H3, LINK, META } from "@/components/paper/tokens";
+import { H3, LINK, SMALL } from "@/components/paper/tokens";
 import { getOwnStudentProfile, type Viewer } from "@/lib/auth";
 import { recommendForStudent } from "@/lib/recommendations";
 import { cn } from "@/lib/utils";
@@ -28,8 +28,8 @@ export async function StudentRecommendations({ viewer }: { viewer: Viewer }) {
       <h2 id="recommended-title" className={H3}>
         Recommended for you
       </h2>
-      <p className="mt-1 max-w-[60ch] text-[15px] leading-[22px] text-ink-2">
-        Open roles and startups that fit your profile. Only you see these.
+      <p className={cn(SMALL, "mt-1 max-w-[60ch] text-ink-2")}>
+        Private role and startup suggestions based on your profile.
       </p>
       <div className="mt-6">
         <Body result={result} profileBase={profileBase} missing={missing} />
@@ -53,9 +53,9 @@ function Body({
   if (!result.hasInputs) {
     return (
       <EmptyState
-        title="Tell us what you're looking for"
-        message="Add the opportunities you want, your expertise and the industries you care about. We'll suggest open roles and startups here."
-        action={{ href: `${profileBase}#opportunities`, label: "Edit your profile" }}
+        title="Add your preferences"
+        message="Add target opportunities, expertise, and industries to receive suggestions."
+        action={{ href: `${profileBase}#opportunities`, label: "Edit profile" }}
       />
     );
   }
@@ -63,8 +63,8 @@ function Body({
   const { roles, startups } = result;
   const hint =
     missing.length > 0 ? (
-      <p className={cn(META, "mt-4")}>
-        For better suggestions, add your{" "}
+      <p className={cn(SMALL, "mt-4 text-ink-2")}>
+        Add your{" "}
         {missing.map((m, i) => (
           <span key={m.anchor}>
             {i > 0 && (i === missing.length - 1 ? " and " : ", ")}
@@ -81,8 +81,8 @@ function Body({
     return (
       <>
         <EmptyState
-          title="Nothing matches yet"
-          message="No open roles or startups fit your profile right now. New ones are added all the time."
+          title="No matches yet"
+          message="No open roles or startups match your current profile."
           action={{ href: "/startups", label: "Browse startups" }}
         />
         {hint}

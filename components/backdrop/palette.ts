@@ -101,6 +101,17 @@ export function lerpMute(a: Mute, b: Mute, t: number): Mute {
 export const GAIN = 1.7;
 
 /**
+ * Right-edge horizontal fraction [0..1] of the masthead text-calming zone.
+ * Wider on phones where titles span the screen; tighter on desktop so the
+ * Stanford skyline silhouette and golden-hour sun on the right stay clear.
+ */
+export function mastheadCalmEnd(cssW: number): number {
+  const t = Math.min(1, Math.max(0, (cssW - 420) / (1024 - 420)));
+  const s = t * t * (3 - 2 * t);
+  return 0.94 + (0.56 - 0.94) * s;
+}
+
+/**
  * Development only: `?mute=sat,lift,knee,inkLo,inkHi,glow` and
  * `?paper=0a0d17,0b0d1a` override the active form's muting, for tuning by eye.
  */

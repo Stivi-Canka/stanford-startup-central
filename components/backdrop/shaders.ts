@@ -105,9 +105,9 @@ vec3 sky(vec2 px, vec3 starAdd) {
     float d = length(px - uSun.xy), R = max(uSun.z, 1.0), beyond = max(d - R, 0.0);
     day += vec3(1.0, 0.66, 0.32) * uGlow * (0.6 * exp(-beyond / (R * 1.3)) + 0.2 * exp(-beyond / (R * 6.0)));
     day = mix(day, G_SUN, fill(d - R, uCell * 0.5));
-    // In masthead form, gently calm the golden-hour amber band under the
-    // lower-left title and 13px mono context zone while keeping the warm
-    // sunset glow, sun, and Stanford skyline rich on the right.
+    // In masthead form, calm the golden-hour amber band under the lower-left
+    // title and context zone while keeping the warm sunset glow, sun, and
+    // Stanford skyline rich on the right.
     if (uCalm > 0.001) {
       float nx = px.x / max(uSize.x, 1.0);
       float calmEnd = mix(0.84, 0.72, smoothstep(420.0, 1024.0, uSize.x));
@@ -220,6 +220,16 @@ void main() {
   if (uDay < 1.0 && hash12(cellId) > 0.9945) {
     float s2 = hash12(cellId + 7.7), s3 = hash12(cellId + 3.1);
     starAdd = STAR * (0.3 + 0.6 * s2) * (0.75 + 0.25 * sin(s3 * 6.2831853));
+    // Dim stars inside the masthead text zone so bright specks never sit behind copy.
+    if (uCalm > 0.001) {
+      vec2 cellCss = (cellId + 0.5) * uCell;
+      float nx = cellCss.x / max(uSize.x, 1.0);
+      float ny = clamp(cellCss.y / max(uHorizon, 1.0), 0.0, 1.0);
+      float calmEnd = mix(0.94, 0.72, smoothstep(420.0, 1024.0, uSize.x));
+      float leftZone = 1.0 - smoothstep(calmEnd - 0.30, calmEnd, nx);
+      float lowBand = smoothstep(0.24, 0.74, ny);
+      starAdd *= 1.0 - uCalm * leftZone * lowBand * 0.85;
+    }
   }
   vec3 sum = vec3(0.0);
   for (int j = 0; j < SAMPLES; j++) {
@@ -240,6 +250,7 @@ uniform vec3 uBg;          // the paper between dots
 uniform float uGain;       // how quickly dots grow with brightness
 uniform vec3 uMute;        // saturation kept, lift, knee
 uniform vec2 uInk;         // ink brightness of the dimmest and the brightest dots
+uniform vec4 uTextCalm;    // widthPx, horizonPx, calmEnd fraction, mastheadCalm (0..1)
 
 void main() {
   vec2 px = vec2(gl_FragCoord.x, uHeight - gl_FragCoord.y);   // top-left origin
@@ -249,12 +260,23 @@ void main() {
   float lum = dot(c, vec3(0.299, 0.587, 0.114));
   c = mix(vec3(lum), c, uMute.x);                             // toward grey
   float tone = (lum + uMute.y) / (1.0 + uMute.z * lum);       // dim dots a little larger, bright ones smaller
+  // Dim halftone dots behind the masthead text zone in both day and night so
+  // light Schibsted titles and context lines stay well above WCAG AA 4.5:1.
+  float textDim = 0.0;
+  if (uTextCalm.w > 0.001) {
+    float nx = px.x / max(uTextCalm.x, 1.0);
+    float ny = clamp(px.y / max(uTextCalm.y, 1.0), 0.0, 1.0);
+    float leftZone = 1.0 - smoothstep(uTextCalm.z - 0.30, uTextCalm.z, nx);
+    float lowBand = smoothstep(0.24, 0.74, ny);
+    textDim = uTextCalm.w * leftZone * lowBand;
+  }
   // Dot area follows the tone, as in print halftone; ink keeps the (muted) hue.
-  float r = 0.5 * sqrt(clamp(tone * uGain, 0.0, 1.0));
+  float r = 0.5 * sqrt(clamp(tone * uGain, 0.0, 1.0)) * (1.0 - 0.15 * textDim);
   float aa = 0.75 / uCellPx;
   float a = (1.0 - smoothstep(r - aa, r + aa, length(local))) * smoothstep(0.07, 0.11, r);
   float m = max(max(c.r, c.g), max(c.b, 0.0001));
   vec3 ink = c / m * mix(uInk.x, uInk.y, sqrt(m));
+  ink = mix(uBg, ink, 1.0 - 0.45 * textDim);
   gl_FragColor = vec4(mix(uBg, ink, a), 1.0);
 }
 `;

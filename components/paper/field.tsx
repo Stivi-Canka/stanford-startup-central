@@ -9,12 +9,12 @@ import { FOCUS, LABEL, META } from "./tokens";
 
 /** A single-line input: 40px (44 on touch), 1px field border, 6px control radius. */
 export const INPUT =
-  "block h-10 w-full rounded-control border border-field bg-paper-sheet px-3 text-base sm:text-[15px] text-ink placeholder:text-ink-3 transition-colors duration-120 ease-out hover:border-ink-2 active:border-ink focus-visible:border-ink aria-[invalid=true]:border-danger data-[state=success]:border-ok read-only:border-rule-strong read-only:bg-paper-wash disabled:cursor-not-allowed disabled:border-dashed disabled:border-rule-strong disabled:bg-paper-wash disabled:text-ink-3 [@media(pointer:coarse)]:h-11 " +
+  "block h-10 w-full rounded-control border border-field bg-paper-sheet px-3 text-base text-ink placeholder:text-ink-3 transition-colors duration-120 ease-out hover:border-ink-2 active:border-ink focus-visible:border-ink aria-[invalid=true]:border-danger data-[state=success]:border-ok read-only:border-rule-strong read-only:bg-paper-wash disabled:cursor-not-allowed disabled:border-dashed disabled:border-rule-strong disabled:bg-paper-wash disabled:text-ink-3 [@media(pointer:coarse)]:h-11 " +
   FOCUS;
 
 /** A textarea: like the input, at least 144px tall, resizes vertically. */
 export const TEXTAREA =
-  "block min-h-36 w-full resize-y rounded-control border border-field bg-paper-sheet px-3 py-3 text-base sm:text-[15px] leading-[22px] text-ink placeholder:text-ink-3 transition-colors duration-120 ease-out hover:border-ink-2 active:border-ink focus-visible:border-ink aria-[invalid=true]:border-danger data-[state=success]:border-ok read-only:border-rule-strong read-only:bg-paper-wash disabled:cursor-not-allowed disabled:border-dashed disabled:border-rule-strong disabled:bg-paper-wash disabled:text-ink-3 " +
+  "block min-h-36 w-full resize-y rounded-control border border-field bg-paper-sheet px-3 py-3 text-base leading-6 text-ink placeholder:text-ink-3 transition-colors duration-120 ease-out hover:border-ink-2 active:border-ink focus-visible:border-ink aria-[invalid=true]:border-danger data-[state=success]:border-ok read-only:border-rule-strong read-only:bg-paper-wash disabled:cursor-not-allowed disabled:border-dashed disabled:border-rule-strong disabled:bg-paper-wash disabled:text-ink-3 " +
   FOCUS;
 
 export type InputProps = React.InputHTMLAttributes<HTMLInputElement> & {
@@ -133,7 +133,7 @@ export function Field({
           </p>
           {successId && (
             <p id={successId} aria-live="polite" className="flex items-center gap-1.5 text-sm leading-5 text-ok">
-              <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+              <Check aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.5} />
               <span>{success}</span>
             </p>
           )}

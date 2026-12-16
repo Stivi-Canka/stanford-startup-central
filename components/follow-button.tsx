@@ -53,7 +53,7 @@ export function FollowButton({
   if (viewer === "signed-out" || viewer === "no-role") {
     const href = viewer === "signed-out" ? `/auth/login?next=${encodeURIComponent(returnTo)}` : "/dashboard";
     return (
-      <Link href={href} className={buttonClass({ size: "sm", className })}>
+      <Link href={href} className={buttonClass({ variant: "primary", size: "sm", className })}>
         <Plus aria-hidden="true" strokeWidth={1.5} />
         Follow
         <span className="sr-only">

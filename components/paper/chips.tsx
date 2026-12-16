@@ -3,6 +3,7 @@
 import { Check, Loader2 } from "lucide-react";
 import { useId, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { StatusTag } from "./marks";
 import { FOCUS_WITHIN, LABEL, META } from "./tokens";
 
 // Multi-select chip group (DESIGN.md): real checkboxes drawn as 36px chips
@@ -116,7 +117,7 @@ export function ChipGroup<T extends string = string>({
       <legend className={cn("mb-1.5 flex w-full items-baseline justify-between gap-2", hideLegend && "sr-only")}>
         <span className={LABEL}>{legend}</span>
         <span className="inline-flex items-center gap-2">
-          {loading && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 text-ink-3 motion-safe:animate-spin" strokeWidth={1.5} />}
+          {loading && <Loader2 aria-hidden="true" className="h-4 w-4 text-ink-3 motion-safe:animate-spin" strokeWidth={1.5} />}
           {limit !== undefined && (
             <span className={cn(META, "tabular-nums")}>
               {selected.length} / {limit}
@@ -135,9 +136,7 @@ export function ChipGroup<T extends string = string>({
                 className="inline-flex h-9 cursor-not-allowed select-none items-center gap-1.5 rounded-control border border-dashed border-rule-strong bg-paper-board/60 px-3 text-sm font-medium text-ink-3 [@media(pointer:coarse)]:h-11"
               >
                 <span>{option.label}</span>
-                <span className="rounded-paper border border-rule bg-paper-wash px-1.5 py-px font-mono text-[11px] font-medium leading-4 text-ink-3">
-                  Soon
-                </span>
+                <StatusTag tone="muted">Soon</StatusTag>
               </span>
             );
           }
@@ -176,7 +175,7 @@ export function ChipGroup<T extends string = string>({
                 onChange={(event) => toggle(option.value, event.target.checked)}
                 className="sr-only"
               />
-              {checked && <Check aria-hidden="true" className="-ml-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />}
+              {checked && <Check aria-hidden="true" className="-ml-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />}
               <span>{option.label}</span>
             </label>
           );
@@ -189,7 +188,7 @@ export function ChipGroup<T extends string = string>({
         </p>
         {!error && success && (
           <p id={successId} aria-live="polite" className="flex items-center gap-1.5 text-sm leading-5 text-ok">
-            <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+            <Check aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.5} />
             <span>{success}</span>
           </p>
         )}

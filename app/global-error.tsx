@@ -57,8 +57,8 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
       <body className="ge-body">
         <main className="ge-card">
           <div role="alert">
-            <h1 className="ge-title">Something went wrong</h1>
-            <p className="ge-text">{SITE_NAME} couldn&apos;t load this page.</p>
+            <h1 className="ge-title">Page unavailable</h1>
+            <p className="ge-text">An unexpected error prevented this page from loading.</p>
           </div>
           <div className="ge-actions">
             <button type="button" className="ge-button ge-primary" onClick={() => retry()}>

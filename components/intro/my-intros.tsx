@@ -1,6 +1,6 @@
 import { Check, Mail } from "lucide-react";
 import Link from "next/link";
-import { PaperTag } from "@/components/paper/marks";
+import { StatusTag } from "@/components/paper/marks";
 import { RelativeTime } from "@/components/paper/relative-time";
 import { LINK, META } from "@/components/paper/tokens";
 import { interestLabel, introStatusLabel } from "@/lib/intros";
@@ -28,9 +28,9 @@ function IntroRow({ intro }: { intro: MyIntro }) {
             <RelativeTime date={intro.createdAt} prefix="Sent" />
           </p>
         </div>
-        <PaperTag tone={intro.status === "accepted" ? "ok" : intro.status === "declined" ? "muted" : "default"}>
+        <StatusTag tone={intro.status === "accepted" ? "ok" : intro.status === "declined" ? "muted" : "default"}>
           {introStatusLabel(intro.status)}
-        </PaperTag>
+        </StatusTag>
       </div>
       {intro.note && <p className="mt-2 whitespace-pre-line text-sm leading-5 text-ink-2">{intro.note}</p>}
       {intro.status === "accepted" && (
@@ -41,7 +41,7 @@ function IntroRow({ intro }: { intro: MyIntro }) {
             <>
               Write to the team at
               <a href={`mailto:${intro.contact}`} className={cn(LINK, "inline-flex items-center gap-1")}>
-                <Mail aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
+                <Mail aria-hidden="true" className="size-4" strokeWidth={1.5} />
                 {intro.contact}
               </a>
             </>
@@ -51,7 +51,7 @@ function IntroRow({ intro }: { intro: MyIntro }) {
         </p>
       )}
       {intro.status === "declined" && (
-        <p className="mt-2 text-sm leading-5 text-ink-2">The team said not now. You can keep following their updates.</p>
+        <p className="mt-2 text-sm leading-5 text-ink-2">Declined at this time.</p>
       )}
     </li>
   );

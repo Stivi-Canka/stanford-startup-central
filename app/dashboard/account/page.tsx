@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 // session inside <Suspense>.
 export default function AccountPage() {
   return (
-    <MastheadPage title="Settings" context="Account, privacy and sign-in">
+    <MastheadPage title="Settings" context="Account, roles and privacy">
       <Suspense fallback={<SettingsSkeleton />}>
         <SettingsSections />
       </Suspense>

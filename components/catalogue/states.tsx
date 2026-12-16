@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/paper/empty";
 
 /** No startups are listed at all. */
 export function EmptyCatalogue() {
-  return <EmptyState art="folder" title="No listings yet" message="Check back for the first startup from the community." />;
+  return <EmptyState art="folder" title="No startups yet" message="Startups from the community will appear here." />;
 }
 
 /** Startups exist, but the search and filters match none. */
@@ -16,7 +16,7 @@ export function NoResults({ clearHref }: { clearHref: string }) {
     <EmptyState
       art="folder"
       title="No matching startups"
-      message="Try a different name or clear your filters."
+      message="Try another search or clear your filters."
       action={
         // This goes away once the filters are cleared: focus continues from the search field.
         <FocusIntentLink href={clearHref} focus="search" className={buttonClass({ variant: "secondary" })}>
@@ -33,7 +33,8 @@ export function CatalogueError({ retryHref }: { retryHref: string }) {
     <div role="alert">
       <EmptyState
         art="folder"
-        message="Couldn't load startups."
+        title="Couldn't load startups"
+        message="Try again in a moment."
         action={
           // A plain link: a full reload retries the query.
           <a href={retryHref} className={buttonClass({ variant: "secondary" })}>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AdminPage, AdminSkeleton, AdminTabs } from "@/components/admin/admin-shell";
+import { parsePage } from "@/components/admin/admin-table";
 import { DraftsPanel, type DraftItem, type DraftState } from "@/components/admin/drafts-panel";
 import { recordAdminView, requireAdmin } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -14,18 +15,22 @@ export const metadata: Metadata = { title: "Admin", robots: { index: false, foll
 const DRAFT_COLUMNS =
   "id, name, one_liner, website, stage, sectors, claim_expires_at, claimed_at, startup_id, archived, created_at";
 
-export default function AdminDraftsPage() {
+type SearchParams = Promise<{ page?: string | string[] }>;
+
+export default function AdminDraftsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <AdminPage context="Draft dossiers and claim links">
+    <AdminPage context="Draft dossiers">
       <Suspense fallback={<AdminSkeleton />}>
-        <Content />
+        <Content searchParams={searchParams} />
       </Suspense>
     </AdminPage>
   );
 }
 
-async function Content() {
+async function Content({ searchParams }: { searchParams: SearchParams }) {
   await requireAdmin();
+  const params = await searchParams;
+  const page = parsePage(params.page);
   await recordAdminView("view drafts");
 
   const supabase = await createClient();
@@ -76,7 +81,7 @@ async function Content() {
   return (
     <>
       <AdminTabs current="drafts" />
-      <DraftsPanel drafts={drafts} loadFailed={Boolean(error)} />
+      <DraftsPanel drafts={drafts} loadFailed={Boolean(error)} page={page} />
     </>
   );
 }

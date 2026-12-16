@@ -47,8 +47,8 @@ export function FollowingList({ startups, notes = false }: { startups: FollowedS
   if (shown.length === 0) {
     return (
       <EmptyState
-        title="You're not following any startups yet"
-        message="Follow startups from the catalogue to keep up with them here."
+        title="No followed startups"
+        message="Follow startups in the catalogue to track updates here."
         action={{ href: "/startups", label: "Browse startups" }}
       />
     );

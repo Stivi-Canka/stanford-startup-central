@@ -57,8 +57,8 @@ export function PasswordStrength({
               />
             ))}
           </div>
-          <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-mono text-xs leading-4">
-            <span className={cn("font-medium", LABEL_TONE[result.level])}>{result.label}</span>
+          <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs leading-4">
+            <span className={cn("font-mono font-medium", LABEL_TONE[result.level])}>{result.label}</span>
             <span className="text-ink-3">{result.hint}</span>
           </p>
         </>

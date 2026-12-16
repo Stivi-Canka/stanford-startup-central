@@ -1,6 +1,6 @@
-import { PaperTag, type PaperTagTone } from "@/components/paper/marks";
+import { StatusTag, type StatusTagTone } from "@/components/paper/marks";
 import { RelativeTime } from "@/components/paper/relative-time";
-import { H3, META } from "@/components/paper/tokens";
+import { H3, META, SMALL } from "@/components/paper/tokens";
 import { eventApplicationStatusLabel } from "@/lib/events";
 import { roleLabel, type Role } from "@/lib/profiles";
 import { cn } from "@/lib/utils";
@@ -10,26 +10,26 @@ import { cn } from "@/lib/utils";
 // once per startup, so a teammate's application shows to the whole team,
 // never saying which teammate sent it). No server-only imports.
 
-export function eventStatusTone(status: string): PaperTagTone {
+export function eventStatusTone(status: string): StatusTagTone {
   if (status === "accepted") return "ok";
   if (status === "not_selected") return "muted";
   return "default";
 }
 
 const STATUS_NOTES: Record<string, string> = {
-  submitted: "The club team reviews every application and updates its status here.",
+  submitted: "The club team reviews applications and updates status here.",
   under_review: "The club team is reviewing your application.",
-  accepted: "You're in. The club team will follow up with the details.",
-  waitlisted: "You're on the waitlist. This page updates if a spot opens.",
-  not_selected: "Not selected this time. Thanks for applying.",
+  accepted: "Accepted. The club team will follow up with details.",
+  waitlisted: "On the waitlist; this page updates if a spot opens.",
+  not_selected: "Not selected for this event.",
 };
 
 const STARTUP_STATUS_NOTES: Record<string, string> = {
-  submitted: "The club team reviews every application and updates its status here.",
+  submitted: "The club team reviews applications and updates status here.",
   under_review: "The club team is reviewing your startup's application.",
-  accepted: "Your startup is in. The club team will follow up with the details.",
-  waitlisted: "Your startup is on the waitlist. This page updates if a spot opens.",
-  not_selected: "Not selected this time. Thanks for applying.",
+  accepted: "Accepted. The club team will follow up with details.",
+  waitlisted: "On the waitlist; this page updates if a spot opens.",
+  not_selected: "Not selected for this event.",
 };
 
 /** "Founder" for a role value, or the value itself. */
@@ -66,9 +66,9 @@ export function EventApplicationStatusCard({
             <RelativeTime date={createdAt} prefix="Applied" />
           </p>
         </div>
-        <PaperTag tone={eventStatusTone(status)}>{eventApplicationStatusLabel(status)}</PaperTag>
+        <StatusTag tone={eventStatusTone(status)}>{eventApplicationStatusLabel(status)}</StatusTag>
       </div>
-      <p className="mt-3 text-[15px] leading-[22px] text-ink-2">{notes[status] ?? notes.submitted}</p>
+      <p className={cn(SMALL, "mt-3 text-ink-2")}>{notes[status] ?? notes.submitted}</p>
     </div>
   );
 }

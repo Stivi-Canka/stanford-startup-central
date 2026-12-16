@@ -26,7 +26,7 @@ import { HiringBadge, RaisingLabel, StageTrack, VerifiedBadge } from "./marks";
 import { DossierUpdates } from "./dossier-updates";
 import styles from "./dossier.module.css";
 import { RelativeTime } from "./relative-time";
-import { DOTO, FOCUS, LINK, META } from "./tokens";
+import { FOCUS, H1, LABEL, LINK, META, TABULAR } from "./tokens";
 
 export type DossierFounder = Founder;
 
@@ -55,7 +55,7 @@ export type DossierStartup = Pick<
   demo_url?: string | null;
   looking_for?: readonly string[] | null;
   ownerVerified?: boolean;
-  /** Accounts on the startup's team (public_team RPC): names and verification only. */
+  /** Accounts on the startup's team (startup_team RPC): names and verification only. */
   team?: DossierTeamMember[];
   hiring?: boolean;
   /** Open roles, newest first (readDossier). */
@@ -144,92 +144,139 @@ function WebsiteLink({ href, label, className }: { href: string; label?: string;
       target="_blank"
       rel="noopener noreferrer nofollow ugc"
       className={cn(
-        "inline-flex min-h-9 min-w-0 max-w-full items-center gap-1 rounded-paper text-[15px] text-ink underline decoration-rule-strong underline-offset-[3px] transition-colors duration-120 ease-out hover:decoration-gold-ink active:decoration-ink [@media(pointer:coarse)]:min-h-11",
+        "inline-flex min-h-9 min-w-0 max-w-full items-center gap-1 rounded-paper text-sm text-ink underline decoration-rule-strong underline-offset-[3px] transition-colors duration-120 ease-out hover:decoration-gold-ink active:decoration-ink [@media(pointer:coarse)]:min-h-11",
         FOCUS,
         className,
       )}
     >
       <span className="min-w-0 [overflow-wrap:anywhere]">{label ?? displayHost(href)}</span>
-      <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-2" strokeWidth={1.5} />
+      <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-ink-2" strokeWidth={1.5} />
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
 }
 
-function Founders({
+type UnifiedMember = {
+  name: string;
+  detail: string | null;
+  linkedin: string | null;
+  verified: boolean;
+};
+
+function normName(value: string) {
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function initialsFor(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  return (words.length > 1 ? [words[0], words[words.length - 1]] : words)
+    .map((word) => Array.from(word)[0] ?? "")
+    .join("")
+    .toUpperCase();
+}
+
+/**
+ * One list for the Team section. Founders (startup.founders, typed by the team)
+ * come first. Accounts on the startup's team are listed only when there is more
+ * than the owner, as before the merge: a solo owner's account name stays off the
+ * public page. An account whose name exactly matches a founder entry is folded
+ * into that row instead of repeating it; unnamed accounts get a role label.
+ */
+function unifyTeam(founders: readonly Founder[], team: readonly DossierTeamMember[]): UnifiedMember[] {
+  const members: UnifiedMember[] = [];
+  const byName = new Map<string, number>();
+
+  for (const founder of founders) {
+    const name = founder.name.trim();
+    if (!name) continue;
+    const role = founderRoleLabel(founder.role);
+    const affiliation = founderAffiliationLabel(founder.affiliation) || founder.program?.trim();
+    byName.set(normName(name), members.length);
+    members.push({
+      name,
+      detail: [role, affiliation].filter(Boolean).join(", ") || null,
+      linkedin: safeLinkedInUrl(founder.linkedin),
+      verified: false,
+    });
+  }
+
+  if (team.length < 2) return members;
+
+  for (const member of team) {
+    const name = member.name?.trim();
+    const match = name ? byName.get(normName(name)) : undefined;
+    if (match !== undefined) {
+      members[match].verified ||= member.verified;
+      byName.delete(normName(name!));
+      continue;
+    }
+    members.push({
+      name: name || (member.role === "owner" ? "Owner" : "Teammate"),
+      detail: member.role === "owner" ? "Owner" : "Editor",
+      linkedin: null,
+      verified: member.verified,
+    });
+  }
+
+  return members;
+}
+
+/** Unified Team section (DESIGN.md §6.10): founders and Startup Central team accounts without duplicates. */
+function TeamSection({
   founders,
+  team,
   ownerVerified,
   heading: Heading,
 }: {
-  founders: Founder[];
+  founders: readonly Founder[];
+  team: readonly DossierTeamMember[];
   ownerVerified?: boolean;
   heading: "h2" | "h3";
 }) {
-  if (!founders.length && !ownerVerified) return null;
+  const members = unifyTeam(founders, team);
+  if (members.length === 0 && !ownerVerified) return null;
+
   return (
     <section className={styles.founders}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Heading className={styles.sectionTitle}>{founders.length <= 1 ? "Founder" : "Founders"}</Heading>
+        <Heading className={styles.sectionTitle}>Team</Heading>
         {ownerVerified && <VerifiedBadge />}
       </div>
-      {founders.length > 0 && (
+      {members.length === 0 && <p className="text-sm leading-5 text-ink-3">The owner&apos;s Stanford email is confirmed.</p>}
+      {members.length > 0 && (
         <ul>
-          {founders.map((founder, i) => {
-            const role = founderRoleLabel(founder.role);
-            const affiliation = founderAffiliationLabel(founder.affiliation) || founder.program?.trim();
-            const detail = [role, affiliation].filter(Boolean).join(", ");
-            const href = safeLinkedInUrl(founder.linkedin);
-            const words = founder.name.trim().split(/\s+/);
-            const initials = (words.length > 1 ? [words[0], words[words.length - 1]] : words)
-              .map((word) => Array.from(word)[0]).join("").toUpperCase();
-            return (
-              <li key={i} className="flex items-center gap-3">
-                <span aria-hidden="true" className={styles.initials}>{initials}</span>
-                <div className="min-w-0 flex-1">
-                  <span className="block font-semibold">{founder.name}</span>
-                  {detail && <span className="block text-[13px] leading-[19px] text-ink-3">{detail}</span>}
+          {members.map((member, i) => (
+            <li key={`${member.name}-${i}`} className="flex items-center gap-3">
+              <span aria-hidden="true" className={styles.initials}>
+                {initialsFor(member.name)}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="font-semibold text-ink">{member.name}</span>
+                  {member.verified && <VerifiedBadge compact />}
                 </div>
-                {href && (
-                  <a
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer nofollow ugc"
-                    className={cn(FOCUS, "-mr-2 flex size-11 shrink-0 items-center justify-center rounded-paper text-ink-2 hover:bg-paper-back print:hidden")}
-                    title={`View ${founder.name} on LinkedIn`}
-                  >
-                    <ArrowUpRight aria-hidden="true" className="size-[18px]" strokeWidth={1.5} />
-                    <span className="sr-only">LinkedIn for {founder.name} (opens in a new tab)</span>
-                  </a>
-                )}
-              </li>
-            );
-          })}
+                {member.detail && <span className="mt-0.5 block text-sm leading-5 text-ink-3">{member.detail}</span>}
+              </div>
+              {member.linkedin && (
+                <a
+                  href={member.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow ugc"
+                  className={cn(
+                    FOCUS,
+                    "-mr-1.5 flex size-9 shrink-0 items-center justify-center rounded-control text-ink-2 transition-colors duration-120 ease-out hover:bg-paper-back hover:text-ink [@media(pointer:coarse)]:size-11 print:hidden",
+                  )}
+                  title={`View ${member.name} on LinkedIn`}
+                  aria-label={`LinkedIn for ${member.name} (opens in a new tab)`}
+                >
+                  <ArrowUpRight aria-hidden="true" className="size-4" strokeWidth={1.5} />
+                </a>
+              )}
+            </li>
+          ))}
         </ul>
       )}
-    </section>
-  );
-}
-
-/** The accounts that run the startup, when more than its owner (the owner shows under Founders). */
-function Team({ team, heading: Heading }: { team: DossierTeamMember[]; heading: "h2" | "h3" }) {
-  if (team.length < 2) return null;
-  return (
-    <section className={styles.founders}>
-      <Heading className={styles.sectionTitle}>Team on Startup Central</Heading>
-      <ul>
-        {team.map((member, i) => {
-          const name = member.name ?? (member.role === "owner" ? "Owner" : "Teammate");
-          return (
-            <li key={i} className="flex items-center gap-3">
-              <div className="min-w-0 flex-1">
-                <span className="block font-semibold">{name}</span>
-                <span className="block text-[13px] leading-[19px] text-ink-3">{member.role === "owner" ? "Owner" : "Editor"}</span>
-              </div>
-              {member.verified && <VerifiedBadge compact />}
-            </li>
-          );
-        })}
-      </ul>
     </section>
   );
 }
@@ -295,8 +342,10 @@ export function Dossier({
             </>
           ) : (
             <>
-              <strong>Hidden from the catalogue.</strong> Only you can see it.
-              <Link href="/dashboard" className={LINK}>Change</Link>
+              <strong>Hidden from the catalogue.</strong> Only your team can see it.
+              <Link href="/dashboard" className={LINK}>
+                Change
+              </Link>
             </>
           )}
         </p>
@@ -306,8 +355,8 @@ export function Dossier({
           <header className={styles.identity}>
             <StartupMark {...mark} size={DOSSIER_MARK_SIZE} preload className={styles.logo} />
             <div className="min-w-0 flex-1">
-              {sectors.length > 0 && <span className="block font-mono text-sm font-medium">{sectors.join(", ")}</span>}
-              {startup.location && <span className={cn(META, "block")}>{startup.location}</span>}
+              {sectors.length > 0 && <span className={cn(LABEL, "block text-ink")}>{sectors.join(", ")}</span>}
+              {startup.location && <span className={cn(META, "mt-0.5 block")}>{startup.location}</span>}
             </div>
             <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
               {startup.hiring && <HiringBadge />}
@@ -316,7 +365,7 @@ export function Dossier({
           </header>
           <Heading
             id={headingId}
-            className={cn(DOTO, styles.name)}
+            className={cn(H1, styles.name)}
             data-length={name.length > 24 ? "long" : name.length > 10 ? "medium" : "short"}
           >
             {name}
@@ -329,7 +378,7 @@ export function Dossier({
             {website && <WebsiteLink href={website} label="Visit website" className={styles.website} />}
             <div className={styles.actionTail}>
               {demo && <WebsiteLink href={demo} label="Demo" className={styles.demo} />}
-              <span className="-mr-2 ml-auto flex items-center">
+              <span className="-mr-1.5 ml-auto flex items-center gap-0.5">
                 {report}
                 <CopyLinkButton path={path} title={name} iconLabel={`${name} profile`} />
               </span>
@@ -342,15 +391,27 @@ export function Dossier({
                 <StageTrack stage={startup.stage} size="lg" className="[&>span:first-child>span]:w-3" />
               </RecordRow>
             )}
-            {startup.founded_year != null && <RecordRow label="Founded">{startup.founded_year}</RecordRow>}
-            {startup.team_size != null && <RecordRow label="Team">{people(startup.team_size)}</RecordRow>}
+            {startup.founded_year != null && (
+              <RecordRow label="Founded">
+                <span className={TABULAR}>{startup.founded_year}</span>
+              </RecordRow>
+            )}
+            {startup.team_size != null && (
+              <RecordRow label="Team size">
+                <span className={TABULAR}>{people(startup.team_size)}</span>
+              </RecordRow>
+            )}
             {lookingFor.length > 0 && <RecordRow label="Seeking">{lookingFor.join(", ")}</RecordRow>}
             {startup.raising === false && <RecordRow label="Raising">Not raising</RecordRow>}
             {website && <RecordRow label="Website" className="hidden print:grid">{displayHost(website)}</RecordRow>}
             {demo && <RecordRow label="Demo" className="hidden print:grid">{displayHost(demo)}</RecordRow>}
           </dl>
-          <Founders founders={startup.founders} ownerVerified={startup.ownerVerified} heading={Section} />
-          <Team team={startup.team ?? []} heading={Section} />
+          <TeamSection
+            founders={startup.founders}
+            team={startup.team ?? []}
+            ownerVerified={startup.ownerVerified}
+            heading={Section}
+          />
           <DossierRoles
             roles={startup.roles ?? []}
             heading={Section}
@@ -365,7 +426,7 @@ export function Dossier({
         <div className={styles.story}>
           {description && (
             <section className={styles.about}>
-              <Section className={styles.sectionTitle}>{name.length > 35 ? "About" : `About ${name}`}</Section>
+              <Section className={styles.sectionTitle}>About</Section>
               <p className={styles.prose}>{description}</p>
             </section>
           )}

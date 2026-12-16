@@ -20,7 +20,7 @@ import { DashboardProfileCard, DashboardWorkspace } from "@/components/dashboard
 import { MyEventApplications } from "@/components/events/my-event-applications";
 import { StartupFolder } from "@/components/paper/folder";
 import { Meter } from "@/components/paper/meter";
-import { LABEL, LINK, TOUCH_LINK } from "@/components/paper/tokens";
+import { H3, LABEL, LINK, SMALL, TOUCH_LINK } from "@/components/paper/tokens";
 import { getMembership, getOwnFounderProfile, type Viewer } from "@/lib/auth";
 import { founderAffiliationLabel, founderRoleLabel, type FounderProfile } from "@/lib/profiles";
 import { RECENT_UPDATE_DAYS, startupCompleteness, startupHref } from "@/lib/startups";
@@ -317,7 +317,7 @@ export async function FounderInboxHome({ viewer }: { viewer: Viewer }) {
             <ApplicationsPanel applications={applications.applications} />
           )}
           <section aria-labelledby="inbox-intros-title" className="border-t border-rule pt-10">
-            <h2 id="inbox-intros-title" className={cn(LABEL, "mb-6 text-sm")}>
+            <h2 id="inbox-intros-title" className={cn(H3, "mb-6")}>
               Intro requests
             </h2>
             {inbox.status === "error" ? (
@@ -336,8 +336,8 @@ export async function FounderInboxHome({ viewer }: { viewer: Viewer }) {
 export function NoStartupYet() {
   return (
     <div className="max-w-xl">
-      <p className="text-[15px] leading-[22px] text-ink-2">
-        List your startup first. Then you can invite teammates, post roles, and review applications and intro requests here.
+      <p className={cn(SMALL, "text-ink-2")}>
+        List your startup first to manage teammates, roles, applications, and intros.
       </p>
       <p className="mt-4">
         <Link href="/dashboard" className={cn(LINK, TOUCH_LINK, "font-medium")}>

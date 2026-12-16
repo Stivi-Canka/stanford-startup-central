@@ -48,8 +48,8 @@ async function OnboardingContent({ searchParams }: Props) {
           <h1 className={CARD_TITLE}>
             How are you joining?
           </h1>
-          <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
-            Choose an account type to set up your profile and dashboard.
+          <p className="mt-1.5 text-sm leading-5 text-ink-2">
+            Choose a role to set up your profile.
           </p>
         </div>
         <RolePickerForm />

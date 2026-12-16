@@ -13,7 +13,7 @@ import {
 } from "@/components/dashboard/founder/update-model";
 import { Button, buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
-import { PaperTag } from "@/components/paper/marks";
+import { StatusTag } from "@/components/paper/marks";
 import { Field, Input, Textarea } from "@/components/paper/field";
 import { useFocusFirstError } from "@/components/paper/form";
 import { RelativeTime } from "@/components/paper/relative-time";
@@ -80,8 +80,8 @@ export function UpdatesSection({
         <Composer disabled={false} />
       ) : (
         <EmptyState
-          title="Start with your listing"
-          message="Once you list your startup, you can post progress updates here."
+          title="Create your listing"
+          message="Create your startup listing to post progress updates."
           action={
             <Link href="/dashboard" className={buttonClass()}>
               Create your startup
@@ -96,7 +96,7 @@ export function UpdatesSection({
           </div>
         ) : updates.length === 0 ? (
           <div className="mt-8 border-t border-rule pt-8">
-            <EmptyState message="No updates yet. Post your first progress update above." />
+            <EmptyState message="No updates yet; post your first update above." />
           </div>
         ) : (
           <UpdatesList updates={updates} total={total} headingRef={headingRef} />
@@ -115,7 +115,7 @@ const COMPOSER_TITLE_ID = "new-update-title";
 function StaleNotice({ since }: { since: string }) {
   return (
     <p className="mb-6 rounded-paper border border-rule bg-paper-board px-4 py-3 text-sm leading-5 text-ink-2">
-      Your last update was <RelativeTime date={since} />. Followers see new updates in their feed.{" "}
+      Last update posted <RelativeTime date={since} />.{" "}
       <a
         href={`#${COMPOSER_TITLE_ID}`}
         onClick={(event) => {
@@ -257,7 +257,7 @@ function Composer({ disabled }: { disabled: boolean }) {
           label="Details"
           count={bodyLength(body)}
           max={UPDATE_BODY_MAX}
-          hint="Plain text. Line breaks are kept."
+          hint="Plain text with line breaks preserved."
           error={fieldErrors.body}
         >
           {(control) => (
@@ -417,9 +417,9 @@ function UpdatesList({
                 ) : (
                   <>
                     {update.moderation_hidden && (
-                      <PaperTag tone="danger" className="mb-1.5">
+                      <StatusTag tone="danger" className="mb-1.5">
                         Hidden by moderators
-                      </PaperTag>
+                      </StatusTag>
                     )}
                     <h3 className={cn(H3, "break-words")}>{update.title}</h3>
                     <p className={cn(BODY, "mt-1.5 max-w-[66ch] whitespace-pre-line break-words")}>{update.body}</p>
@@ -436,7 +436,7 @@ function UpdatesList({
                           }
                         }}
                       >
-                        <p className="mr-auto text-sm leading-5 text-ink">Delete this update? It can&apos;t be undone.</p>
+                        <p className="mr-auto text-sm leading-5 text-ink">Permanently delete this update?</p>
                         <span className="flex gap-2">
                           <Button
                             variant="quiet"

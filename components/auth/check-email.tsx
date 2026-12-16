@@ -90,12 +90,9 @@ export function CheckEmail() {
         title="Check your email"
         size="message"
         description={
-          <>
-            <p>
-              We sent a confirmation link to <span className={AUTH_EMAIL}>{pending.email}</span>.
-            </p>
-            <p>Open it in this browser to confirm your account. You&apos;ll be signed in right away.</p>
-          </>
+          <p>
+            Open the confirmation link sent to <span className={AUTH_EMAIL}>{pending.email}</span> in this browser.
+          </p>
         }
         footer={footer}
       >
@@ -124,7 +121,7 @@ export function CheckEmail() {
       <AuthCard
         title="Check your email"
         size="message"
-        description="We sent you a link to confirm your account. Open it in this browser."
+        description="Open the confirmation link sent to your email in this browser."
       >
         <EmailDeliveryNote />
       </AuthCard>
@@ -133,8 +130,8 @@ export function CheckEmail() {
 
   return (
     <AuthCard
-      title="Confirm your email"
-      description="Enter the email you signed up with, and we'll send a new confirmation link."
+      title="Confirm email"
+      description="Enter your sign-up email to request a new confirmation link."
       footer={footer}
     >
       <form

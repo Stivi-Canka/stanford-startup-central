@@ -11,7 +11,7 @@ import { SaveRow } from "@/components/paper/save-row";
 import { Select } from "@/components/paper/select";
 import { useToast } from "@/components/paper/toast";
 import { Switch } from "@/components/paper/toggle";
-import { H2, LINK, META } from "@/components/paper/tokens";
+import { H2, LINK, SMALL } from "@/components/paper/tokens";
 import { useHashFocus } from "@/components/paper/use-hash-focus";
 import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import {
@@ -259,8 +259,8 @@ export function FounderProfileForm({
           <h2 id="founder-basics-heading" className={H2}>
             Personal details
           </h2>
-          <p className="mt-2 text-sm text-ink-2">
-            Only you can see this profile. Edit public founder details on your dashboard.
+          <p className={cn(SMALL, "mt-2 text-ink-2")}>
+            Private profile; edit public founder details on your Startup tab.
           </p>
         </div>
 
@@ -414,21 +414,19 @@ export function FounderProfileForm({
           <h2 id="founder-cofounder-heading" className={H2}>
             Cofounder search
           </h2>
-          <p className="mt-2 text-sm text-ink-2">
-            Turn this on, with a Stanford-verified account, and we&apos;ll suggest you to Stanford-verified students open
-            to cofounding. They see your name, affiliation, what you need and your startup&apos;s sectors. Your email is
-            shared only when you both say yes.
+          <p className={cn(SMALL, "mt-2 text-ink-2")}>
+            Matches verified accounts open to cofounding; emails share only on mutual match.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-paper border border-rule bg-paper-board px-4 py-3.5">
           <div className="min-w-0">
-            <label htmlFor="founder-looking-for-cofounder" className="text-[15px] font-semibold leading-[22px] text-ink">
+            <label htmlFor="founder-looking-for-cofounder" className={cn(SMALL, "font-semibold text-ink")}>
               Looking for a cofounder
             </label>
-            <p className={cn(META, "mt-0.5")}>
+            <p className={cn(SMALL, "mt-0.5 text-ink-2")}>
               <Link href="/dashboard/startup/roles#cofounders" className={LINK}>
-                See your suggestions on the Roles tab
+                View suggestions on the Roles tab
               </Link>
             </p>
           </div>

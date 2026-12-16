@@ -5,7 +5,7 @@ import { applyToEvent } from "@/app/actions/event-applications";
 import { buttonClass } from "@/components/paper/button";
 import { ChoiceList } from "@/components/paper/choice-list";
 import { Field, Input, Textarea } from "@/components/paper/field";
-import { FOCUS, LABEL, META } from "@/components/paper/tokens";
+import { FOCUS, LABEL, SMALL } from "@/components/paper/tokens";
 import { EVENT_ANSWER_MAX, type EventQuestion, type EventRole } from "@/lib/events";
 import { cn } from "@/lib/utils";
 import { answerLength, checkEventAnswers } from "./answers";
@@ -151,23 +151,22 @@ export function ApplyForm({
 
       {chosen && chosen.available && (
         <div className="space-y-3">
-          <p className={LABEL}>Shared with the club team</p>
+          <p className={LABEL}>Shared with club team</p>
           {chosen.role === "founder" ? (
-            <p className="text-[15px] leading-[22px] text-ink-2">
-              You&apos;re applying for{" "}
+            <p className={cn(SMALL, "text-ink-2")}>
+              Shares{" "}
               <strong className="font-semibold text-ink [overflow-wrap:anywhere]">
                 {chosen.startupName || "your startup"}
               </strong>
-              . The club team sees your startup&apos;s dossier, your name and your email. Each startup applies once, so
-              only one teammate needs to send it.
+              &apos;s dossier, your name and email.
             </p>
           ) : (
             <>
-              <p className="text-[15px] leading-[22px] text-ink-2">
-                Your {chosen.label.toLowerCase()} profile summary, your name and your email.
+              <p className={cn(SMALL, "text-ink-2")}>
+                Shares your {chosen.label.toLowerCase()} profile summary, name and email.
               </p>
               {chosen.hasLinkedin && (
-                <label className="flex items-start gap-3 text-[15px] leading-[22px] text-ink">
+                <label className="flex items-start gap-3 text-sm leading-5 text-ink">
                   <input
                     type="checkbox"
                     className={checkbox}
@@ -242,7 +241,11 @@ export function ApplyForm({
         >
           Apply
         </button>
-        <p className={META}>You can apply once. The club team updates your status here.</p>
+        <p className={cn(SMALL, "text-ink-3")}>
+          {chosen?.role === "founder"
+            ? "One application per startup; status updates appear here."
+            : "One application per person; status updates appear here."}
+        </p>
       </div>
     </form>
   );

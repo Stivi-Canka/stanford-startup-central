@@ -400,7 +400,6 @@ export function FounderEditor({
     formData.set("demo_url", validation.values.demo_url);
     formData.set("stage", validation.values.stage);
     validation.values.sectors.forEach((s) => formData.append("sectors", s));
-    formData.set("looking_for_present", "1");
     validation.values.looking_for.forEach((l) => formData.append("looking_for", l));
     formData.set("location", validation.values.location);
     formData.set("founded_year", validation.values.founded_year);
@@ -518,8 +517,8 @@ export function FounderEditor({
               <p className="mb-6 flex items-start gap-2 rounded-paper border border-dashed border-rule-strong bg-paper-wash p-3 text-sm leading-5 text-ink-2 sm:mb-8">
                 <EyeOff aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-ink" strokeWidth={1.5} />
                 <span>
-                  <strong className="font-semibold text-ink">Hidden by moderators.</strong> It stays out of the catalogue
-                  and can&apos;t be listed or deleted until the Stanford Founders Club restores it. You can still edit it.
+                  <strong className="font-semibold text-ink">Hidden by moderators</strong> until restored; you can still
+                  edit this listing.
                 </span>
               </p>
             )}
@@ -655,7 +654,7 @@ export function FounderEditor({
                   id={`${ids}-description`}
                   label="Description"
                   tag="Optional"
-                  hint="Plain text. Shown on your public dossier."
+                  hint="Plain text shown on your public dossier."
                   count={descriptionWords}
                   max={DESCRIPTION_MAX_WORDS}
                   countUnit="words"
@@ -857,8 +856,6 @@ export function FounderEditor({
                   />
                 </div>
                 <div className="border-b border-rule py-3 [@container(min-width:680px)]:col-span-2">
-                  {/* Marker ensures clearing all chips still sends looking_for_present so server saves []. */}
-                  <input type="hidden" name="looking_for_present" value="1" />
                   <ChipGroup
                     name="looking_for"
                     legend="Looking for connections with"

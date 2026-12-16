@@ -5,7 +5,8 @@ import { setRole, type AccountFormState } from "@/app/actions/account";
 import { RoleChoice } from "@/components/auth/role-choice";
 import { Button } from "@/components/paper/button";
 import { submitWithoutReset } from "@/components/paper/form";
-import { META } from "@/components/paper/tokens";
+import { SMALL } from "@/components/paper/tokens";
+import { cn } from "@/lib/utils";
 
 const INITIAL: AccountFormState = { status: "idle" };
 
@@ -30,7 +31,7 @@ export function RolePickerForm() {
         <Button type="submit" loading={pending} loadingLabel="Saving…" className="min-w-[120px]">
           Continue
         </Button>
-        <p className={META}>You can switch in Settings and keep your answers.</p>
+        <p className={cn(SMALL, "text-ink-2")}>You can change or add roles anytime in Settings.</p>
       </div>
     </form>
   );

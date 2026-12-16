@@ -10,7 +10,7 @@ import { Select } from "@/components/paper/select";
 import { StepTrack, type StepItem } from "@/components/paper/step-track";
 import { useToast } from "@/components/paper/toast";
 import { Switch } from "@/components/paper/toggle";
-import { CARD_TITLE, META } from "@/components/paper/tokens";
+import { CARD_TITLE, SMALL } from "@/components/paper/tokens";
 import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import {
   COFOUNDER_SKILLS,
@@ -232,9 +232,9 @@ export function FounderOnboarding({
           className="space-y-5"
         >
           <div>
-            <h1 className={CARD_TITLE}>Set up your founder profile</h1>
-            <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
-              Tell us a little about yourself. You&apos;ll create and manage your startup dossier on your dashboard next.
+            <h1 className={CARD_TITLE}>Founder profile</h1>
+            <p className={cn(SMALL, "mt-1.5 text-ink-2")}>
+              Add your basics; you can create your startup dossier next.
             </p>
           </div>
 
@@ -319,9 +319,9 @@ export function FounderOnboarding({
           className="space-y-5"
         >
           <div>
-            <h1 className={CARD_TITLE}>Links and cofounder search</h1>
-            <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
-              Optional. You can add or change these later in Profile.
+            <h1 className={CARD_TITLE}>Links and cofounder</h1>
+            <p className={cn(SMALL, "mt-1.5 text-ink-2")}>
+              Optional details you can edit anytime in Profile.
             </p>
           </div>
 
@@ -394,11 +394,11 @@ export function FounderOnboarding({
               <div className="min-w-0">
                 <label
                   htmlFor="founder-onboarding-cofounder"
-                  className="text-[15px] font-semibold leading-[22px] text-ink"
+                  className={cn(SMALL, "font-semibold text-ink")}
                 >
                   Looking for a cofounder
                 </label>
-                <p className={cn(META, "mt-0.5")}>Turn on to specify the skills you need.</p>
+                <p className={cn(SMALL, "mt-0.5 text-ink-2")}>Enable to specify the cofounder skills you need.</p>
               </div>
               <Switch
                 id="founder-onboarding-cofounder"

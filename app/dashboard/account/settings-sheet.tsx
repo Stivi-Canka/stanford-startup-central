@@ -2,7 +2,7 @@ import { signOut } from "@/app/actions/auth";
 import { buttonClass } from "@/components/paper/button";
 import { VerifiedBadge } from "@/components/paper/marks";
 import { Skeleton } from "@/components/paper/skeleton";
-import { GRID_12, H3, META } from "@/components/paper/tokens";
+import { GRID_12, H3, META, SMALL } from "@/components/paper/tokens";
 import type { Viewer } from "@/lib/auth";
 import type { Role } from "@/lib/profiles";
 import { cn } from "@/lib/utils";
@@ -40,7 +40,7 @@ function SettingsSection({
         <h2 id={`${id}-title`} className={H3}>
           {title}
         </h2>
-        {hint && <p className={cn(META, "mt-1.5 max-w-[34ch]")}>{hint}</p>}
+        {hint && <p className={cn(SMALL, "mt-1.5 max-w-[34ch] text-ink-2")}>{hint}</p>}
       </div>
       <div className="col-span-full min-w-0 lg:col-span-8">{children}</div>
     </section>
@@ -76,7 +76,7 @@ export function SettingsContent({
       <SettingsSection
         id="your-roles"
         title="Your roles"
-        hint="Hold multiple roles at once. Removing a role hides its profile without deleting saved answers."
+        hint="Hold multiple roles; removing one preserves saved data."
       >
         <YourRolesManager
           initialActiveRole={viewer.role}
@@ -90,9 +90,9 @@ export function SettingsContent({
         <DisplayNameForm current={viewer.displayName} />
       </SettingsSection>
 
-      <SettingsSection id="email" title="Email" hint="You sign in with this address.">
+      <SettingsSection id="email" title="Email" hint="Primary sign-in address.">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-          <p className="break-all text-[15px] leading-[22px] text-ink">
+          <p className={cn(SMALL, "break-all text-ink")}>
             {viewer.email ?? "No email address on this account."}
           </p>
           {signInVerified && <VerifiedBadge />}
@@ -103,24 +103,24 @@ export function SettingsContent({
       <SettingsSection
         id="secondary-email"
         title="Stanford email"
-        hint="Sign in with another email? Confirm a stanford.edu address to earn the Stanford-verified badge."
+        hint="Confirm a stanford.edu address for the verified badge."
       >
         <SecondaryEmailSettings current={secondaryEmail} emailOn={emailOn} signInVerified={signInVerified} />
       </SettingsSection>
 
-      <SettingsSection id="password" title="Password" hint="Choose a new one to sign in with.">
+      <SettingsSection id="password" title="Password" hint="Update your sign-in password.">
         <PasswordForm />
       </SettingsSection>
 
       <SettingsSection
         id="notifications"
         title="Notifications"
-        hint={emailOn ? "Choose what reaches your bell and your inbox." : "Choose what reaches your bell."}
+        hint={emailOn ? "Control in-app and email notifications." : "Control in-app notifications."}
       >
         <NotificationPreferencesForm initial={preferences} emailOn={emailOn} />
       </SettingsSection>
 
-      <SettingsSection id="sign-out" title="Sign out" hint="Ends your session on every device.">
+      <SettingsSection id="sign-out" title="Sign out" hint="Ends your session on all devices.">
         <form action={signOut}>
           <button type="submit" className={buttonClass({ variant: "secondary" })}>
             Sign out
@@ -129,7 +129,7 @@ export function SettingsContent({
       </SettingsSection>
 
       {viewer.email && (
-        <SettingsSection id="delete-account" title="Delete account" hint="Permanently removes your account. Updates you posted on a team's startup stay with it.">
+        <SettingsSection id="delete-account" title="Delete account" hint="Permanently deletes your account. Updates you posted stay with the startup.">
           <DeleteAccount
             email={viewer.email}
             hasStartup={hasStartup}

@@ -1,18 +1,67 @@
 import { BadgeCheck } from "lucide-react";
 import { STAGES, stageLabel } from "@/lib/startups";
 import { cn } from "@/lib/utils";
+import { STAMP } from "./tokens";
 
-// The Print's marks (DESIGN.md): the stage track, the solid gold Raising
-// label, and a quiet paper tag for inline statuses ("Soon", "Draft", "Hidden").
-// Plain components: identical on server and client. In forced colours (Windows
-// High Contrast) the track keeps its inked and empty segments and the Raising
-// label keeps an edge, in the system's colours.
+// Shared marks and status tags (DESIGN.md §3.3, §4, §6.11):
+// - StageTrack: four-segment stage bar + stage label.
+// - StatusTag (alias: Badge): ONE unified <= 13px mono status label
+//   with consistent 2px paper radius, 1px border, and padding sitewide.
+// - RaisingLabel, HiringBadge, VerifiedBadge: built on StatusTag so every badge
+//   shares identical height, radius, padding, and typography.
+
+export type StatusTagTone = "default" | "muted" | "ink" | "ok" | "danger" | "gold";
+
+const STATUS_TAG_TONES: Record<StatusTagTone, string> = {
+  default: "border-rule-strong bg-paper-sheet text-ink-2",
+  muted: "border-rule bg-paper-wash text-ink-3",
+  ink: "border-rule-strong bg-paper-sheet text-ink",
+  ok: "border-ok/40 bg-paper-sheet text-ok",
+  danger: "border-danger/40 bg-paper-sheet text-danger",
+  gold: "border-transparent bg-gold text-ink forced-colors:border-[CanvasText]",
+};
+
+/** Class builder for the single unified status tag primitive (12/16 mono, 2px radius, 1px border). */
+export function statusTagClass(tone: StatusTagTone = "default", className?: string) {
+  return cn(
+    "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-paper border px-2 py-0.5",
+    STAMP,
+    STATUS_TAG_TONES[tone],
+    className,
+  );
+}
+
+export type StatusTagProps = {
+  tone?: StatusTagTone;
+  /** Optional leading icon (rendered at 14px / stroke 1.5). */
+  icon?: React.ReactNode;
+  title?: string;
+  className?: string;
+  children: React.ReactNode;
+};
 
 /**
- * The stage as four segments (Idea, Pre-seed, Seed, Series A+), inked up to
- * the current stage, then the stage's name: bold on folders and lists, in the
- * record's value face in the dossier. The segments are decorative; the name
- * carries the meaning. Nothing for an unknown stage.
+ * Single shared status and type label primitive sitewide (DESIGN.md §4, §6.11):
+ * "Applications open", "Applications closed", "Hiring", "Listed", "Draft",
+ * "Hidden", "Raising", role/event kind labels, etc. Strictly 12/16 IBM Plex
+ * Mono (<= 13px) with uniform 2px paper radius, 1px border, and padding.
+ */
+export function StatusTag({ tone = "default", icon, title, className, children }: StatusTagProps) {
+  return (
+    <span title={title} className={statusTagClass(tone, className)}>
+      {icon}
+      {children}
+    </span>
+  );
+}
+
+/** Alias for `StatusTag`. */
+export const Badge = StatusTag;
+
+/**
+ * Four-segment stage track (Idea, Pre-seed, Seed, Series A+), inked up to
+ * the current stage, followed by the stage name. The segments are decorative;
+ * the name carries the meaning. Renders nothing for an unknown stage.
  */
 export function StageTrack({
   stage,
@@ -21,7 +70,7 @@ export function StageTrack({
   className,
 }: {
   stage: string | null;
-  /** "sm" on folders and lists, "lg" in the dossier's record. */
+  /** "sm" on folders and lists, "lg" in the dossier record. */
   size?: "sm" | "lg";
   /** Screen-reader text before the name, e.g. "Stage: ". */
   label?: string;
@@ -48,7 +97,7 @@ export function StageTrack({
           />
         ))}
       </span>
-      <span className={cn("text-ink", large ? "text-[15px] leading-[22px]" : "text-[13px] font-semibold leading-4")}>
+      <span className={cn("text-ink", large ? "text-base leading-6" : "text-sm font-semibold leading-5")}>
         {label && <span className="sr-only">{label}</span>}
         {name}
       </span>
@@ -56,49 +105,12 @@ export function StageTrack({
   );
 }
 
-/** "Raising": solid gold with ink type, in mono. Never outlined (except in forced colours, where the fill is lost), no icon. */
+/** "Raising": solid gold fill with ink text. Gold is reserved strictly for Raising. */
 export function RaisingLabel({ label = "Raising", className }: { label?: string; className?: string }) {
   return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center rounded-paper bg-gold px-1.5 py-0.5 font-mono text-[11px] font-medium leading-4 text-ink forced-colors:border forced-colors:border-[CanvasText] forced-colors:px-[5px] forced-colors:py-px",
-        className,
-      )}
-    >
+    <StatusTag tone="gold" className={className}>
       {label}
-    </span>
-  );
-}
-
-export type PaperTagTone = "default" | "muted" | "ok" | "danger";
-
-const TAG_TONES: Record<PaperTagTone, string> = {
-  default: "border-rule-strong bg-paper-sheet text-ink-2",
-  muted: "border-rule bg-paper-wash text-ink-3",
-  ok: "border-ok/40 bg-paper-sheet text-ok",
-  danger: "border-danger/40 bg-paper-sheet text-danger",
-};
-
-/** Small mono status stamp on paper (sentence case, hairline border, 2px radius). */
-export function PaperTag({
-  tone = "default",
-  className,
-  children,
-}: {
-  tone?: PaperTagTone;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center rounded-paper border px-1.5 py-px font-mono text-[11px] font-medium leading-4",
-        TAG_TONES[tone],
-        className,
-      )}
-    >
-      {children}
-    </span>
+    </StatusTag>
   );
 }
 
@@ -115,14 +127,12 @@ export function VerifiedBadge({
   className?: string;
 }) {
   return (
-    <span
+    <StatusTag
+      tone="ink"
       title="Confirmed Stanford email address"
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-paper border border-rule-strong bg-paper-sheet px-1.5 py-px font-mono text-[11px] font-medium leading-4 text-ink",
-        className,
-      )}
+      icon={<BadgeCheck aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink" strokeWidth={1.5} />}
+      className={className}
     >
-      <BadgeCheck aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink" strokeWidth={1.5} />
       {compact ? (
         <>
           <span aria-hidden="true">Verified</span>
@@ -131,15 +141,15 @@ export function VerifiedBadge({
       ) : (
         <span>Stanford-verified</span>
       )}
-    </span>
+    </StatusTag>
   );
 }
 
-/** Subtle mono "Hiring" stamp shown automatically on startups with open roles. */
+/** Mono "Hiring" status tag shown automatically on startups with open roles. */
 export function HiringBadge({ className }: { className?: string }) {
   return (
-    <PaperTag tone="default" className={cn("text-ink", className)}>
+    <StatusTag tone="ink" className={className}>
       Hiring
-    </PaperTag>
+    </StatusTag>
   );
 }

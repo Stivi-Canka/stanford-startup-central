@@ -5,7 +5,7 @@ import { useActionState, useState } from "react";
 import { saveNotificationPreferences, type PreferencesState } from "@/app/actions/notifications";
 import { submitWithoutReset } from "@/components/paper/form";
 import { SaveRow } from "@/components/paper/save-row";
-import { FOCUS, LINK, META } from "@/components/paper/tokens";
+import { FOCUS, LINK, META, SMALL } from "@/components/paper/tokens";
 import { NOTIFICATION_GROUPS } from "@/lib/intros";
 import { cn } from "@/lib/utils";
 
@@ -89,8 +89,8 @@ export function NotificationPreferencesForm({
         {rows.map((row) => (
           <li key={row.inApp} className="flex flex-wrap items-center gap-x-6 gap-y-1 py-3">
             <div className="min-w-0 flex-1 basis-56">
-              <p className="text-[15px] font-semibold leading-[22px]">{row.title}</p>
-              <p className={META}>{row.description}</p>
+              <p className={cn(SMALL, "font-semibold text-ink")}>{row.title}</p>
+              <p className={cn(SMALL, "text-ink-2")}>{row.description}</p>
             </div>
             <div className="flex gap-5">
               {box(row.inApp, "In app")}
@@ -104,10 +104,9 @@ export function NotificationPreferencesForm({
         ))}
         <li className="flex flex-wrap items-center gap-x-6 gap-y-1 py-3">
           <div className="min-w-0 flex-1 basis-56">
-            <p className="text-[15px] font-semibold leading-[22px]">Weekly digest</p>
-            <p className={META}>
-              Updates from startups you follow, and for investors, new startups that match your focus. Sent once a week,
-              only when there&apos;s something new.
+            <p className={cn(SMALL, "font-semibold text-ink")}>Weekly digest</p>
+            <p className={cn(SMALL, "text-ink-2")}>
+              Weekly summary of followed startup updates and matching listings.
             </p>
           </div>
           {box("digest_email", "Email", !emailOn)}
@@ -120,8 +119,8 @@ export function NotificationPreferencesForm({
           </Link>
         </p>
       ) : (
-        <p id="notification-email-off" className={cn(META, "mt-3")}>
-          Email isn&apos;t switched on for this site yet.
+        <p id="notification-email-off" className={cn(SMALL, "mt-3 text-ink-3")}>
+          Email delivery is currently off.
         </p>
       )}
       <SaveRow

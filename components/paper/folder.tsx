@@ -21,7 +21,7 @@ import { FOCUS, META } from "./tokens";
 /** The mark's side on a cover. */
 export const FOLDER_MARK_SIZE = 72;
 /** The tab's least width, as a share of the folder's. */
-const TAB_MIN = 46;
+const TAB_MIN = 56;
 /** px: each angled shoulder of the cut tab. */
 const SHOULDER = 10;
 
@@ -59,8 +59,8 @@ function Shoulder({ side, dashed, filled }: { side: "left" | "right"; dashed?: b
   );
 }
 
-/** The tab's width: the name at about 0.54em a character plus shoulders and padding, from 46% up to the full width (then it wraps). */
-const tabWidth = (chars: number) => `max(${TAB_MIN}%, min(calc(${Math.min(chars, 80)} * 0.54em + 44px), 100%))`;
+/** The tab's width: generous estimate per character plus shoulders and padding, from 56% up to 100% (natural wrap, never truncated). */
+const tabWidth = (chars: number) => `max(${TAB_MIN}%, min(calc(${Math.min(chars, 80)} * 0.62em + 48px), 100%))`;
 
 /**
  * The folder's frame: the tab, then the back panel, the sheet and the cover
@@ -87,11 +87,11 @@ export function FolderFrame({
     <>
       {/* The cut tab on the back panel, with the name printed on it. */}
       <span
-        className="relative z-[1] -mb-px flex min-h-10 text-[20px]"
+        className="relative z-[1] -mb-px flex min-h-11 text-[19px] sm:text-[20px]"
         style={{ width, marginLeft: `calc((100% - ${width}) * ${tabOffset(index)})` }}
       >
         <Shoulder side="left" />
-        <span className={cn(EDGE, "flex min-w-0 flex-1 items-center border-t bg-paper-back py-1.5 px-2")}>{label}</span>
+        <span className={cn(EDGE, "flex min-w-0 flex-1 items-center border-t bg-paper-back px-2.5 py-2")}>{label}</span>
         <Shoulder side="right" />
       </span>
       <span className="relative flex flex-1 flex-col">
@@ -113,7 +113,8 @@ export function FolderFrame({
   );
 }
 
-const TAB_NAME = "block min-w-0 break-words text-[20px] font-[675] leading-6 tracking-[-0.025em] text-ink [text-wrap:balance]";
+const TAB_NAME =
+  "block min-w-0 break-words font-sans text-[19px] font-bold leading-6 tracking-[-0.02em] text-ink [text-wrap:balance] sm:text-[20px]";
 
 /** The name printed on the tab: the whole name, wrapping to a second line if it must. A heading in lists of folders. */
 function TabName({ as: Tag = "h2", children }: { as?: "h2" | "h3" | "span"; children: React.ReactNode }) {
@@ -176,9 +177,9 @@ export function StartupFolder({
         <span className="mt-auto block pt-5">
           <span className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-rule pt-3">
             <StageTrack stage={startup.stage} label="Stage: " className="[&>span:first-child>span]:w-3" />
-            {sectors.length > 0 && <span className={META}>{sectors.join(", ")}</span>}
+            {sectors.length > 0 && <span className={cn(META, "min-w-0")}>{sectors.join(", ")}</span>}
             {(startup.hiring || startup.raising === true) && (
-              <span className="ml-auto inline-flex items-center gap-1.5">
+              <span className="ml-auto inline-flex flex-wrap items-center gap-1.5">
                 {startup.hiring && <HiringBadge />}
                 {startup.raising === true && <RaisingLabel />}
               </span>
@@ -269,9 +270,9 @@ export function EmptyFolder() {
 export function InviteFolder({ href, label, className }: { href: string; label: string; className?: string }) {
   return (
     <div className={cn(FRAME_BOX, className)}>
-      <span className="relative z-[1] -mb-px flex min-h-10 w-[min(100%,max(46%,11rem))]" style={{ marginLeft: "3%" }}>
+      <span className="relative z-[1] -mb-px flex min-h-11 w-[min(100%,max(56%,12rem))]" style={{ marginLeft: "3%" }}>
         <Shoulder side="left" dashed filled />
-        <span className="flex min-w-0 flex-1 items-center border-t border-dashed border-rule-strong bg-paper-back py-1 pl-1 pr-0.5">
+        <span className="flex min-w-0 flex-1 items-center border-t border-dashed border-rule-strong bg-paper-back px-2.5 py-2">
           <span className={cn(TAB_NAME, "font-semibold text-ink-2")}>Your startup</span>
         </span>
         <Shoulder side="right" dashed filled />

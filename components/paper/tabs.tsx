@@ -23,7 +23,7 @@ export function Tabs({ tabs, label, className }: { tabs: Tab[]; label: string; c
             {tab.disabled ? (
               <span
                 aria-disabled="true"
-                className="inline-flex h-10 cursor-not-allowed items-center gap-2 text-[15px] font-medium text-ink-3 [@media(pointer:coarse)]:h-11"
+                className="inline-flex h-10 cursor-not-allowed items-center gap-2 text-sm font-medium leading-5 text-ink-3 [@media(pointer:coarse)]:h-11"
               >
                 {tab.label}
                 {tab.count !== undefined && (
@@ -35,7 +35,7 @@ export function Tabs({ tabs, label, className }: { tabs: Tab[]; label: string; c
                 href={tab.href}
                 aria-current={tab.current ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-10 items-center gap-2 text-[15px] font-medium transition-colors duration-120 ease-out active:text-ink [@media(pointer:coarse)]:h-11",
+                  "inline-flex h-10 items-center gap-2 text-sm font-medium leading-5 transition-colors duration-120 ease-out active:text-ink [@media(pointer:coarse)]:h-11",
                   tab.current ? "font-semibold text-ink shadow-[inset_0_-2px_var(--ink)]" : "text-ink-3 hover:text-ink hover:shadow-[inset_0_-1px_var(--rule-strong)]",
                   FOCUS,
                   "focus-visible:-outline-offset-2",

@@ -1,12 +1,14 @@
-import { CalendarDays, ClipboardList, FilePen, Flag, ScrollText } from "lucide-react";
+import { CalendarDays, ClipboardList, FilePen, Flag, Plus } from "lucide-react";
 import Link from "next/link";
 import { ADMIN_PATHS } from "@/components/admin/admin-shell";
-import { BIG_NUMBER, FOCUS, H2, LINK } from "@/components/paper/tokens";
+import { AuditLog, type AuditRow } from "@/components/admin/audit-log";
+import { buttonClass } from "@/components/paper/button";
+import { EmptyState } from "@/components/paper/empty";
+import { BIG_NUMBER, FOCUS, H2, H3, SMALL, TABULAR } from "@/components/paper/tokens";
 import { cn } from "@/lib/utils";
 
-// The admin overview's counts: one board-stock frame divided into four cells
-// by hairlines (like the dashboard tiles), each a link to its section with a
-// big dot-matrix number. Then a short list of what admins can do.
+// Admin overview: four real-count Schibsted Grotesk stat tiles, direct quick
+// actions, and a compact table of the 10 most recent audit log entries.
 
 type Count = { value: number; capped: boolean } | null;
 
@@ -22,7 +24,6 @@ type Cell = {
   icon: React.ComponentType<{ className?: string; strokeWidth?: number; "aria-hidden"?: boolean }>;
   label: string;
   count: Count;
-  /** One line under the number. */
   note: (n: number) => string;
 };
 
@@ -31,42 +32,51 @@ const formatCount = (c: NonNullable<Count>) => `${c.value.toLocaleString("en-US"
 function CountCell({ cell }: { cell: Cell }) {
   const Icon = cell.icon;
   const n = cell.count?.value ?? 0;
-  const attention = cell.count !== null && n > 0;
   return (
     <li className="border-b border-r border-rule-strong">
       <Link
         href={cell.href}
         className={cn(
-          "group flex min-h-[168px] flex-col gap-3 p-5 transition-colors duration-120 ease-out hover:bg-paper-sheet active:bg-paper-wash",
+          "group flex min-h-[148px] flex-col gap-3 p-5 transition-colors duration-120 ease-out hover:bg-paper-sheet active:bg-paper-wash",
           FOCUS,
           "focus-visible:-outline-offset-4",
         )}
       >
-        <span className="flex items-center gap-2 text-[15px] font-semibold leading-5 text-ink decoration-1 underline-offset-[3px] group-hover:underline">
-          <Icon aria-hidden className="size-5 shrink-0 text-ink-2" strokeWidth={1.5} />
+        <span className="flex items-center gap-2 text-sm font-semibold leading-5 text-ink decoration-1 underline-offset-[3px] group-hover:underline">
+          <Icon aria-hidden className="size-4 shrink-0 text-ink-2" strokeWidth={1.5} />
           {cell.label}
         </span>
-        <span className={cn(BIG_NUMBER, "mt-auto")}>{cell.count ? formatCount(cell.count) : "–"}</span>
-        <span className="flex items-center gap-2 font-mono text-xs leading-4 text-ink-2">
-          <span
-            aria-hidden="true"
-            className={cn("h-1.5 w-1.5 shrink-0 rounded-full", attention ? "bg-gold" : "ring-1 ring-inset ring-rule-strong")}
-          />
-          {cell.count ? cell.note(n) : "Couldn't count. Reload to try again."}
+        {cell.count !== null ? (
+          <span className={cn(BIG_NUMBER, TABULAR, "mt-auto")}>{formatCount(cell.count)}</span>
+        ) : (
+          <span className={cn(H3, "mt-auto text-danger")}>Unavailable</span>
+        )}
+        <span className={cn(SMALL, "text-ink-2")}>
+          {cell.count !== null ? cell.note(n) : "Reload to retry."}
         </span>
       </Link>
     </li>
   );
 }
 
-export function OverviewTiles({ counts }: { counts: OverviewCounts }) {
+export function OverviewTiles({
+  counts,
+  recentActivity,
+  recentError,
+  adminId,
+}: {
+  counts: OverviewCounts;
+  recentActivity: AuditRow[];
+  recentError: boolean;
+  adminId: string;
+}) {
   const cells: Cell[] = [
     {
       href: ADMIN_PATHS.moderation,
       icon: Flag,
       label: "Open reports",
       count: counts.reports,
-      note: (n) => (n === 0 ? "Nothing to review" : "Waiting for a decision"),
+      note: (n) => (n === 0 ? "None open" : "Awaiting decision"),
     },
     {
       href: ADMIN_PATHS.events,
@@ -85,15 +95,29 @@ export function OverviewTiles({ counts }: { counts: OverviewCounts }) {
     {
       href: ADMIN_PATHS.drafts,
       icon: FilePen,
-      label: "Unclaimed drafts",
+      label: "Draft dossiers waiting",
       count: counts.drafts,
-      note: (n) => (n === 0 ? "None waiting" : "Not claimed by a founder yet"),
+      note: (n) => (n === 0 ? "None waiting" : "Unclaimed drafts"),
     },
   ];
 
   return (
     <div className="space-y-10 sm:space-y-12">
-      <section aria-label="What needs attention">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className={H2}>Operations</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/admin/events/new" className={buttonClass({ size: "sm" })}>
+            <Plus aria-hidden="true" strokeWidth={1.5} />
+            New event
+          </Link>
+          <Link href="/admin/drafts#new-draft" className={buttonClass({ variant: "secondary", size: "sm" })}>
+            <FilePen aria-hidden="true" strokeWidth={1.5} />
+            New draft dossier
+          </Link>
+        </div>
+      </div>
+
+      <section aria-label="Operations summary">
         <div className="overflow-hidden rounded-paper border border-rule-strong bg-paper-board">
           <ul className="-mb-px -mr-px grid sm:grid-cols-2 lg:grid-cols-4">
             {cells.map((cell) => (
@@ -103,45 +127,20 @@ export function OverviewTiles({ counts }: { counts: OverviewCounts }) {
         </div>
       </section>
 
-      <section aria-labelledby="admin-can" className="max-w-[66ch]">
-        <h2 id="admin-can" className={H2}>
-          What admins can do
-        </h2>
-        <ul className="mt-4 space-y-3 text-[15px] leading-[22px] text-ink-2">
-          <li>
-            <Link href={ADMIN_PATHS.events} className={cn(LINK, "font-semibold")}>
-              Events
-            </Link>
-            : create Demo Days, VC Dinners, panels and site visits with their own questions, open applications, score
-            and note each one with the other admins, set statuses and export the list.
-          </li>
-          <li>
-            <Link href={ADMIN_PATHS.drafts} className={cn(LINK, "font-semibold")}>
-              Draft dossiers
-            </Link>
-            : start a startup&apos;s dossier and send its founder a one-time claim link. Claiming creates the startup,
-            unlisted, so the founder reviews it before it goes public.
-          </li>
-          <li>
-            <Link href={ADMIN_PATHS.moderation} className={cn(LINK, "font-semibold")}>
-              Moderation
-            </Link>
-            : read what members report, dismiss a report, or hide a startup or an update. Hidden content stays visible to
-            its team, marked as hidden, until you restore it.
-          </li>
-          <li>
-            <Link href={ADMIN_PATHS.audit} className={cn(LINK, "inline-flex items-center gap-1.5 font-semibold")}>
-              <ScrollText aria-hidden="true" className="size-4" strokeWidth={1.5} />
-              Audit log
-            </Link>
-            : every admin change, and every read of reports, applications and emails, is recorded with who did it and
-            when.
-          </li>
-        </ul>
-        <p className="mt-6 text-sm leading-5 text-ink-3">
-          Admin access is set in the database by the club, never from the app. Contact details appear only where a task
-          needs them.
-        </p>
+      <section aria-labelledby="recent-activity">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <h2 id="recent-activity" className={H2}>
+            Recent activity
+          </h2>
+          <Link href={ADMIN_PATHS.audit} className={buttonClass({ variant: "secondary", size: "xs" })}>
+            View audit log
+          </Link>
+        </div>
+        {recentError ? (
+          <EmptyState art="none" title="Activity unavailable" message="Reload the page to try again." />
+        ) : (
+          <AuditLog rows={recentActivity} adminId={adminId} filtered={false} compact />
+        )}
       </section>
     </div>
   );

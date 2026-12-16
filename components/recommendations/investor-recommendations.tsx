@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { DISCOVER_PATH, EmptyState, LoadError } from "@/components/dashboard/investor/states";
-import { H3, LINK, META } from "@/components/paper/tokens";
+import { H3, LINK, SMALL } from "@/components/paper/tokens";
 import { getOwnInvestorProfile, type Viewer } from "@/lib/auth";
 import { recommendForInvestor } from "@/lib/recommendations";
 import { cn } from "@/lib/utils";
@@ -26,15 +26,15 @@ export async function InvestorRecommendations({ viewer }: { viewer: Viewer }) {
     body = (
       <EmptyState
         title="Add your focus"
-        message="Choose the industries and stages you invest in. We'll suggest startups that fit here."
-        action={{ href: `${profileBase}#investor-industries`, label: "Edit your profile" }}
+        message="Add target industries and stages to see matching startups."
+        action={{ href: `${profileBase}#investor-industries`, label: "Edit profile" }}
       />
     );
   } else if (result.startups.length === 0) {
     body = (
       <EmptyState
-        title="Nothing new matches yet"
-        message="No startups you don't already follow fit your focus right now. New ones are added all the time."
+        title="No new matches"
+        message="No unfollowed startups match your current focus."
         action={{ href: "/startups", label: "Browse startups" }}
       />
     );
@@ -43,12 +43,12 @@ export async function InvestorRecommendations({ viewer }: { viewer: Viewer }) {
       <>
         <FolderReasons items={result.startups} nameAs="h3" />
         {(noIndustries || noStages) && (
-          <p className={cn(META, "mt-8")}>
-            For better suggestions, add your{" "}
+          <p className={cn(SMALL, "mt-8 text-ink-2")}>
+            Add your{" "}
             <Link href={`${profileBase}#${noIndustries ? "investor-industries" : "investor-stages"}`} className={LINK}>
               {noIndustries ? "industry focus" : "stage focus"}
-            </Link>
-            .
+            </Link>{" "}
+            for better matches.
           </p>
         )}
       </>
@@ -60,8 +60,8 @@ export async function InvestorRecommendations({ viewer }: { viewer: Viewer }) {
       <h2 id="recommended-title" className={H3}>
         Recommended startups
       </h2>
-      <p className="mt-1 max-w-[60ch] text-[15px] leading-[22px] text-ink-2">
-        Startups in your industry and stage focus that you don&apos;t follow yet.
+      <p className={cn(SMALL, "mt-1 max-w-[60ch] text-ink-2")}>
+        Unfollowed startups matching your industry and stage focus.
       </p>
       <div className="mt-6">{body}</div>
     </section>

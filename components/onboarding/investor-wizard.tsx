@@ -10,7 +10,7 @@ import { Select } from "@/components/paper/select";
 import { StepTrack, type StepItem } from "@/components/paper/step-track";
 import { useToast } from "@/components/paper/toast";
 import { Switch } from "@/components/paper/toggle";
-import { CARD_TITLE, META } from "@/components/paper/tokens";
+import { CARD_TITLE, SMALL } from "@/components/paper/tokens";
 import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import {
   DISPLAY_NAME_MAX,
@@ -283,9 +283,9 @@ export function InvestorOnboarding({
           className="space-y-5"
         >
           <div>
-            <h1 className={CARD_TITLE}>Set up your investor profile</h1>
-            <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
-              Your investor profile stays private and is shown to a founder only alongside an intro request.
+            <h1 className={CARD_TITLE}>Investor profile</h1>
+            <p className={cn(SMALL, "mt-1.5 text-ink-2")}>
+              Private profile shown to founders only with intro requests.
             </p>
           </div>
 
@@ -384,11 +384,11 @@ export function InvestorOnboarding({
             <div className="min-w-0">
               <label
                 htmlFor="investor-onboarding-investing"
-                className="text-[15px] font-semibold leading-[22px] text-ink"
+                className={cn(SMALL, "font-semibold text-ink")}
               >
                 Currently investing
               </label>
-              <p className={cn(META, "mt-0.5")}>Let founders know whether you are actively deploying capital.</p>
+              <p className={cn(SMALL, "mt-0.5 text-ink-2")}>Indicate whether you are actively deploying capital.</p>
             </div>
             <Switch
               id="investor-onboarding-investing"
@@ -428,9 +428,9 @@ export function InvestorOnboarding({
           className="space-y-5"
         >
           <div>
-            <h1 className={CARD_TITLE}>Focus areas and links</h1>
-            <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">
-              Optional. You can skip and edit these later in Profile.
+            <h1 className={CARD_TITLE}>Focus and links</h1>
+            <p className={cn(SMALL, "mt-1.5 text-ink-2")}>
+              Optional details you can edit anytime in Profile.
             </p>
           </div>
 

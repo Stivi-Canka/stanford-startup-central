@@ -7,7 +7,7 @@ import { buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
 import { RelativeTime } from "@/components/paper/relative-time";
 import { SkeletonText } from "@/components/paper/skeleton";
-import { FOCUS, LINK, META } from "@/components/paper/tokens";
+import { FOCUS, LINK, META, TABULAR } from "@/components/paper/tokens";
 import { requireViewer } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,7 @@ const PATH = "/dashboard/notifications";
 // goes where it points (a Server Action form, so it works without JavaScript).
 export default function NotificationsPage() {
   return (
-    <MastheadPage title="Notifications" context="Intros, applications, matches, your team and updates you follow">
+    <MastheadPage title="Notifications" context="Activity and followed updates">
       <div className="mx-auto w-full max-w-2xl">
         <Suspense fallback={<SkeletonText lines={6} />}>
           <Notifications />
@@ -116,8 +116,8 @@ async function Notifications() {
   if (items.length === 0) {
     return (
       <EmptyState
-        title="Nothing yet"
-        message="Intro requests, applications, event decisions, matches and updates from startups you follow will show up here."
+        title="No notifications"
+        message="Intro requests, applications, matches, and followed updates appear here."
       />
     );
   }
@@ -126,7 +126,7 @@ async function Notifications() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className={META}>{unread > 0 ? `${unread} unread` : "All read"}</p>
+        <p className={cn(META, TABULAR)}>{unread > 0 ? `${unread} unread` : "All read"}</p>
         <div className="flex items-center gap-4">
           {unread > 0 && (
             <form action={markAllNotificationsRead}>

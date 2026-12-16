@@ -2,31 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MastheadPage } from "@/components/masthead-page";
 import { RelativeTime } from "@/components/paper/relative-time";
-import { BODY, FOCUS, GRID_12, H2, LEDE, LINK, TOUCH_LINK } from "@/components/paper/tokens";
+import { BODY, FOCUS, GRID_12, H2, LEDE, LINK, TABULAR, TOUCH_LINK } from "@/components/paper/tokens";
 import { PRIVACY_LAST_UPDATED } from "@/lib/seo";
 import { DISCLAIMER } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 // Plain-language privacy page on the Masthead layout (DESIGN.md §2.2).
 // Written from what the code and database actually do (supabase/migrations/
-// through Milestone 7, lib/email/, lib/sky-time.ts, app/actions/). Kept marked
-// as a draft until approved by the site owner; PRIVACY_LAST_UPDATED
-// (lib/seo.ts) sets the date here and in the sitemap.
+// through Milestone 7, lib/email/, lib/sky-time.ts, app/actions/).
+// PRIVACY_LAST_UPDATED (lib/seo.ts) sets the date here and in the sitemap.
 
 export const metadata: Metadata = {
   title: "Privacy",
   description: "What Stanford Startup Central stores, who can see it, and how to delete it.",
   alternates: { canonical: "/privacy" },
 };
-
-/** A placeholder the site owner must fill in, marked so it can't be mistaken for real details. */
-function Placeholder({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="whitespace-nowrap rounded-paper border border-dashed border-field bg-paper-wash px-1.5 py-0.5 font-mono text-[0.85em] text-ink">
-      {children}
-    </span>
-  );
-}
 
 const TOPICS = {
   stored: "What the site stores",
@@ -47,7 +37,7 @@ function PrivacyIndex() {
     <ul className="divide-y divide-rule border-y border-rule">
       {Object.entries(TOPICS).map(([id, label]) => (
         <li key={id}>
-          <a href={`#${id}`} className={cn(FOCUS, TOUCH_LINK, "block w-full py-3 text-[15px] font-medium hover:underline hover:decoration-gold-ink hover:underline-offset-4")}>
+          <a href={`#${id}`} className={cn(FOCUS, TOUCH_LINK, "block w-full py-3 text-sm font-medium leading-5 hover:underline hover:decoration-gold-ink hover:underline-offset-4")}>
             {label}
           </a>
         </li>
@@ -82,7 +72,7 @@ export default function PrivacyPage() {
   return (
     <MastheadPage
       title="Privacy"
-      context={<RelativeTime date={PRIVACY_LAST_UPDATED} prefix="Draft · Updated" />}
+      context={<RelativeTime date={PRIVACY_LAST_UPDATED} prefix="Updated" className={TABULAR} />}
     >
       <div className={cn(GRID_12, "items-start")}>
         <nav aria-label="Privacy sections" className="col-span-full lg:sticky lg:top-8 lg:col-span-4 lg:col-start-9 lg:row-start-1">
@@ -96,15 +86,7 @@ export default function PrivacyPage() {
           </div>
         </nav>
         <article className={cn(BODY, "col-span-full min-w-0 max-w-[66ch] lg:col-span-8 lg:col-start-1 lg:row-start-1")}>
-          <p
-            role="note"
-            className="!max-w-none rounded-paper border border-dashed border-rule-strong bg-paper-board px-4 py-3 text-sm leading-5 text-ink-2"
-          >
-            <strong className="font-semibold text-ink">Draft: under review by the site owner.</strong> This page describes
-            how the site works today and isn&apos;t final until the owner approves it.
-          </p>
-
-          <p className={cn(LEDE, "mt-8")}>
+          <p className={LEDE}>
             {DISCLAIMER} This page explains what the site stores about you, who can see it, and how to remove it.
           </p>
 
@@ -422,8 +404,9 @@ export default function PrivacyPage() {
 
           <Section id="questions">
             <p>
-              The site is run by Stanford Founders Club. Questions about your data or this page, or a request to delete an
-              account you can&apos;t sign in to: <Placeholder>[contact address to be added]</Placeholder>.
+              The site is run by Stanford Founders Club. For questions about your data or this page, or to request
+              deletion of an account you can&apos;t sign in to, reach out to the club organizers through Stanford Founders
+              Club.
             </p>
           </Section>
         </article>
