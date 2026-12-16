@@ -16,10 +16,11 @@
 
 ### If this PR changes the database
 
-- [ ] Migration applied to the **dev** project only, saved in `supabase/migrations/` (one migration per PR).
+- [ ] Applied on the **dev** project only (MCP `apply_migration`), saved in `supabase/migrations/` with the version `list_migrations` reported.
+- [ ] Additive and backward compatible; nothing dropped, renamed or deleted (or the owner agreed: say where).
 - [ ] New tables enable RLS, add policies and explicit grants in the same migration.
-- [ ] `lib/supabase/database.types.ts` regenerated after rebasing on `main`.
+- [ ] `lib/supabase/database.types.ts` regenerated from dev after rebasing on `main`, with only this PR's changes.
 - [ ] `get_advisors` (security and performance) run on dev, nothing new.
-- [ ] Schema section of `CLAUDE.md` updated.
+- [ ] Schema section of `CLAUDE.md` (and the README data model for a new table) updated.
 
-The schema owner applies the migration to the live project when this merges.
+The owner applies the migration to the live project with the Supabase CLI, then merges. Don't merge this PR yourself.

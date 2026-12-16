@@ -43,3 +43,8 @@ next-env.d.ts
 
 # QA screenshots
 /qa/
+
+# Supabase CLI (local link state and config; the schema lives in supabase/migrations)
+supabase/.temp/
+supabase/.branches/
+supabase/config.toml

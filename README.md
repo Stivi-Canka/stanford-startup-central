@@ -31,32 +31,138 @@ A student-led project of Stanford Founders Club. Not an official Stanford Univer
 
 `next`, `@supabase/ssr` and `@supabase/supabase-js` are pinned to exact versions in `package.json`. Next.js 16 differs from older versions in places (for example `proxy.ts` replaces `middleware.ts`); its docs ship in `node_modules/next/dist/docs/`.
 
-## Local setup
+## Working on this project
 
-1. Copy the environment file and fill it in from your Supabase project's API settings:
+Several people build this site together, most of them with an AI coding agent (Claude Code reads [`CLAUDE.md`](CLAUDE.md), which holds the same rules in more detail). This section is everything a teammate needs to get set up and to ship a change safely. The project owner's one-time setup of the shared services is in [`docs/team-setup.md`](docs/team-setup.md).
+
+### How the pieces fit
+
+| | Production | Development |
+| --- | --- | --- |
+| **Code** | the `main` branch | your feature branch |
+| **Site** | Vercel production deployment (every merge to `main`) | `npm run dev` on your machine, and a Vercel **preview** for every pull request |
+| **Database** | the **live** Supabase project (`mwwtxtutudpqququrbkd`): real people's accounts and data | the shared **dev** Supabase project: test data only |
+| **Who changes it** | the project owner, after review | you |
+
+Three rules follow from this:
+
+1. **`main` is production.** A merge to `main` deploys to the live site within a couple of minutes. Nobody pushes to `main` directly; everything arrives through a reviewed pull request.
+2. **You never touch the live database.** You don't have access to it, and you don't need it. You build and test against the dev project. The owner applies your database changes to the live project when your pull request is ready to merge.
+3. **Previews use dev data.** A preview deployment talks to the dev project, so anything you do on a preview link is safe.
+
+### What you need
+
+- A **GitHub** account with write access to this repository (the owner invites you as a collaborator). Set your local `git config user.email` to an email that's verified on that GitHub account: Vercel links each commit to its author by that email.
+- A **Supabase** account, invited to the **dev** organization (not the live one; you'll never be asked to join that).
+- **Node.js 20.9 or newer** (an LTS release) and npm.
+- **Claude Code** if you work with it (recommended).
+- Nothing on **Vercel**: you don't need an account. Previews build automatically from your pull requests, and the bot comment on the pull request links to them.
+- No secret keys. The app runs on the dev project's URL and its publishable key, which are safe to have on your machine. Never ask for, copy or use the live project's keys or database password.
+
+### First-time setup
+
+1. **Clone and install.**
+
+   ```bash
+   git clone https://github.com/Stivi-Canka/stanford-startup-central.git
+   cd stanford-startup-central
+   npm install
+   ```
+
+2. **Point the app at the dev database.** Copy the example environment file:
 
    ```bash
    cp .env.example .env.local
    ```
 
-   | Variable | |
+   In the Supabase dashboard, open the **dev** project, then **Project Settings → API keys** (and **Data API** for the URL), and fill in:
+
+   | Variable | Value |
    | --- | --- |
-   | `NEXT_PUBLIC_SUPABASE_URL` | The project URL. |
-   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The publishable key (a legacy anon key also works). |
-   | `NEXT_PUBLIC_SITE_URL` | Optional. The site's public origin, used for metadata, the sitemap, robots.txt and links in emails. Without it, Vercel's production or deployment URL is used, or `http://localhost:3000`. |
-   | `EMAIL_FEATURES_ENABLED`, `RESEND_API_KEY`, `EMAIL_FROM`, `CRON_SECRET` | Optional, server only. Leave unset to keep email off. See [Email](#email). |
-   | `RESEND_API_URL` | Optional, for tests: a stand-in for `https://api.resend.com`. |
+   | `NEXT_PUBLIC_SUPABASE_URL` | The dev project's URL, `https://<dev-ref>.supabase.co`. |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The dev project's publishable key (a legacy anon key also works). |
 
-   Never put a secret or service-role key in a `NEXT_PUBLIC_` variable: Next.js sends those to the browser. `.env.local` is git-ignored; keep it that way. The app uses only the publishable key, even for the email worker.
+   Leave everything else unset: `NEXT_PUBLIC_SITE_URL` defaults to `http://localhost:3000`, and email stays off. `.env.local` is git-ignored; never commit it, and never put a secret or service-role key in a `NEXT_PUBLIC_` variable (Next.js sends those to the browser).
 
-2. Install and start:
+3. **Point Claude Code's Supabase tools at dev.** The Supabase MCP server lets your agent inspect the schema, apply migrations, generate types and run the security advisor. Add it for your machine only (local scope), with the dev project's ref:
 
    ```bash
-   npm install
+   claude mcp add --transport http --scope local supabase "https://mcp.supabase.com/mcp?project_ref=<dev-ref>"
+   ```
+
+   A local server named `supabase` takes precedence over the one in the checked-in `.mcp.json`. Start `claude`, run `/mcp`, and sign in to Supabase with the account invited to the dev organization. Check with `claude mcp list` that `supabase` shows the **dev** ref. If it ever shows `mwwtxtutudpqququrbkd`, that's the live project: stop and fix the configuration before doing anything else.
+
+4. **Run the site.**
+
+   ```bash
    npm run dev
    ```
 
-   The site runs on http://localhost:3000.
+   Open http://localhost:3000 and sign up. The dev project doesn't send confirmation emails, so you're signed in straight away. Create as many test accounts as you like (for example one per role); this is test data. To try the admin pages, ask the owner to add your dev account to `public.admins` on the dev project.
+
+### Day-to-day workflow
+
+1. **Pick something to build.** Take an item from [`docs/roadmap.md`](docs/roadmap.md) or from what the team agreed, and say in the team chat that you're on it, so two people don't build the same thing. Big features are worth a short written plan the owner looks at first.
+2. **Branch from an up-to-date `main`.**
+
+   ```bash
+   git switch main && git pull
+   git switch -c <your-name>/<short-feature-name>     # e.g. alex/full-text-search
+   ```
+
+3. **Keep the pull request to one thing.** Small, focused pull requests get reviewed and merged faster and conflict less. Rebase on `main` at least daily: `git fetch origin && git rebase origin/main`.
+4. **Check your work before you push.** CI runs the same three commands, and a pull request can't merge while any of them fails:
+
+   ```bash
+   npm run lint && npx tsc --noEmit && npm run build
+   ```
+
+   Then open every page you changed in `npm run dev`, **signed in**, at desktop and phone widths, by day and at night (`?time=day`, `?time=night`). Some errors only show up there (see [Conventions](#conventions)).
+5. **Open a pull request** against `main` from a branch in this repository (not a fork, which needs the owner's approval before a preview builds). Fill in the template, add screenshots for anything visible, and say what you tested. Vercel comments with a preview link; check your change there too.
+6. **Review.** Any teammate can approve most changes. Changes to the design system, the database, authentication, the proxy, dependencies, CI or project rules also need the owner's review: [`.github/CODEOWNERS`](.github/CODEOWNERS) requests it automatically.
+7. **Merge** with **Squash and merge** once it's approved and CI is green. A pull request with a database change is merged by the owner, right after they apply the migration to the live project. The branch is deleted after merging.
+
+### Database changes
+
+The schema lives only in `supabase/migrations/`, one SQL file per change, applied in order. Each file name starts with the version the database recorded when it was applied (`<14-digit version>_<name>.sql`).
+
+1. **Write the migration for the dev project.** Your agent applies it with the Supabase MCP's `apply_migration` on **dev**, then saves the exact SQL as `supabase/migrations/<version>_<name>.sql`, using the version `list_migrations` reports on dev. Never change the schema in the dashboard or with ad-hoc SQL.
+2. **Follow the rules for every migration:** additive and backward compatible (the live site keeps running the old code until your pull request merges); a new table enables RLS, adds its policies and grants explicit access to `anon` and/or `authenticated` in the same migration; nothing destructive (dropping or renaming a column or table, deleting rows) without the owner's agreement first.
+3. **Regenerate the types** (`lib/supabase/database.types.ts`) with the MCP's `generate_typescript_types` against dev, and check the diff shows only your change. If it also shows a teammate's unmerged change (dev is shared), leave those lines out and mention it in the pull request.
+4. **Run the security and performance advisors** (`get_advisors`) on dev and fix anything new your migration caused.
+5. **Update the docs**: the schema section of `CLAUDE.md`, and the data model table here if you added a table.
+6. **Don't edit a migration after it ran on dev.** If it needs a change, add a follow-up migration in the same pull request. If you abandon the work, undo it on dev (a migration named `dev_revert_<name>` applied on dev only, never committed) so dev doesn't keep stray tables.
+7. **The owner ships it.** When your pull request is approved, the owner applies your migration files to the live project with the Supabase CLI (so the live database records the same versions as the files), checks the advisors there, and then merges. You never apply anything to the live project.
+
+The dev project is shared, so announce schema changes in the team chat, and never drop, rename or rewrite objects another open pull request depends on.
+
+### Testing
+
+There's no automated test framework. Every change is checked with lint, the type-check and a production build (CI enforces all three), then by hand in the browser. For flows that need several accounts (a founder and a student, an admin), create test accounts on dev. Never create test accounts, startups or any other test data on the live site, and never use real people's data on dev.
+
+### Files that conflict often
+
+| File | How to handle it |
+| --- | --- |
+| `lib/supabase/database.types.ts` | Never resolve conflicts by hand: take `main`'s version, then regenerate from dev. |
+| `lib/supabase/proxy.ts` (`isPublic()`) | Every route needs sign-in unless it's listed here. Add a route only if it must be public. |
+| `CLAUDE.md` (schema and routes) | Add your own bullet; don't reformat other people's. |
+| `components/site-nav.tsx`, `components/nav/*` | Ask the owner before adding anything to the header. |
+| `app/globals.css`, `components/paper/*`, `DESIGN.md` | The design system: owner review. Prefer composing existing primitives over adding new ones. |
+| `package.json`, `package-lock.json` | Ask the owner before adding a dependency. |
+
+### Using a personal database instead (optional)
+
+For heavy schema work you can use your own free Supabase project so your experiments don't touch the shared dev project. Create the project (with **automatic RLS for new tables** turned on if offered), run `supabase/dev/bootstrap.sql` in its SQL editor, then replay the migrations with their original versions:
+
+```bash
+npx supabase@latest login
+npx supabase@latest init      # once, if `link` asks for a config; don't commit the files it creates
+npx supabase@latest link --project-ref <your-project-ref>
+npx supabase@latest db push --remote      # CLI v2: --linked
+```
+
+Point `.env.local` and your local `supabase` MCP server at that project instead, and turn off **Confirm email** in its Authentication settings. Previews still use the shared dev project, so apply your final migration there before opening the pull request.
 
 ## Scripts
 
@@ -118,11 +224,15 @@ lib/
   site.ts, seo.ts        site name and copy, absolute URLs, the share image's metadata
   sky-time.ts            day or night, by the time at Stanford
   layout.ts, page-form.ts  the grid and masthead heights; which scene form the current page uses
-supabase/migrations/     every schema change, as applied
+supabase/migrations/     every schema change, as applied, named by the version the database recorded
+supabase/dev/            bootstrap.sql: one-time setup for a new dev or personal Supabase project
+.github/                 CI (lint, type-check, build), CODEOWNERS, the pull request template
 vercel.json              the cron schedule for the email worker
 proxy.ts                 session refresh and route protection (Next 16's middleware)
+CLAUDE.md                project rules and architecture for AI agents (and a good reference for people)
 DESIGN.md                the design rules
 docs/roadmap.md          what's built, and ideas for later
+docs/team-setup.md       the owner's setup of GitHub, Supabase and Vercel for the team; shipping a migration live
 ```
 
 ### Routes and access
@@ -270,7 +380,7 @@ Use `components/paper/tokens.ts` for shared styles and `lib/layout.ts` for the g
 
 ## Conventions
 
-- **Schema changes** are migrations applied through the Supabase MCP server (`apply_migration`; the linked project is set in `.mcp.json`). Save the exact SQL to `supabase/migrations/<version>_<name>.sql` with the version `list_migrations` reports, then regenerate `lib/supabase/database.types.ts` (`generate_typescript_types`) and run `get_advisors`. Don't run DDL through `execute_sql` or change the schema in the dashboard.
+- **Schema changes** are migrations: applied to the **dev** project through the Supabase MCP server (`apply_migration`), saved to `supabase/migrations/<version>_<name>.sql` with the version `list_migrations` reports, followed by `generate_typescript_types` and `get_advisors`. The owner applies them to the live project with the Supabase CLI (`db push`), never through the MCP, so the live history keeps the files' versions. Don't run DDL through `execute_sql` or change the schema in the dashboard. See [Database changes](#database-changes).
 - **New tables**: the migration that creates a table also enables RLS, adds its policies and grants explicit access to `anon` and/or `authenticated`.
 - **Supabase clients**: `lib/supabase/client.ts` in client components, `lib/supabase/server.ts` in Server Components, Server Actions and Route Handlers, `lib/supabase/public.ts` for public reads and the email worker (no cookies). Create a client per request; never keep one in a module variable. Check auth with `getClaims()` (or `getViewer()` from `lib/auth.ts`), not `getUser()`.
 - **Suspense around cookie reads**: with `cacheComponents`, every component that reads cookies (anything using `lib/supabase/server.ts` or `lib/auth.ts`) needs a `<Suspense>` boundary above it. `params` and `searchParams` are promises.
@@ -280,11 +390,19 @@ Use `components/paper/tokens.ts` for shared styles and `lib/layout.ts` for the g
 
 ## Deployment
 
-Merges to `main` deploy to production on Vercel; work reaches `main` only through reviewed pull requests (see `ONBOARDING.md`). Pull requests get a Vercel preview, which should use the dev Supabase project. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the Vercel project (and `NEXT_PUBLIC_SITE_URL` if the production domain differs from Vercel's production URL). The email variables are optional (see [Email](#email)).
+Vercel builds every push. A push to any branch other than `main` (in practice, every pull request) gets a **preview** deployment that uses the **dev** Supabase project; a merge to `main` deploys **production**, which uses the live project. Vercel's environment variables are set per environment:
+
+| Variable | Production | Preview |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the live project | the dev project |
+| `NEXT_PUBLIC_SITE_URL` | the production domain, if it isn't Vercel's production URL | unset (previews use their own URL) |
+| `EMAIL_FEATURES_ENABLED`, `RESEND_API_KEY`, `EMAIL_FROM`, `CRON_SECRET` | only when email is on (see [Email](#email)) | unset |
+
+`NEXT_PUBLIC_` values are built into the JavaScript, so a change takes effect only after a redeploy. Vercel Cron runs against production only. The owner's setup of Vercel, Supabase and GitHub for the team, and the runbook for shipping a migration to the live project, are in [`docs/team-setup.md`](docs/team-setup.md).
 
 ### Supabase Auth settings for the owner
 
-Set these in the Supabase dashboard under Authentication:
+Set these in the **live** project's Supabase dashboard under Authentication (the dev project's settings are in [`docs/team-setup.md`](docs/team-setup.md)):
 
 - **Site URL**: the production URL, for example `https://<your-domain>`.
 - **Redirect URLs**: every auth email link goes to `/auth/confirm` with a `next` parameter, so allow that route on each origin, for example `https://<your-domain>/**`, `http://localhost:3000/**`, and your Vercel preview pattern if you test sign-up on previews.
