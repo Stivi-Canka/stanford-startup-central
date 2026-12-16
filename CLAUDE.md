@@ -12,7 +12,7 @@ Stanford Startup Central v1: a year-round home for startups from the Stanford Fo
 
 What has shipped and ideas for later are in `docs/roadmap.md`.
 
-The linked Supabase project is set in `.mcp.json` (Supabase MCP server). It is also the live site's database. Migrations are applied with the MCP and each one is saved in `supabase/migrations/<version>_<name>.sql`, using the version `list_migrations` reports. Apply migrations one at a time: two sent in parallel can get the same second-resolution version and the second fails.
+The checked-in `.mcp.json` links the Supabase MCP server to the live site's database. Teammates override it locally with the dev project (`ONBOARDING.md`), which is where feature work happens. Migrations are applied with the MCP and each one is saved in `supabase/migrations/<version>_<name>.sql`, using the version `list_migrations` reports. Apply migrations one at a time: two sent in parallel can get the same second-resolution version and the second fails.
 
 ### Schema (public, RLS on every table)
 
@@ -54,13 +54,13 @@ Generated database types are in `lib/supabase/database.types.ts`, and both Supab
 
 ## Rules
 
-- **Database changes:** make every schema change as a migration through the Supabase MCP (`apply_migration`), then save the exact SQL to `supabase/migrations/` with its recorded version. Don't run DDL through `execute_sql`, and don't change the schema in the dashboard. Run `get_advisors` (security and performance) afterwards.
+- **Database changes:** make every schema change as a migration through the Supabase MCP (`apply_migration`), then save the exact SQL to `supabase/migrations/` with its recorded version. Don't run DDL through `execute_sql`, and don't change the schema in the dashboard. Run `get_advisors` (security and performance) afterwards. Feature work applies migrations to the **dev** Supabase project only (check the MCP's `get_project_url` before applying); the live project gets a migration only from the schema owner after its pull request merges. One migration per pull request; regenerate `database.types.ts` after rebasing rather than merging it by hand.
 - **New tables:** the migration that creates a table must also enable RLS on it, add its policies and grant explicit access to `anon` and/or `authenticated`. Never leave a table unprotected or without grants between migrations.
 - **Authorization:** every Server Action and Route Handler checks the session on the server (`getViewer`/`requireViewer` in `lib/auth.ts`) and ownership (`.eq("created_by", viewer.id)` or `ownsStartup`), validates all input, and checks that a write touched a row (RLS refusals can match 0 rows silently). RLS is the final guard. Never authorize on `user_metadata` or on `profiles.role`.
 - **User content** renders as text only (no `dangerouslySetInnerHTML`, no markdown). Links from user data are http/https only with `rel="noopener noreferrer nofollow ugc"`. Redirect targets are same-site paths only (`safeNextPath` in `components/auth/landing.ts`). Public queries never select `created_by`, `author_id` or follower ids (`STARTUP_PUBLIC_COLUMNS`, `UPDATE_PUBLIC_COLUMNS`).
 - **Secrets:** never put a secret key (for example the Supabase secret or service-role key) in a `NEXT_PUBLIC_` variable, because Next.js ships those to the browser. Never commit `.env.local` (it's in `.gitignore`). The app uses only the publishable key.
 - **Destructive operations:** ask the user before deleting data or dropping tables, even inside a migration.
-- **Git:** commit directly to `main`. Create a branch only when the user asks for one.
+- **Git:** several people work on this repo (see `ONBOARDING.md`). Never commit or push to `main`: every merge to `main` deploys to production. Work on a feature branch from an up-to-date `main` (`<name>/<feature>`), keep it to one feature, rebase on `main` before opening a pull request, and run `npm run lint`, `npx tsc --noEmit` and `npm run build` first (CI runs the same). Merging is done by people on GitHub, not by agents.
 
 ## Commands
 

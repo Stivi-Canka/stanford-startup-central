@@ -280,7 +280,7 @@ Use `components/paper/tokens.ts` for shared styles and `lib/layout.ts` for the g
 
 ## Deployment
 
-Pushes to `main` deploy to production on Vercel. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the Vercel project (and `NEXT_PUBLIC_SITE_URL` if the production domain differs from Vercel's production URL). The email variables are optional (see [Email](#email)).
+Merges to `main` deploy to production on Vercel; work reaches `main` only through reviewed pull requests (see `ONBOARDING.md`). Pull requests get a Vercel preview, which should use the dev Supabase project. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the Vercel project (and `NEXT_PUBLIC_SITE_URL` if the production domain differs from Vercel's production URL). The email variables are optional (see [Email](#email)).
 
 ### Supabase Auth settings for the owner
 
