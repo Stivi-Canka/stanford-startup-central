@@ -48,7 +48,7 @@ Three rules follow from this:
 
 1. **`main` is production.** A merge to `main` deploys to the live site within a couple of minutes. Nobody pushes to `main` directly; everything arrives through a reviewed pull request.
 2. **You never touch the live database.** You don't have access to it, and you don't need it. You build and test against the dev project. The owner applies your database changes to the live project when your pull request is ready to merge.
-3. **Previews use dev data.** A preview deployment talks to the dev project, so anything you do on a preview link is safe.
+3. **Previews use dev data.** A preview deployment talks to the dev project. Preview links are private to the owner (Vercel's login wall), so you test on your own machine and the owner opens the preview when reviewing.
 
 ### What you need
 
@@ -56,7 +56,7 @@ Three rules follow from this:
 - A **Supabase** account, invited to the **dev** organization (not the live one; you'll never be asked to join that).
 - **Node.js 20.9 or newer** (an LTS release) and npm.
 - **Claude Code** if you work with it (recommended).
-- Nothing on **Vercel**: you don't need an account. Previews build automatically from your pull requests, and the bot comment on the pull request links to them.
+- Nothing on **Vercel**: you don't need an account. Previews build automatically from your pull requests.
 - No secret keys. The app runs on the dev project's URL and its publishable key, which are safe to have on your machine. Never ask for, copy or use the live project's keys or database password.
 
 ### First-time setup
@@ -118,7 +118,7 @@ Three rules follow from this:
    ```
 
    Then open every page you changed in `npm run dev`, **signed in**, at desktop and phone widths, by day and at night (`?time=day`, `?time=night`). Some errors only show up there (see [Conventions](#conventions)).
-5. **Open a pull request** against `main` from a branch in this repository (not a fork, which needs the owner's approval before a preview builds). Fill in the template, add screenshots for anything visible, and say what you tested. Vercel comments with a preview link; check your change there too.
+5. **Open a pull request** against `main` from a branch in this repository (not a fork, which needs the owner's approval before a preview builds). Fill in the template, add screenshots for anything visible, and say what you tested. Vercel builds a preview (its bot comments on the pull request); if the build fails, the comment links to the log. Only the owner can open the preview itself.
 6. **Review.** Any teammate can approve most changes. Changes to the design system, the database, authentication, the proxy, dependencies, CI or project rules also need the owner's review: [`.github/CODEOWNERS`](.github/CODEOWNERS) requests it automatically.
 7. **Merge** with **Squash and merge** once it's approved and CI is green. A pull request with a database change is merged by the owner, right after they apply the migration to the live project. The branch is deleted after merging.
 
