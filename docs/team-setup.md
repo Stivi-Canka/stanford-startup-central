@@ -36,7 +36,7 @@ The dev project lives in its **own organization** on purpose. On Supabase's Free
    ```bash
    npx supabase@latest login
    npx supabase@latest init                                   # only if `link` asks for a config; don't commit what it creates
-   npx supabase@latest link --project-ref <dev-ref>           # asks for the dev database password
+   npx supabase@latest link --project-ref yqbvnhpttrmfxikvqxpl   # asks for the dev database password
    npx supabase@latest db push --remote --dry-run             # lists the files it would run: all of supabase/migrations
    npx supabase@latest db push --remote                       # CLI v2: --linked instead of --remote
    npx supabase@latest migration list --remote                # every version appears under both Local and Remote
@@ -61,18 +61,15 @@ The dev project lives in its **own organization** on purpose. On Supabase's Free
 
 ## 3. Claude Code (the Supabase MCP server)
 
-The checked-in `.mcp.json` names a project for everyone who opens the repository in Claude Code. Make that the dev project, and keep the live project only on your own machine, read-only:
+The checked-in `.mcp.json` points the `supabase` server at the **dev** project (`yqbvnhpttrmfxikvqxpl`), so every teammate's agent gets dev by default. Teammates aren't members of the live organization, so even a misconfigured server couldn't reach the live project.
 
-1. In a pull request, change the `project_ref` in `.mcp.json` to the **dev** ref.
-2. On your machine, add two local-scope servers (local scope overrides `.mcp.json` and is never committed):
+For your own read-only view of the live database, add a second server on your machine only (local scope is never committed):
 
-   ```bash
-   claude mcp add --transport http --scope local supabase "https://mcp.supabase.com/mcp?project_ref=<dev-ref>"
-   claude mcp add --transport http --scope local supabase-live "https://mcp.supabase.com/mcp?project_ref=mwwtxtutudpqququrbkd&read_only=true"
-   ```
+```bash
+claude mcp add --transport http --scope local supabase-live "https://mcp.supabase.com/mcp?project_ref=mwwtxtutudpqququrbkd&read_only=true"
+```
 
-   With `read_only=true`, the live server runs SQL as a read-only user and disables `apply_migration` and every other write tool. `CLAUDE.md` tells agents that `supabase` is dev and `supabase-live` is the live database, for reading and advisors only.
-3. Teammates add only the dev server (README, first-time setup). They aren't members of the live organization, so even a misconfigured server couldn't reach it.
+With `read_only=true`, it runs SQL as a read-only user and disables `apply_migration` and every other write tool. `CLAUDE.md` tells agents that `supabase` is dev and `supabase-live` is the live database, for reading and advisors only.
 
 ## 4. Vercel
 
@@ -110,7 +107,7 @@ The first time you use this, run step 3 before any new migration exists: it shou
 ## 6. Keeping dev healthy
 
 - Every migration reaches dev before review, so after a merge dev already has it. Nothing to sync.
-- If dev drifts (abandoned experiments, broken test data), recreate it: a new project in the dev organization, the bootstrap, `db push`, the Auth settings, then update the Vercel Preview variables, the CI variables, `.mcp.json` and tell teammates to update `.env.local` and their local MCP server. Test data on the old project is lost.
+- If dev drifts (abandoned experiments, broken test data), recreate it: a new project in the dev organization, the bootstrap, `db push`, the Auth settings, then update the Vercel Preview variables, the CI variables, `.env.example` and `.mcp.json`, and tell teammates to copy `.env.example` to `.env.local` again. Test data on the old project is lost.
 
 ## 7. When someone leaves
 

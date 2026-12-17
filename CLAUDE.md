@@ -14,14 +14,14 @@ Several people build this site, each usually with an agent like you. The person 
 | --- | --- | --- |
 | Code | `main` (every merge deploys to the live site on Vercel) | a feature branch |
 | Site | Vercel production | `npm run dev` on localhost:3000; a Vercel preview per pull request |
-| Database | **live** Supabase project, ref `mwwtxtutudpqququrbkd`: real people's accounts and data | **dev** Supabase project (shared by the team): test data only |
-| Supabase MCP server | `supabase-live`, if present (read-only; the owner's machine only) | `supabase` |
+| Database | **live** Supabase project, ref `mwwtxtutudpqququrbkd`: real people's accounts and data | **dev** Supabase project, ref `yqbvnhpttrmfxikvqxpl` (shared by the team): test data only |
+| Supabase MCP server | `supabase-live`, if present (read-only; the owner's machine only) | `supabase` (`.mcp.json`) |
 
 `.env.local` points the app at dev; Vercel previews use dev too. A teammate's machine has no route to the live project at all: they aren't members of its Supabase organization and hold none of its credentials.
 
 ### Never
 
-- **Never write to the live database.** Before any Supabase MCP call that writes (`apply_migration`, a writing `execute_sql`, branch or storage changes), call `get_project_url` and confirm the ref is **not** `mwwtxtutudpqququrbkd`. If it is, stop and tell the user their MCP configuration points at the live project. Use `supabase-live` only for reads and `get_advisors`, and only when the user asks for something about the live site.
+- **Never write to the live database.** Before any Supabase MCP call that writes (`apply_migration`, a writing `execute_sql`, branch or storage changes), call `get_project_url` and confirm the ref is the dev ref `yqbvnhpttrmfxikvqxpl` (or a personal project the user named). If it's `mwwtxtutudpqququrbkd`, stop and tell the user their MCP configuration points at the live project. Use `supabase-live` only for reads and `get_advisors`, and only when the user asks for something about the live site.
 - **Never run the Supabase CLI against the live project** (`db push --remote=mwwtxtutudpqququrbkd`, `--db-url` to the live database, `link` to the live ref, any `db reset`), unless the owner explicitly asks you to in this session and you follow `docs/team-setup.md` section 5: dry run first, show the output, apply only after they confirm.
 - **Never commit or push to `main`, and never merge a pull request.** Merging is done by people on GitHub after review and green CI. Never force-push a branch you didn't create, and never rewrite history someone else has pulled.
 - **Never change shared settings**: GitHub rulesets or collaborators, Vercel project settings or environment variables, Supabase organization, Auth or project settings. Tell the user what should change and why.
@@ -82,7 +82,7 @@ Stanford Startup Central v1: a year-round home for startups from the Stanford Fo
 
 What has shipped and ideas for later are in `docs/roadmap.md`.
 
-The Supabase MCP server named `supabase` is the **dev** project (configured per machine at local scope, see the README; the checked-in `.mcp.json` should also name dev). Migrations are applied to dev with the MCP and saved in `supabase/migrations/<version>_<name>.sql`, using the version `list_migrations` reports; the owner applies them to the live project with the Supabase CLI (see Database workflow above).
+The Supabase MCP server named `supabase` is the **dev** project (`.mcp.json`). Migrations are applied to dev with the MCP and saved in `supabase/migrations/<version>_<name>.sql`, using the version `list_migrations` reports; the owner applies them to the live project with the Supabase CLI (see Database workflow above).
 
 ### Schema (public, RLS on every table)
 

@@ -41,7 +41,7 @@ Several people build this site together, most of them with an AI coding agent (C
 | --- | --- | --- |
 | **Code** | the `main` branch | your feature branch |
 | **Site** | Vercel production deployment (every merge to `main`) | `npm run dev` on your machine, and a Vercel **preview** for every pull request |
-| **Database** | the **live** Supabase project (`mwwtxtutudpqququrbkd`): real people's accounts and data | the shared **dev** Supabase project: test data only |
+| **Database** | the **live** Supabase project (`mwwtxtutudpqququrbkd`): real people's accounts and data | the shared **dev** Supabase project (`yqbvnhpttrmfxikvqxpl`): test data only |
 | **Who changes it** | the project owner, after review | you |
 
 Three rules follow from this:
@@ -69,28 +69,15 @@ Three rules follow from this:
    npm install
    ```
 
-2. **Point the app at the dev database.** Copy the example environment file:
+2. **Point the app at the dev database.**
 
    ```bash
    cp .env.example .env.local
    ```
 
-   In the Supabase dashboard, open the **dev** project, then **Project Settings → API keys** (and **Data API** for the URL), and fill in:
+   That's all: `.env.example` already holds the dev project's URL (`https://yqbvnhpttrmfxikvqxpl.supabase.co`) and its publishable key, which are public by design. Leave everything else unset: `NEXT_PUBLIC_SITE_URL` defaults to `http://localhost:3000`, and email stays off. `.env.local` is git-ignored; never commit it, never put the live project's values in it, and never put a secret or service-role key in a `NEXT_PUBLIC_` variable (Next.js sends those to the browser).
 
-   | Variable | Value |
-   | --- | --- |
-   | `NEXT_PUBLIC_SUPABASE_URL` | The dev project's URL, `https://<dev-ref>.supabase.co`. |
-   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The dev project's publishable key (a legacy anon key also works). |
-
-   Leave everything else unset: `NEXT_PUBLIC_SITE_URL` defaults to `http://localhost:3000`, and email stays off. `.env.local` is git-ignored; never commit it, and never put a secret or service-role key in a `NEXT_PUBLIC_` variable (Next.js sends those to the browser).
-
-3. **Point Claude Code's Supabase tools at dev.** The Supabase MCP server lets your agent inspect the schema, apply migrations, generate types and run the security advisor. Add it for your machine only (local scope), with the dev project's ref:
-
-   ```bash
-   claude mcp add --transport http --scope local supabase "https://mcp.supabase.com/mcp?project_ref=<dev-ref>"
-   ```
-
-   A local server named `supabase` takes precedence over the one in the checked-in `.mcp.json`. Start `claude`, run `/mcp`, and sign in to Supabase with the account invited to the dev organization. Check with `claude mcp list` that `supabase` shows the **dev** ref. If it ever shows `mwwtxtutudpqququrbkd`, that's the live project: stop and fix the configuration before doing anything else.
+3. **Connect Claude Code's Supabase tools.** The Supabase MCP server lets your agent inspect the schema, apply migrations, generate types and run the security advisor. The checked-in `.mcp.json` already points it at the dev project. Start `claude` in the repository, approve the `supabase` server when asked, then run `/mcp` and sign in to Supabase with the account invited to the dev organization. Check with `claude mcp list` that `supabase` shows `yqbvnhpttrmfxikvqxpl`. If it ever shows `mwwtxtutudpqququrbkd`, that's the live project: stop and fix the configuration before doing anything else.
 
 4. **Run the site.**
 
@@ -162,7 +149,7 @@ npx supabase@latest link --project-ref <your-project-ref>
 npx supabase@latest db push --remote      # CLI v2: --linked
 ```
 
-Point `.env.local` and your local `supabase` MCP server at that project instead, and turn off **Confirm email** in its Authentication settings. Previews still use the shared dev project, so apply your final migration there before opening the pull request.
+Point `.env.local` at that project, override the MCP server for your machine only (`claude mcp add --transport http --scope local supabase "https://mcp.supabase.com/mcp?project_ref=<your-project-ref>"`), and turn off **Confirm email** in its Authentication settings. Previews still use the shared dev project, so apply your final migration there before opening the pull request.
 
 ## Scripts
 
