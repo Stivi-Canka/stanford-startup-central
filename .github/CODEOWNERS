@@ -1,0 +1,31 @@
+# Changes to these paths need the owner's review before they merge (once
+# "Require review from Code Owners" is on in the branch rules for main).
+# Everything else can be reviewed by any teammate.
+
+# Design system
+/DESIGN.md                  @Stivi-Canka
+/app/globals.css            @Stivi-Canka
+/tailwind.config.ts         @Stivi-Canka
+/components/paper/          @Stivi-Canka
+/components/backdrop/       @Stivi-Canka
+/components/skyline/        @Stivi-Canka
+/lib/layout.ts              @Stivi-Canka
+/lib/page-form.ts           @Stivi-Canka
+
+# Database and security model
+/supabase/                  @Stivi-Canka
+/lib/supabase/              @Stivi-Canka
+/lib/auth.ts                @Stivi-Canka
+/lib/admin.ts               @Stivi-Canka
+/proxy.ts                   @Stivi-Canka
+/next.config.ts             @Stivi-Canka
+
+# Project rules, deploys and CI
+/CLAUDE.md                  @Stivi-Canka
+/AGENTS.md                  @Stivi-Canka
+/vercel.json                @Stivi-Canka
+/package.json               @Stivi-Canka
+/package-lock.json          @Stivi-Canka
+/.mcp.json                  @Stivi-Canka
+/.github/                   @Stivi-Canka
+/docs/team-setup.md         @Stivi-Canka

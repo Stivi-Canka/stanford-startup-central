@@ -4,6 +4,76 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 @AGENTS.md
 
+## Working in a shared repository (read first)
+
+Several people build this site, each usually with an agent like you. The person you're working with is one of them: a teammate, or the project owner. The human-facing version of this workflow is the README's "Working on this project"; the owner's setup and the live-migration runbook are in `docs/team-setup.md`. When this section and anything else in this file disagree, this section wins.
+
+### Environments
+
+| | Production | Development |
+| --- | --- | --- |
+| Code | `main` (every merge deploys to the live site on Vercel) | a feature branch |
+| Site | Vercel production | `npm run dev` on localhost:3000; a Vercel preview per pull request |
+| Database | **live** Supabase project, ref `mwwtxtutudpqququrbkd`: real people's accounts and data | **dev** Supabase project, ref `yqbvnhpttrmfxikvqxpl` (shared by the team): test data only |
+| Supabase MCP server | `supabase-live`, if present (read-only; the owner's machine only) | `supabase` (`.mcp.json`) |
+
+`.env.local` points the app at dev; Vercel previews use dev too. A teammate's machine has no route to the live project at all: they aren't members of its Supabase organization and hold none of its credentials.
+
+### Never
+
+- **Never write to the live database.** Before any Supabase MCP call that writes (`apply_migration`, a writing `execute_sql`, branch or storage changes), call `get_project_url` and confirm the ref is the dev ref `yqbvnhpttrmfxikvqxpl` (or a personal project the user named). If it's `mwwtxtutudpqququrbkd`, stop and tell the user their MCP configuration points at the live project. Use `supabase-live` only for reads and `get_advisors`, and only when the user asks for something about the live site.
+- **Never run the Supabase CLI against the live project** (`db push --remote=mwwtxtutudpqququrbkd`, `--db-url` to the live database, `link` to the live ref, any `db reset`), unless the owner explicitly asks you to in this session and you follow `docs/team-setup.md` section 5: dry run first, show the output, apply only after they confirm.
+- **Never commit or push to `main`, and never merge a pull request.** Merging is done by people on GitHub after review and green CI. Never force-push a branch you didn't create, and never rewrite history someone else has pulled.
+- **Never change shared settings**: GitHub rulesets or collaborators, Vercel project settings or environment variables, Supabase organization, Auth or project settings. Tell the user what should change and why.
+- **Never create test data on the live site**, and never copy real people's data into dev.
+- **Never read, print, copy or commit secrets**: `.env.local`, database passwords, service-role or secret keys, `CRON_SECRET`, Resend keys. The app needs only a project URL and publishable key.
+- **Never add, remove or upgrade a dependency** without the user's agreement (and the owner's review, through CODEOWNERS).
+- **Never delete data or drop or rename tables and columns** without explicit agreement, even inside a migration.
+
+### Git workflow
+
+1. Run `git status` and `git branch --show-current` first. If you're on `main`, create a branch before changing anything: `git switch main && git pull && git switch -c <name>/<feature>` (ask the user for their name prefix if you don't know it). Never start work on someone else's branch unless the user says so.
+2. Keep a branch to one feature or fix. Commit only when the user asks; stage files by path and review `git diff --staged` before committing; never commit screenshots, scratch scripts, `qa/` or anything under `.env*`.
+3. Before a pull request: `git fetch origin && git rebase origin/main`, then `npm run lint`, `npx tsc --noEmit` and `npm run build` (CI runs the same and blocks merging on failure), then check the changed pages in `npm run dev` signed in (see Verifying a change).
+4. Open a pull request (`gh pr create`) only when the user asks, from a branch in this repository (not a fork), and fill in every section of `.github/pull_request_template.md`. Say what you tested and what you didn't.
+5. Conflicts in `lib/supabase/database.types.ts`: take `main`'s version and regenerate from dev; never merge it by hand. For other conflicts, keep both sides' intent and re-run the checks; if you can't tell what the other change meant, ask.
+
+### Database workflow
+
+The schema is defined only by `supabase/migrations/`. Each file is `<version>_<name>.sql`, where the version is what the database recorded when the migration was applied.
+
+1. Confirm you're on **dev** (`get_project_url`; see Never).
+2. Write the migration to be **additive and backward compatible**: the live site keeps running the old code until the pull request merges, and the owner applies the migration before merging. A new table enables RLS, adds its policies and grants explicit access to `anon` and/or `authenticated` in the same migration (see Rules). Load the `supabase` and `postgres-best-practices` skills if they're available.
+3. Apply it on dev with `apply_migration`, **one at a time** (two sent in parallel can get the same second-resolution version and the second fails). Never run DDL through `execute_sql`, and never change the schema in the dashboard.
+4. Read the recorded version with `list_migrations` and save the exact SQL to `supabase/migrations/<version>_<name>.sql`.
+5. Regenerate `lib/supabase/database.types.ts` with `generate_typescript_types`. Dev is shared, so it may hold a teammate's unmerged migration: keep only the type changes your migration caused, and say so in the pull request if you trimmed anything.
+6. Run `get_advisors` (security and performance) and fix anything new your migration caused. Expected findings are listed in the README's "Security advisor notes".
+7. Mirror new limits in the matching `lib/*.ts` rules file, and document the change in this file's Schema section (and the README's data model table for a new table).
+8. Never edit a migration file after it ran on dev. Add a follow-up migration instead. If the user abandons the work, undo it on dev (with their agreement) with a migration named `dev_revert_<name>` that is never committed.
+9. Tell the user the pull request contains a migration: the owner applies it to the live project with the Supabase CLI before merging (`docs/team-setup.md`, section 5). You never apply anything to the live project.
+
+### Verifying a change
+
+- `npm run lint`, `npx tsc --noEmit` and `npm run build` must pass. There's no test framework.
+- Open every changed page in `npm run dev` **signed in** (clock-read errors after `cookies()` only show there; see the `cacheComponents` section), at about 1440 and 390 px wide, with `?time=day` and `?time=night`.
+- Multi-account flows (founder and student, admin) use test accounts on dev. The dev project doesn't require email confirmation, so sign-up works directly; admin rights on dev come from a row in `public.admins` that the owner adds.
+- For screenshots, use a headless browser in a scratch directory; never drive the user's own browser profile.
+- Report results faithfully: what passed, what failed, and what you didn't check.
+
+### Coordination
+
+- Files that conflict often: `lib/supabase/database.types.ts`, `lib/supabase/proxy.ts` (`isPublic()`), this file's Schema and Routes sections, `components/site-nav.tsx` and `components/nav/*`, `app/globals.css`, `components/paper/*`, `DESIGN.md`, `package.json`. Keep edits there small and additive; add your own bullet rather than reformatting others'.
+- Owner review is automatic (`.github/CODEOWNERS`) for the design system, the database and `supabase/`, auth and the proxy, `next.config.ts`, dependencies, CI and these rule files. Ask before redesigning a shared primitive or adding to the header.
+- Keep docs current in the same pull request: this file for schema, routes and rules; `DESIGN.md` for design rules; the README for anything a teammate needs to set up or run; `docs/roadmap.md` when a roadmap item ships.
+
+### Stop and ask the user when
+
+- a change would alter who can see or do what (RLS, grants, `SECURITY DEFINER` functions, `requireViewer`/`requireAdmin` checks, what's public in `isPublic()`);
+- something destructive or irreversible is involved, in code, data or git;
+- you'd need access you don't have (the live project, Vercel, a secret), or a shared setting would have to change;
+- the work overlaps a file or feature another open pull request is changing;
+- the request conflicts with this file or `DESIGN.md`.
+
 ## Project state
 
 Stanford Startup Central v1: a year-round home for startups from the Stanford Founders Club community. Founders list their startup and post progress updates; students and investors follow startups and read their updates. Anyone can browse public listings. Built on Next.js **16.x** (App Router) and Supabase. `next`, `@supabase/ssr` and `@supabase/supabase-js` are pinned to exact versions in `package.json`; upgrade them deliberately. Check `node_modules/next/dist/docs/` before relying on Next.js APIs you remember.
@@ -12,7 +82,7 @@ Stanford Startup Central v1: a year-round home for startups from the Stanford Fo
 
 What has shipped and ideas for later are in `docs/roadmap.md`.
 
-The linked Supabase project is set in `.mcp.json` (Supabase MCP server). It is also the live site's database. Migrations are applied with the MCP and each one is saved in `supabase/migrations/<version>_<name>.sql`, using the version `list_migrations` reports. Apply migrations one at a time: two sent in parallel can get the same second-resolution version and the second fails.
+The Supabase MCP server named `supabase` is the **dev** project (`.mcp.json`). Migrations are applied to dev with the MCP and saved in `supabase/migrations/<version>_<name>.sql`, using the version `list_migrations` reports; the owner applies them to the live project with the Supabase CLI (see Database workflow above).
 
 ### Schema (public, RLS on every table)
 
@@ -50,17 +120,18 @@ The linked Supabase project is set in `.mcp.json` (Supabase MCP server). It is a
 - Schema `private` (not exposed to the Data API): trigger functions `slugify`, `startups_assign_slug`, `touch_updated_at`, `startup_updates_bump_startup`, plus the M3 verification/discoverability triggers. `authenticated` may execute only `own_logo_file_count` and `own_resume_file_count` (storage upload caps), `is_stanford_verified_founder` (the discoverable-profiles policy), `is_startup_member` / `is_startup_owner` / `has_startup_membership` (team policies), `can_read_shared_resume` (resumes storage policy), `is_admin` (admin policies), `valid_event_questions` (an events CHECK constraint) and `valid_short_tags` (a pure validator used by the `student_profiles.skills` CHECK constraint: CHECK constraints run with the writer's privileges, so a function they call must be executable by `authenticated`, or every write fails with 42501).
 - Database checks mirror the app's limits: startup names ≤80, descriptions ≤200 words / ≤2000 chars, URLs ≤2048 (`https://` only on M2 profile/LinkedIn/demo links), allowlisted multi-select arrays, and no disallowed control characters.
 
-Generated database types are in `lib/supabase/database.types.ts`, and both Supabase clients are typed with them. Regenerate the file with the MCP's `generate_typescript_types` after every migration.
+Generated database types are in `lib/supabase/database.types.ts`, and both Supabase clients are typed with them. Regenerate the file with the MCP's `generate_typescript_types` against dev after every migration (keep only your migration's changes).
 
 ## Rules
 
-- **Database changes:** make every schema change as a migration through the Supabase MCP (`apply_migration`), then save the exact SQL to `supabase/migrations/` with its recorded version. Don't run DDL through `execute_sql`, and don't change the schema in the dashboard. Run `get_advisors` (security and performance) afterwards.
+- **Database changes:** every schema change is a migration applied to the **dev** project through the Supabase MCP (`apply_migration`, after confirming the project with `get_project_url`), saved to `supabase/migrations/` with its recorded version, followed by `generate_typescript_types` and `get_advisors`. Migrations are additive and backward compatible. Don't run DDL through `execute_sql`, and don't change the schema in the dashboard. Only the owner applies migrations to the live project, with the Supabase CLI, before merging (full steps under Database workflow).
 - **New tables:** the migration that creates a table must also enable RLS on it, add its policies and grant explicit access to `anon` and/or `authenticated`. Never leave a table unprotected or without grants between migrations.
 - **Authorization:** every Server Action and Route Handler checks the session on the server (`getViewer`/`requireViewer` in `lib/auth.ts`) and ownership (`.eq("created_by", viewer.id)` or `ownsStartup`), validates all input, and checks that a write touched a row (RLS refusals can match 0 rows silently). RLS is the final guard. Never authorize on `user_metadata` or on `profiles.role`.
 - **User content** renders as text only (no `dangerouslySetInnerHTML`, no markdown). Links from user data are http/https only with `rel="noopener noreferrer nofollow ugc"`. Redirect targets are same-site paths only (`safeNextPath` in `components/auth/landing.ts`). Public queries never select `created_by`, `author_id` or follower ids (`STARTUP_PUBLIC_COLUMNS`, `UPDATE_PUBLIC_COLUMNS`).
 - **Secrets:** never put a secret key (for example the Supabase secret or service-role key) in a `NEXT_PUBLIC_` variable, because Next.js ships those to the browser. Never commit `.env.local` (it's in `.gitignore`). The app uses only the publishable key.
-- **Destructive operations:** ask the user before deleting data or dropping tables, even inside a migration.
-- **Git:** commit directly to `main`. Create a branch only when the user asks for one.
+- **Destructive operations:** ask the user before deleting data or dropping or renaming tables and columns, even inside a migration or on dev.
+- **Test data:** only on the dev project; never on the live site. Never copy real people's data into dev.
+- **Git:** never commit or push to `main` and never merge pull requests; every merge to `main` deploys to production. Work on a `<name>/<feature>` branch from an up-to-date `main`, one feature per branch, and pass lint, type-check and build before a pull request (full steps under Git workflow).
 
 ## Commands
 
@@ -72,7 +143,7 @@ npm run lint     # eslint . (next/core-web-vitals + next/typescript)
 npx tsc --noEmit # type-check
 ```
 
-No test framework is configured.
+No test framework is configured. CI (`.github/workflows/ci.yml`) runs `npm ci`, lint, the type-check and the build on every pull request and on `main`, against the dev project's URL and publishable key (repository Actions variables).
 
 If `cacheComponents` errors appear only during `next build`, run `next build --debug-prerender` to get stack traces that name the failing component.
 
