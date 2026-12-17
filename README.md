@@ -48,7 +48,7 @@ Three rules follow from this:
 
 1. **`main` is production.** A merge to `main` deploys to the live site within a couple of minutes. Nobody pushes to `main` directly; everything arrives through a reviewed pull request.
 2. **You never touch the live database.** You don't have access to it, and you don't need it. You build and test against the dev project. The owner applies your database changes to the live project when your pull request is ready to merge.
-3. **Previews use dev data.** A preview deployment talks to the dev project. Preview links are private to the owner (Vercel's login wall), so you test on your own machine and the owner opens the preview when reviewing.
+3. **Previews use dev data.** A preview deployment talks to the dev project, so anything you do on a preview link is safe. Preview links are public, so don't put anything private in a pull request's test data.
 
 ### What you need
 
@@ -118,7 +118,7 @@ Three rules follow from this:
    ```
 
    Then open every page you changed in `npm run dev`, **signed in**, at desktop and phone widths, by day and at night (`?time=day`, `?time=night`). Some errors only show up there (see [Conventions](#conventions)).
-5. **Open a pull request** against `main` from a branch in this repository (not a fork, which needs the owner's approval before a preview builds). Fill in the template, add screenshots for anything visible, and say what you tested. Vercel builds a preview (its bot comments on the pull request); if the build fails, the comment links to the log. Only the owner can open the preview itself.
+5. **Open a pull request** against `main` from a branch in this repository (not a fork, which needs the owner's approval before a preview builds). Fill in the template, add screenshots for anything visible, and say what you tested. Vercel builds a preview and its bot comments on the pull request with the link; check your change there too.
 6. **Review.** Any teammate can approve most changes. Changes to the design system, the database, authentication, the proxy, dependencies, CI or project rules also need the owner's review: [`.github/CODEOWNERS`](.github/CODEOWNERS) requests it automatically.
 7. **Merge** with **Squash and merge** once it's approved and CI is green. A pull request with a database change is merged by the owner, right after they apply the migration to the live project. The branch is deleted after merging.
 
