@@ -34,7 +34,7 @@ export async function InvestorRecommendations({ viewer }: { viewer: Viewer }) {
     body = (
       <EmptyState
         title="No new matches"
-        message="No unfollowed startups match your current focus."
+        message="Nothing new matches your focus."
         action={{ href: "/startups", label: "Browse startups" }}
       />
     );
@@ -61,7 +61,7 @@ export async function InvestorRecommendations({ viewer }: { viewer: Viewer }) {
         Recommended startups
       </h2>
       <p className={cn(SMALL, "mt-1 max-w-[60ch] text-ink-2")}>
-        Unfollowed startups matching your industry and stage focus.
+        Matched to your industry and stage focus.
       </p>
       <div className="mt-6">{body}</div>
     </section>

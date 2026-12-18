@@ -22,6 +22,9 @@ import { YourRolesManager } from "./your-roles";
 /** Align each section with the first-visit account picker. */
 const ROW = cn(GRID_12, "items-start border-t border-rule py-8 first:border-t-0 first:pt-0 last:pb-0 lg:py-10");
 
+/** The width every section's controls share (inputs stay narrower inside it). */
+const CONTROL_MEASURE = "max-w-2xl";
+
 /** A settings section: its title and a one-line hint, then its content, separated by a 1px rule. */
 function SettingsSection({
   id,
@@ -40,9 +43,10 @@ function SettingsSection({
         <h2 id={`${id}-title`} className={H3}>
           {title}
         </h2>
-        {hint && <p className={cn(SMALL, "mt-1.5 max-w-[34ch] text-ink-2")}>{hint}</p>}
+        {hint && <p className={cn(SMALL, "mt-1.5 text-balance text-ink-2")}>{hint}</p>}
       </div>
-      <div className="col-span-full min-w-0 lg:col-span-8">{children}</div>
+      {/* One measure for every section's controls, so the column keeps a single right edge. */}
+      <div className={cn("col-span-full min-w-0 lg:col-span-8", CONTROL_MEASURE)}>{children}</div>
     </section>
   );
 }
@@ -76,7 +80,7 @@ export function SettingsContent({
       <SettingsSection
         id="your-roles"
         title="Your roles"
-        hint="Hold multiple roles; removing one preserves saved data."
+        hint="Removing a role keeps its saved answers."
       >
         <YourRolesManager
           initialActiveRole={viewer.role}
@@ -86,7 +90,7 @@ export function SettingsContent({
         />
       </SettingsSection>
 
-      <SettingsSection id="display-name" title="Display name" hint="Shown on your dashboard instead of your email.">
+      <SettingsSection id="display-name" title="Display name" hint="Shown on your dashboard.">
         <DisplayNameForm current={viewer.displayName} />
       </SettingsSection>
 
@@ -103,7 +107,7 @@ export function SettingsContent({
       <SettingsSection
         id="secondary-email"
         title="Stanford email"
-        hint="Confirm a stanford.edu address for the verified badge."
+        hint="Adds the Stanford-verified badge."
       >
         <SecondaryEmailSettings current={secondaryEmail} emailOn={emailOn} signInVerified={signInVerified} />
       </SettingsSection>
@@ -115,7 +119,7 @@ export function SettingsContent({
       <SettingsSection
         id="notifications"
         title="Notifications"
-        hint={emailOn ? "Control in-app and email notifications." : "Control in-app notifications."}
+        hint={emailOn ? "In the app and by email." : "What you hear about in the app."}
       >
         <NotificationPreferencesForm initial={preferences} emailOn={emailOn} />
       </SettingsSection>
@@ -129,7 +133,7 @@ export function SettingsContent({
       </SettingsSection>
 
       {viewer.email && (
-        <SettingsSection id="delete-account" title="Delete account" hint="Permanently deletes your account. Updates you posted stay with the startup.">
+        <SettingsSection id="delete-account" title="Delete account" hint="Permanent. Your posted updates stay with the startup.">
           <DeleteAccount
             email={viewer.email}
             hasStartup={hasStartup}

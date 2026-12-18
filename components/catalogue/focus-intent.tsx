@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LinkPending } from "@/components/catalogue/pending";
 
 // "Clear filters" and "Show more" can disappear once they've done their job
 // (the filters are cleared, the last page is shown), and a focused element that
@@ -64,6 +65,7 @@ export function FocusIntentLink({
       }}
     >
       {children}
+      <LinkPending />
     </Link>
   );
 }

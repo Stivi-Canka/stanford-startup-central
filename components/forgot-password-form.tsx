@@ -3,13 +3,13 @@
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { AuthCard, EmailDeliveryNote } from "@/components/auth/auth-card";
+import { AuthCard, AuthEmail, EmailDeliveryNote } from "@/components/auth/auth-card";
 import { authErrorMessage, emailProblem } from "@/components/auth/auth-errors";
 import { confirmUrl } from "@/components/auth/landing";
-import { AUTH_EMAIL, AUTH_LINK, AUTH_LINK_BLOCK, authButtonClass, authErrorClass, authStatusClass } from "@/components/auth/styles";
+import { AUTH_LINK, AUTH_LINK_BLOCK, authButtonClass, authErrorClass, authStatusClass } from "@/components/auth/styles";
 import { Button } from "@/components/paper/button";
 import { Input } from "@/components/paper/field";
-import { LABEL } from "@/components/paper/tokens";
+import { LABEL, TOUCH_LINK } from "@/components/paper/tokens";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -92,7 +92,8 @@ export function ForgotPasswordForm() {
         size="message"
         description={
           <p>
-            If an account exists for <span className={AUTH_EMAIL}>{sentTo}</span>, open the reset link in this browser.
+            If <AuthEmail email={sentTo} /> has an account, a reset link is on its way. Open it in
+            this browser.
           </p>
         }
         footer={
@@ -130,7 +131,7 @@ export function ForgotPasswordForm() {
             onClick={sendAgain}
           >
             {pending && <Loader2 aria-hidden="true" className="motion-safe:animate-spin" strokeWidth={1.5} />}
-            {pending ? "Sending…" : "Send the link again"}
+            {pending ? "Sending…" : "Resend link"}
           </button>
           <div
             role={error ? "alert" : undefined}
@@ -138,7 +139,7 @@ export function ForgotPasswordForm() {
             className={error ? "flex flex-wrap items-center gap-x-3 gap-y-2" : undefined}
           >
             <p id={statusId} className={authStatusClass(error ? "error" : resent ? "ok" : null)}>
-              {error?.message ?? (resent ? "Sent again. It can take a few minutes to arrive." : null)}
+              {error?.message ?? (resent ? "Sent again." : null)}
             </p>
             {error?.retryable && !pending && (
               <Button type="button" variant="secondary" size="xs" onClick={sendAgain}>
@@ -155,11 +156,11 @@ export function ForgotPasswordForm() {
   return (
     <AuthCard
       title="Reset password"
-      description="Enter your email to receive a password reset link."
+      description="We'll email you a reset link."
       footer={
         <p>
           Remembered it?{" "}
-          <Link href="/auth/login" className={AUTH_LINK}>
+          <Link href="/auth/login" className={cn(AUTH_LINK, TOUCH_LINK)}>
             Sign in
           </Link>
         </p>
@@ -186,7 +187,7 @@ export function ForgotPasswordForm() {
             }}
             onBlur={(e) => {
               if (e.currentTarget.value.trim() && !e.currentTarget.validity.valid) {
-                setError({ message: "Enter an email address like you@example.com.", retryable: false });
+                setError({ message: "Enter a valid email.", retryable: false });
               }
             }}
             aria-invalid={error ? true : undefined}

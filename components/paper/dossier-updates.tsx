@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import type { DossierUpdate } from "./dossier";
 import styles from "./dossier.module.css";
 import { DotPatch } from "./empty";
-import { RelativeTime } from "./relative-time";
+import { PrintableDate } from "./relative-time";
 import { FOCUS, META } from "./tokens";
 
 type Props = {
@@ -74,7 +74,7 @@ export function DossierUpdates({
           <div aria-hidden="true" className={cn(styles.emptyDots, "print:hidden")}>
             <DotPatch className="text-rule-strong" />
           </div>
-          <p className={styles.emptyTitle}>No updates yet.</p>
+          <p className={styles.emptyTitle}>No updates yet</p>
           <p className={cn(styles.emptyNote, "print:hidden")}>
             {canFollow
               ? `Follow ${name} to see updates in your feed.`
@@ -84,7 +84,7 @@ export function DossierUpdates({
       ) : (
         <ol ref={feed} className={styles.timeline}>
           {ordered.map((update) => (
-            <li key={update.id} id={`update-${update.id}`} data-dossier-update="" className={styles.post}>
+            <li key={update.id} id={`update-${update.id}`} data-dossier-update="" className={cn("group/post", styles.post)}>
               <div className={styles.node}>
                 {mark}
                 {update.id === updates[0].id && updates.length > 1 && (
@@ -93,14 +93,13 @@ export function DossierUpdates({
               </div>
               <div className="min-w-0">
                 <div className={styles.byline}>
-                  <div className="min-w-0">
-                    <span className="block font-semibold leading-5 print:hidden">{name}</span>
-                    <span className={cn(META, "mt-1 flex flex-wrap gap-x-2")}>
-                      <RelativeTime date={update.created_at} />
-                      {wasEdited(update) && <span>Edited</span>}
-                    </span>
-                  </div>
-                  <span className="-mr-1.5 flex shrink-0 items-center gap-0.5 print:hidden">
+                  {/* The whole sheet is this startup, and its mark sits beside each post: the byline is just the date. */}
+                  <span className={cn(META, "flex min-w-0 flex-wrap gap-x-2")}>
+                    <PrintableDate date={update.created_at} />
+                    {wasEdited(update) && <span>Edited</span>}
+                  </span>
+                  {/* Quiet until the post is hovered or focused on a mouse; always shown on touch. */}
+                  <span className="-mr-1.5 flex shrink-0 items-center gap-0.5 transition-opacity duration-150 ease-out motion-reduce:transition-none print:hidden [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:group-focus-within/post:opacity-100 [@media(pointer:fine)]:group-hover/post:opacity-100">
                     {reportable && <ReportButton target="update" targetId={update.id} label={update.title} iconOnly />}
                     <CopyLinkButton path={`${path}#update-${update.id}`} title={update.title} iconLabel={update.title} />
                   </span>

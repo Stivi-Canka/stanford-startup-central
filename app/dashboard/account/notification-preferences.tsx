@@ -29,6 +29,11 @@ const DEFAULTS: NotificationPreferences = {
 
 type Key = keyof NotificationPreferences;
 
+const ROW = "flex flex-wrap items-center gap-x-6 gap-y-1 py-3";
+const ROW_TEXT = "min-w-0 flex-1 basis-56";
+/** Two fixed columns (In app, then Email or "In app only"), so every row's boxes line up at any width. */
+const CONTROLS = "grid shrink-0 grid-cols-[5.5rem_5.5rem] gap-x-3";
+
 /**
  * In-app and email toggles per kind of notification (team news is in app
  * only). Native checkboxes in a plain form, so it saves without JavaScript.
@@ -84,15 +89,15 @@ export function NotificationPreferencesForm({
   );
 
   return (
-    <form action={formAction} onSubmit={submitWithoutReset(formAction)} className="max-w-xl">
+    <form action={formAction} onSubmit={submitWithoutReset(formAction)}>
       <ul className="divide-y divide-rule border-y border-rule">
         {rows.map((row) => (
-          <li key={row.inApp} className="flex flex-wrap items-center gap-x-6 gap-y-1 py-3">
-            <div className="min-w-0 flex-1 basis-56">
+          <li key={row.inApp} className={ROW}>
+            <div className={ROW_TEXT}>
               <p className={cn(SMALL, "font-semibold text-ink")}>{row.title}</p>
               <p className={cn(SMALL, "text-ink-2")}>{row.description}</p>
             </div>
-            <div className="flex gap-5">
+            <div className={CONTROLS}>
               {box(row.inApp, "In app")}
               {row.email ? (
                 box(row.email, "Email", !emailOn)
@@ -102,14 +107,16 @@ export function NotificationPreferencesForm({
             </div>
           </li>
         ))}
-        <li className="flex flex-wrap items-center gap-x-6 gap-y-1 py-3">
-          <div className="min-w-0 flex-1 basis-56">
+        <li className={ROW}>
+          <div className={ROW_TEXT}>
             <p className={cn(SMALL, "font-semibold text-ink")}>Weekly digest</p>
-            <p className={cn(SMALL, "text-ink-2")}>
-              Weekly summary of followed startup updates and matching listings.
-            </p>
+            <p className={cn(SMALL, "text-ink-2")}>Followed updates and new matches, once a week.</p>
           </div>
-          {box("digest_email", "Email", !emailOn)}
+          <div className={CONTROLS}>
+            {/* Email only: an empty first cell keeps the box in the Email column. */}
+            <span aria-hidden="true" />
+            {box("digest_email", "Email", !emailOn)}
+          </div>
         </li>
       </ul>
       {emailOn ? (
@@ -120,7 +127,7 @@ export function NotificationPreferencesForm({
         </p>
       ) : (
         <p id="notification-email-off" className={cn(SMALL, "mt-3 text-ink-3")}>
-          Email delivery is currently off.
+          Email is off for now.
         </p>
       )}
       <SaveRow

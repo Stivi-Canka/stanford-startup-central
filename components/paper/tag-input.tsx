@@ -100,7 +100,7 @@ export function TagInput({
   return (
     <div className={cn("min-w-0", className)}>
       <div className="mb-1.5 flex items-baseline justify-between gap-3">
-        <label htmlFor={inputId} className={cn(LABEL, "text-ink-2")}>
+        <label htmlFor={inputId} className={LABEL}>
           {label}
           {tag && <span className="ml-2 font-normal text-ink-3">{tag}</span>}
         </label>

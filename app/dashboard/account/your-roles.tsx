@@ -63,8 +63,8 @@ export function YourRolesManager({
         if (res.status === "ok") {
           setActiveRole(res.activeRole ?? role);
           if (res.roles) setActiveRoles(res.roles);
+          // The status line under the cards answers in place, so no toast.
           setStatusMessage(res.message);
-          toast({ message: res.message, tone: "ok" });
           router.refresh();
           return;
         }
@@ -79,12 +79,12 @@ export function YourRolesManager({
           if (res.activeRole !== undefined) setActiveRole(res.activeRole);
           if (res.roles) setActiveRoles(res.roles);
           if (res.needsOnboarding) {
+            // This one leaves the page, so it's the only success that toasts.
             toast({ message: res.message, tone: "ok" });
             router.push(`/onboarding?role=${role}`);
             return;
           }
           setStatusMessage(res.message);
-          toast({ message: res.message, tone: "ok" });
           router.refresh();
           return;
         }
@@ -97,9 +97,7 @@ export function YourRolesManager({
       if (res.status === "ok") {
         if (res.activeRole !== undefined) setActiveRole(res.activeRole);
         if (res.roles) setActiveRoles(res.roles);
-        const removedSummary = `${label} role removed. Your saved answers are kept.`;
-        setStatusMessage(removedSummary);
-        toast({ message: removedSummary, tone: "ok" });
+        setStatusMessage(res.message);
         router.refresh();
         return;
       }
@@ -122,7 +120,7 @@ export function YourRolesManager({
 
   return (
     <div className="space-y-4">
-      <div className="space-y-3">
+      <div className="space-y-2">
         {ROLES.map((item) => {
           const role = item.value;
           const held = activeRoles.includes(role);
@@ -132,28 +130,28 @@ export function YourRolesManager({
           const isThisPending = pending?.role === role;
 
           return (
+            // One light card per role: name and line on the left, its actions at
+            // the right while they fit, else on their own line below.
             <div
               key={role}
-              className="rounded-paper border border-rule-strong bg-paper-board p-4 text-ink"
+              className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-paper border border-rule bg-paper-board px-4 py-3.5 text-ink"
             >
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1 basis-56">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className={cn(SMALL, "font-semibold text-ink")}>{item.label}</h3>
                   {isActive && <StatusTag tone="ok">Active</StatusTag>}
                   {held && !hasSavedProfile && <StatusTag tone="muted">Needs onboarding</StatusTag>}
                 </div>
-                <p className={cn(SMALL, "mt-1 text-ink-2")}>{item.description}</p>
+                <p className={cn(SMALL, "mt-0.5 text-ink-2")}>{item.description}</p>
                 {!held && hasSavedProfile && (
                   <p className={cn(META, "mt-1.5")}>Saved profile ready to restore</p>
                 )}
                 {role === "founder" && hasStartup && (
-                  <p className={cn(SMALL, "mt-1.5 text-ink-3")}>
-                    Your startup stays listed until hidden or deleted from the Founder dashboard.
-                  </p>
+                  <p className={cn(SMALL, "mt-1 text-ink-3")}>Removing this role keeps your startup listed.</p>
                 )}
               </div>
 
-              <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-rule pt-3">
+              <div className="flex flex-wrap items-center gap-2">
                 {held ? (
                   <>
                     {!isActive && (
@@ -194,8 +192,6 @@ export function YourRolesManager({
                       loadingLabel="Removing…"
                       disabled={isBusy && !isThisPending}
                       onClick={() => void runAction(role, "remove")}
-                      // Phones: its own row, text aligned with the buttons above (padding pulled back).
-                      className="max-sm:-ml-3.5 max-sm:basis-full max-sm:justify-start sm:ml-auto"
                     >
                       Remove
                       <span className="sr-only"> {item.label} role</span>
@@ -220,7 +216,7 @@ export function YourRolesManager({
       </div>
 
       {activeRoles.length === 0 && (
-        <p className={cn(SMALL, "text-ink-2")}>No active roles. Add a role above to open its dashboard.</p>
+        <p className={cn(SMALL, "text-ink-2")}>Add a role to open its dashboard.</p>
       )}
 
       {errorState && (

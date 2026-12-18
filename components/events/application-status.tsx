@@ -16,25 +16,22 @@ export function eventStatusTone(status: string): StatusTagTone {
   return "default";
 }
 
+// One line under the tag, never repeating it.
 const STATUS_NOTES: Record<string, string> = {
-  submitted: "The club team reviews applications and updates status here.",
-  under_review: "The club team is reviewing your application.",
-  accepted: "Accepted. The club team will follow up with details.",
-  waitlisted: "On the waitlist; this page updates if a spot opens.",
-  not_selected: "Not selected for this event.",
-};
-
-const STARTUP_STATUS_NOTES: Record<string, string> = {
-  submitted: "The club team reviews applications and updates status here.",
-  under_review: "The club team is reviewing your startup's application.",
-  accepted: "Accepted. The club team will follow up with details.",
-  waitlisted: "On the waitlist; this page updates if a spot opens.",
-  not_selected: "Not selected for this event.",
+  submitted: "Status updates appear here.",
+  under_review: "The club team is reviewing it.",
+  accepted: "The club team will follow up with details.",
+  waitlisted: "This page updates if a spot opens.",
+  not_selected: "Thanks for applying.",
 };
 
 /** "Founder" for a role value, or the value itself. */
 export const asRoleLabel = (value: string) =>
   value === "founder" || value === "student" || value === "investor" ? roleLabel(value as Role) : value;
+
+/** "Applied as a student" / "Applied as an investor": the same words on the event page and the dashboards. */
+export const appliedAs = (asRole: string) =>
+  `Applied as ${asRole === "investor" ? "an" : "a"} ${asRoleLabel(asRole).toLowerCase()}`;
 
 export function EventApplicationStatusCard({
   asRole,
@@ -52,23 +49,27 @@ export function EventApplicationStatusCard({
   /** Worded for the viewer's startup: a founder application, possibly sent by a teammate. */
   forStartup?: boolean;
 }) {
-  const notes = forStartup ? STARTUP_STATUS_NOTES : STATUS_NOTES;
   return (
     <div className="rounded-paper border border-rule-strong bg-paper-board p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 id={headingId} ref={headingRef} tabIndex={headingRef ? -1 : undefined} className={cn(H3, "outline-none")}>
-            {forStartup
-              ? "Your startup applied"
-              : `You applied as ${asRole === "investor" ? "an" : "a"} ${asRoleLabel(asRole).toLowerCase()}`}
+            {forStartup ? "Your startup's application" : "Your application"}
           </h3>
           <p className={cn(META, "mt-1")}>
-            <RelativeTime date={createdAt} prefix="Applied" />
+            {forStartup ? (
+              <RelativeTime date={createdAt} prefix="Applied" />
+            ) : (
+              <>
+                {appliedAs(asRole)} ·{" "}
+                <RelativeTime date={createdAt} />
+              </>
+            )}
           </p>
         </div>
         <StatusTag tone={eventStatusTone(status)}>{eventApplicationStatusLabel(status)}</StatusTag>
       </div>
-      <p className={cn(SMALL, "mt-3 text-ink-2")}>{notes[status] ?? notes.submitted}</p>
+      <p className={cn(SMALL, "mt-3 text-ink-2")}>{STATUS_NOTES[status] ?? STATUS_NOTES.submitted}</p>
     </div>
   );
 }

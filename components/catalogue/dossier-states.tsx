@@ -17,7 +17,7 @@ export function DossierMissing({ as: Heading = "h1", id, className }: { as?: "h1
       <Heading id={id} className={cn(H1, "mt-6")}>
         Startup not found
       </Heading>
-      <p className="mt-2 text-base leading-[26px] text-ink-2">Unlisted, removed or mistyped.</p>
+      <p className="mt-2 text-base leading-[26px] text-ink-2">It may be unlisted, removed or mistyped.</p>
       <Link href={CATALOGUE_PATH} className={buttonClass({ variant: "secondary", className: "mt-6" })}>
         Browse startups
       </Link>

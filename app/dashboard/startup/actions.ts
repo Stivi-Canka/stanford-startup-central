@@ -25,7 +25,7 @@ import { createClient } from "@/lib/supabase/server";
 const SIGNED_OUT = "Your session has ended. Sign in again, then try once more.";
 const ALREADY_HAVE_ONE = "This account already has a startup, and each account can list one. Open your dashboard to edit it.";
 const NO_STARTUP = "There's no startup on your team yet. Create one from your dashboard.";
-const FIELD_ERRORS = "Some fields need a fix. Check the messages next to them.";
+const FIELD_ERRORS = "Fix the highlighted fields.";
 const MODERATION_HIDDEN = "Moderators hid this startup. Contact the Stanford Founders Club to restore it.";
 
 // The catalogue, the dossiers and their share images read startups through
@@ -41,7 +41,7 @@ export async function createStartup(_prev: StartupFormState, formData: FormData)
   // The Listed switch: listed unless the founder turned it off.
   const visibility = formData.get("listed");
   if (visibility !== null && visibility !== "listed" && visibility !== "unlisted") {
-    return { status: "error", message: "Choose Listed or Hidden.", values };
+    return { status: "error", message: "Choose Listed or Unlisted.", values };
   }
   const listed = visibility !== "unlisted";
   const viewer = await getViewer();
@@ -111,7 +111,7 @@ export async function updateStartup(_prev: StartupFormState, formData: FormData)
 
 export async function setVisibility(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const choice = formData.get("visibility");
-  if (choice !== "listed" && choice !== "unlisted") return { status: "error", message: "Choose Listed or Hidden." };
+  if (choice !== "listed" && choice !== "unlisted") return { status: "error", message: "Choose Listed or Unlisted." };
   const viewer = await getViewer();
   if (!viewer) return { status: "error", message: SIGNED_OUT };
 
@@ -135,9 +135,7 @@ export async function setVisibility(_prev: ActionState, formData: FormData): Pro
   revalidateStartup(data[0].slug);
   return {
     status: "success",
-    message: listed
-      ? "Listed. It's in the catalogue."
-      : "Hidden. Only your team can see it.",
+    message: listed ? "Listed in the catalogue" : "Unlisted, visible to your team",
   };
 }
 
@@ -171,7 +169,7 @@ export async function deleteStartup(_prev: ActionState, formData: FormData): Pro
   // Checked before any logo file is touched: RLS refuses to delete a startup
   // hidden by moderators (it would also erase the reports about it).
   if (startup.moderation_hidden) {
-    return { status: "error", message: "Moderators hid this startup, so it can't be deleted. Contact the Stanford Founders Club to restore it." };
+    return { status: "error", message: "Hidden by moderators, so it can't be deleted." };
   }
   if (typeof typed !== "string" || oneLine(typed) !== oneLine(startup.name)) {
     return { status: "error", message: `Type the name exactly as shown, "${oneLine(startup.name)}", to confirm.` };

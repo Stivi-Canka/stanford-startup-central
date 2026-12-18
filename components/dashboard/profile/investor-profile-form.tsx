@@ -11,6 +11,7 @@ import { Select } from "@/components/paper/select";
 import { useToast } from "@/components/paper/toast";
 import { Switch } from "@/components/paper/toggle";
 import { H2, SMALL } from "@/components/paper/tokens";
+import { PROFILE_FORM, PROFILE_SAVE_ROW, PROFILE_SAVE_ROW_DIRTY, SWITCH_ROW } from "./shared";
 import { useHashFocus } from "@/components/paper/use-hash-focus";
 import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import {
@@ -22,9 +23,7 @@ import {
   INVESTOR_GEOGRAPHIES,
   INVESTOR_STAGES,
   INVESTOR_TYPES,
-  LINKEDIN_HINT,
   TITLE_MAX,
-  URL_HINT,
   cleanMultiLine,
   cleanSingleLine,
   hasControlCharacters,
@@ -274,8 +273,8 @@ export function InvestorProfileForm({
       setFirmWebsite(saved.firmWebsite);
       setFieldErrors({});
       setFormError(null);
-      setSavedMessage(state.message ?? "Profile saved.");
-      toast({ message: "Profile saved.", tone: "ok" });
+      // SaveRow answers in place, so success doesn't also toast.
+      setSavedMessage(state.message ?? "Saved");
       router.refresh();
     } else if (state.status === "error") {
       setSavedMessage(null);
@@ -348,7 +347,7 @@ export function InvestorProfileForm({
       onSubmit={handleSubmit}
       noValidate
       aria-busy={pending || undefined}
-      className="w-full space-y-8"
+      className={PROFILE_FORM}
     >
       <input type="hidden" name="currently_investing" value={currentlyInvesting ? "true" : "false"} />
       <input type="hidden" name="stage_focus_present" value="1" />
@@ -358,11 +357,9 @@ export function InvestorProfileForm({
       <section aria-labelledby="investor-basics-heading" className="space-y-5">
         <div>
           <h2 id="investor-basics-heading" className={H2}>
-            Personal details
+            Basics
           </h2>
-          <p className={cn(SMALL, "mt-2 text-ink-2")}>
-            Private profile shown to founders only with intro requests.
-          </p>
+          <p className={cn(SMALL, "mt-2 text-pretty text-ink-2")}>Founders see it only with your intro requests.</p>
         </div>
 
         <Field
@@ -399,7 +396,7 @@ export function InvestorProfileForm({
               label="Investor type"
               tag="Required"
               options={INVESTOR_TYPES}
-              placeholder="Choose investor type"
+              placeholder="Select investor type"
               value={investorType}
               onChange={(e) => {
                 setInvestorType(e.target.value);
@@ -418,9 +415,8 @@ export function InvestorProfileForm({
             id="investor-affiliation"
             name="stanford_affiliation"
             label="Stanford affiliation"
-            tag="Optional"
             options={INVESTOR_AFFILIATIONS}
-            placeholder="Select if applicable"
+            placeholder="Not set"
             placeholderDisabled={false}
             value={affiliation}
             onChange={(e) => {
@@ -436,7 +432,6 @@ export function InvestorProfileForm({
             <Field
               id="investor-firm-name-input"
               label="Firm or organization"
-              tag="Optional"
               count={charLength(firmName)}
               max={FIRM_NAME_MAX}
               error={fieldErrors.firm_name}
@@ -454,7 +449,7 @@ export function InvestorProfileForm({
                     const err = validateField("firm_name");
                     if (err) setFieldErrors((prev) => ({ ...prev, firm_name: err }));
                   }}
-                  placeholder="e.g. Sequoia Capital"
+                  placeholder="Sequoia, Independent…"
                 />
               )}
             </Field>
@@ -463,7 +458,6 @@ export function InvestorProfileForm({
           <Field
             id="investor-title"
             label="Position or title"
-            tag="Optional"
             count={charLength(title)}
             max={TITLE_MAX}
             error={fieldErrors.title}
@@ -481,21 +475,16 @@ export function InvestorProfileForm({
                   const err = validateField("title");
                   if (err) setFieldErrors((prev) => ({ ...prev, title: err }));
                 }}
-                placeholder="e.g. Partner, Principal"
+                placeholder="Partner, Principal, Angel…"
               />
             )}
           </Field>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-paper border border-rule bg-paper-board px-4 py-3.5">
-          <div className="min-w-0">
-            <label htmlFor="investor-currently-investing" className={cn(SMALL, "font-semibold text-ink")}>
-              Currently investing
-            </label>
-            <p className={cn(SMALL, "mt-0.5 text-ink-2")}>
-              Indicate whether you are actively deploying capital.
-            </p>
-          </div>
+        <div className={SWITCH_ROW}>
+          <label htmlFor="investor-currently-investing" className={cn(SMALL, "min-w-0 flex-1 font-semibold text-ink")}>
+            Currently investing
+          </label>
           <Switch
             id="investor-currently-investing"
             checked={currentlyInvesting}
@@ -506,13 +495,14 @@ export function InvestorProfileForm({
             label="Currently investing"
             onText="Yes"
             offText="No"
+            className="shrink-0"
           />
         </div>
       </section>
 
       <section aria-labelledby="investor-focus-heading" className="space-y-6 border-t border-rule pt-8">
         <h2 id="investor-focus-heading" className={H2}>
-          Focus &amp; links
+          Focus
         </h2>
 
         <div id="investor-stages" className="scroll-mt-8">
@@ -534,9 +524,8 @@ export function InvestorProfileForm({
             id="investor-check-size-select"
             name="check_size"
             label="Typical check size"
-            tag="Optional"
             options={INVESTOR_CHECK_SIZES}
-            placeholder="Select typical check size"
+            placeholder="Not set"
             placeholderDisabled={false}
             value={checkSize}
             onChange={(e) => {
@@ -578,11 +567,9 @@ export function InvestorProfileForm({
         <div id="investor-firm-description" className="scroll-mt-8">
           <Field
             id="investor-firm-description-input"
-            label="Firm or organization description"
-            tag="Optional"
+            label="About your firm"
             count={charLength(firmDescription)}
             max={FIRM_DESCRIPTION_MAX}
-            hint="Plain text with line breaks preserved."
             error={fieldErrors.firm_description}
           >
             {(control) => (
@@ -598,19 +585,23 @@ export function InvestorProfileForm({
                   const err = validateField("firm_description");
                   if (err) setFieldErrors((prev) => ({ ...prev, firm_description: err }));
                 }}
-                placeholder="What you like to back, thesis, or notable portfolio"
+                placeholder="What you like to back, thesis, or notable portfolio…"
                 className="min-h-32"
               />
             )}
           </Field>
         </div>
+      </section>
+
+      <section aria-labelledby="investor-links-heading" className="space-y-5 border-t border-rule pt-8">
+        <h2 id="investor-links-heading" className={H2}>
+          Links
+        </h2>
 
         <div id="investor-linkedin" className="scroll-mt-8">
           <Field
             id="investor-linkedin-input"
-            label="LinkedIn URL"
-            tag="Optional"
-            hint={LINKEDIN_HINT}
+            label="LinkedIn"
             error={fieldErrors.linkedin_url}
           >
             {(control) => (
@@ -642,8 +633,6 @@ export function InvestorProfileForm({
         <Field
           id="investor-firm-website"
           label="Firm website"
-          tag="Optional"
-          hint={URL_HINT}
           error={fieldErrors.firm_website}
         >
           {(control) => (
@@ -666,7 +655,7 @@ export function InvestorProfileForm({
                 const err = validateField("firm_website", normalized);
                 if (err) setFieldErrors((prev) => ({ ...prev, firm_website: err }));
               }}
-              placeholder="example.com"
+              placeholder="firm.com"
             />
           )}
         </Field>
@@ -679,11 +668,7 @@ export function InvestorProfileForm({
         error={formError}
         onRetry={submitForm}
         savedMessage={savedMessage}
-        className={cn(
-          "border-t border-rule pt-6",
-          dirty &&
-            "sticky bottom-0 z-10 -mx-5 bg-paper px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-6",
-        )}
+        className={cn(PROFILE_SAVE_ROW, dirty && PROFILE_SAVE_ROW_DIRTY)}
       />
     </form>
   );

@@ -1,10 +1,10 @@
 "use client";
 
-import { ChevronDown, NotebookPen } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useId, useState, useTransition } from "react";
 import { saveFollowNote } from "@/app/actions/notes";
-import { buttonClass } from "@/components/paper/button";
 import { Field, Textarea } from "@/components/paper/field";
+import { SaveRow } from "@/components/paper/save-row";
 import { Select } from "@/components/paper/select";
 import { FOCUS, META } from "@/components/paper/tokens";
 import { FOLLOW_NOTE_MAX, PIPELINE_STAGES, pipelineStageLabel } from "@/lib/intros";
@@ -32,8 +32,13 @@ export function NotesPanel({
   const [saved, setSaved] = useState({ note: initialNote ?? "", stage: initialStage ?? "" });
   const [status, setStatus] = useState<{ tone: "ok" | "error"; message: string } | null>(null);
   const [pending, startTransition] = useTransition();
+  // Closed <details> content skips style updates, so the open animation would
+  // play only once. The form is keyed by the close count instead: each close
+  // swaps in a fresh form while hidden, which animates when next shown.
+  const [closes, setCloses] = useState(0);
   const ids = useId();
   const dirty = note !== saved.note || stage !== saved.stage;
+  // Closed, the summary still says whether a note exists.
   const summary = [pipelineStageLabel(saved.stage), saved.note ? "Notes" : null].filter(Boolean).join(" · ");
 
   const submit = (event: React.FormEvent) => {
@@ -44,51 +49,69 @@ export function NotesPanel({
       if (!result.ok) return setStatus({ tone: "error", message: result.error });
       setSaved({ note: note.trim(), stage });
       setNote(note.trim());
-      setStatus({ tone: "ok", message: "Saved. Only you can see these." });
+      setStatus({ tone: "ok", message: "Saved" });
     });
   };
 
   return (
-    <details open={defaultOpen || undefined} className={cn("group rounded-paper border border-rule-strong bg-paper-sheet print:hidden", className)}>
+    // A hairline box with no icon: under every followed folder it should read
+    // as part of the folder's record, not as another card.
+    <details
+      open={defaultOpen || undefined}
+      onToggle={(event) => {
+        if (!event.currentTarget.open) setCloses((n) => n + 1);
+      }}
+      className={cn("group rounded-paper border border-rule bg-paper-sheet print:hidden", className)}
+    >
       <summary
         className={cn(
           FOCUS,
-          "flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-paper px-3 text-sm font-semibold [&::-webkit-details-marker]:hidden",
+          "flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-paper px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden",
         )}
       >
-        <NotebookPen aria-hidden="true" className="size-4" strokeWidth={1.5} />
         Private notes
-        {summary && <span className={cn(META, "ml-1 truncate font-normal")}>{summary}</span>}
-        <ChevronDown aria-hidden="true" className="ml-auto size-4 transition-transform group-open:rotate-180" strokeWidth={1.5} />
+        {/* The stage is what an investor scans the list for, so it reads in ink-2. */}
+        {summary && <span className={cn(META, "ml-1 truncate font-normal text-ink-2")}>{summary}</span>}
+        <ChevronDown aria-hidden="true" className="ml-auto size-4 transition-transform duration-150 ease-out group-open:rotate-180 motion-reduce:transition-none" strokeWidth={1.5} />
       </summary>
-      <form onSubmit={submit} className="space-y-4 border-t border-rule p-3">
+      <form
+        key={closes}
+        onSubmit={submit}
+        className="space-y-4 border-t border-rule p-4 duration-150 ease-out animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
+      >
         <Select
           id={`${ids}-stage`}
           label="Stage"
           value={stage}
-          onChange={(e) => setStage(e.target.value)}
+          onChange={(e) => {
+            setStage(e.target.value);
+            setStatus(null);
+          }}
           options={[{ value: "", label: "No stage" }, ...PIPELINE_STAGES.map((s) => ({ value: s.value, label: s.label }))]}
         />
         <Field id={`${ids}-note`} label="Notes" count={Array.from(note).length} max={FOLLOW_NOTE_MAX}>
           {(control) => (
-            <Textarea {...control} value={note} onChange={(e) => setNote(e.target.value)} className="min-h-28" />
+            <Textarea
+              {...control}
+              value={note}
+              onChange={(e) => {
+                setNote(e.target.value);
+                setStatus(null);
+              }}
+              // Grows with the note, so a long one never hides its last line; long unbroken
+              // text (a pasted URL) wraps instead of widening the column.
+              className="max-h-[28rem] min-h-28 [field-sizing:content] [overflow-wrap:anywhere]"
+            />
           )}
         </Field>
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="submit"
-            aria-disabled={pending || undefined}
-            className={buttonClass({ variant: dirty ? "primary" : "secondary", size: "sm", loading: pending })}
-          >
-            Save notes
-          </button>
-          <p
-            aria-live="polite"
-            className={cn("text-sm leading-5", status?.tone === "error" ? "text-danger" : "text-ink-2", !status && "sr-only")}
-          >
-            {status?.message ?? ""}
-          </p>
-        </div>
+        <SaveRow
+          label="Save notes"
+          size="sm"
+          pending={pending}
+          dirty={dirty}
+          savedMessage={status?.tone === "ok" ? status.message : null}
+          error={status?.tone === "error" ? status.message : null}
+        />
       </form>
     </details>
   );

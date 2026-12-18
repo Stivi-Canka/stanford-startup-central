@@ -3,13 +3,15 @@
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, useSyncExternalStore } from "react";
-import { AuthCard, EmailDeliveryNote } from "@/components/auth/auth-card";
+import { AuthCard, AuthEmail, EmailDeliveryNote } from "@/components/auth/auth-card";
 import { authErrorMessage, emailProblem } from "@/components/auth/auth-errors";
 import { DEFAULT_DESTINATION, confirmUrl } from "@/components/auth/landing";
 import { parsePending, readPendingRaw, subscribePending } from "@/components/auth/pending-sign-up";
-import { AUTH_EMAIL, AUTH_LINK, authButtonClass, authStatusClass } from "@/components/auth/styles";
+import { AUTH_LINK, authButtonClass, authStatusClass } from "@/components/auth/styles";
 import { Field, Input } from "@/components/paper/field";
+import { TOUCH_LINK } from "@/components/paper/tokens";
 import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
 
 type Status = { kind: "sent" | "error"; message: string } | null;
 
@@ -46,8 +48,8 @@ export function CheckEmail() {
           : {
               kind: "sent",
               message: known
-                ? "Sent again. It can take a few minutes to arrive."
-                : "If that address has an account waiting to be confirmed, a new link is on its way.",
+                ? "Sent again."
+                : "If that address is waiting for confirmation, a new link is on its way.",
             },
       );
     } catch (err: unknown) {
@@ -71,13 +73,13 @@ export function CheckEmail() {
     <>
       <p>
         Already confirmed?{" "}
-        <Link href="/auth/login" className={AUTH_LINK}>
+        <Link href="/auth/login" className={cn(AUTH_LINK, TOUCH_LINK)}>
           Sign in
         </Link>
       </p>
       <p>
         {pending ? "Wrong address? " : "No account yet? "}
-        <Link href="/auth/sign-up" className={AUTH_LINK}>
+        <Link href="/auth/sign-up" className={cn(AUTH_LINK, TOUCH_LINK)}>
           {pending ? "Sign up again" : "Create an account"}
         </Link>
       </p>
@@ -91,7 +93,7 @@ export function CheckEmail() {
         size="message"
         description={
           <p>
-            Open the confirmation link sent to <span className={AUTH_EMAIL}>{pending.email}</span> in this browser.
+            We sent a link to <AuthEmail email={pending.email} end="." /> Open it in this browser.
           </p>
         }
         footer={footer}
@@ -106,7 +108,7 @@ export function CheckEmail() {
             onClick={() => resend(pending.email, pending.next, true)}
           >
             {sending && <Loader2 aria-hidden="true" className="motion-safe:animate-spin" strokeWidth={1.5} />}
-            {sending ? "Sending…" : "Resend the email"}
+            {sending ? "Sending…" : "Resend email"}
           </button>
           {statusLine}
           <EmailDeliveryNote />
@@ -121,7 +123,7 @@ export function CheckEmail() {
       <AuthCard
         title="Check your email"
         size="message"
-        description="Open the confirmation link sent to your email in this browser."
+        description="We sent you a link. Open it in this browser."
       >
         <EmailDeliveryNote />
       </AuthCard>
@@ -131,7 +133,7 @@ export function CheckEmail() {
   return (
     <AuthCard
       title="Confirm email"
-      description="Enter your sign-up email to request a new confirmation link."
+      description="Enter your sign-up email for a new link."
       footer={footer}
     >
       <form
@@ -173,7 +175,7 @@ export function CheckEmail() {
           aria-busy={sending || undefined}
         >
           {sending && <Loader2 aria-hidden="true" className="motion-safe:animate-spin" strokeWidth={1.5} />}
-          {sending ? "Sending…" : "Resend the email"}
+          {sending ? "Sending…" : "Resend email"}
         </button>
         <EmailDeliveryNote />
       </form>

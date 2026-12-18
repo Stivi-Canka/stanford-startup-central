@@ -68,7 +68,7 @@ export function EventDelete({
   return (
     <section aria-labelledby={`${ids}-heading`} className={className}>
       <h2 id={`${ids}-heading`} className={cn(H3, "mb-2")}>
-        Delete event
+        Delete
       </h2>
       {!open && (
         <Button
@@ -94,7 +94,7 @@ export function EventDelete({
                 close();
               }
             }}
-            className="max-w-[640px] space-y-4 rounded-paper border border-danger/40 bg-paper-sheet p-5"
+            className="max-w-[640px] space-y-4 rounded-paper border border-rule-strong bg-paper-sheet p-5 duration-150 ease-out animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
           >
             <p className="text-sm leading-5 text-ink [overflow-wrap:anywhere]">
               {applications}

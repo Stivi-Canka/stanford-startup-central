@@ -169,30 +169,28 @@ function DeleteAccountDialog({ email, hasStartup }: { email: string; hasStartup:
       </Button>
 
       <PaperDialog open={open} onClose={close} labelledBy={headingId} size="sm">
-        <div className="rounded-paper bg-paper-sheet p-5 shadow-sheet sm:p-6">
+        <div className="p-5 sm:p-6">
           <h2 id={headingId} className={cn(H3, "pr-10")}>
             Delete your account?
           </h2>
-          <p className={cn(SMALL, "mt-2 text-ink-2")}>
-            This permanently deletes your account and cannot be undone.
-          </p>
+          <p className={cn(SMALL, "mt-2 text-ink-2")}>This can&apos;t be undone.</p>
           <div className="mt-4 space-y-3 text-sm leading-5 text-ink-2">
             <div>
               <p className={LABEL}>Deleted</p>
-              <ul className="mt-1.5 list-disc space-y-1 pl-5 marker:text-ink-3">
-                <li>Your profiles and resume</li>
-                <li>Your follows and private notes</li>
-                <li>Your intro requests, applications and cofounder decisions</li>
-                <li>Your notifications and preferences</li>
-                {hasStartup && <li>Your startup, with its updates and logo, since you&apos;re its only member</li>}
+              <ul className="mt-1.5 list-disc space-y-0.5 pl-5 marker:text-ink-3">
+                <li>Profiles and resume</li>
+                <li>Follows and private notes</li>
+                <li>Requests, applications and matches</li>
+                <li>Notifications and preferences</li>
+                {hasStartup && <li>Your startup, its updates and logo</li>}
               </ul>
             </div>
             <div>
               <p className={LABEL}>Kept</p>
-              <ul className="mt-1.5 list-disc space-y-1 pl-5 marker:text-ink-3">
-                <li>Updates you posted on a team&apos;s startup stay with the startup</li>
-                {!hasStartup && <li>A startup you joined as an editor stays with its team</li>}
-                <li>Admin audit entries keep your account id</li>
+              <ul className="mt-1.5 list-disc space-y-0.5 pl-5 marker:text-ink-3">
+                <li>Updates you posted on a team&apos;s startup</li>
+                {!hasStartup && <li>A startup you joined as an editor</li>}
+                <li>Admin audit entries with your account id</li>
               </ul>
             </div>
           </div>

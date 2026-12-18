@@ -115,7 +115,7 @@ export function EventApplicationsTable({
       <EmptyState
         art="none"
         title="No applications yet"
-        message="Submitted applications appear here once the event is open."
+        message="Applications appear here once they open."
       />
     );
   }
@@ -135,7 +135,7 @@ export function EventApplicationsTable({
               of <span className="font-semibold text-ink">{capacity.toLocaleString("en-US")}</span> places
             </>
           ) : (
-            <span className="text-ink-3"> (no capacity set)</span>
+            <span className="text-ink-3"> · No capacity set</span>
           )}
         </span>
         {capacity != null && accepted > capacity && <span className="font-semibold text-danger">Over capacity</span>}
@@ -158,8 +158,8 @@ export function EventApplicationsTable({
       {shown.length === 0 ? (
         <EmptyState
           art="none"
-          title="No matching applications"
-          message="No applications currently have this status."
+          title="No matches"
+          message="No applications have this status."
           action={
             <Link href={base} className={buttonClass({ variant: "secondary", size: "xs" })}>
               Show all
@@ -272,9 +272,9 @@ function ApplicationRow({
                     {startup.name}
                   </Link>
                 ) : (
-                  <>
-                    {startup.name} <span className="text-ink-3">(unlisted)</span>
-                  </>
+                  <span className="inline-flex flex-wrap items-center gap-1.5">
+                    {startup.name} <StatusTag tone="muted">Unlisted</StatusTag>
+                  </span>
                 )}
               </p>
             )}
@@ -306,7 +306,7 @@ function ApplicationRow({
         </td>
         <td className={cn(TD, "whitespace-nowrap text-right")}>
           <Button
-            variant={expanded ? "primary" : "secondary"}
+            variant="secondary"
             size="xs"
             aria-expanded={expanded}
             aria-controls={drawerId}
@@ -315,7 +315,7 @@ function ApplicationRow({
             {expanded ? "Hide" : "Review"}
             <ChevronDown
               aria-hidden="true"
-              className={cn("transition-transform motion-reduce:transition-none", expanded && "rotate-180")}
+              className={cn("transition-transform duration-200 ease-out motion-reduce:transition-none", expanded && "rotate-180")}
               strokeWidth={1.5}
             />
             <span className="sr-only"> {name}</span>
@@ -328,7 +328,8 @@ function ApplicationRow({
           starts from the page-load value and saveReview doesn't revalidate. */}
       <tr id={drawerId} hidden={!expanded} className="border-b border-rule bg-paper-board/40 last:border-b-0">
           <td colSpan={5} className="p-0">
-            <div className="divide-y divide-rule">
+            {/* Replays each time the row is un-hidden: the inline 150ms reveal. */}
+            <div className="divide-y divide-rule duration-150 ease-out animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none">
               <div className="grid gap-6 p-4 sm:p-5 lg:grid-cols-[minmax(0,320px)_1fr]">
                 <StatusControl
                   applicationId={a.id}
@@ -402,7 +403,7 @@ function StatusControl({
         onSaved(chosen);
         setMessage(
           NOTIFYING.has(chosen)
-            ? `Saved as ${eventApplicationStatusLabel(chosen).toLowerCase()} and notified.`
+            ? `${eventApplicationStatusLabel(chosen)}. ${founder ? "Applicant and team notified." : "Applicant notified."}`
             : `Saved as ${eventApplicationStatusLabel(chosen).toLowerCase()}.`,
         );
       }
@@ -466,9 +467,9 @@ function StatusControl({
 function OtherReviews({ reviews, name }: { reviews: OtherReview[]; name: string }) {
   return (
     <section className="px-4 py-4 sm:px-5">
-      <h4 className={cn(LABEL, "mb-2")}>
+      <h3 className={cn(LABEL, "mb-2")}>
         Other reviews<span className="sr-only"> of {name}</span>
-      </h4>
+      </h3>
       <ul className="space-y-3">
         {reviews.map((r) => (
           <li key={r.reviewerId} className={SMALL}>
@@ -500,7 +501,7 @@ function SnapshotSummary({ snapshot }: { snapshot: EventApplicantSnapshot }) {
   const rows = snapshotRows(snapshot);
   return (
     <section>
-      <h4 className={cn(LABEL, "mb-2")}>Applicant profile</h4>
+      <h3 className={cn(LABEL, "mb-2")}>Applicant profile</h3>
       {rows.length === 0 ? (
         <p className={cn(SMALL, "text-ink-3")}>No profile details.</p>
       ) : (
@@ -527,7 +528,7 @@ function Answers({ questions, answers }: { questions: EventQuestion[]; answers: 
   const extra = Object.entries(answers).filter(([k, v]) => !known.has(k) && v.trim());
   return (
     <section>
-      <h4 className={cn(LABEL, "mb-2")}>Answers</h4>
+      <h3 className={cn(LABEL, "mb-2")}>Answers</h3>
       {questions.length === 0 && extra.length === 0 ? (
         <p className={cn(SMALL, "text-ink-3")}>No questions on this event.</p>
       ) : (
@@ -594,7 +595,7 @@ function ReviewEditor({
     event.preventDefault();
     if (pending) return;
     if (noteLength > REVIEW_NOTE_MAX) {
-      setError(`Keep your note under ${REVIEW_NOTE_MAX.toLocaleString("en-US")} characters.`);
+      setError(`Keep your note to ${REVIEW_NOTE_MAX.toLocaleString("en-US")} characters.`);
       return;
     }
     const sentNote = note.trim() ? note : null;

@@ -28,7 +28,7 @@ export const viewport: Viewport = { themeColor: "#04060b", colorScheme: "dark" }
 
 // The landing page (DESIGN.md §2.1, §6.17): the full-screen Stanford dot-art
 // hero with the shared header absolute over the sky, flowing seamlessly out of
-// the plaza ground into the Main Quad plaques, $2.7T readout, halftone dither
+// the plaza ground into the Main Quad plaques, the estimate readout, halftone dither
 // edge and compact Stanford Founders Club paper introduction. Hero mounts
 // <PageForm form="home" /> so the shared Backdrop pauses behind the scene and
 // glides cleanly into masthead or card form on navigation.
@@ -42,7 +42,7 @@ export default function Home() {
       <Hero addStartup={<AddStartupLink className={buttonClass({ variant: "secondary", scene: true })} />}>
         <LandingIntro
           addStartup={
-            <AddStartupLink className={buttonClass({ variant: "secondary", className: "w-full sm:w-auto" })} />
+            <AddStartupLink className={buttonClass({ className: "w-full sm:w-auto" })} />
           }
         />
       </Hero>

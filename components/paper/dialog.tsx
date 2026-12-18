@@ -16,14 +16,22 @@ export { styles as dialogStyles };
 
 export type PaperDialogSize = "dossier" | "md" | "sm";
 
-/** The close button: a quiet 40px icon button at the sheet's top right (sticky on phones). */
-export function SheetCloseButton({ onClick, label = "Close" }: { onClick: () => void; label?: string }) {
+/**
+ * The close button: a quiet 40px icon button at the sheet's top right (sticky). `raised` adds a
+ * ring and shadow on phones, for sheets whose text scrolls under it (the dossier); compact
+ * sheets keep the quiet X.
+ */
+export function SheetCloseButton({ onClick, label = "Close", raised = false }: { onClick: () => void; label?: string; raised?: boolean }) {
   return (
     <div className="sticky top-0 z-30 flex h-0 justify-end">
       <button
         type="button"
         onClick={onClick}
-        className={buttonClass({ variant: "quiet", size: "icon", className: "mr-3 mt-3 bg-paper-sheet/90 sm:mr-4 sm:mt-4" })}
+        className={buttonClass({
+          variant: "quiet",
+          size: "icon",
+          className: cn("mr-3 mt-3 bg-paper-sheet/90 sm:mr-4 sm:mt-4", raised && "max-sm:shadow-menu max-sm:ring-1 max-sm:ring-rule/70"),
+        })}
       >
         <X aria-hidden="true" strokeWidth={1.5} />
         <span className="sr-only">{label}</span>
@@ -129,7 +137,7 @@ export function PaperDialog({
             size === "md" && styles.sheetMd,
           )}
         >
-          <SheetCloseButton onClick={requestClose} />
+          <SheetCloseButton onClick={requestClose} raised={!compact} />
           {children}
         </div>
       </div>

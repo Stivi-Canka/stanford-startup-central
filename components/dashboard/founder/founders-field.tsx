@@ -7,7 +7,7 @@ import { Button } from "@/components/paper/button";
 import { Input } from "@/components/paper/field";
 import { describedBy } from "@/components/paper/form";
 import { Select } from "@/components/paper/select";
-import { META } from "@/components/paper/tokens";
+import { LABEL, META } from "@/components/paper/tokens";
 import { FOUNDER_AFFILIATIONS, FOUNDER_ROLES, MAX_FOUNDERS, URL_HINT } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 import { InlineError } from "./inline";
@@ -69,15 +69,13 @@ export function FoundersField({
   return (
     <fieldset aria-describedby={describedBy(error && errorId)} className="min-w-0 border-b border-rule py-4">
       <legend className="sr-only">Founders</legend>
-      <div className="mb-3 flex items-baseline justify-between gap-2">
-        <p aria-hidden="true" className={META}>
-          {rows.length === 1 ? "Founder" : "Founders"}
-        </p>
-        <p className={META}>Shown publicly on your dossier.</p>
-      </div>
+      <p aria-hidden="true" className={cn(LABEL, "mb-1")}>
+        {rows.length === 1 ? "Founder" : "Founders"}
+      </p>
 
       {rows.length > 0 && (
-        <ul ref={listRef} className="space-y-4">
+        // Ruled rows on the sheet, as the record above draws them (no box in a box).
+        <ul ref={listRef}>
           {rows.map((row, i) => {
             const nameId = `${idPrefix}-founder-${row.key}-name`;
             const roleId = `${idPrefix}-founder-${row.key}-role`;
@@ -88,12 +86,12 @@ export function FoundersField({
             const rowError = rowErrors?.[i];
 
             return (
-              <li key={row.key} className="rounded-paper border border-rule bg-paper-board/60 p-4">
+              <li key={row.key} className="border-b border-rule py-4 last:border-b-0">
                 <div className="flex items-start gap-2">
-                  <div className="min-w-0 flex-1 space-y-3">
-                    <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="min-w-0 flex-1 space-y-4">
+                    <div className="grid gap-4 sm:grid-cols-2">
                       <div>
-                        <label htmlFor={nameId} className={cn(META, "mb-1 block")}>
+                        <label htmlFor={nameId} className={cn(LABEL, "mb-1.5 block")}>
                           Name
                         </label>
                         <Input
@@ -124,7 +122,7 @@ export function FoundersField({
                       />
                     </div>
 
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-4 sm:grid-cols-2">
                       <Select
                         id={affiliationId}
                         name="founder_affiliation"
@@ -138,7 +136,7 @@ export function FoundersField({
                       />
 
                       <div>
-                        <label htmlFor={linkedinId} className={cn(META, "mb-1 block")}>
+                        <label htmlFor={linkedinId} className={cn(LABEL, "mb-1.5 block")}>
                           LinkedIn URL
                         </label>
                         <Input
@@ -158,7 +156,8 @@ export function FoundersField({
                         {rowError?.linkedin ? (
                           <InlineError id={`${linkedinId}-error`}>{rowError.linkedin}</InlineError>
                         ) : (
-                          <p id={linkedinHintId} className={cn(META, "mt-1")}>
+                          // Completed on blur anyway; kept for screen readers only.
+                          <p id={linkedinHintId} className="sr-only">
                             {URL_HINT}
                           </p>
                         )}
@@ -167,7 +166,7 @@ export function FoundersField({
 
                     {row.program ? (
                       <div>
-                        <label htmlFor={programId} className={cn(META, "mb-1 block")}>
+                        <label htmlFor={programId} className={cn(LABEL, "mb-1.5 block")}>
                           Program / year
                         </label>
                         <Input

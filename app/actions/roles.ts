@@ -49,7 +49,7 @@ export type RoleActionResult =
 const SIGNED_OUT = "Your session has ended. Sign in again, then retry.";
 const NOT_FOUND = "This role couldn't be found. It may have been deleted.";
 const NO_TEAM = "List your startup first, then add roles from your dashboard.";
-const CHECK_FIELDS = "Check the messages next to the fields.";
+const CHECK_FIELDS = "Fix the highlighted fields.";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 type RoleValues = Required<

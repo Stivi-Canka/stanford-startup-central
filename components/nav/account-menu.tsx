@@ -58,12 +58,27 @@ export function AccountMenu({
         </MenuTrigger>
         <MenuContent align="end" sideOffset={8} collisionPadding={12} className="w-60">
           <div className="px-2.5 pb-2 pt-1.5">
-            <p className="font-mono text-xs leading-4 text-ink-3">Signed in as</p>
-            <div className="mt-0.5 flex items-center gap-1.5">
+            {/* The name and email lead; the label stays for screen readers. */}
+            <p className="sr-only">Signed in as</p>
+            <div className="flex items-center gap-1.5">
               <p className="min-w-0 truncate text-sm font-semibold leading-5 text-ink">{name}</p>
               {stanfordVerified && <VerifiedBadge compact />}
             </div>
-            {email && email !== name && <p className="mt-0.5 truncate text-sm leading-5 text-ink-2">{email}</p>}
+            {email && email !== name && (
+              // Wraps rather than truncates, so the whole address shows in the 240px menu;
+              // the <wbr> lets it break before the @ rather than at a hyphen.
+              <p className="mt-0.5 text-sm leading-5 text-ink-2 [overflow-wrap:anywhere]">
+                {email.includes("@") ? (
+                  <>
+                    {email.slice(0, email.lastIndexOf("@"))}
+                    <wbr />
+                    {email.slice(email.lastIndexOf("@"))}
+                  </>
+                ) : (
+                  email
+                )}
+              </p>
+            )}
           </div>
 
           {roles.length > 0 && (

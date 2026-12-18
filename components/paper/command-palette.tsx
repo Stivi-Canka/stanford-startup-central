@@ -462,10 +462,8 @@ export function CommandPalette() {
                   )}
                 >
                   <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-2" strokeWidth={1.5} />
-                  <span className="min-w-0 flex-1">
-                    <span className="text-sm font-medium text-ink">{item.page.label}</span>
-                    <span className="ml-2 hidden text-sm text-ink-3 sm:inline">{item.page.detail}</span>
-                  </span>
+                  {/* The label alone: `detail` stays searchable (matchesPage) without repeating the name on screen. */}
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{item.page.label}</span>
                   {selected && <CornerDownLeft aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-3" strokeWidth={1.5} />}
                 </button>
               </li>
@@ -545,7 +543,7 @@ export function CommandPalette() {
               type="button"
               onClick={close}
               className={cn(
-                "rounded-paper border border-rule bg-paper-board px-1.5 py-0.5 font-mono text-[11px] leading-4 text-ink-3 hover:border-rule-strong hover:text-ink",
+                "rounded-paper border border-rule bg-paper-board px-1.5 py-0.5 font-mono text-xs leading-4 text-ink-3 hover:border-rule-strong hover:text-ink",
                 EASE,
                 FOCUS,
               )}
@@ -603,7 +601,7 @@ export function CommandPalette() {
                 >
                   <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-3" strokeWidth={1.5} />
                   <span className="min-w-0 flex-1 truncate">
-                    Search catalogue for <span className="font-semibold text-ink">&ldquo;{searchAllEntry.item.query}&rdquo;</span>
+                    Search startups for <span className="font-semibold text-ink">&ldquo;{searchAllEntry.item.query}&rdquo;</span>
                   </span>
                   {searchAllEntry.index === clampedIndex && (
                     <CornerDownLeft aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-3" strokeWidth={1.5} />
@@ -613,16 +611,14 @@ export function CommandPalette() {
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-4 border-t border-rule bg-paper-board px-3.5 py-2 font-mono text-[11px] leading-4 text-ink-3">
-            <span className="flex items-center gap-3">
-              <span>↑↓ Navigate</span>
-              <span>↵ Open</span>
-              <span>Esc Close</span>
-            </span>
-            <span aria-live="polite" className="sr-only">
-              {loading ? "Searching startups" : `${items.length} ${items.length === 1 ? "result" : "results"}`}
-            </span>
+          {/* Keyboard hints only where there's a keyboard; the Esc button above already says how to close. */}
+          <div className="flex items-center gap-3 border-t border-rule bg-paper-board px-3.5 py-2 font-mono text-xs leading-4 text-ink-3 [@media(pointer:coarse)]:hidden">
+            <span>↑↓ Navigate</span>
+            <span>↵ Open</span>
           </div>
+          <span aria-live="polite" className="sr-only">
+            {loading ? "Searching startups" : `${items.length} ${items.length === 1 ? "result" : "results"}`}
+          </span>
         </div>
       </div>
     </dialog>

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/paper/button";
 import { StatusTag } from "@/components/paper/marks";
-import { Skeleton, SkeletonText } from "@/components/paper/skeleton";
-import { LINK, META, SMALL, TABULAR } from "@/components/paper/tokens";
+import { Skeleton } from "@/components/paper/skeleton";
+import { LINK, SMALL } from "@/components/paper/tokens";
 import { getMembership, getOwnProfiles, getViewer, signInPath, type Viewer } from "@/lib/auth";
 import { applicationsOpen, eventEndMs, EVENT_ROLES, parseQuestions, type EventRole } from "@/lib/events";
 import type { PublicEvent } from "@/lib/events-data";
@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { EventApplicationStatusCard } from "./application-status";
 import { ApplyForm, type ApplyRoleOption } from "./apply-form";
 import { eventAudience } from "./event-card";
-import { eventHref, formatEventMoment } from "./format";
+import { eventHref } from "./format";
 
 // The Apply section of an event page, per viewer (reads the session, so it
 // streams inside its own <Suspense>):
@@ -88,9 +88,10 @@ export async function ApplyControl({ event }: { event: PublicEvent }) {
   if (!viewer) {
     return (
       <Message>
-        <p>Sign in to apply with your startup or profile.</p>
+        <p>Founders apply with their startup, others with their profile.</p>
         <p>
-          <Link href={signInPath(path)} className={buttonClass({ variant: "secondary" })}>
+          {/* The section's one action, so primary. */}
+          <Link href={signInPath(path)} className={buttonClass()}>
             Sign in to apply
           </Link>
         </p>
@@ -212,9 +213,6 @@ export async function ApplyControl({ event }: { event: PublicEvent }) {
         </>
       )}
       {happening && <StatusTag tone="ok">Happening now</StatusTag>}
-      {event.applications_close_at && (
-        <p className={cn(META, TABULAR)}>Applications close {formatEventMoment(event.applications_close_at)}</p>
-      )}
       <ApplyForm eventId={event.id} eventTitle={event.title} options={options} questions={parseQuestions(event.questions)} />
     </div>
   );
@@ -224,8 +222,8 @@ export async function ApplyControl({ event }: { event: PublicEvent }) {
 export function ApplyControlSkeleton() {
   return (
     <div role="status" aria-label="Loading">
-      <SkeletonText lines={2} />
-      <Skeleton radius="control" tone="strong" className="mt-4 h-10 w-36" />
+      <Skeleton className="h-5 w-2/3" />
+      <Skeleton radius="control" tone="strong" className="mt-3 h-10 w-36 [@media(pointer:coarse)]:h-11" />
     </div>
   );
 }

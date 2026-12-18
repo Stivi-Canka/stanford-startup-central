@@ -1,8 +1,9 @@
 /*
  * The folder (DESIGN.md): paper stock with hairline edges in the rule colour
- * and a soft paper shadow. On hover and keyboard focus the edges turn ink and
- * the sheet inside slides up 5px (200ms, the site's out-easing); on active
- * press it settles subtly to -2px. Reduced motion: edges ink, sheet stays still.
+ * and a soft paper shadow. On hover the edges darken to the field grey and the
+ * sheet inside slides up 5px (200ms, the site's out-easing); keyboard focus and
+ * press turn the edges ink, and a press settles the sheet to -2px. Reduced
+ * motion: the edges still change, the sheet stays still.
  *
  * The shadow is a box-shadow on the back panel (the tab's hairline edge needs
  * none) rather than a drop-shadow filter on the whole folder, so the moving
@@ -20,7 +21,7 @@
   box-shadow:
     0 1px 1px rgb(28 27 25 / 0.08),
     0 3px 6px -2px rgb(28 27 25 / 0.06),
-    0 16px 24px -12px rgb(28 27 25 / 0.2);
+    0 16px 24px -12px rgb(28 27 25 / 0.14);
 }
 
 .edge {
@@ -41,13 +42,20 @@
     border-color 120ms ease-out;
 }
 
-.live:hover .edge,
+/* Hover darkens the hairlines a step; the sheet's lift carries the rest. */
+.live:hover .edge {
+  border-color: var(--field);
+}
+
+.live:hover .shoulder {
+  color: var(--field);
+}
+
 .live:focus-visible .edge,
 .live:active .edge {
   border-color: var(--ink);
 }
 
-.live:hover .shoulder,
 .live:focus-visible .shoulder,
 .live:active .shoulder {
   color: var(--ink);
@@ -94,13 +102,16 @@
   mask-composite: intersect;
 }
 
+/* A raster logo prints as a solid colour block, so it sits lighter than the
+   dot emblems and fades in from the cover's top edge instead of cutting off. */
 .imprintScreened {
-  opacity: .85;
+  opacity: .5;
   mask-image:
     radial-gradient(circle, #000 1.12px, transparent 1.75px),
     linear-gradient(90deg, transparent, #000 56%),
-    linear-gradient(#000 38%, transparent);
-  mask-size: 3.5px 3.5px, 100% 100%, 100% 100%;
+    linear-gradient(#000 38%, transparent),
+    linear-gradient(transparent, #000 18%);
+  mask-size: 3.5px 3.5px, 100% 100%, 100% 100%, 100% 100%;
   mask-composite: intersect;
 }
 
@@ -120,4 +131,18 @@
   .imprint {
     display: none;
   }
+}
+
+/* Keyboard focus on a folder link: the gold ring goes round the folder's body,
+   not the link's box, which in the catalogue grid also holds the free space
+   above a shorter tab. The tab passes over the ring's top edge, and its own
+   edges turn ink. */
+.ring:focus-visible {
+  outline: none;
+}
+
+.ring:focus-visible > :last-child {
+  outline: 2px solid var(--gold-ink);
+  outline-offset: 4px;
+  border-radius: 2px;
 }

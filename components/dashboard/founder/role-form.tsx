@@ -198,8 +198,8 @@ export function RoleForm({
           <span className="text-[15px] font-semibold leading-[22px] text-ink">Pay</span>
           <span className={META}>Optional</span>
         </legend>
-        <p className={cn(SMALL, "mb-3 text-ink-2")}>US dollars; enter one figure or a range with period.</p>
-        <div className="grid gap-x-4 gap-y-6 sm:grid-cols-3">
+        <p className={cn(SMALL, "mb-3 text-ink-2")}>US dollars. One figure or a range.</p>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3">
           <Field id={id("compMin")} label="From" error={fieldErrors.compMin}>
             {(control) => (
               <Input
@@ -234,6 +234,7 @@ export function RoleForm({
             placeholderDisabled={false}
             required={hasPay}
             error={fieldErrors.compPeriod}
+            className="col-span-2 sm:col-span-1"
           />
         </div>
       </fieldset>
@@ -243,8 +244,8 @@ export function RoleForm({
           <span className="text-[15px] font-semibold leading-[22px] text-ink">Equity</span>
           <span className={META}>Optional</span>
         </legend>
-        <p className={cn(SMALL, "mb-3 text-ink-2")}>Percentage from 0 to 100, up to two decimals.</p>
-        <div className="grid gap-x-4 gap-y-6 sm:grid-cols-3">
+        <p className={cn(SMALL, "mb-3 text-ink-2")}>Percent, up to two decimals.</p>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3">
           <Field id={id("equityMin")} label="From (%)" error={fieldErrors.equityMin}>
             {(control) => (
               <Input
@@ -289,12 +290,13 @@ export function RoleForm({
       <p aria-live="polite" className={error ? "text-sm leading-5 text-danger" : "sr-only"}>
         {error}
       </p>
-      <div className="flex flex-wrap justify-end gap-3">
-        <button type="button" onClick={onCancel} className={buttonClass({ variant: "secondary" })}>
-          Cancel
-        </button>
+      {/* Primary first, then a quiet Cancel, as in every other founder form. */}
+      <div className="flex flex-wrap items-center gap-3">
         <button type="submit" aria-disabled={pending || undefined} className={buttonClass({ loading: pending })}>
           {editing ? "Save role" : "Add role"}
+        </button>
+        <button type="button" onClick={onCancel} className={buttonClass({ variant: "quiet" })}>
+          Cancel
         </button>
       </div>
     </form>

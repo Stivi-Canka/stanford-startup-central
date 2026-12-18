@@ -101,10 +101,11 @@ export function DeleteStartup({ name, className }: { name: string; className?: s
                 close();
               }
             }}
-            className="max-w-[640px] space-y-4 rounded-paper border border-danger/40 bg-paper-sheet p-5"
+            // Full sheet width on a neutral frame: red is kept for the delete button itself.
+            className="space-y-4 rounded-paper border border-rule-strong bg-paper-sheet p-5 duration-150 ease-out animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
           >
             <p className="text-sm leading-5 text-ink">
-              Permanently deletes {shownName}, its updates, logo, and follower links.
+              Deletes {shownName}, its updates, logo and follows. This can&apos;t be undone.
             </p>
             <Field
               id={`${ids}-name`}

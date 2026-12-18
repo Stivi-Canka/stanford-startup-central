@@ -1,11 +1,11 @@
 /*
- * The homepage below the hero (DESIGN.md §6.17): the plaque story, "$2.7T",
+ * The homepage below the hero (DESIGN.md §6.17): the plaque story, the estimate,
  * and the halftone ramp onto paper. The dark ground continues the hero's
  * bottom edge exactly (--hero-ground, app/globals.css).
  *
  * Motion rules: GPU-composited transform and opacity only, once per element.
  * Everything is rendered in its resting state; LandingReveal (and DotReadout
- * for $2.7T) holds back only what is still below the fold (data-state="waiting"),
+ * for the estimate) holds back only what is still below the fold (data-state="waiting"),
  * animates it on entry (data-state="lit"), and flips plaques to
  * data-state="settled" once complete so compositor promotions are released.
  * Reduced motion and no JavaScript get the page at rest.
@@ -55,6 +55,24 @@
 
 .copy {
   color: var(--plaque-copy);
+}
+
+/* The estimate's method disclosure: quieter than the caption, never louder than the line it explains. */
+.method {
+  color: var(--plaque-subtle);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .method[open] .methodBody {
+    animation: method-open 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+}
+
+@keyframes method-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 
 /* The quiet halftone paving under the plaques, on the scene's dot pitch (4px phone, 5px up). */
@@ -258,7 +276,7 @@
   max-width: 34ch;
 }
 
-/* ---------- $2.7T ---------- */
+/* ---------- The estimate readout ---------- */
 
 .readoutDot {
   fill: var(--plaque-ink);
@@ -339,7 +357,7 @@
     animation: scroll-run 1.8s cubic-bezier(0.4, 0, 0.2, 1) 1.2s 3;
   }
 
-  /* $2.7T (DotReadout): smooth dot fly-in and settle once on scroll. */
+  /* The estimate (DotReadout): smooth dot fly-in and settle once on scroll. */
   .readout[data-state] .readoutDot,
   .readout[data-state] .readoutOff {
     transition:

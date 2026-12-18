@@ -94,7 +94,7 @@ export function MobileMenu({
         return;
       }
       dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: EASE_OUT });
-      body?.animate([{ transform: "translateY(12px)" }, { transform: "none" }], { duration: 280, easing: EASE_OUT });
+      body?.animate([{ transform: "translateY(12px)" }, { transform: "none" }], { duration: 220, easing: EASE_OUT });
     },
     exit: (dialog) =>
       dialog.animate([{ opacity: 1 }, { opacity: 0 }], {

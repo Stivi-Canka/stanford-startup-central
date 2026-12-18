@@ -29,7 +29,7 @@ export async function StudentRecommendations({ viewer }: { viewer: Viewer }) {
         Recommended for you
       </h2>
       <p className={cn(SMALL, "mt-1 max-w-[60ch] text-ink-2")}>
-        Private role and startup suggestions based on your profile.
+        Picked from your profile. Only you see these.
       </p>
       <div className="mt-6">
         <Body result={result} profileBase={profileBase} missing={missing} />
@@ -53,8 +53,8 @@ function Body({
   if (!result.hasInputs) {
     return (
       <EmptyState
-        title="Add your preferences"
-        message="Add target opportunities, expertise, and industries to receive suggestions."
+        title="Add your interests"
+        message="Pick opportunities, expertise and industries to get suggestions."
         action={{ href: `${profileBase}#opportunities`, label: "Edit profile" }}
       />
     );
@@ -72,8 +72,8 @@ function Body({
               {m.label}
             </Link>
           </span>
-        ))}
-        .
+        ))}{" "}
+        for better matches.
       </p>
     ) : null;
 
@@ -81,8 +81,8 @@ function Body({
     return (
       <>
         <EmptyState
-          title="No matches yet"
-          message="No open roles or startups match your current profile."
+          title="Nothing matches yet"
+          message="No open roles or startups fit your profile yet."
           action={{ href: "/startups", label: "Browse startups" }}
         />
         {hint}
@@ -95,7 +95,7 @@ function Body({
       {roles.length > 0 && (
         <div>
           <h3 className={SUBHEAD}>Open roles</h3>
-          <div className="mt-3">
+          <div className="mt-2">
             <RoleRows roles={roles} />
           </div>
         </div>
@@ -103,7 +103,7 @@ function Body({
       {startups.length > 0 && (
         <div>
           <h3 className={SUBHEAD}>Startups to follow</h3>
-          <div className="mt-4">
+          <div className="mt-2">
             <FolderReasons items={startups} nameAs="span" />
           </div>
         </div>

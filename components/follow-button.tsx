@@ -41,7 +41,14 @@ export function FollowButton({
   className,
 }: FollowButtonProps) {
   void variant;
-  const { toast } = useToast();
+  const { toast, dismiss } = useToast();
+  // The last toast this button showed: a new answer replaces it, so following
+  // then unfollowing never leaves two contradictory toasts stacked.
+  const toastRef = useRef<string | null>(null);
+  const show = (options: Parameters<typeof toast>[0]) => {
+    if (toastRef.current) dismiss(toastRef.current);
+    toastRef.current = toast(options);
+  };
   const [following, setFollowingState] = useState(initialFollowing);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -76,7 +83,7 @@ export function FollowButton({
         if (!result.ok) {
           setFollowingState(!next);
           setError(result.error);
-          toast({
+          show({
             message: result.error,
             tone: "danger",
             action: {
@@ -86,15 +93,15 @@ export function FollowButton({
           });
           return;
         }
-        toast({
-          message: next ? `Following ${startupName}` : "Removed from Following",
+        show({
+          message: next ? `Following ${startupName}` : "Unfollowed",
           tone: "ok",
         });
       } catch {
         setFollowingState(!next);
         const fallbackError = "Couldn't update follow status. Try again.";
         setError(fallbackError);
-        toast({
+        show({
           message: fallbackError,
           tone: "danger",
           action: {

@@ -14,12 +14,12 @@ import { cn } from "@/lib/utils";
 export function ClaimForm({ token }: { token: string }) {
   const [state, action, pending] = useActionState<ClaimState, FormData>(claimStartup, { status: "idle" });
   return (
-    <form action={action} className="space-y-5">
+    // Flex gap, not space-y: React puts hidden action inputs before the heading,
+    // and space-y would push the heading down by one gap.
+    <form action={action} className="flex flex-col gap-5">
       <div>
-        <h1 className={CARD_TITLE}>Claim startup listing</h1>
-        <p className={cn(SMALL, "mt-2 text-ink-2")}>
-          Claiming grants ownership of an unlisted draft to review before publishing.
-        </p>
+        <h1 className={CARD_TITLE}>Claim your listing</h1>
+        <p className={cn(SMALL, "mt-2.5 text-pretty text-ink-2")}>Claiming makes you the owner. It stays unlisted until you publish.</p>
       </div>
       <input type="hidden" name="token" value={token} />
       <p

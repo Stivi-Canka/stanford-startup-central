@@ -3,7 +3,7 @@
 import { Flag } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { createReport } from "@/app/actions/reports";
 import { buttonClass } from "@/components/paper/button";
 import { ChoiceList } from "@/components/paper/choice-list";
@@ -44,6 +44,8 @@ export function ReportButton({
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [reasonError, setReasonError] = useState(false);
+  const firstReason = useRef<HTMLInputElement>(null);
   const [signIn, setSignIn] = useState(false);
   const [pending, startTransition] = useTransition();
   const titleId = useId();
@@ -52,12 +54,18 @@ export function ReportButton({
   const close = () => {
     setOpen(false);
     setError(null);
+    setReasonError(false);
     setSignIn(false);
   };
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!reason) return setError("Choose a reason.");
+    if (!reason) {
+      // The error sits under the group's legend, and focus moves to its first reason (DESIGN.md §6.3).
+      setReasonError(true);
+      firstReason.current?.focus();
+      return;
+    }
     setError(null);
     startTransition(async () => {
       const result = await createReport({ target, targetId, reason, note });
@@ -69,7 +77,7 @@ export function ReportButton({
       setOpen(false);
       setReason(null);
       setNote("");
-      toast({ message: "Thanks. Your report was sent to the moderators.", tone: "ok" });
+      toast({ message: "Report sent", tone: "ok" });
     });
   };
 
@@ -92,7 +100,7 @@ export function ReportButton({
         {iconOnly ? (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-paper border border-rule-strong bg-paper-sheet px-2 py-0.5 font-mono text-xs font-medium leading-4 text-ink opacity-0 shadow-menu transition-opacity duration-120 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+            className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-paper border border-rule-strong bg-paper-sheet px-2 py-0.5 font-mono text-xs font-medium leading-4 text-ink opacity-0 shadow-menu transition-opacity duration-120 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none [@media(pointer:coarse)]:hidden"
           >
             Report
           </span>
@@ -103,22 +111,27 @@ export function ReportButton({
         )}
       </button>
       <PaperDialog open={open} onClose={close} labelledBy={titleId} size="sm">
-        {/* Only while open: closed, no form controls sit in the action rows (their :has(input) layout is for copy fallback). */}
         {open && (
           <form onSubmit={submit} className="space-y-5 p-5 sm:p-8">
-            <div className="pr-10">
-              <h2 id={titleId} className={H3}>
+            <div>
+              {/* Only the heading clears the close button; the line under it can use the full width. */}
+              <h2 id={titleId} className={cn(H3, "pr-10")}>
                 Report this {NOUN[target]}
               </h2>
               <p className="mt-1 text-sm leading-5 text-ink-2">
-                Moderators review every report confidentially.
+                Only moderators see reports.
               </p>
             </div>
             <ChoiceList
               legend="Reason"
               options={REPORT_REASONS.map((r) => ({ value: r.value, title: r.title }))}
               value={reason}
-              onChange={(v) => setReason(v)}
+              onChange={(v) => {
+                setReason(v);
+                setReasonError(false);
+              }}
+              error={reasonError ? "Choose a reason" : null}
+              firstInputRef={firstReason}
               columns={1}
             />
             <Field id={noteId} label="Details" tag="Optional" count={Array.from(note).length} max={REPORT_NOTE_MAX}>

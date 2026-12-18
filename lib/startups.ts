@@ -105,7 +105,7 @@ export type Sector = (typeof SECTORS)[number]["value"];
 /** Active "Looking for connections with" values accepted by server & DB. */
 export const LOOKING_FOR_OPTIONS = [
   { value: "investors", label: "Investors" },
-  { value: "students", label: "Interested students" },
+  { value: "students", label: "Students" },
 ] as const;
 export type LookingFor = (typeof LOOKING_FOR_OPTIONS)[number]["value"];
 
@@ -246,7 +246,7 @@ export function startupCompleteness(
     { id: "description", label: "Write a description", done: Boolean(startup.description?.trim()), href: h.description },
     {
       id: "one-liner",
-      label: `Sharpen the one-liner (${ONE_LINER_GOOD_LENGTH}+ characters)`,
+      label: `One-liner of ${ONE_LINER_GOOD_LENGTH}+ characters`,
       done: charLength(startup.one_liner.trim()) >= ONE_LINER_GOOD_LENGTH,
       href: h.oneLiner,
     },

@@ -36,7 +36,7 @@ export default function StartupNotFound() {
           </>
         }
       >
-        It may be unlisted, removed, or mistyped.
+        It may be unlisted, removed or mistyped.
       </Notice>
     </MastheadPage>
   );

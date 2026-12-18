@@ -41,9 +41,9 @@ export function useLogoControl() {
     if (uploadState.status === "success") {
       lastFileRef.current = null;
       setRetryKind(null);
-      const text = uploadState.message ?? "Saved.";
+      const text = uploadState.message ?? "Saved";
+      // FileUpload shows the answer inline, so no toast (DESIGN.md §6.7).
       setMessage({ tone: "ok", text });
-      toast({ message: text, tone: "ok" });
       router.refresh();
     } else if (uploadState.status === "error") {
       const text = uploadState.message ?? "Couldn't upload your logo. Please try again.";
@@ -61,9 +61,8 @@ export function useLogoControl() {
       setSelectedMeta(null);
       lastFileRef.current = null;
       setRetryKind(null);
-      const text = removeState.message ?? "Logo removed.";
+      const text = removeState.message ?? "Logo removed";
       setMessage({ tone: "ok", text });
-      toast({ message: text, tone: "ok" });
       router.refresh();
     } else if (removeState.status === "error") {
       const text = removeState.message ?? "Couldn't remove your logo. Please try again.";
@@ -211,7 +210,7 @@ export function LogoUploadField({
         <div
           role="group"
           aria-label="Remove the logo"
-          className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-paper border border-rule bg-paper-board px-4 py-3"
+          className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-paper border border-rule bg-paper-board px-4 py-3 duration-150 ease-out animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.preventDefault();

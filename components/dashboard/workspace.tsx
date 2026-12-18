@@ -22,6 +22,7 @@ export function DashboardWorkspace({
   framedMain,
   main,
   aside,
+  asideSticky = true,
   className,
 }: {
   tabs?: Tab[];
@@ -32,6 +33,12 @@ export function DashboardWorkspace({
   framedMain?: boolean;
   main: React.ReactNode;
   aside: React.ReactNode;
+  /**
+   * Pin the whole aside while the main column scrolls (default). Pass false
+   * when the aside can be taller than the viewport: it then stretches to the
+   * row's height so one of its own children can stick instead.
+   */
+  asideSticky?: boolean;
   className?: string;
 }) {
   const boxMain = framedMain ?? !(tabs?.length || tabsNode);
@@ -52,7 +59,12 @@ export function DashboardWorkspace({
       </div>
       <aside
         aria-label="Account summary"
-        className="col-span-4 min-w-0 space-y-6 sm:col-span-8 lg:sticky lg:top-6 lg:col-span-4"
+        // A flex gap, not space-y: React's hidden <template> before a streaming
+        // fallback would count as a sibling and push the skeleton 24px down.
+        className={cn(
+          "col-span-4 flex min-w-0 flex-col gap-6 sm:col-span-8 lg:col-span-4",
+          asideSticky ? "lg:sticky lg:top-6" : "lg:self-stretch",
+        )}
       >
         {aside}
       </aside>
@@ -88,7 +100,8 @@ export function DashboardProfileCard({
   const role = activeRole ? roleLabel(activeRole) : null;
   const displayName = name ?? role ?? "Your account";
   const subtitle = viewer.email ?? undefined;
-  const accountType = name ? (role ?? "Account") : "Account";
+  // Without a name the title already says the account type, so the label above it goes.
+  const accountType = name ? (role ?? "Account") : role ? "" : "Account";
   const initials = name ? undefined : (role?.[0] ?? "A");
   const footerLinks: readonly ProfileCardLink[] = links ?? [{ href: "/dashboard/account", label: "Settings" }];
 

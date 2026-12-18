@@ -56,6 +56,8 @@ export type ToastItem = {
   tone: ToastTone;
   duration: number;
   action?: ToastAction;
+  /** Dismissed and fading out; removed once the exit has played. */
+  leaving?: boolean;
 };
 
 export type ToastContextValue = {
@@ -75,11 +77,16 @@ const DEFAULT_DURATION: Record<ToastTone, number> = {
   danger: 6500,
 };
 
+/** The exit fade (DESIGN.md §8: quick, ease-in). None under reduced motion. */
+const EXIT_MS = 120;
+
 const ToastContext = createContext<ToastContextValue | null>(null);
 
+// One hairline frame for neutral and positive toasts (the check carries the
+// tone); errors keep a tinted edge so they read as errors at a glance.
 const TONE_BORDER: Record<ToastTone, string> = {
   default: "border-rule-strong",
-  ok: "border-ok/60",
+  ok: "border-rule-strong",
   danger: "border-danger/60",
 };
 
@@ -121,7 +128,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: strin
   const startedAtRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (paused || item.duration <= 0 || !Number.isFinite(item.duration)) return;
+    if (item.leaving || paused || item.duration <= 0 || !Number.isFinite(item.duration)) return;
     startedAtRef.current = Date.now();
     const timeoutId = window.setTimeout(() => onDismiss(item.id), Math.max(0, remainingRef.current));
     return () => {
@@ -131,7 +138,12 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: strin
         startedAtRef.current = null;
       }
     };
-  }, [paused, item.duration, item.id, onDismiss]);
+  }, [item.leaving, paused, item.duration, item.id, onDismiss]);
+
+  // A one-line toast centres its icon, text and close button; with a second
+  // line or an action they align to the top, and the touch-size close button
+  // pulls in so it doesn't push the card taller.
+  const compact = !item.description && !item.action;
 
   return (
     <div
@@ -151,16 +163,23 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: strin
         }
       }}
       className={cn(
-        "pointer-events-auto relative flex items-start gap-3 rounded-paper border bg-paper-sheet px-4 py-3 text-ink shadow-menu [color-scheme:light]",
-        "duration-200 ease-paper motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-reduce:animate-none",
+        "pointer-events-auto relative flex gap-3 rounded-paper border bg-paper-sheet px-4 py-3 text-ink shadow-menu [color-scheme:light]",
+        compact ? "items-center" : "items-start",
+        item.leaving
+          ? "duration-120 ease-in motion-safe:animate-out motion-safe:fade-out-0 motion-safe:fill-mode-forwards"
+          : "duration-200 ease-paper motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-reduce:animate-none",
         TONE_BORDER[item.tone],
       )}
     >
-      {item.tone === "ok" && <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-ok" strokeWidth={1.5} />}
-      {item.tone === "danger" && (
-        <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-danger" strokeWidth={1.5} />
+      {item.tone === "ok" && (
+        <Check aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-ok", !compact && "mt-0.5")} strokeWidth={1.5} />
       )}
-      {item.tone === "default" && <span aria-hidden="true" className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-ink" />}
+      {item.tone === "danger" && (
+        <AlertCircle aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-danger", !compact && "mt-0.5")} strokeWidth={1.5} />
+      )}
+      {item.tone === "default" && (
+        <span aria-hidden="true" className={cn("h-1.5 w-1.5 shrink-0 rounded-full bg-ink", !compact && "mt-[7px]")} />
+      )}
 
       <div className="min-w-0 flex-1">
         <p className="break-words text-sm font-semibold leading-5 text-ink">{item.message}</p>
@@ -187,7 +206,8 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: strin
         type="button"
         onClick={() => onDismiss(item.id)}
         className={cn(
-          "-mr-1.5 -mt-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-ink-2 hover:bg-paper-wash hover:text-ink active:bg-paper-back [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11",
+          "-mr-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-ink-2 hover:bg-paper-wash hover:text-ink active:bg-paper-back [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11",
+          compact ? "-my-1 [@media(pointer:coarse)]:-my-2.5" : "-mt-1 [@media(pointer:coarse)]:-mt-2.5",
           EASE,
           FOCUS,
         )}
@@ -226,7 +246,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     el.setAttribute("popover", "manual");
     // Reset UA [popover] centering/borders/backgrounds while positioning fixed bottom-right.
     el.className =
-      "pointer-events-none fixed bottom-4 right-4 left-auto top-auto z-50 m-0 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2 overflow-visible border-0 bg-transparent p-0 text-ink print:hidden sm:bottom-6 sm:right-6";
+      "pointer-events-none fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 left-auto top-auto z-50 m-0 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2 overflow-visible border-0 bg-transparent p-0 text-ink print:hidden sm:bottom-6 sm:right-6";
     hostRef.current = el;
     setHost(el);
 
@@ -284,8 +304,16 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     }
   }, [toasts, syncHostMount]);
 
+  // Dismissing marks the toast as leaving so it fades out (EXIT_MS), then
+  // removes it; with reduced motion it goes at once.
   const dismiss = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((item) => item.id !== id));
+    const remove = () => setToasts((prev) => prev.filter((item) => item.id !== id));
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      remove();
+      return;
+    }
+    setToasts((prev) => prev.map((item) => (item.id === id ? { ...item, leaving: true } : item)));
+    window.setTimeout(remove, EXIT_MS);
   }, []);
 
   const clear = useCallback(() => {

@@ -13,7 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 export type ClaimState = { status: "idle" | "error"; message?: string };
 
 const TOKEN = /^[A-Za-z0-9_-]{32,128}$/;
-const INVALID = "This claim link has expired or was already used. Ask the club for a new one.";
+const INVALID = "This link expired or was already used. Ask the club for a new one.";
 
 /** Claim a startup listing with the token from a claim link (the /claim/[token] form). */
 export async function claimStartup(_prev: ClaimState, formData: FormData): Promise<ClaimState> {

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 // Keeps header typography (LABEL 12px mono), cell padding (py-3 px-4), borders,
 // and URL ?page= pagination uniform across all five admin sections.
 
-export const TABLE_SHELL = "relative overflow-x-auto rounded-paper border border-rule bg-paper-sheet";
+export const TABLE_SHELL = "relative overflow-x-auto rounded-paper border border-rule-strong bg-paper-sheet";
 export const TABLE = "w-full border-collapse text-left";
 export const THEAD = "border-b border-rule bg-paper-board/60";
 export const TH = cn(LABEL, "whitespace-nowrap px-4 py-3 font-medium");

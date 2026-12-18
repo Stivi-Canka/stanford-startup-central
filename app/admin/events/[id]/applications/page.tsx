@@ -12,10 +12,10 @@ import {
   type OwnReview,
 } from "@/components/admin/event-applications-table";
 import { parseAnswers, parseEventSnapshot } from "@/components/admin/event-snapshot";
-import { formatEventDates } from "@/components/admin/event-time";
+import { formatEventRange } from "@/components/events/format";
 import { buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
-import { H2, SMALL } from "@/components/paper/tokens";
+import { H2, LABEL, SMALL } from "@/components/paper/tokens";
 import { recordAdminView, requireAdmin } from "@/lib/admin";
 import { eventKindLabel, isEventApplicationStatus, parseQuestions, type EventApplicationStatus } from "@/lib/events";
 import { isUuid } from "@/lib/startups";
@@ -35,7 +35,7 @@ type Props = {
 // other reviewer's, read only.
 export default function EventApplicationsPage({ params, searchParams }: Props) {
   return (
-    <AdminPage context="Event applications">
+    <AdminPage>
       <Suspense fallback={<AdminSkeleton />}>
         <Content params={params} searchParams={searchParams} />
       </Suspense>
@@ -113,10 +113,11 @@ async function Content({ params, searchParams }: Props) {
       </Link>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
+          <p className={cn(LABEL, "mb-1 text-ink-2")}>Applications</p>
           <h2 className={cn(H2, "[overflow-wrap:anywhere]")}>{event.title}</h2>
-          <p className={cn(SMALL, "mt-1 flex flex-wrap gap-x-4 text-ink-2")}>
-            <span className="font-semibold text-ink">{eventKindLabel(event.kind)}</span>
-            <span>{formatEventDates(event.starts_at, event.ends_at)}</span>
+          <p className={cn(SMALL, "mt-1 flex flex-wrap items-baseline gap-x-4 text-ink-2")}>
+            <span className={LABEL}>{eventKindLabel(event.kind)}</span>
+            <span>{formatEventRange(event.starts_at, event.ends_at)}</span>
           </p>
         </div>
         {/* A plain link: the route answers with a file download. */}

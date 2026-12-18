@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useEffect, useRef, useState, ViewTransition } from "react";
 import { SignMark } from "@/components/about/sign-mark";
 import { buttonClass } from "@/components/paper/button";
-import { CONTAINER, FOCUS_SCENE, HERO_WORDMARK, SMALL } from "@/components/paper/tokens";
+import { CONTAINER, FOCUS_SCENE, HERO_WORDMARK } from "@/components/paper/tokens";
 import { aboutSignRect, cellCssFor, type SignAvoid, type SignRect } from "@/components/skyline/renderer";
 import type { SceneMode } from "@/components/skyline/scene-mode";
 import { Skyline } from "@/components/skyline/skyline";
 import { cappedDpr } from "@/components/skyline/still";
 import { PageForm } from "@/lib/page-form";
-import { SITE_NAME, SITE_TAGLINE, STUDENT_LED } from "@/lib/site";
+import { SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import styles from "./landing.module.css";
 import { ABOUT_SECTION_ID, scrollToAbout } from "./scroll-to-about";
@@ -36,7 +36,7 @@ const MIN_HIT = 44;
  * The landing page hero and document frame (DESIGN.md §2.1, §6.17):
  * - Full-screen Stanford halftone scene (`h-svh min-h-[560px]`) without pinning
  *   or dimming; pauses automatically off-screen via Skyline's IntersectionObserver.
- * - Heading, tagline, primary actions and student-led attribution at lower left,
+ * - Heading, tagline, primary actions and the About link at lower left,
  *   plus a quiet scroll cue clear of hero text and the plaza About sign.
  * - The plaza About sign (or fallback About button on phones) smoothly scrolls
  *   to the inline `#about` introduction and moves focus to its heading.
@@ -143,16 +143,16 @@ export function Hero({
                   </Link>
                   {addStartup}
                 </div>
-                <div className="mt-3 flex items-center justify-between gap-3 sm:mt-4 sm:justify-start">
-                  <p className={cn(SMALL, "min-w-0 text-paper-board/85 [text-wrap:balance]")}>{STUDENT_LED}</p>
-                  {/* Where the framing has no sign. Hidden (but in place) until the hero is measured. */}
-                  {sign === undefined || sign === null ? (
+                {/* The student-led attribution lives once, in the footer's disclaimer.
+                    Where the framing has no sign, an About button. Hidden (but in place) until the hero is measured. */}
+                {sign === undefined || sign === null ? (
+                  <div className="mt-3 flex items-center sm:mt-4">
                     <button
                       type="button"
                       aria-label={aboutLabel}
                       onClick={() => scrollToAbout()}
                       className={cn(
-                        "-mr-2 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-control px-2 text-sm font-medium text-paper-board underline-offset-4 transition-colors duration-120 ease-out hover:text-paper-board hover:underline hover:decoration-[#e8c062]",
+                        "-ml-2 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-control px-2 text-sm font-medium text-paper-board underline-offset-4 transition-colors duration-120 ease-out hover:text-paper-board hover:underline hover:decoration-[#e8c062]",
                         FOCUS_SCENE,
                         sign === undefined && "invisible",
                       )}
@@ -160,8 +160,8 @@ export function Hero({
                       <SignMark variant="panel" className="h-4 w-[11px]" />
                       About
                     </button>
-                  ) : null}
-                </div>
+                  </div>
+                ) : null}
               </div>
 
               {/* The scroll cue: a dotted track with a gold dot running down it (three

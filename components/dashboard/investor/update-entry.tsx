@@ -9,11 +9,11 @@ import { cn } from "@/lib/utils";
 
 // The feed as a timeline (DESIGN.md): consecutive updates from one startup sit
 // under one header (its small mark and name, linking to the dossier). From
-// 560px each update has the dossier's date column on the left; on phones the
+// 640px each update has the dossier's date column on the left; on phones the
 // date sits above the title. Titles link to the update on the dossier
 // (/startups/<slug>#update-<id>). Everything renders as plain text.
 
-/** The dossier's updates grid: a 112px date column from 560px up. */
+/** The dossier's updates grid: a 112px date column from 640px up. */
 const ROW = "grid gap-1.5 sm:grid-cols-[112px_minmax(0,1fr)] sm:gap-4";
 
 type FeedGroup = { key: string; startup: FeedItem["startup"]; items: FeedItem[] };
@@ -31,9 +31,10 @@ function groupByStartup(items: FeedItem[]): FeedGroup[] {
 
 export function FeedTimeline({ items }: { items: FeedItem[] }) {
   return (
-    <ol className="divide-y divide-rule border-b border-rule">
+    // Starts on the tabs' rhythm (no top padding) and ends without a rule of its own, so the footer's is the only one.
+    <ol className="divide-y divide-rule">
       {groupByStartup(items).map((group) => (
-        <li key={group.key} className="py-6">
+        <li key={group.key} className="py-6 first:pt-0">
           <StartupHeader startup={group.startup} />
           <ol className="mt-4 space-y-6">
             {group.items.map((item) => (

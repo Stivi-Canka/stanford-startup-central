@@ -111,15 +111,13 @@ export function SecondaryEmailSettings({
   );
 
   const offNote = !emailOn && (
-    <p className={cn(SMALL, "text-ink-3")}>
-      Email delivery is off; verification links cannot be sent.
-    </p>
+    <p className={cn(SMALL, "text-ink-3")}>Email is off for now.</p>
   );
 
   return (
-    <div className="max-w-xl">
+    <div>
       {signInVerified && (
-        <p className={cn(SMALL, "mb-4 text-ink-2")}>Your sign-in email already grants the Stanford-verified badge.</p>
+        <p className={cn(SMALL, "mb-4 text-ink-2")}>Your sign-in email already gives you the badge.</p>
       )}
 
       {current?.verified ? (
@@ -128,7 +126,7 @@ export function SecondaryEmailSettings({
             <p className={cn(SMALL, "break-all text-ink")}>{current.email}</p>
             <VerifiedBadge />
           </div>
-          {!signInVerified && <p className={cn(SMALL, "mt-1.5 text-ink-2")}>Removing this address removes the verified badge.</p>}
+          {!signInVerified && <p className={cn(SMALL, "mt-1.5 text-ink-2")}>Removing it removes the badge.</p>}
           <div className="mt-4">{removeForm}</div>
         </div>
       ) : current ? (
@@ -159,8 +157,8 @@ export function SecondaryEmailSettings({
         <form action={requestAction} onSubmit={submitRequest} noValidate className="flex flex-col gap-4">
           <Field
             id="settings-secondary-email"
-            label="Stanford email"
-            hint={emailOn ? "Verification links expire in 24 hours." : undefined}
+            label={<span className="sr-only">Stanford email</span>}
+            hint={emailOn ? "Links expire in 24 hours." : undefined}
             error={fieldError}
             className="max-w-md"
           >

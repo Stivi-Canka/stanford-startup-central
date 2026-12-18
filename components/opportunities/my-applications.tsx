@@ -2,7 +2,7 @@ import { Check, Mail } from "lucide-react";
 import Link from "next/link";
 import { StatusTag } from "@/components/paper/marks";
 import { RelativeTime } from "@/components/paper/relative-time";
-import { H3, LINK, META } from "@/components/paper/tokens";
+import { H3, LINK, META, SMALL } from "@/components/paper/tokens";
 import { applicantStatusLabel } from "@/lib/roles";
 import { startupHref } from "@/lib/startups";
 import { cn } from "@/lib/utils";
@@ -72,8 +72,8 @@ export async function MyApplications({ viewerId }: { viewerId: string }) {
         <h2 id="my-applications-title" className={H3}>
           Your applications
         </h2>
-        <p role="alert" className="mt-2 text-[15px] leading-[22px] text-ink-2">
-          Couldn&apos;t load your applications. Reload the page to try again.
+        <p role="alert" className={cn(SMALL, "mt-2 text-ink-2")}>
+          Couldn&apos;t load your applications. Reload to try again.
         </p>
       </section>
     );

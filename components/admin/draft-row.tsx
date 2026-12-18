@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Fragment, useId, useState, useTransition } from "react";
 import { deleteDraft, makeClaimLink, revokeClaimLink, setDraftArchived } from "@/app/actions/admin-drafts";
 import { TD, TR } from "@/components/admin/admin-table";
+import { ConfirmDialog } from "@/components/dashboard/founder/confirm-dialog";
 import { Button, buttonClass } from "@/components/paper/button";
 import { INPUT } from "@/components/paper/field";
 import { StatusTag } from "@/components/paper/marks";
@@ -36,7 +37,7 @@ function StateCell({ state }: { state: DraftState }) {
   );
   switch (state.kind) {
     case "unclaimed":
-      return <StatusTag tone="muted">Pending</StatusTag>;
+      return <StatusTag tone="muted">No link</StatusTag>;
     case "active":
       return (
         <div>
@@ -72,6 +73,7 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
   const [link, setLink] = useState<{ url: string; expiresAt: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const linkId = useId();
 
   const { state } = draft;
@@ -121,7 +123,7 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
   };
 
   const remove = () => {
-    if (!window.confirm(`Delete the draft for ${draft.name}? This cannot be undone.`)) return;
+    setConfirmingDelete(false);
     run(() => deleteDraft(draft.id), "Draft deleted");
   };
 
@@ -220,7 +222,13 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
                 </Button>
               ))}
             {open && (
-              <Button variant="danger" size="xs" disabled={pending} onClick={remove}>
+              <Button
+                variant="quiet"
+                size="xs"
+                disabled={pending}
+                onClick={() => setConfirmingDelete(true)}
+                className="text-danger hover:text-danger"
+              >
                 <Trash2 aria-hidden="true" strokeWidth={1.5} />
                 Delete<span className="sr-only"> {draft.name}</span>
               </Button>
@@ -231,6 +239,15 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
               </Link>
             )}
           </div>
+          <ConfirmDialog
+            open={confirmingDelete}
+            title={`Delete ${draft.name}?`}
+            message="This can't be undone."
+            confirmLabel="Delete draft"
+            danger
+            onConfirm={remove}
+            onClose={() => setConfirmingDelete(false)}
+          />
         </td>
       </tr>
 
@@ -238,7 +255,7 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
         <tr className="border-b border-rule bg-paper-board/40 last:border-b-0">
           <td colSpan={3} className="px-4 py-3">
             <label htmlFor={linkId} className={cn(SMALL, "block text-ink-2")}>
-              Copy now; this link is shown once and expires {formatAbsoluteDate(link.expiresAt)}.
+              Shown once. Expires {formatAbsoluteDate(link.expiresAt)}.
             </label>
             <div className="mt-2 flex flex-col gap-2 sm:flex-row">
               <input

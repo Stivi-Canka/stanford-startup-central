@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Suspense } from "react";
 import { AdminPage, AdminSkeleton, AdminTabs } from "@/components/admin/admin-shell";
 import { EventDelete } from "@/components/admin/event-delete";
 import { EventForm } from "@/components/admin/event-form";
-import { formatEventDates } from "@/components/admin/event-time";
+import { formatEventRange } from "@/components/events/format";
 import { buttonClass } from "@/components/paper/button";
-import { GRID_12, H2 } from "@/components/paper/tokens";
+import { GRID_12, H2, LABEL, SMALL } from "@/components/paper/tokens";
 import { recordAdminView, requireAdmin } from "@/lib/admin";
 import { EVENT_COLUMNS, eventKindLabel, parseQuestions } from "@/lib/events";
 import { isUuid } from "@/lib/startups";
@@ -22,7 +22,7 @@ type Props = { params: Promise<{ id: string }> };
 // /admin/events/<id>: edit an event, open its applications, or delete it.
 export default function EditEventPage({ params }: Props) {
   return (
-    <AdminPage context="Edit event">
+    <AdminPage>
       <Suspense fallback={<AdminSkeleton />}>
         <Content params={params} />
       </Suspense>
@@ -56,16 +56,15 @@ async function Content({ params }: Props) {
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h2 className={cn(H2, "[overflow-wrap:anywhere]")}>{event.title}</h2>
-          <p className="mt-1 flex flex-wrap gap-x-4 text-sm leading-5 text-ink-2">
-            <span className="font-semibold text-ink">{eventKindLabel(event.kind)}</span>
-            <span>{formatEventDates(event.starts_at, event.ends_at)}</span>
+          <p className={cn(SMALL, "mt-1 flex flex-wrap items-baseline gap-x-4 text-ink-2")}>
+            <span className={LABEL}>{eventKindLabel(event.kind)}</span>
+            <span>{formatEventRange(event.starts_at, event.ends_at)}</span>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {event.published && (
             <Link href={`/events/${event.id}`} className={buttonClass({ variant: "quiet", size: "sm" })}>
               Public page
-              <ArrowUpRight aria-hidden="true" strokeWidth={1.5} />
             </Link>
           )}
           <Link href={`/admin/events/${event.id}/applications`} className={buttonClass({ variant: "secondary", size: "sm" })}>

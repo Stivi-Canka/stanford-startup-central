@@ -48,7 +48,7 @@ export async function postUpdate(_prev: UpdateFormState, formData: FormData): Pr
   if (!viewer) return { status: "error", message: SIGNED_OUT, values };
 
   const errors = validateUpdate(values);
-  if (Object.keys(errors).length > 0) return { status: "error", message: "Check the messages next to the fields.", errors, values };
+  if (Object.keys(errors).length > 0) return { status: "error", message: "Fix the highlighted fields.", errors, values };
 
   const supabase = await createClient();
   const startup = await ownStartupId(supabase, viewer.id);
@@ -67,7 +67,7 @@ export async function postUpdate(_prev: UpdateFormState, formData: FormData): Pr
 
   kickEmailWorker();
   revalidateUpdates(startup.slug);
-  return { status: "posted", message: "Update posted." };
+  return { status: "posted", message: "Update posted" };
 }
 
 export async function saveUpdate(_prev: UpdateFormState, formData: FormData): Promise<UpdateFormState> {
@@ -78,7 +78,7 @@ export async function saveUpdate(_prev: UpdateFormState, formData: FormData): Pr
   if (!viewer) return { status: "error", message: SIGNED_OUT, values };
 
   const errors = validateUpdate(values);
-  if (Object.keys(errors).length > 0) return { status: "error", message: "Check the messages next to the fields.", errors, values };
+  if (Object.keys(errors).length > 0) return { status: "error", message: "Fix the highlighted fields.", errors, values };
 
   const supabase = await createClient();
   const startup = await ownStartupId(supabase, viewer.id);
@@ -97,7 +97,7 @@ export async function saveUpdate(_prev: UpdateFormState, formData: FormData): Pr
   if (!data || data.length === 0) return { status: "error", message: NOT_FOUND, values };
 
   revalidateUpdates(startup.slug);
-  return { status: "saved", message: "Update saved.", values };
+  return { status: "saved", message: "Update saved", values };
 }
 
 export async function deleteUpdate(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -138,5 +138,5 @@ export async function deleteUpdate(_prev: ActionState, formData: FormData): Prom
   }
 
   revalidateUpdates(startup.slug);
-  return { status: "success", message: "Update deleted." };
+  return { status: "success", message: "Update deleted" };
 }

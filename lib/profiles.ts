@@ -9,7 +9,6 @@
 
 import type { Tables } from "@/lib/supabase/database.types";
 import {
-  GITHUB_HINT,
   LINKEDIN_HINT,
   URL_HINT,
   URL_MAX,
@@ -25,7 +24,6 @@ import {
 } from "@/lib/urls";
 
 export {
-  GITHUB_HINT,
   LINKEDIN_HINT,
   URL_HINT,
   URL_MAX,
@@ -46,9 +44,9 @@ export type InvestorProfile = Tables<"investor_profiles">;
 export type DiscoverableStudentProfile = Tables<"discoverable_student_profiles">;
 
 export const ROLES = [
-  { value: "student", label: "Student", description: "Explore startups, find roles and match with cofounders." },
-  { value: "founder", label: "Founder", description: "List your startup, post updates and meet talent or investors." },
-  { value: "investor", label: "Investor", description: "Follow startups, track deal flow and request intros." },
+  { value: "student", label: "Student", description: "Find roles, startups and cofounders." },
+  { value: "founder", label: "Founder", description: "List your startup and post updates." },
+  { value: "investor", label: "Investor", description: "Follow startups and request intros." },
 ] as const;
 export type Role = (typeof ROLES)[number]["value"];
 
@@ -111,11 +109,11 @@ export const studentAffiliationLabel = (value: string | null | undefined) =>
 
 export const STUDENT_OPPORTUNITIES = [
   { value: "cofounder", label: "Cofounder" },
-  { value: "founding_team", label: "Founding Team Member" },
+  { value: "founding_team", label: "Founding team member" },
   { value: "intern", label: "Intern" },
-  { value: "part_time", label: "Part-time Contributor" },
-  { value: "full_time", label: "Full-time Employee" },
-  { value: "exploring", label: "Exploring Startups" },
+  { value: "part_time", label: "Part-time contributor" },
+  { value: "full_time", label: "Full-time employee" },
+  { value: "exploring", label: "Exploring startups" },
 ] as const;
 export type StudentOpportunity = (typeof STUDENT_OPPORTUNITIES)[number]["value"];
 export const isStudentOpportunity = (value: unknown): value is StudentOpportunity =>
@@ -126,10 +124,10 @@ export const studentOpportunityLabel = (value: string) =>
 export const STUDENT_EXPERTISE = [
   { value: "engineering", label: "Engineering" },
   { value: "research", label: "Research" },
-  { value: "product_management", label: "Product Management" },
+  { value: "product_management", label: "Product management" },
   { value: "design", label: "Design" },
-  { value: "business_development", label: "Business Development" },
-  { value: "sales_marketing", label: "Sales & Marketing" },
+  { value: "business_development", label: "Business development" },
+  { value: "sales_marketing", label: "Sales & marketing" },
   { value: "operations", label: "Operations" },
   { value: "finance", label: "Finance" },
   { value: "strategy", label: "Strategy" },
@@ -143,8 +141,8 @@ export const studentExpertiseLabel = (value: string) =>
 /** Active saved connection options for students ("Mentors" is Soon and excluded). */
 export const STUDENT_CONNECTIONS = [
   { value: "founders", label: "Founders" },
-  { value: "founding_team", label: "Founding Team Members" },
-  { value: "students", label: "Other Entrepreneurial Students" },
+  { value: "founding_team", label: "Founding team members" },
+  { value: "students", label: "Other student entrepreneurs" },
   { value: "investors", label: "Investors" },
   { value: "class_teams", label: "Class teams" },
 ] as const;
@@ -179,7 +177,7 @@ export function availabilityWhenOptions(now: Date): readonly { value: Availabili
   return [
     { value: "now", label: "Now" },
     { value: "next_summer", label: nextSummerLabel(now) },
-    { value: "after_graduation", label: "After Graduation" },
+    { value: "after_graduation", label: "After graduation" },
     { value: "flexible", label: "Flexible" },
   ];
 }
@@ -187,15 +185,15 @@ export function availabilityWhenOptions(now: Date): readonly { value: Availabili
 export function availabilityWhenLabel(value: string | null | undefined, now?: Date): string | null {
   if (!isAvailabilityWhen(value)) return null;
   if (value === "now") return "Now";
-  if (value === "next_summer") return now ? nextSummerLabel(now) : "Next Summer";
-  if (value === "after_graduation") return "After Graduation";
+  if (value === "next_summer") return now ? nextSummerLabel(now) : "Next summer";
+  if (value === "after_graduation") return "After graduation";
   return "Flexible";
 }
 
 export const AVAILABILITY_COMMITMENTS = [
-  { value: "full_time", label: "Full-Time" },
-  { value: "part_time", label: "Part-Time (10–20 h/wk)" },
-  { value: "few_hours", label: "A Few Hours a Week" },
+  { value: "full_time", label: "Full-time" },
+  { value: "part_time", label: "Part-time (10–20 h/wk)" },
+  { value: "few_hours", label: "A few hours a week" },
 ] as const;
 export type AvailabilityCommitment = (typeof AVAILABILITY_COMMITMENTS)[number]["value"];
 export const isAvailabilityCommitment = (value: unknown): value is AvailabilityCommitment =>
@@ -204,7 +202,7 @@ export const availabilityCommitmentLabel = (value: string | null | undefined) =>
   AVAILABILITY_COMMITMENTS.find((item) => item.value === value)?.label ?? null;
 
 export const WORK_LOCATIONS = [
-  { value: "onsite_bay_area", label: "On-Site (Bay Area)" },
+  { value: "onsite_bay_area", label: "On-site (Bay Area)" },
   { value: "hybrid", label: "Hybrid" },
   { value: "remote", label: "Remote" },
   { value: "open", label: "Open" },
@@ -216,10 +214,10 @@ export const workLocationLabel = (value: string | null | undefined) =>
   WORK_LOCATIONS.find((item) => item.value === value)?.label ?? null;
 
 export const WORK_AUTHORIZATIONS = [
-  { value: "needs_sponsorship", label: "Needs Visa Sponsorship" },
-  { value: "cpt_opt", label: "CPT/OPT Eligible" },
-  { value: "no_sponsorship", label: "No Sponsorship Needed" },
-  { value: "prefer_not_to_say", label: "Prefer Not to Say" },
+  { value: "needs_sponsorship", label: "Needs visa sponsorship" },
+  { value: "cpt_opt", label: "CPT/OPT eligible" },
+  { value: "no_sponsorship", label: "No sponsorship needed" },
+  { value: "prefer_not_to_say", label: "Prefer not to say" },
 ] as const;
 export type WorkAuthorization = (typeof WORK_AUTHORIZATIONS)[number]["value"];
 export const isWorkAuthorization = (value: unknown): value is WorkAuthorization =>
@@ -228,8 +226,8 @@ export const workAuthorizationLabel = (value: string | null | undefined) =>
   WORK_AUTHORIZATIONS.find((item) => item.value === value)?.label ?? null;
 
 export const COFOUNDER_STATUSES = [
-  { value: "have_idea", label: "I Have an Idea" },
-  { value: "join_idea", label: "I Want to Join an Idea" },
+  { value: "have_idea", label: "I have an idea" },
+  { value: "join_idea", label: "I want to join an idea" },
   { value: "either", label: "Either" },
 ] as const;
 export type CofounderStatus = (typeof COFOUNDER_STATUSES)[number]["value"];
@@ -243,7 +241,7 @@ export const COFOUNDER_SKILLS = [
   { value: "technical", label: "Technical" },
   { value: "business", label: "Business" },
   { value: "design", label: "Design" },
-  { value: "domain_expertise", label: "Domain Expertise" },
+  { value: "domain_expertise", label: "Domain expertise" },
 ] as const;
 export type CofounderSkill = (typeof COFOUNDER_SKILLS)[number]["value"];
 export const isCofounderSkill = (value: unknown): value is CofounderSkill =>
@@ -255,12 +253,12 @@ export const STUDENT_VISIBILITIES = [
   {
     value: "private",
     label: "Private",
-    description: "Only you can see your student profile.",
+    description: "Only you can see it.",
   },
   {
     value: "verified_founders",
-    label: "Visible to Stanford-Verified Founders",
-    description: "Required for matching and recruiting. Your resume and work authorization stay private unless you share them in an application.",
+    label: "Stanford-verified founders",
+    description: "Needed for matching and recruiting.",
   },
 ] as const;
 export type StudentVisibility = (typeof STUDENT_VISIBILITIES)[number]["value"];
@@ -304,10 +302,10 @@ export const founderRoleLabel = (value: string | null | undefined) =>
 // ---------------------------------------------------------------------------
 
 export const INVESTOR_TYPES = [
-  { value: "angel", label: "Angel Investor" },
-  { value: "vc", label: "Venture Capital" },
-  { value: "family_office", label: "Family Office" },
-  { value: "cvc", label: "Corporate Venture Capital" },
+  { value: "angel", label: "Angel investor" },
+  { value: "vc", label: "Venture capital" },
+  { value: "family_office", label: "Family office" },
+  { value: "cvc", label: "Corporate venture capital" },
   { value: "scout", label: "Scout" },
   { value: "other", label: "Other" },
 ] as const;
@@ -320,9 +318,9 @@ export const investorTypeLabel = (value: string | null | undefined) =>
 export const INVESTOR_AFFILIATIONS = [
   { value: "alumni", label: "Alumni" },
   { value: "faculty", label: "Faculty" },
-  { value: "current_student", label: "Current Student" },
+  { value: "current_student", label: "Current student" },
   { value: "other", label: "Other" },
-  { value: "none", label: "No Affiliation" },
+  { value: "none", label: "No affiliation" },
 ] as const;
 export type InvestorAffiliation = (typeof INVESTOR_AFFILIATIONS)[number]["value"];
 export const isInvestorAffiliation = (value: unknown): value is InvestorAffiliation =>
@@ -331,7 +329,7 @@ export const investorAffiliationLabel = (value: string | null | undefined) =>
   INVESTOR_AFFILIATIONS.find((item) => item.value === value)?.label ?? null;
 
 export const INVESTOR_STAGES = [
-  { value: "pre_seed", label: "Pre-Seed" },
+  { value: "pre_seed", label: "Pre-seed" },
   { value: "seed", label: "Seed" },
   { value: "series_a", label: "Series A" },
   { value: "series_b_plus", label: "Series B+" },
@@ -483,7 +481,7 @@ export function studentCompleteness(profile: StudentProfile | null): RoleComplet
     },
     {
       id: "links",
-      label: "Add LinkedIn, GitHub, or portfolio",
+      label: "Add LinkedIn, GitHub or website",
       done: Boolean(profile?.linkedin_url?.trim() || profile?.github_url?.trim() || profile?.portfolio_url?.trim()),
       href: "/dashboard/profile#linkedin",
     },

@@ -12,7 +12,7 @@ import { rememberSignUp } from "@/components/auth/pending-sign-up";
 import { AUTH_LINK, AUTH_LINK_BLOCK, authButtonClass, authErrorClass } from "@/components/auth/styles";
 import { Button } from "@/components/paper/button";
 import { Input } from "@/components/paper/field";
-import { LABEL } from "@/components/paper/tokens";
+import { LABEL, TOUCH_LINK } from "@/components/paper/tokens";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -110,7 +110,7 @@ export function LoginForm({ next = null }: { next?: string | null }) {
       footer={
         <p>
           New here?{" "}
-          <Link href={authHref("/auth/sign-up", { next })} className={AUTH_LINK}>
+          <Link href={authHref("/auth/sign-up", { next })} className={cn(AUTH_LINK, TOUCH_LINK)}>
             Create an account
           </Link>
         </p>
@@ -139,7 +139,7 @@ export function LoginForm({ next = null }: { next?: string | null }) {
             onBlur={(e) => {
               if (e.currentTarget.value.trim() && !e.currentTarget.validity.valid) {
                 setError({
-                  message: "Enter an email address like you@example.com.",
+                  message: "Enter a valid email.",
                   field: "email",
                   unconfirmed: false,
                   retryable: false,
@@ -151,14 +151,9 @@ export function LoginForm({ next = null }: { next?: string | null }) {
           />
         </div>
         <div>
-          <div className="mb-1.5 flex items-baseline justify-between gap-3">
-            <label htmlFor="password" className={LABEL}>
-              Password
-            </label>
-            <Link href="/auth/forgot-password" className={cn(AUTH_LINK_BLOCK, "text-sm")}>
-              Forgot password?
-            </Link>
-          </div>
+          <label htmlFor="password" className={cn(LABEL, "mb-1.5 block")}>
+            Password
+          </label>
           <PasswordInput
             id="password"
             name="password"
@@ -172,6 +167,12 @@ export function LoginForm({ next = null }: { next?: string | null }) {
             aria-invalid={passwordInvalid ? true : undefined}
             aria-describedby={passwordInvalid ? errorId : undefined}
           />
+          {/* After the field, so keyboard order runs Email, Password, then the way out. */}
+          <div className="mt-2 flex justify-end [@media(pointer:coarse)]:mt-0">
+            <Link href="/auth/forgot-password" className={cn(AUTH_LINK_BLOCK, "text-sm")}>
+              Forgot password?
+            </Link>
+          </div>
         </div>
         {/* Empty, it takes no room: the -mt cancels the gap it would add. */}
         <div role={error ? "alert" : undefined} aria-live="polite" className={error ? "space-y-2" : "-mt-5"}>
@@ -192,7 +193,7 @@ export function LoginForm({ next = null }: { next?: string | null }) {
           </div>
           {error?.unconfirmed && (
             <button type="button" onClick={resendConfirmation} className={cn(AUTH_LINK_BLOCK, "text-sm")}>
-              Resend the confirmation email
+              Resend confirmation email
             </button>
           )}
         </div>

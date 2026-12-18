@@ -14,6 +14,7 @@ import { RelativeTime } from "@/components/paper/relative-time";
 import { useToast } from "@/components/paper/toast";
 import { H3, META, SMALL } from "@/components/paper/tokens";
 import { cn } from "@/lib/utils";
+import { ConfirmDialog } from "./confirm-dialog";
 import type { OpenInvite, TeamMember } from "./connect-data";
 
 // The founder's Team tab: who can edit the startup, and (for the owner) the
@@ -43,6 +44,19 @@ export function TeamPanel({
   // The editor the owner is about to hand the startup to (the confirm dialog).
   const [handover, setHandover] = useState<{ userId: string; name: string } | null>(null);
   const [handing, startHanding] = useTransition();
+  const [confirmLeave, setConfirmLeave] = useState(false);
+
+  const leave = () => {
+    setConfirmLeave(false);
+    setError(null);
+    startTransition(async () => {
+      const result = await leaveTeam();
+      if (!result.ok) return setError(result.error);
+      toast({ message: "You left the team", tone: "ok" });
+      router.push("/dashboard");
+      router.refresh();
+    });
+  };
 
   const run = (work: () => Promise<{ ok: boolean; error?: string }>, done?: string) => {
     setError(null);
@@ -103,11 +117,9 @@ export function TeamPanel({
     <div className="space-y-10">
       <section aria-labelledby="team-members-title">
         <h2 id="team-members-title" className={H3}>
-          Team
+          Members
         </h2>
-        <p className={cn(SMALL, "mt-1 text-ink-2")}>
-          All members can edit; only the owner manages access and deletion.
-        </p>
+        <p className={cn(SMALL, "mt-1 text-ink-2")}>Everyone can edit. The owner manages access.</p>
         <ul className="mt-5 divide-y divide-rule border-y border-rule">
           {members.map((m) => {
             const you = m.userId === viewerId;
@@ -146,7 +158,7 @@ export function TeamPanel({
                       aria-disabled={pending || handing || undefined}
                       onClick={() => {
                         if (pending || handing) return;
-                        run(() => removeMember(m.userId), `${name} was removed from the team`);
+                        run(() => removeMember(m.userId), "Teammate removed");
                       }}
                       className={buttonClass({ variant: "quiet", size: "xs" })}
                     >
@@ -159,21 +171,10 @@ export function TeamPanel({
                   <button
                     type="button"
                     aria-disabled={pending || undefined}
+                    aria-haspopup="dialog"
                     onClick={() => {
-                      if (
-                        !window.confirm(
-                          "Leave this startup's team? You'll lose access to edit it. Updates you posted stay with the startup.",
-                        )
-                      )
-                        return;
-                      setError(null);
-                      startTransition(async () => {
-                        const result = await leaveTeam();
-                        if (!result.ok) return setError(result.error);
-                        toast({ message: "You left the team", tone: "ok" });
-                        router.push("/dashboard");
-                        router.refresh();
-                      });
+                      if (pending) return;
+                      setConfirmLeave(true);
                     }}
                     className={buttonClass({ variant: "danger", size: "xs" })}
                   >
@@ -191,13 +192,11 @@ export function TeamPanel({
           <h2 id="team-invite-title" className={H3}>
             Invite a teammate
           </h2>
-          <p className={cn(SMALL, "mt-1 text-ink-2")}>
-            Generate a one-time invite link valid for seven days.
-          </p>
+          <p className={cn(SMALL, "mt-1 text-ink-2")}>One-time link, valid for 7 days.</p>
           {link ? (
-            <div className="mt-4 rounded-paper border border-rule-strong bg-paper-sheet p-4">
+            <div className="mt-4 rounded-paper border border-rule-strong bg-paper-sheet p-4 duration-150 ease-out animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none">
               <label htmlFor={linkId} className={cn(SMALL, "block text-ink-2")}>
-                Copy now; this link is shown once.
+                Shown once. Copy it now.
               </label>
               <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                 <input
@@ -224,7 +223,7 @@ export function TeamPanel({
             className={buttonClass({ variant: link ? "secondary" : "primary", loading: pending, className: "mt-4" })}
           >
             <Link2 aria-hidden="true" strokeWidth={1.5} />
-            {link ? "Make another link" : "Make an invite link"}
+            {link ? "Create another link" : "Create invite link"}
           </button>
 
           {invites.length > 0 && (
@@ -257,6 +256,18 @@ export function TeamPanel({
         {error}
       </p>
 
+      {!isOwner && (
+        <ConfirmDialog
+          open={confirmLeave}
+          title="Leave the team?"
+          message="Your updates stay with the startup."
+          confirmLabel="Leave team"
+          danger
+          onConfirm={leave}
+          onClose={() => setConfirmLeave(false)}
+        />
+      )}
+
       {isOwner && (
         <PaperDialog
           open={handover !== null}
@@ -264,12 +275,12 @@ export function TeamPanel({
           labelledBy={handoverTitleId}
           size="sm"
         >
-          <div className="rounded-paper bg-paper-sheet p-5 shadow-sheet sm:p-6">
+          <div className="p-5 sm:p-6">
             <h2 id={handoverTitleId} className={cn(H3, "pr-10")}>
               Make {handover?.name ?? "this teammate"} the owner?
             </h2>
             <p className={cn(SMALL, "mt-2 text-ink-2")}>
-              They become owner while you remain an editor with full editing access.
+              You stay on as an editor.
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Button variant="primary" loading={handing} loadingLabel="Handing over…" onClick={confirmHandover}>

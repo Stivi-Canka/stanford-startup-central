@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AuthCard } from "@/components/auth/auth-card";
-import { AUTH_EMAIL, AUTH_LINK, authButtonClass } from "@/components/auth/styles";
+import { AuthCard, AuthEmail } from "@/components/auth/auth-card";
+import { AUTH_LINK, authButtonClass } from "@/components/auth/styles";
 import { CardPage } from "@/components/card-page";
 import { UpdatePasswordForm } from "@/components/update-password-form";
 import { getViewer } from "@/lib/auth";
@@ -45,7 +45,7 @@ async function NewPassword() {
       description={
         viewer.email ? (
           <p>
-            Updating password for <span className={AUTH_EMAIL}>{viewer.email}</span>.
+            Updating password for <AuthEmail email={viewer.email} end="." />
           </p>
         ) : (
           "Choose a new password for your account."

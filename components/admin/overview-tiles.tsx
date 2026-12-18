@@ -76,7 +76,7 @@ export function OverviewTiles({
       icon: Flag,
       label: "Open reports",
       count: counts.reports,
-      note: (n) => (n === 0 ? "None open" : "Awaiting decision"),
+      note: (n) => (n === 0 ? "None open" : "Awaiting a decision"),
     },
     {
       href: ADMIN_PATHS.events,
@@ -95,9 +95,9 @@ export function OverviewTiles({
     {
       href: ADMIN_PATHS.drafts,
       icon: FilePen,
-      label: "Draft dossiers waiting",
+      label: "Unclaimed drafts",
       count: counts.drafts,
-      note: (n) => (n === 0 ? "None waiting" : "Unclaimed drafts"),
+      note: (n) => (n === 0 ? "None waiting" : "Awaiting a claim"),
     },
   ];
 

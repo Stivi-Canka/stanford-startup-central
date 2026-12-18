@@ -24,7 +24,7 @@ const PATH = "/dashboard/notifications";
 export default function NotificationsPage() {
   return (
     <MastheadPage title="Notifications" context="Activity and followed updates">
-      <div className="mx-auto w-full max-w-2xl">
+      <div className="w-full max-w-2xl">
         <Suspense fallback={<SkeletonText lines={6} />}>
           <Notifications />
         </Suspense>
@@ -67,7 +67,7 @@ function describe(
     case "intro_accepted":
       return `${name} accepted your request`;
     case "intro_declined":
-      return `${name} answered your request: not now`;
+      return `${name} replied: Not now`;
     case "startup_updates":
       return count > 1 ? `${name} posted ${count} updates` : `${name} posted an update`;
     case "team_joined":
@@ -77,7 +77,7 @@ function describe(
     case "role_interest":
       return role ? `New application for ${role} at ${name}` : `New application for ${name}`;
     case "application_status":
-      if (application?.status === "not_a_fit") return `${name} answered your application: not a fit`;
+      if (application?.status === "not_a_fit") return `${name} replied: Not a fit`;
       return role ? `${name} contacted you about ${role}` : `${name} contacted you about your application`;
     case "event_status":
       return describeEventStatus(eventApplication);
@@ -156,10 +156,10 @@ async function Notifications() {
                 >
                   <span
                     aria-hidden="true"
-                    className={cn("mt-[7px] size-2 shrink-0 rounded-full", n.read_at ? "bg-transparent" : "bg-gold")}
+                    className={cn("mt-2 size-2 shrink-0 rounded-full", n.read_at ? "bg-transparent" : "bg-gold")}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className={cn("block text-[15px] leading-[22px]", n.read_at ? "text-ink-2" : "font-semibold text-ink")}>
+                    <span className={cn("block text-base leading-6", n.read_at ? "text-ink-2" : "font-semibold text-ink")}>
                       {describe(n.kind, name, n.count, n.role_applications, n.event_applications)}
                       {!n.read_at && <span className="sr-only"> (unread)</span>}
                     </span>

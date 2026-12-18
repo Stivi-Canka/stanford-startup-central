@@ -42,7 +42,7 @@ import { createClient } from "@/lib/supabase/server";
 // reviewer's latest score and note.
 
 const NOT_ALLOWED = "Not allowed.";
-const CHECK_FIELDS = "Check the messages next to the fields.";
+const CHECK_FIELDS = "Check the highlighted fields.";
 
 export type EventField =
   | "title"
@@ -105,7 +105,7 @@ type EventValues = {
 /** A database refusal, in words. */
 function eventError(error: { code?: string; hint?: string | null }, fallback: string): string {
   if (error.code === "23514") {
-    return "Some details weren't accepted. Check the dates, the eligible roles and the questions, then try again.";
+    return "Some details weren't accepted. Check dates, roles and questions.";
   }
   if (error.code === "42501") return NOT_ALLOWED;
   return fallback;

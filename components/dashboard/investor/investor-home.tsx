@@ -32,9 +32,10 @@ export async function InvestorAside({ viewer }: { viewer: Viewer }) {
       }))
     : completeness.items;
 
+  // Only what the card adds: the masthead line shows the firm, or the investor
+  // type when there is no firm, so that row is left out here.
   const meta = [
-    investorType ? { label: "Type", value: investorType } : null,
-    firm ? { label: "Firm", value: firm } : null,
+    firm && investorType ? { label: "Type", value: investorType } : null,
     checkSize ? { label: "Check size", value: checkSize } : null,
     count !== null ? { label: "Following", value: count === 1 ? "1 startup" : `${count} startups` } : null,
   ].filter((row): row is { label: string; value: string } => row !== null);
@@ -49,8 +50,8 @@ export async function InvestorAside({ viewer }: { viewer: Viewer }) {
           compact
           summary={
             completeness.completed === completeness.total
-              ? "Profile complete"
-              : `${completeness.completed} of ${completeness.total} complete`
+              ? undefined
+              : `${completeness.completed} of ${completeness.total}`
           }
           items={meterItems}
           hideCompleted={completeness.completed < completeness.total}
@@ -69,7 +70,7 @@ export function InvestorHome({ viewer }: { viewer: Viewer }) {
   return (
     <DashboardWorkspace
       tabs={investorTabs("following")}
-      tabsLabel="Investor dashboard"
+      tabsLabel="Dashboard sections"
       main={
         <Suspense fallback={<FollowingSkeleton />}>
           <FollowingView viewerId={viewer.id} retryHref="/dashboard" notes />

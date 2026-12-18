@@ -3,7 +3,7 @@ import { AboutPanel } from "@/components/about/about-panel";
 import { EventsNavLink } from "@/components/events/events-nav-link";
 import { AddStartupLink, HeaderAccount, MenuAccount } from "@/components/nav/account";
 import { MobileMenu } from "@/components/nav/mobile-menu";
-import { NavLink } from "@/components/nav/nav-link";
+import { HeldLabel, NavLink } from "@/components/nav/nav-link";
 import { SiteName } from "@/components/nav/site-name";
 import { SkipLink } from "@/components/nav/skip-link";
 import { HEADER_LINK, HEADER_ROW } from "@/components/nav/styles";
@@ -35,14 +35,18 @@ function HeaderActions({ home = false }: { home?: boolean }) {
             className={HEADER_LINK.base}
             currentClassName={HEADER_LINK.current}
           >
-            Browse startups
+            <HeldLabel>Browse startups</HeldLabel>
           </NavLink>
         </li>
         <li>
-          <RolesNavLink className={HEADER_LINK.base} currentClassName={HEADER_LINK.current} />
+          <RolesNavLink className={HEADER_LINK.base} currentClassName={HEADER_LINK.current}>
+            <HeldLabel>Open roles</HeldLabel>
+          </RolesNavLink>
         </li>
         <li>
-          <EventsNavLink className={HEADER_LINK.base} currentClassName={HEADER_LINK.current} />
+          <EventsNavLink className={HEADER_LINK.base} currentClassName={HEADER_LINK.current}>
+            <HeldLabel>Events</HeldLabel>
+          </EventsNavLink>
         </li>
         <HeaderAccount />
       </ul>

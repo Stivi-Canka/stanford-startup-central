@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { BIG_NUMBER, LABEL, LINK, META, SMALL, TABULAR } from "./tokens";
+import { BIG_NUMBER, LABEL, LINK, META, SMALL, TABULAR, TOUCH_LINK } from "./tokens";
 
 // Profile completeness meter (DESIGN.md §6.6): Schibsted Grotesk tabular %
 // readout (never Doto), paper track with gold fill bar, and optional checklist
@@ -20,7 +20,7 @@ export type MeterProps = {
   value: number;
   /** Mono label shown above the bar. Default: "Profile completeness". */
   label?: string;
-  /** Optional mono summary line under the track, e.g. "4 of 6 complete". */
+  /** Optional mono summary line under the track, e.g. "4 of 6" (omit once complete: the 100% says it). */
   summary?: string;
   /** Optional checklist items; incomplete items with `href` render as links. */
   items?: readonly MeterChecklistItem[];
@@ -68,10 +68,10 @@ export function Meter({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuetext={`${pct}%`}
-        className="mt-2 h-2 w-full overflow-hidden rounded-paper border border-rule bg-paper-back"
+        className="mt-2 h-1.5 w-full overflow-hidden rounded-paper bg-paper-back"
       >
         <div
-          className="h-full bg-gold transition-[width] duration-300 ease-paper motion-reduce:transition-none"
+          className="h-full bg-gold transition-[width] duration-200 ease-out motion-reduce:transition-none"
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -79,9 +79,10 @@ export function Meter({
       {summary && <p className={cn(META, "mt-2", TABULAR)}>{summary}</p>}
 
       {visibleItems.length > 0 && (
-        <ul className="mt-3.5 space-y-2 border-t border-rule pt-3">
+        // On touch each item is a 44px row, so the rows sit flush instead of 8px apart.
+        <ul className="mt-3.5 space-y-2 border-t border-rule pt-3 [@media(pointer:coarse)]:space-y-0 [@media(pointer:coarse)]:pt-0">
           {visibleItems.map((item) => (
-            <li key={item.id ?? item.label} className={cn(SMALL, "flex items-center gap-2")}>
+            <li key={item.id ?? item.label} className={cn(SMALL, "flex items-center gap-2 [@media(pointer:coarse)]:min-h-11")}>
               {item.done ? (
                 <>
                   <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-ok" strokeWidth={1.5} />
@@ -97,7 +98,7 @@ export function Meter({
                     className="mx-[5px] h-1.5 w-1.5 shrink-0 rounded-full bg-rule-strong"
                   />
                   {item.href ? (
-                    <Link href={item.href} className={cn(LINK, SMALL, "min-w-0")}>
+                    <Link href={item.href} className={cn(LINK, SMALL, TOUCH_LINK, "min-w-0")}>
                       {item.label}
                     </Link>
                   ) : (

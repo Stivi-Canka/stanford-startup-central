@@ -16,10 +16,15 @@ export function DossierSkeleton({ className }: { className?: string }) {
           </div>
           <Skeleton tone="strong" className="my-5 h-10 w-2/3" />
           <SkeletonText lines={2} lineHeight="lg" />
+          {/* Follow, then the Report and Copy link icons at the right (the intro control streams in beside Follow). */}
           <div className={styles.actions}>
             <Skeleton radius="control" tone="strong" className="h-9 w-24 [@media(pointer:coarse)]:h-11" />
-            <Skeleton radius="control" className="h-9 w-28 [@media(pointer:coarse)]:h-11" />
+            <div className="ml-auto flex gap-1">
+              <Skeleton radius="control" className="size-9 [@media(pointer:coarse)]:size-11" />
+              <Skeleton radius="control" className="size-9 [@media(pointer:coarse)]:size-11" />
+            </div>
           </div>
+          {/* The record rows: stage, founded, team size, website. */}
           <SkeletonText lines={4} className="mt-6 border-t border-rule pt-5" />
           <div className={styles.founders}>
             <Skeleton className="mb-4 h-4 w-24" />
@@ -36,7 +41,8 @@ export function DossierSkeleton({ className }: { className?: string }) {
               <div key={i} className={styles.post}>
                 <Skeleton radius="paper" className="aspect-square w-full" />
                 <div>
-                  <SkeletonText lines={2} className="mb-4 w-28" />
+                  {/* The byline is one line: the date. */}
+                  <SkeletonText lines={1} className="mb-4 w-28" />
                   <SkeletonText lines={4} />
                 </div>
               </div>

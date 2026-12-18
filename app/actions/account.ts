@@ -117,7 +117,7 @@ export async function switchActiveRole(role: Role): Promise<RoleMutationResult> 
     activeRole: role,
     roles: viewer.roles,
     needsOnboarding,
-    message: `Switched to ${roleLabel(role)} mode.`,
+    message: `Switched to ${roleLabel(role)} mode`,
   };
 }
 
@@ -142,8 +142,8 @@ export async function addAccountRole(role: Role): Promise<RoleMutationResult> {
     roles: nextRoles,
     needsOnboarding,
     message: needsOnboarding
-      ? `${roleLabel(role)} role added. Complete onboarding to finish setup.`
-      : `${roleLabel(role)} role restored with your saved profile.`,
+      ? `${roleLabel(role)} role added`
+      : `${roleLabel(role)} role restored`,
   };
 }
 
@@ -171,7 +171,7 @@ export async function removeAccountRole(role: Role): Promise<RoleMutationResult>
     status: "ok",
     activeRole: nextActive,
     roles: nextRoles,
-    message: `${roleLabel(role)} role removed. Your saved answers are kept if you re-add it later.`,
+    message: `${roleLabel(role)} role removed`,
   };
 }
 
@@ -225,7 +225,7 @@ export async function updateDisplayName(_prev: AccountFormState, formData: FormD
   }
 
   revalidatePath("/", "layout");
-  return { status: "ok", value, message: value ? "Saved." : "Display name removed." };
+  return { status: "ok", value, message: value ? "Saved" : "Display name removed" };
 }
 
 async function savePassword(formData: FormData): Promise<AccountFormState> {
@@ -243,7 +243,7 @@ async function savePassword(formData: FormData): Promise<AccountFormState> {
       message: authErrorMessage(error, "Couldn't change your password. Please try again."),
     };
   }
-  return { status: "ok", message: "Password changed. Use the new one next time you sign in." };
+  return { status: "ok", message: "Password changed" };
 }
 
 /** Settings: change the password of the signed-in account. */

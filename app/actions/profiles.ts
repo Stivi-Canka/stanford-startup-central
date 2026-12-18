@@ -381,7 +381,7 @@ async function handleStudentSave(formData: FormData, mode: "profile" | "onboardi
   const hasVisibility = includeAll || formData.has("visibility");
   const visibility = hasVisibility ? (readSingle(formData, "visibility") || "private") : undefined;
   if (visibility !== undefined && !isStudentVisibility(visibility)) {
-    errors.visibility = "Choose Private or Visible to Stanford-Verified Founders.";
+    errors.visibility = "Choose who can see your profile.";
   }
 
   if (Object.keys(errors).length > 0) {
@@ -519,7 +519,7 @@ async function handleStudentSave(formData: FormData, mode: "profile" | "onboardi
     ...(hasVisibility && visibility ? { visibility } : {}),
   };
 
-  return { status: "ok", message: mode === "onboarding" ? "Saved." : "Profile saved.", values };
+  return { status: "ok", message: "Saved", values };
 }
 
 /** Save the signed-in student's profile on `/dashboard/profile`. */
@@ -661,7 +661,7 @@ async function handleFounderSave(formData: FormData, mode: "profile" | "onboardi
       : {}),
   };
 
-  return { status: "ok", message: mode === "onboarding" ? "Saved." : "Profile saved.", values };
+  return { status: "ok", message: "Saved", values };
 }
 
 /** Save the signed-in founder's personal profile on `/dashboard/profile`. */
@@ -864,7 +864,7 @@ async function handleInvestorSave(formData: FormData, mode: "profile" | "onboard
     ...(hasFirmWebsite ? { firm_website: firmWebsite ?? "" } : {}),
   };
 
-  return { status: "ok", message: mode === "onboarding" ? "Saved." : "Profile saved.", values };
+  return { status: "ok", message: "Saved", values };
 }
 
 /** Save the signed-in investor's profile on `/dashboard/profile`. */

@@ -1,10 +1,10 @@
 "use client";
 
 import { Check, Search, X } from "lucide-react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CATALOGUE_SEARCH_ID, focusCatalogueSearch, takeFocusIntent } from "@/components/catalogue/focus-intent";
+import { CatalogueLink, useCatalogueNavigate } from "@/components/catalogue/pending";
 import { buttonClass } from "@/components/paper/button";
 import { INPUT } from "@/components/paper/field";
 import { Menu, MenuButton, MenuContent, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from "@/components/paper/menu";
@@ -25,9 +25,10 @@ import { cn } from "@/lib/utils";
 // The catalogue's one quiet filter row (DESIGN.md §6): search-as-you-type
 // ("/" focuses it), Sector and Stage menus, the gold Raising toggle, the ink
 // "Open to students" toggle, and an optional right-side action slot ("Add your
-// startup") aligned on the 1200px grid. The sort sits on the results line
-// (SortMenu). Every view has a shareable URL; without JavaScript the search is
-// a GET form and the toggles are links.
+// startup") aligned on the 1200px grid. On phones the four filters sit in two
+// equal columns below the search, so a chosen value is never cut short. The
+// sort sits on the results line (SortMenu). Every view has a shareable URL; the
+// search is a GET form and the toggles are links.
 
 /** The controls for the current URL. Reads search params, so render inside <Suspense>. */
 export function CatalogueControls({ action }: { action?: React.ReactNode }) {
@@ -50,7 +51,7 @@ function ControlsLayout({ filters, action }: { filters: CatalogueFilters; action
   return (
     <div className="flex flex-wrap items-center gap-3 lg:flex-nowrap">
       <SearchBox filters={filters} />
-      <div className="order-last grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-center gap-2 sm:flex lg:order-none lg:w-auto">
+      <div className="order-last grid w-full grid-cols-2 items-center gap-2 sm:flex lg:order-none lg:w-auto">
         <FilterMenu
           name="Sector"
           value={filters.sector ? sectorLabel(filters.sector) : "All"}
@@ -86,7 +87,7 @@ function FilterMenu<T extends string>({
   current: T | null;
   hrefFor: (value: T | null) => string;
 }) {
-  const router = useRouter();
+  const navigate = useCatalogueNavigate();
   return (
     <Menu>
       <MenuTrigger asChild>
@@ -94,13 +95,13 @@ function FilterMenu<T extends string>({
           name={name}
           value={value}
           compact={current ? "value" : "name"}
-          className={cn("max-sm:min-w-0 max-sm:justify-between max-sm:px-2 max-sm:text-sm", current && "border-ink")}
+          className={cn("max-sm:min-w-0 max-sm:justify-between", current && "border-ink")}
         />
       </MenuTrigger>
       <MenuContent>
         <MenuRadioGroup
           value={current ?? ""}
-          onValueChange={(next) => router.push(hrefFor((next || null) as T | null), { scroll: false })}
+          onValueChange={(next) => navigate(hrefFor((next || null) as T | null), "push")}
         >
           {options.map((option, i) => (
             <div key={option.value ?? "all"}>
@@ -116,65 +117,56 @@ function FilterMenu<T extends string>({
 
 /** A filter toggle: outlined when off. Shared shape of Raising and Open to students. */
 const TOGGLE =
-  "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-control border px-2.5 text-sm leading-5 font-semibold transition-colors duration-120 ease-out sm:px-3 [@media(pointer:coarse)]:h-11";
+  "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control border px-3 text-sm leading-5 font-semibold transition-colors duration-120 ease-out [@media(pointer:coarse)]:h-11";
 const TOGGLE_OFF = "border-field bg-paper-sheet text-ink-2 hover:border-ink-2 hover:text-ink active:bg-paper-wash";
 
 /** Raising: outlined when off, solid gold Raising fill when on. A link, so it works without JavaScript. */
 function RaisingLink({ filters }: { filters: CatalogueFilters }) {
   const on = filters.raising;
   return (
-    <Link
+    <CatalogueLink
       href={catalogueHref({ ...filters, raising: !on, page: 1 })}
-      scroll={false}
       aria-current={on ? "true" : undefined}
       className={cn(TOGGLE, on ? "border-gold bg-gold text-ink hover:border-gold-ink active:bg-gold/90" : TOGGLE_OFF, FOCUS)}
     >
-      {on && <Check aria-hidden="true" className="-ml-0.5 h-3.5 w-3.5" strokeWidth={1.5} />}
+      {on && <Check aria-hidden="true" className="-ml-0.5 size-4" strokeWidth={1.5} />}
       <span className="sr-only">Only startups that are </span>
       Raising
-    </Link>
+    </CatalogueLink>
   );
 }
 
-/**
- * Open to students: outlined when off, solid ink when on (gold stays
- * Raising's). "Students" on phones, where the row is tight. A link too.
- */
+/** Open to students: outlined when off, solid ink when on (gold stays Raising's). A link too. */
 function StudentsLink({ filters }: { filters: CatalogueFilters }) {
   const on = filters.students;
   return (
-    <Link
+    <CatalogueLink
       href={catalogueHref({ ...filters, students: !on, page: 1 })}
-      scroll={false}
       aria-current={on ? "true" : undefined}
       className={cn(TOGGLE, on ? "border-ink bg-ink text-paper-sheet hover:bg-ink-hover active:bg-ink-pressed" : TOGGLE_OFF, FOCUS)}
     >
-      {on && <Check aria-hidden="true" className="-ml-0.5 h-3.5 w-3.5" strokeWidth={1.5} />}
+      {on && <Check aria-hidden="true" className="-ml-0.5 size-4" strokeWidth={1.5} />}
       <span className="sr-only">Only startups open to students</span>
-      <span aria-hidden="true" className="sm:hidden">
-        Students
-      </span>
-      <span aria-hidden="true" className="max-sm:hidden">
-        Open to students
-      </span>
-    </Link>
+      <span aria-hidden="true">Open to students</span>
+    </CatalogueLink>
   );
 }
 
 /** The sort on the results line: a quiet menu ("Sort: Newest"). Reads search params. */
 export function SortMenu() {
   const filters = parseCatalogueSearch(useSearchParams());
-  const router = useRouter();
+  const navigate = useCatalogueNavigate();
   const label = SORTS.find((s) => s.value === filters.sort)?.label ?? SORTS[0].label;
   return (
     <Menu>
       <MenuTrigger asChild>
         <MenuButton quiet name="Sort" value={label} className="text-sm" compact="value" />
       </MenuTrigger>
-      <MenuContent align="end">
+      {/* The quiet trigger hangs 10px past the rule (-mr-2.5); pull the menu back onto it. */}
+      <MenuContent align="end" alignOffset={10}>
         <MenuRadioGroup
           value={filters.sort}
-          onValueChange={(sort) => router.push(catalogueHref({ ...filters, sort: sort as CatalogueFilters["sort"], page: 1 }), { scroll: false })}
+          onValueChange={(sort) => navigate(catalogueHref({ ...filters, sort: sort as CatalogueFilters["sort"], page: 1 }), "push")}
         >
           {SORTS.map((sort) => (
             <MenuRadioItem key={sort.value} value={sort.value}>
@@ -201,7 +193,7 @@ function isTyping(target: EventTarget | null) {
  * (not while typing, and not while a dialog such as the dossier is open).
  */
 function SearchBox({ filters }: { filters: CatalogueFilters }) {
-  const router = useRouter();
+  const navigate = useCatalogueNavigate();
   const inputId = CATALOGUE_SEARCH_ID;
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(filters.q);
@@ -243,8 +235,7 @@ function SearchBox({ filters }: { filters: CatalogueFilters }) {
     if (q === current.q) return;
     sent.current = q;
     const href = catalogueHref({ ...current, q, page: 1 });
-    if (mode === "push") router.push(href, { scroll: false });
-    else router.replace(href, { scroll: false });
+    navigate(href, mode);
   };
 
   const clear = () => {
@@ -298,7 +289,7 @@ function SearchBox({ filters }: { filters: CatalogueFilters }) {
       {!value && (
         <kbd
           aria-hidden="true"
-          className="pointer-events-none absolute right-3 top-1/2 hidden h-5 min-w-5 -translate-y-1/2 items-center justify-center rounded-[3px] border border-rule-strong bg-paper-wash px-1 font-mono text-[11px] leading-none text-ink-3 lg:flex lg:peer-focus:hidden"
+          className="pointer-events-none absolute right-3 top-1/2 hidden h-5 min-w-5 -translate-y-1/2 items-center justify-center rounded-paper border border-rule-strong bg-paper-wash px-1 font-mono text-[11px] leading-none text-ink-3 lg:flex lg:peer-focus:hidden"
         >
           /
         </kbd>

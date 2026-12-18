@@ -4,7 +4,8 @@
  * calmer, and nothing to recompute while the page behind repaints).
  * Opening is quick: the dim fades in (180ms) and the record rises 12px while
  * fading in (220ms). Closing: 160ms fade and 8px down. Reduced motion: opacity
- * only. Phones: the dossier fills the screen; compact dialogs stay inset.
+ * only. Phones: the dossier fills the screen; compact dialogs (sm, md) sit at
+ * the bottom as sheets, so the primary action is in thumb reach.
  */
 
 .dialog {
@@ -14,7 +15,8 @@
   height: 100%;
   max-width: none;
   max-height: none;
-  margin: 0;
+  /* !important: a parent's space-y-* margin would otherwise push the fixed box down and cut off its bottom. */
+  margin: 0 !important;
   padding: 0;
   border: 0;
   background: transparent;
@@ -51,6 +53,13 @@
 .sheetSm,
 .sheetMd {
   min-height: 0;
+  /* Compact dialogs are their own paper: white stock, a hairline ring, shadow-sheet. */
+  border-radius: 2px;
+  background: var(--paper-sheet);
+  box-shadow:
+    inset 0 0 0 1px var(--rule),
+    0 1px 2px rgb(28 27 25 / 0.06),
+    0 16px 40px -20px rgb(28 27 25 / 0.26);
 }
 
 .sheetSm {
@@ -80,6 +89,23 @@
   }
   .sheetMd {
     max-width: 36rem;
+  }
+}
+
+/* Phones: compact dialogs rise from the bottom edge, full width. */
+@media (max-width: 639.98px) {
+  .stageCentered {
+    align-items: flex-end;
+    padding: 2.5rem 0 0;
+  }
+  .sheetSm,
+  .sheetMd {
+    max-width: none;
+    border-radius: 2px 2px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow:
+      inset 0 1px 0 var(--rule),
+      0 -16px 40px -24px rgb(28 27 25 / 0.3);
   }
 }
 

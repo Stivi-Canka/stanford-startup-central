@@ -10,15 +10,23 @@ import { Select } from "@/components/paper/select";
 import { StepTrack, type StepItem } from "@/components/paper/step-track";
 import { useToast } from "@/components/paper/toast";
 import { Switch } from "@/components/paper/toggle";
-import { CARD_TITLE, SMALL } from "@/components/paper/tokens";
+import { SMALL } from "@/components/paper/tokens";
 import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
+import {
+  BACK_BUTTON,
+  SAVING_QUIET,
+  SAVING_SECONDARY,
+  STEP_ENTER,
+  STEP_LEDE,
+  STEP_TITLE,
+  STEP_TITLE_PROPS,
+  useStepFocus,
+} from "@/components/onboarding/shared";
 import {
   COFOUNDER_SKILLS,
   DISPLAY_NAME_MAX,
   FOUNDER_AFFILIATIONS,
   FOUNDER_ROLES,
-  LINKEDIN_HINT,
-  URL_HINT,
   cleanSingleLine,
   codePointLength,
   hasControlCharacters,
@@ -36,7 +44,7 @@ import { cn } from "@/lib/utils";
 
 const STEPS: readonly StepItem[] = [
   { id: "basics", label: "Basics" },
-  { id: "links", label: "Links & cofounder" },
+  { id: "links", label: "Links" },
 ];
 
 const INITIAL_STATE: ProfileActionState = { status: "idle" };
@@ -92,6 +100,7 @@ export function FounderOnboarding({
       lookingForCofounder !== (initialProfile?.looking_for_cofounder ?? false) ||
       cofounderNeeds.length > 0);
   useUnsavedChangesWarning(hasUnsavedInput && !saving);
+  useStepFocus(step, containerRef);
 
   function focusFirstInvalid() {
     requestAnimationFrame(() => {
@@ -229,16 +238,16 @@ export function FounderOnboarding({
             if (validateStep1()) setStep(1);
           }}
           noValidate
-          className="space-y-5"
+          className={cn("space-y-5", STEP_ENTER)}
         >
           <div>
-            <h1 className={CARD_TITLE}>Founder profile</h1>
-            <p className={cn(SMALL, "mt-1.5 text-ink-2")}>
-              Add your basics; you can create your startup dossier next.
-            </p>
+            <h1 {...STEP_TITLE_PROPS} className={STEP_TITLE}>
+              Founder profile
+            </h1>
+            <p className={STEP_LEDE}>Your startup comes next.</p>
           </div>
 
-          <Field id="founder-display-name" label="Full name" tag="Optional" error={errors.display_name}>
+          <Field id="founder-display-name" label="Full name" error={errors.display_name}>
             {(control) => (
               <Input
                 {...control}
@@ -301,8 +310,8 @@ export function FounderOnboarding({
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-3 border-t border-rule pt-5">
-            <Button type="submit" disabled={saving}>
+          <div className="grid border-t border-rule pt-5 sm:flex sm:justify-end">
+            <Button type="submit" disabled={saving} className="w-full sm:w-auto">
               Continue
             </Button>
           </div>
@@ -316,20 +325,18 @@ export function FounderOnboarding({
             submitFinal(true);
           }}
           noValidate
-          className="space-y-5"
+          className={cn("space-y-5", STEP_ENTER)}
         >
           <div>
-            <h1 className={CARD_TITLE}>Links and cofounder</h1>
-            <p className={cn(SMALL, "mt-1.5 text-ink-2")}>
-              Optional details you can edit anytime in Profile.
-            </p>
+            <h1 {...STEP_TITLE_PROPS} className={STEP_TITLE}>
+              Links
+            </h1>
+            <p className={STEP_LEDE}>All optional.</p>
           </div>
 
           <Field
             id="founder-linkedin"
-            label="LinkedIn profile URL"
-            tag="Optional"
-            hint={LINKEDIN_HINT}
+            label="LinkedIn"
             error={errors.linkedin_url}
           >
             {(control) => (
@@ -359,9 +366,7 @@ export function FounderOnboarding({
 
           <Field
             id="founder-website"
-            label="Personal website URL"
-            tag="Optional"
-            hint={URL_HINT}
+            label="Personal website"
             error={errors.website_url}
           >
             {(control) => (
@@ -390,16 +395,10 @@ export function FounderOnboarding({
           </Field>
 
           <div className="space-y-4 border-t border-rule pt-5">
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-paper border border-rule bg-paper-sheet px-4 py-3.5">
-              <div className="min-w-0">
-                <label
-                  htmlFor="founder-onboarding-cofounder"
-                  className={cn(SMALL, "font-semibold text-ink")}
-                >
-                  Looking for a cofounder
-                </label>
-                <p className={cn(SMALL, "mt-0.5 text-ink-2")}>Enable to specify the cofounder skills you need.</p>
-              </div>
+            <div className="flex items-center justify-between gap-4">
+              <label htmlFor="founder-onboarding-cofounder" className={cn(SMALL, "min-w-0 font-semibold text-ink")}>
+                Looking for a cofounder
+              </label>
               <Switch
                 id="founder-onboarding-cofounder"
                 checked={lookingForCofounder}
@@ -450,7 +449,7 @@ export function FounderOnboarding({
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5 border-t border-rule pt-5 sm:flex sm:justify-between">
             <Button
               variant="quiet"
-              className="justify-self-start"
+              className={cn(BACK_BUTTON, SAVING_QUIET)}
               onClick={() => {
                 setFormError(null);
                 setStep(0);
@@ -462,7 +461,7 @@ export function FounderOnboarding({
             <div className="contents sm:flex sm:items-center sm:gap-2.5">
               <Button
                 variant="secondary"
-                className="order-last col-span-2 sm:order-none"
+                className={cn("order-last col-span-2 sm:order-none", SAVING_SECONDARY)}
                 onClick={() => submitFinal(false)}
                 disabled={saving}
               >

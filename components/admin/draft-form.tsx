@@ -74,7 +74,7 @@ export function DraftForm({
   const formError = state.status === "error" && !state.fieldErrors ? state.message : null;
 
   return (
-    <form ref={formRef} action={formAction} onSubmit={submitWithoutReset(formAction)} noValidate className="space-y-5">
+    <form ref={formRef} action={formAction} onSubmit={submitWithoutReset(formAction)} noValidate className="flex flex-col gap-5">
       {draft && <input type="hidden" name="id" value={draft.id} />}
       <Field
         id={`${prefix}-name`}

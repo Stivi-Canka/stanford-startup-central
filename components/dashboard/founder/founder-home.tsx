@@ -20,7 +20,9 @@ import { DashboardProfileCard, DashboardWorkspace } from "@/components/dashboard
 import { MyEventApplications } from "@/components/events/my-event-applications";
 import { StartupFolder } from "@/components/paper/folder";
 import { Meter } from "@/components/paper/meter";
-import { H3, LABEL, LINK, SMALL, TOUCH_LINK } from "@/components/paper/tokens";
+import { buttonClass } from "@/components/paper/button";
+import { EmptyState } from "@/components/paper/empty";
+import { H3, LABEL, LINK, TOUCH_LINK } from "@/components/paper/tokens";
 import { getMembership, getOwnFounderProfile, type Viewer } from "@/lib/auth";
 import { founderAffiliationLabel, founderRoleLabel, type FounderProfile } from "@/lib/profiles";
 import { RECENT_UPDATE_DAYS, startupCompleteness, startupHref } from "@/lib/startups";
@@ -58,7 +60,7 @@ function ListingMeter({
       value={percent}
       label="Listing completeness"
       compact
-      summary={done ? "Listing complete" : `${completed} of ${total} complete`}
+      summary={done ? undefined : `${completed} of ${total}`}
       items={items}
       hideCompleted={!done}
     />
@@ -69,13 +71,13 @@ export function FounderProfileCard({
   viewer,
   profile,
   startup,
-  updatesTotal,
   followers,
   meter,
 }: {
   viewer: Viewer;
   profile: FounderProfile | null;
   startup: OwnStartup | null;
+  /** Kept for callers; the count lives on the Updates tab, not the card. */
   updatesTotal: number;
   /** How many accounts follow the startup (a number only; never who). */
   followers?: number | null;
@@ -85,20 +87,11 @@ export function FounderProfileCard({
   const affiliation = founderAffiliationLabel(profile?.stanford_affiliation);
   const personalSummary = [personalRole, affiliation].filter(Boolean).join(", ") || null;
 
+  // Only what the card adds: the masthead already names the startup and its
+  // visibility, and the Updates tab carries the update count.
   const meta = [
     personalSummary ? { label: "Profile", value: personalSummary } : null,
-    startup
-      ? { label: "Startup", value: startup.name.trim() || "Untitled startup" }
-      : { label: "Startup", value: "Not listed yet" },
-    startup
-      ? { label: "Visibility", value: startup.listed ? "Listed in catalogue" : "Hidden" }
-      : null,
-    startup
-      ? { label: "Updates", value: updatesTotal === 1 ? "1 update" : `${updatesTotal} updates` }
-      : null,
-    startup && typeof followers === "number"
-      ? { label: "Followers", value: followers === 1 ? "1 follower" : `${followers} followers` }
-      : null,
+    startup && typeof followers === "number" ? { label: "Followers", value: String(followers) } : null,
   ].filter((row): row is { label: string; value: string } => row !== null);
 
   const profileHref = viewer.roles.length > 1 ? "/dashboard/profile?role=founder" : "/dashboard/profile";
@@ -204,7 +197,8 @@ export async function FounderUpdatesHome({ viewer }: { viewer: Viewer }) {
   return (
     <DashboardWorkspace
       tabs={founderTabs("updates", { updates: updatesTotal, inbox: inboxCount, hasStartup: Boolean(startup) })}
-      tabsLabel="Founder dashboard"
+      tabsLabel="Dashboard sections"
+      asideSticky={false}
       main={
         <UpdatesSection
           enabled={Boolean(startup)}
@@ -230,9 +224,10 @@ export async function FounderUpdatesHome({ viewer }: { viewer: Viewer }) {
             }
           />
           {startup && (
-            <div>
+            <div className="lg:sticky lg:top-6">
               <p className={cn(LABEL, "mb-3")}>Your folder</p>
-              <StartupFolder startup={startup} href={null} index={0} nameAs="span" className="w-full" />
+              {/* h-auto: the stretched aside gives this block a definite height, which the folder's h-full would fill. */}
+              <StartupFolder startup={startup} href={null} index={0} nameAs="span" className="h-auto w-full" />
               {startup.listed && (
                 <p className="mt-4">
                   <Link href="/startups" className={cn(LINK, TOUCH_LINK, "text-sm font-medium")}>
@@ -284,7 +279,7 @@ export async function FounderTeamHome({ viewer }: { viewer: Viewer }) {
   return (
     <DashboardWorkspace
       tabs={founderTabs("team", { updates: frame.updatesTotal, inbox: frame.inboxCount })}
-      tabsLabel="Founder dashboard"
+      tabsLabel="Dashboard sections"
       main={
         team.status === "error" ? (
           <LoadError what="your team" retryHref={FOUNDER_TEAM_PATH} />
@@ -305,7 +300,7 @@ export async function FounderInboxHome({ viewer }: { viewer: Viewer }) {
   return (
     <DashboardWorkspace
       tabs={founderTabs("inbox", { updates: frame.updatesTotal, inbox: frame.inboxCount })}
-      tabsLabel="Founder dashboard"
+      tabsLabel="Dashboard sections"
       main={
         <div className="space-y-12">
           <Suspense fallback={null}>
@@ -335,15 +330,14 @@ export async function FounderInboxHome({ viewer }: { viewer: Viewer }) {
 
 export function NoStartupYet() {
   return (
-    <div className="max-w-xl">
-      <p className={cn(SMALL, "text-ink-2")}>
-        List your startup first to manage teammates, roles, applications, and intros.
-      </p>
-      <p className="mt-4">
-        <Link href="/dashboard" className={cn(LINK, TOUCH_LINK, "font-medium")}>
+    <EmptyState
+      title="No startup yet"
+      message="List your startup to use this tab."
+      action={
+        <Link href="/dashboard" className={buttonClass()}>
           List your startup
         </Link>
-      </p>
-    </div>
+      }
+    />
   );
 }

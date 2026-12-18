@@ -1,8 +1,8 @@
-import { Check, Mail } from "lucide-react";
+import { Mail } from "lucide-react";
 import Link from "next/link";
 import { StatusTag } from "@/components/paper/marks";
 import { RelativeTime } from "@/components/paper/relative-time";
-import { LINK, META } from "@/components/paper/tokens";
+import { LABEL, LINK, META } from "@/components/paper/tokens";
 import { interestLabel, introStatusLabel } from "@/lib/intros";
 import { startupHref } from "@/lib/startups";
 import { cn } from "@/lib/utils";
@@ -16,43 +16,41 @@ function IntroRow({ intro }: { intro: MyIntro }) {
     <li className="py-4">
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
-          {intro.startup ? (
-            <Link href={startupHref(intro.startup.slug)} className={cn(LINK, "font-semibold")}>
-              {name}
-            </Link>
-          ) : (
-            <span className="font-semibold">{name}</span>
-          )}
-          <p className={cn(META, "mt-1 flex flex-wrap gap-x-2")}>
-            <span>{what}</span>
-            <RelativeTime date={intro.createdAt} prefix="Sent" />
+          {/* Laid out like the event application rows beside it on the same tab. */}
+          <p className="font-semibold leading-5 [overflow-wrap:anywhere]">
+            {intro.startup ? (
+              <Link href={startupHref(intro.startup.slug)} className={LINK}>
+                {name}
+              </Link>
+            ) : (
+              name
+            )}
+          </p>
+          <p className={cn(META, "mt-1")}>
+            {what} · <RelativeTime date={intro.createdAt} />
           </p>
         </div>
         <StatusTag tone={intro.status === "accepted" ? "ok" : intro.status === "declined" ? "muted" : "default"}>
           {introStatusLabel(intro.status)}
         </StatusTag>
       </div>
-      {intro.note && <p className="mt-2 whitespace-pre-line text-sm leading-5 text-ink-2">{intro.note}</p>}
-      {intro.status === "accepted" && (
-        <p className="mt-3 flex flex-wrap items-center gap-1.5 rounded-paper bg-paper-wash p-3 text-sm leading-5">
-          <Check aria-hidden="true" className="size-4 text-ok" strokeWidth={1.5} />
-          <strong className="font-semibold">Intro accepted.</strong>
-          {intro.contact ? (
-            <>
-              Write to the team at
-              <a href={`mailto:${intro.contact}`} className={cn(LINK, "inline-flex items-center gap-1")}>
-                <Mail aria-hidden="true" className="size-4" strokeWidth={1.5} />
-                {intro.contact}
-              </a>
-            </>
-          ) : (
-            "The team has your email."
-          )}
-        </p>
-      )}
-      {intro.status === "declined" && (
-        <p className="mt-2 text-sm leading-5 text-ink-2">Declined at this time.</p>
-      )}
+      {intro.note && <p className="mt-2 whitespace-pre-line text-sm leading-5 text-ink-2 [overflow-wrap:anywhere]">{intro.note}</p>}
+      {/* The status tag already says Accepted or Not now; the row adds only the contact. */}
+      {intro.status === "accepted" &&
+        (intro.contact ? (
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 text-sm leading-5">
+            <span className={LABEL}>Contact</span>
+            <a
+              href={`mailto:${intro.contact}`}
+              className={cn(LINK, "inline-flex min-w-0 items-center gap-1 [overflow-wrap:anywhere]")}
+            >
+              <Mail aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.5} />
+              {intro.contact}
+            </a>
+          </p>
+        ) : (
+          <p className="mt-2 text-sm leading-5 text-ink-2">The team has your email.</p>
+        ))}
     </li>
   );
 }

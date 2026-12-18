@@ -158,8 +158,8 @@ function Composer({ disabled }: { disabled: boolean }) {
       setBody("");
       setFieldErrors({});
       setFormError(null);
-      setSavedMessage(state.message ?? "Posted");
-      toast({ message: "Update posted.", tone: "ok" });
+      // SaveRow says "Update posted" in place, so no toast (DESIGN.md §6.7).
+      setSavedMessage(state.message ?? "Update posted");
       router.refresh();
     } else if (state.status === "error") {
       setSavedMessage(null);
@@ -223,13 +223,13 @@ function Composer({ disabled }: { disabled: boolean }) {
       className="rounded-paper border border-rule-strong bg-paper-board p-5"
     >
       <fieldset disabled={disabled} className="min-w-0 space-y-4">
-        <legend className="sr-only">New update</legend>
+        <legend className={cn(H3, "mb-1")}>New update</legend>
         {disabled && (
           <p className="text-[15px] leading-[22px] text-ink-2">
             Create your startup on the Startup tab first to post updates.
           </p>
         )}
-        <Field id={COMPOSER_TITLE_ID} label="New update" count={titleLength(title)} max={UPDATE_TITLE_MAX} error={fieldErrors.title}>
+        <Field id={COMPOSER_TITLE_ID} label="Title" count={titleLength(title)} max={UPDATE_TITLE_MAX} error={fieldErrors.title}>
           {(control) => (
             <Input
               {...control}
@@ -257,7 +257,6 @@ function Composer({ disabled }: { disabled: boolean }) {
           label="Details"
           count={bodyLength(body)}
           max={UPDATE_BODY_MAX}
-          hint="Plain text with line breaks preserved."
           error={fieldErrors.body}
         >
           {(control) => (
@@ -326,7 +325,7 @@ function UpdatesList({
     if (deleteState.status === "success") {
       setConfirmId(null);
       lastDeleteIdRef.current = null;
-      const text = deleteState.message ?? "Update deleted.";
+      const text = deleteState.message ?? "Update deleted";
       setNotice({ tone: "ok", text });
       setDeleted((n) => n + 1);
       toast({ message: text, tone: "ok" });
@@ -396,7 +395,9 @@ function UpdatesList({
           )}
         </div>
       ) : (
-        <p aria-live="polite" className={cn("text-sm leading-5 text-ok", notice ? "mt-4" : "sr-only")}>
+        // The deleted row leaves, so the toast carries the visible answer; this
+        // line only announces it.
+        <p aria-live="polite" className="sr-only">
           {notice?.text}
         </p>
       )}
@@ -427,7 +428,7 @@ function UpdatesList({
                       <div
                         role="group"
                         aria-label={`Delete “${update.title}”`}
-                        className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-paper border border-rule bg-paper-board px-4 py-3"
+                        className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-paper border border-rule bg-paper-board px-4 py-3 duration-150 ease-out animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
                         onKeyDown={(event) => {
                           if (event.key === "Escape" && !busy) {
                             event.preventDefault();
@@ -541,7 +542,7 @@ function EditUpdateForm({ update, onClose }: { update: EditorUpdate; onClose: (i
     lastStateRef.current = state;
 
     if (state.status === "saved") {
-      toast({ message: "Update saved.", tone: "ok" });
+      toast({ message: "Update saved", tone: "ok" });
       router.refresh();
       onClose(update.id);
     } else if (state.status === "error") {

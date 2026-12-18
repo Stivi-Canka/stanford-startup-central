@@ -12,8 +12,11 @@ export function CatalogueGridSkeleton({ count = 6, className }: { count?: number
     <div role="status" className={className}>
       <span className="sr-only">Loading startups</span>
       <div aria-hidden="true">
+        {/* The same box as the real bar, whose Sort button is 40px (44px on touch). */}
         <div className="flex min-h-10 items-center justify-end border-b border-rule pb-2">
-          <Skeleton className="h-3.5 w-32" />
+          <span className="flex h-10 items-center [@media(pointer:coarse)]:h-11">
+            <Skeleton className="h-3.5 w-32" />
+          </span>
         </div>
         <ul className={cn(FOLDER_GRID, "mt-6")}>
           {Array.from({ length: count }, (_, i) => (

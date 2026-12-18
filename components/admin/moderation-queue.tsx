@@ -45,7 +45,7 @@ const TARGET_LABEL: Record<string, string> = {
 const STATUS: Record<string, { label: string; tone: StatusTagTone }> = {
   open: { label: "Open", tone: "default" },
   dismissed: { label: "Dismissed", tone: "muted" },
-  actioned: { label: "Hidden", tone: "ok" },
+  actioned: { label: "Hidden", tone: "ink" },
 };
 
 const reasonLabel = (reason: string) => REPORT_REASONS.find((r) => r.value === reason)?.title ?? "Other";
@@ -198,7 +198,7 @@ function ReportRow({ report }: { report: ReportItem }) {
             </blockquote>
           )}
           {report.sameTarget > 1 && (
-            <p className={cn(META, TABULAR)}>{report.sameTarget.toLocaleString("en-US")} reports on target</p>
+            <p className={cn(META, TABULAR)}>Reported {report.sameTarget.toLocaleString("en-US")} times</p>
           )}
           {error && (
             <p aria-live="polite" className={cn(SMALL, "pt-1 text-danger")}>
@@ -249,23 +249,23 @@ function ReportRow({ report }: { report: ReportItem }) {
 
         <PaperDialog open={confirming !== null} onClose={() => !pending && setConfirming(null)} labelledBy={titleId} size="sm">
           {confirming && (
-            <div className="space-y-5 p-5 text-left sm:p-8">
-              <div className="min-w-0 pr-10">
-                <h2 id={titleId} className={cn(H3, "[overflow-wrap:anywhere]")}>
-                  {confirming === "hide_startup" ? `Hide ${startupName}?` : "Hide this update?"}
-                </h2>
-                <p className={cn(SMALL, "mt-1.5 text-ink-2")}>
-                  {confirming === "hide_startup"
-                    ? "It leaves public pages. Its team can't relist or delete it until restored."
-                    : "It leaves the dossier and feeds. Its team still sees it but can't delete it."}
-                </p>
-              </div>
-              <div className="flex flex-wrap justify-end gap-3">
-                <Button variant="secondary" onClick={() => setConfirming(null)} disabled={pending}>
-                  Cancel
-                </Button>
+            // The layout of the founder ConfirmDialog (action first, quiet
+            // Cancel), kept local for the action's loading state.
+            <div className="p-5 text-left sm:p-6">
+              <h2 id={titleId} className={cn(H3, "pr-10 [overflow-wrap:anywhere] [text-wrap:balance]")}>
+                {confirming === "hide_startup" ? `Hide ${startupName}?` : "Hide this update?"}
+              </h2>
+              <p className={cn(SMALL, "mt-2 text-ink-2")}>
+                {confirming === "hide_startup"
+                  ? "Leaves public pages until restored. The team can't relist or delete it."
+                  : "Leaves the dossier and feeds until restored. The team still sees it."}
+              </p>
+              <div className="mt-5 flex flex-wrap items-center gap-3">
                 <Button variant="danger" loading={pending} onClick={() => decide(confirming)}>
                   {confirming === "hide_startup" ? "Hide startup" : "Hide update"}
+                </Button>
+                <Button variant="quiet" onClick={() => setConfirming(null)} disabled={pending}>
+                  Cancel
                 </Button>
               </div>
             </div>

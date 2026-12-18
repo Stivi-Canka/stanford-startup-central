@@ -66,7 +66,8 @@ export const MenuButton = forwardRef<
 
 /**
  * The menu sheet. Menus render in a portal on <body>, so they explicitly force
- * light paper & ink ([color-scheme:light]).
+ * light paper & ink ([color-scheme:light]). Below 640px it sits on the bottom
+ * edge as a full-width sheet over an ink scrim (app/globals.css, [data-paper-menu]).
  */
 export const MENU_SHEET =
   "z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[200px] overflow-y-auto overscroll-contain rounded-control border border-rule-strong bg-paper-sheet p-1 text-ink shadow-menu [color-scheme:light]";
@@ -77,6 +78,8 @@ export const MenuContent = forwardRef<HTMLDivElement, React.ComponentPropsWithou
       <Dropdown.Portal>
         <Dropdown.Content
           ref={ref}
+          // Phones restyle every paper menu as a bottom sheet (app/globals.css).
+          data-paper-menu=""
           sideOffset={sideOffset}
           collisionPadding={collisionPadding}
           align={align}

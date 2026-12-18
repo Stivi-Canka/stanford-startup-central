@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { StatusTag } from "@/components/paper/marks";
 import { RelativeTime } from "@/components/paper/relative-time";
-import { H3, LINK, META } from "@/components/paper/tokens";
+import { H3, LINK, META, SMALL } from "@/components/paper/tokens";
 import { eventApplicationStatusLabel } from "@/lib/events";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
-import { asRoleLabel, eventStatusTone } from "./application-status";
+import { appliedAs, eventStatusTone } from "./application-status";
 import { eventHref } from "./format";
 
 // The viewer's event applications on their dashboard (students on
@@ -13,7 +13,8 @@ import { eventHref } from "./format";
 // with the status the club set: their own (RLS shows applicants only their own
 // rows) merged with their startup's founder applications, which a teammate may
 // have sent (public.startup_event_applications(), status only, never who sent
-// it). Startup rows read "Your startup", the rest name the role. Rendered
+// it). Startup rows read "Your startup's application", the rest name the
+// role, in the event page's words. Rendered
 // inside a <Suspense>; null when there are none.
 
 const LIMIT = 50;
@@ -54,8 +55,8 @@ export async function MyEventApplications({ viewerId }: { viewerId: string }) {
     return (
       <section aria-labelledby="my-event-applications-title">
         <Heading />
-        <p role="alert" className="mt-2 text-[15px] leading-[22px] text-ink-2">
-          Couldn&apos;t load your event applications. Reload the page to try again.
+        <p role="alert" className={cn(SMALL, "mt-2 text-ink-2")}>
+          Couldn&apos;t load your event applications. Reload to try again.
         </p>
       </section>
     );
@@ -103,8 +104,7 @@ export async function MyEventApplications({ viewerId }: { viewerId: string }) {
                 </Link>
               </p>
               <p className={cn(META, "mt-1")}>
-                {a.forStartup ? "Your startup applied" : `Applied as ${asRoleLabel(a.asRole).toLowerCase()}`},{" "}
-                <RelativeTime date={a.createdAt} />
+                {a.forStartup ? "Your startup's application" : appliedAs(a.asRole)} · <RelativeTime date={a.createdAt} />
               </p>
             </div>
             <StatusTag tone={eventStatusTone(a.status)}>{eventApplicationStatusLabel(a.status)}</StatusTag>

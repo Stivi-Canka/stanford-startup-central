@@ -72,7 +72,7 @@ export function StepTrack({
               )}
             >
               {state === "completed" && (
-                <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-ink" strokeWidth={1.5} />
+                <Check aria-hidden="true" className="size-3.5 shrink-0 text-ink" strokeWidth={1.5} />
               )}
               <span className="min-w-0">{step.label}</span>
             </span>

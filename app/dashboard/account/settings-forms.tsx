@@ -173,8 +173,8 @@ export function DisplayNameForm({ current }: { current: string | null }) {
       setValue(nextSaved);
       setFieldError(null);
       setSaveError(null);
-      setSavedMessage(state.message ?? "Saved.");
-      toast({ message: nextSaved ? "Display name saved." : "Display name removed.", tone: "ok" });
+      // SaveRow answers in place, so success doesn't also toast.
+      setSavedMessage(state.message ?? "Saved");
       router.refresh();
     } else if (state.status === "error") {
       const message = state.message ?? "Couldn't save your display name. Please try again.";
@@ -219,7 +219,7 @@ export function DisplayNameForm({ current }: { current: string | null }) {
       <Field
         id="settings-display-name"
         label={<span className="sr-only">Display name</span>}
-        hint="Optional. Leave it empty to remove it."
+        hint="Leave empty to remove."
         error={fieldError}
         count={charLength(value)}
         max={DISPLAY_NAME_MAX}
@@ -284,8 +284,7 @@ export function PasswordForm() {
       setPasswordError(null);
       setConfirmError(null);
       setSaveError(null);
-      setSavedMessage(state.message ?? "Password changed. Use the new one next time you sign in.");
-      toast({ message: "Password changed.", tone: "ok" });
+      setSavedMessage(state.message ?? "Password changed");
     } else if (state.status === "error") {
       const message = state.message ?? "Couldn't change your password. Please try again.";
       setSavedMessage(null);
@@ -365,7 +364,7 @@ export function PasswordForm() {
                   if (problem) setPasswordError(problem.message);
                 }
                 if (confirm.length > 0 && confirm !== password) {
-                  setConfirmError("The two passwords don't match. Type the same password in both fields.");
+                  setConfirmError("Passwords don't match.");
                 }
               }}
             />
@@ -391,7 +390,7 @@ export function PasswordForm() {
             }}
             onBlur={() => {
               if (confirm.length > 0 && confirm !== password) {
-                setConfirmError("The two passwords don't match. Type the same password in both fields.");
+                setConfirmError("Passwords don't match.");
               }
             }}
           />

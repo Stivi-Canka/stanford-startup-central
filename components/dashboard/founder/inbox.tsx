@@ -10,7 +10,7 @@ import { StatusTag, VerifiedBadge } from "@/components/paper/marks";
 import { Monogram } from "@/components/paper/monogram";
 import { RelativeTime } from "@/components/paper/relative-time";
 import { useToast } from "@/components/paper/toast";
-import { FOCUS, H3, LINK, META, SMALL, TABULAR } from "@/components/paper/tokens";
+import { FOCUS, LABEL, LINK, META, SMALL, TABULAR } from "@/components/paper/tokens";
 import { ReportButton } from "@/components/report-button";
 import { interestLabel, introStatusLabel, safeHttpUrl, type RequesterSnapshot } from "@/lib/intros";
 import {
@@ -22,6 +22,7 @@ import {
 } from "@/lib/profiles";
 import { sectorLabel } from "@/lib/startups";
 import { cn } from "@/lib/utils";
+import { ConfirmDialog } from "./confirm-dialog";
 import type { InboxRequest } from "./connect-data";
 
 // The founder's Inbox: intro requests from investors and interest from
@@ -102,6 +103,7 @@ function RequestCard({ request }: { request: InboxRequest }) {
   const { toast } = useToast();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [confirmBlock, setConfirmBlock] = useState(false);
   const r = request.requester;
   const name = r.name ?? (r.role === "investor" ? "An investor" : "A student");
   const what =
@@ -173,13 +175,15 @@ function RequestCard({ request }: { request: InboxRequest }) {
             Intro accepted
           </p>
           <p className={cn(SMALL, "mt-1 text-ink-2")}>
-            Contact{" "}
-            <a href={`mailto:${request.contact.requester}`} className={cn(LINK, "inline-flex items-center gap-1")}>
-              <Mail aria-hidden="true" className="size-4" strokeWidth={1.5} />
+            <a
+              href={`mailto:${request.contact.requester}`}
+              className={cn(LINK, "inline-flex items-center gap-1 [overflow-wrap:anywhere]")}
+            >
+              <Mail aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.5} />
               {request.contact.requester}
-            </a>{" "}
-            (both emails are now visible).
+            </a>
           </p>
+          <p className={cn(SMALL, "mt-1 text-ink-2")}>They can see your email too.</p>
         </div>
       )}
 
@@ -189,7 +193,7 @@ function RequestCard({ request }: { request: InboxRequest }) {
             <button
               type="button"
               aria-disabled={pending || undefined}
-              onClick={() => act(() => answerIntro(request.id, true), `Accepted. You and ${name} can now see each other's email.`)}
+              onClick={() => act(() => answerIntro(request.id, true), "Intro accepted. Emails shared")}
               className={buttonClass({ size: "sm", loading: pending })}
             >
               Accept
@@ -197,7 +201,7 @@ function RequestCard({ request }: { request: InboxRequest }) {
             <button
               type="button"
               aria-disabled={pending || undefined}
-              onClick={() => act(() => answerIntro(request.id, false), "Answered “Not now”")}
+              onClick={() => act(() => answerIntro(request.id, false), "Marked Not now")}
               className={buttonClass({ variant: "secondary", size: "sm" })}
             >
               Not now
@@ -208,9 +212,10 @@ function RequestCard({ request }: { request: InboxRequest }) {
           <button
             type="button"
             aria-disabled={pending || undefined}
+            aria-haspopup="dialog"
             onClick={() => {
-              if (!window.confirm(`Block ${name}? They won't be able to send your startup requests again.`)) return;
-              act(() => blockRequester(request.id), `${name} is blocked`);
+              if (pending) return;
+              setConfirmBlock(true);
             }}
             className={cn(buttonClass({ variant: "quiet", size: "xs" }), FOCUS)}
           >
@@ -223,6 +228,18 @@ function RequestCard({ request }: { request: InboxRequest }) {
       <p aria-live="polite" className={error ? "mt-2 text-sm leading-5 text-danger" : "sr-only"}>
         {error}
       </p>
+      <ConfirmDialog
+        open={confirmBlock}
+        title={`Block ${name}?`}
+        message="They can't contact your startup again."
+        confirmLabel="Block"
+        danger
+        onConfirm={() => {
+          setConfirmBlock(false);
+          act(() => blockRequester(request.id), `${name} is blocked`);
+        }}
+        onClose={() => setConfirmBlock(false)}
+      />
     </li>
   );
 }
@@ -230,10 +247,8 @@ function RequestCard({ request }: { request: InboxRequest }) {
 export function InboxPanel({ requests }: { requests: InboxRequest[] }) {
   if (requests.length === 0) {
     return (
-      <EmptyState
-        title="No intro requests"
-        message="Investor intros and student interest appear here."
-      />
+      // Title-less: the section's own heading already names it.
+      <EmptyState message="Investor intros and student interest land here." />
     );
   }
   const open = requests.filter((r) => r.status === "pending");
@@ -241,23 +256,28 @@ export function InboxPanel({ requests }: { requests: InboxRequest[] }) {
   return (
     <div className="space-y-10">
       <section aria-labelledby="inbox-open-title">
-        <h3 id="inbox-open-title" className={H3}>
-          Pending <span className={cn(SMALL, TABULAR, "ml-1 font-normal text-ink-3")}>{open.length}</span>
+        {/* A mono label, so only Applications and Intro requests read as headings. */}
+        <h3 id="inbox-open-title" className={cn(LABEL, "flex gap-2")}>
+          Pending <span className={cn(TABULAR, "text-ink-3")}>{open.length}</span>
         </h3>
         {open.length === 0 ? (
-          <p className={cn(SMALL, "mt-2 text-ink-2")}>No pending requests.</p>
+          <p className={cn(SMALL, "mt-3 text-ink-2")}>No pending requests.</p>
         ) : (
-          <ul className="mt-4 space-y-4">
-            {open.map((r) => (
-              <RequestCard key={r.id} request={r} />
-            ))}
-          </ul>
+          <>
+            {/* Accepting reveals the founder's own email to the requester: say so before they click. */}
+            <p className={cn(SMALL, "mt-2 text-ink-2")}>Accepting shares your email.</p>
+            <ul className="mt-4 space-y-4">
+              {open.map((r) => (
+                <RequestCard key={r.id} request={r} />
+              ))}
+            </ul>
+          </>
         )}
       </section>
       {answered.length > 0 && (
         <section aria-labelledby="inbox-answered-title">
-          <h3 id="inbox-answered-title" className={H3}>
-            Answered
+          <h3 id="inbox-answered-title" className={cn(LABEL, "flex gap-2")}>
+            Answered <span className={cn(TABULAR, "text-ink-3")}>{answered.length}</span>
           </h3>
           <ul className="mt-4 space-y-4">
             {answered.map((r) => (

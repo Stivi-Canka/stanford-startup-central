@@ -18,6 +18,12 @@ export type CardPageProps = {
   maxWidth?: CardMaxWidth;
   /** Optional quiet footer rendered inside the foot of the paper card. Defaults to false. */
   footer?: boolean;
+  /**
+   * `"center"` (default) centers the card in the viewport. `"top"` pins its top
+   * edge below the header, for multistep cards whose height changes between
+   * steps (onboarding), so the step track never moves.
+   */
+  align?: "center" | "top";
   /** Optional className merged onto the paper card `<main>` element. */
   className?: string;
   children: React.ReactNode;
@@ -32,14 +38,19 @@ export type CardPageProps = {
  * Renders a Fragment of top-level `<ViewTransition>`s with NO wrapping DOM
  * element above them: `site-header` and `card`.
  */
-export function CardPage({ children, maxWidth = "md", footer = false, className }: CardPageProps) {
+export function CardPage({ children, maxWidth = "md", footer = false, align = "center", className }: CardPageProps) {
   return (
     <>
       <PageForm form="card" />
       <SiteNav />
 
       <ViewTransition name="card" enter="auto" exit="auto" share="auto" default="none">
-        <div className="relative z-10 flex min-h-[calc(100svh-4rem)] w-full flex-col items-center justify-center px-5 py-5 sm:px-8 sm:py-10">
+        <div
+          className={cn(
+            "relative z-10 flex min-h-[calc(100svh-4rem)] w-full flex-col items-center px-5 py-5 sm:px-8 sm:py-10",
+            align === "top" ? "justify-start sm:pt-12" : "justify-center",
+          )}
+        >
           <main
             id="main"
             tabIndex={-1}

@@ -1,9 +1,9 @@
 import { Bell } from "lucide-react";
-import Link from "next/link";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
-import { FOCUS_SCENE } from "@/components/paper/tokens";
+import { NavLink } from "./nav-link";
+import { ICON_BUTTON_QUIET } from "./styles";
 
 // The header's bell: unread in-app notifications (own rows only, RLS). Rendered
 // inside the header's account <Suspense>, after the session is known.
@@ -26,12 +26,12 @@ export const countLabel = (n: number) => (n > 99 ? "99+" : String(n));
 export async function NotificationBell() {
   const unread = await unreadNotificationCount();
   return (
-    <Link
+    // NavLink marks the bell current on the Notifications page (aria-current and a faint wash).
+    <NavLink
       href={NOTIFICATIONS_PATH}
-      className={cn(
-        "relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-paper-board/80 transition-colors duration-120 ease-out hover:text-white [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 [&_svg]:size-4 [&_svg]:stroke-[1.5]",
-        FOCUS_SCENE,
-      )}
+      section="notifications"
+      className={cn("relative", ICON_BUTTON_QUIET.scene)}
+      currentClassName={ICON_BUTTON_QUIET.current}
     >
       <Bell aria-hidden="true" strokeWidth={1.5} />
       <span className="sr-only">{unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}</span>
@@ -43,6 +43,6 @@ export async function NotificationBell() {
           {countLabel(unread)}
         </span>
       )}
-    </Link>
+    </NavLink>
   );
 }

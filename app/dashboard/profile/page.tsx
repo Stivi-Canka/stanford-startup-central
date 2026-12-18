@@ -105,6 +105,8 @@ async function ProfileForViewer({ searchParams }: Props) {
         .filter(Boolean)
         .join(", ") || null;
     const isVisibleToFounders = profile.visibility === "verified_founders";
+    // The masthead line already says "Student · <Affiliation>" in student mode.
+    const mastheadShowsAffiliation = viewer.role === "student";
 
     return (
       <DashboardWorkspace
@@ -124,7 +126,7 @@ async function ProfileForViewer({ searchParams }: Props) {
               )
             }
             meta={[
-              ...(affiliation ? [{ label: "Affiliation", value: affiliation }] : []),
+              ...(affiliation && !mastheadShowsAffiliation ? [{ label: "Affiliation", value: affiliation }] : []),
               ...(major ? [{ label: "Major", value: major }] : []),
               ...(gradYear ? [{ label: "Grad year", value: gradYear }] : []),
               ...(availability ? [{ label: "Availability", value: availability }] : []),
@@ -136,8 +138,8 @@ async function ProfileForViewer({ searchParams }: Props) {
                 compact
                 summary={
                   completeness.completed === completeness.total
-                    ? "Profile complete"
-                    : `${completeness.completed} of ${completeness.total} complete`
+                    ? undefined
+                    : `${completeness.completed} of ${completeness.total}`
                 }
                 items={scopedCompletenessItems(completeness.items, "student", multiRole)}
               />
@@ -188,8 +190,8 @@ async function ProfileForViewer({ searchParams }: Props) {
                 compact
                 summary={
                   completeness.completed === completeness.total
-                    ? "Profile complete"
-                    : `${completeness.completed} of ${completeness.total} complete`
+                    ? undefined
+                    : `${completeness.completed} of ${completeness.total}`
                 }
                 items={scopedCompletenessItems(completeness.items, "founder", multiRole)}
               />
@@ -211,6 +213,11 @@ async function ProfileForViewer({ searchParams }: Props) {
   const investorType = investorTypeLabel(profile.investor_type);
   const firm = profile.firm_name?.trim() || null;
   const checkSize = investorCheckSizeLabel(profile.check_size);
+  // In investor mode the masthead line shows the firm, or the type when there's
+  // no firm, so the card leaves out whichever it already says.
+  const inInvestorMode = viewer.role === "investor";
+  const showType = investorType && (!inInvestorMode || firm);
+  const showFirm = firm && !inInvestorMode;
 
   return (
     <DashboardWorkspace
@@ -224,8 +231,8 @@ async function ProfileForViewer({ searchParams }: Props) {
           roleOverride="investor"
           badge={<StatusTag tone="muted">Private</StatusTag>}
           meta={[
-            ...(investorType ? [{ label: "Type", value: investorType }] : []),
-            ...(firm ? [{ label: "Firm", value: firm }] : []),
+            ...(showType ? [{ label: "Type", value: investorType }] : []),
+            ...(showFirm ? [{ label: "Firm", value: firm }] : []),
             ...(checkSize ? [{ label: "Check size", value: checkSize }] : []),
             { label: "Investing", value: profile.currently_investing ? "Actively investing" : "Paused" },
           ]}
@@ -235,8 +242,8 @@ async function ProfileForViewer({ searchParams }: Props) {
               compact
               summary={
                 completeness.completed === completeness.total
-                  ? "Profile complete"
-                  : `${completeness.completed} of ${completeness.total} complete`
+                  ? undefined
+                  : `${completeness.completed} of ${completeness.total}`
               }
               items={scopedCompletenessItems(completeness.items, "investor", multiRole)}
             />

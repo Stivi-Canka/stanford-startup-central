@@ -12,20 +12,27 @@ import { useHydrated } from "@/components/paper/form";
 import { Select } from "@/components/paper/select";
 import { StepTrack, type StepItem } from "@/components/paper/step-track";
 import { useToast } from "@/components/paper/toast";
-import { CARD_TITLE, SMALL } from "@/components/paper/tokens";
+import { SMALL } from "@/components/paper/tokens";
 import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
+import {
+  BACK_BUTTON,
+  SAVING_QUIET,
+  SAVING_SECONDARY,
+  STEP_ENTER,
+  STEP_LEDE,
+  STEP_TITLE,
+  STEP_TITLE_PROPS,
+  useStepFocus,
+} from "@/components/onboarding/shared";
 import {
   AVAILABILITY_COMMITMENTS,
   DISPLAY_NAME_MAX,
-  GITHUB_HINT,
   HEADLINE_MAX,
-  LINKEDIN_HINT,
   MAJOR_MAX,
   STUDENT_AFFILIATIONS,
   STUDENT_EXPERTISE,
   STUDENT_OPPORTUNITIES,
   STUDENT_VISIBILITIES,
-  URL_HINT,
   WORK_LOCATIONS,
   availabilityWhenOptions,
   cleanSingleLine,
@@ -52,17 +59,18 @@ import {
 import { RESUME_ACCEPT, RESUME_MAX_BYTES, RESUME_MIME } from "@/lib/resumes";
 import { removeResumeFile, uploadResumeFile } from "@/lib/resume-upload";
 import { SECTORS } from "@/lib/startups";
+import { cn } from "@/lib/utils";
 
 const STEPS: readonly StepItem[] = [
   { id: "basics", label: "Basics" },
-  { id: "links", label: "Links & resume" },
-  { id: "goals", label: "Goals & matching" },
+  { id: "links", label: "Links" },
+  { id: "goals", label: "Goals" },
 ];
 
 const STATIC_AVAILABILITY_WHEN = [
   { value: "now", label: "Now" },
-  { value: "next_summer", label: "Next Summer" },
-  { value: "after_graduation", label: "After Graduation" },
+  { value: "next_summer", label: "Next summer" },
+  { value: "after_graduation", label: "After graduation" },
   { value: "flexible", label: "Flexible" },
 ] as const;
 
@@ -162,6 +170,7 @@ export function StudentOnboarding({
       expertise.length > 0 ||
       visibility !== initialVisibility);
   useUnsavedChangesWarning(hasUnsavedInput && !saving);
+  useStepFocus(step, containerRef);
 
   function focusFirstInvalid() {
     requestAnimationFrame(() => {
@@ -258,7 +267,7 @@ export function StudentOnboarding({
       next.work_location = "Choose a work location preference from the list.";
     }
     if (!isStudentVisibility(visibility)) {
-      next.visibility = "Choose Private or Visible to Stanford-Verified Founders.";
+      next.visibility = "Choose who can see your profile.";
     }
     setErrors(next);
     setFormError(null);
@@ -462,15 +471,15 @@ export function StudentOnboarding({
       />
 
       {step === 0 && (
-        <form onSubmit={handleStep1Next} noValidate className="space-y-5">
+        <form onSubmit={handleStep1Next} noValidate className={cn("space-y-5", STEP_ENTER)}>
           <div>
-            <h1 className={CARD_TITLE}>Student profile</h1>
-            <p className={`${SMALL} mt-1.5 text-ink-2`}>
-              Private by default and editable anytime in Profile.
-            </p>
+            <h1 {...STEP_TITLE_PROPS} className={STEP_TITLE}>
+              Student profile
+            </h1>
+            <p className={STEP_LEDE}>Private by default.</p>
           </div>
 
-          <Field id="student-display-name" label="Full name" tag="Optional" error={errors.display_name}>
+          <Field id="student-display-name" label="Full name" error={errors.display_name}>
             {(control) => (
               <Input
                 {...control}
@@ -514,7 +523,6 @@ export function StudentOnboarding({
           <Field
             id="student-headline"
             label="Headline"
-            tag="Optional"
             count={codePointLength(headline)}
             max={HEADLINE_MAX}
             error={errors.headline}
@@ -523,7 +531,7 @@ export function StudentOnboarding({
               <Input
                 {...control}
                 name="headline"
-                placeholder="CS Master's student building ML systems"
+                placeholder="CS master's, ML systems"
                 value={headline}
                 onChange={(e) => {
                   setHeadline(e.target.value);
@@ -542,7 +550,7 @@ export function StudentOnboarding({
           </Field>
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field id="student-major" label="Major or field of study" tag="Optional" error={errors.major}>
+            <Field id="student-major" label="Major or field of study" error={errors.major}>
               {(control) => (
                 <Input
                   {...control}
@@ -567,7 +575,6 @@ export function StudentOnboarding({
             <Field
               id="student-graduation-year"
               label="Graduation year"
-              tag="Optional"
               error={errors.graduation_year}
             >
               {(control) => (
@@ -578,7 +585,7 @@ export function StudentOnboarding({
                   inputMode="numeric"
                   autoComplete="off"
                   maxLength={4}
-                  placeholder="e.g. 2027"
+                  placeholder="2027"
                   value={graduationYear}
                   onChange={(e) => {
                     setGraduationYear(e.target.value);
@@ -599,8 +606,8 @@ export function StudentOnboarding({
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-3 border-t border-rule pt-5">
-            <Button type="submit" disabled={saving || uploading}>
+          <div className="grid border-t border-rule pt-5 sm:flex sm:justify-end">
+            <Button type="submit" disabled={saving || uploading} className="w-full sm:w-auto">
               Continue
             </Button>
           </div>
@@ -608,19 +615,17 @@ export function StudentOnboarding({
       )}
 
       {step === 1 && (
-        <form onSubmit={handleStep2Next} noValidate className="space-y-5">
+        <form onSubmit={handleStep2Next} noValidate className={cn("space-y-5", STEP_ENTER)}>
           <div>
-            <h1 className={CARD_TITLE}>Links and resume</h1>
-            <p className={`${SMALL} mt-1.5 text-ink-2`}>
-              Optional details you can edit anytime in Profile.
-            </p>
+            <h1 {...STEP_TITLE_PROPS} className={STEP_TITLE}>
+              Links
+            </h1>
+            <p className={STEP_LEDE}>All optional.</p>
           </div>
 
           <Field
             id="student-linkedin"
-            label="LinkedIn profile URL"
-            tag="Optional"
-            hint={LINKEDIN_HINT}
+            label="LinkedIn"
             error={errors.linkedin_url}
           >
             {(control) => (
@@ -650,9 +655,7 @@ export function StudentOnboarding({
 
           <Field
             id="student-github"
-            label="GitHub profile URL"
-            tag="Optional"
-            hint={GITHUB_HINT}
+            label="GitHub"
             error={errors.github_url}
           >
             {(control) => (
@@ -682,9 +685,7 @@ export function StudentOnboarding({
 
           <Field
             id="student-portfolio"
-            label="Portfolio or personal site"
-            tag="Optional"
-            hint={URL_HINT}
+            label="Website"
             error={errors.portfolio_url}
           >
             {(control) => (
@@ -718,11 +719,10 @@ export function StudentOnboarding({
               name="resume"
               kind="pdf"
               label="Resume"
-              tag="Optional"
               accept={RESUME_ACCEPT}
               acceptedTypes={[RESUME_MIME]}
               maxBytes={RESUME_MAX_BYTES}
-              hint="PDF up to 5 MB; stored privately for your account."
+              hint="PDF, up to 5 MB. Private."
               file={resumeFile}
               loading={uploading}
               loadingLabel="Uploading PDF…"
@@ -765,13 +765,18 @@ export function StudentOnboarding({
           {/* Back always sits left of Continue (DESIGN.md). Phones: Back and
               Continue share the first row, Skip takes the full row below. */}
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5 border-t border-rule pt-5 sm:flex sm:justify-between">
-            <Button variant="quiet" className="justify-self-start" onClick={() => goToStep(0)} disabled={saving || uploading}>
+            <Button
+              variant="quiet"
+              className={cn(BACK_BUTTON, SAVING_QUIET)}
+              onClick={() => goToStep(0)}
+              disabled={saving || uploading}
+            >
               Back
             </Button>
             <div className="contents sm:flex sm:items-center sm:gap-2.5">
               <Button
                 variant="secondary"
-                className="order-last col-span-2 sm:order-none"
+                className={cn("order-last col-span-2 sm:order-none", SAVING_SECONDARY)}
                 onClick={() => {
                   setLinkedinUrl(initialProfile?.linkedin_url ?? "");
                   setGithubUrl(initialProfile?.github_url ?? "");
@@ -798,13 +803,13 @@ export function StudentOnboarding({
             submitFinal(true);
           }}
           noValidate
-          className="space-y-6"
+          className={cn("space-y-6", STEP_ENTER)}
         >
           <div>
-            <h1 className={CARD_TITLE}>Goals and visibility</h1>
-            <p className={`${SMALL} mt-1.5 text-ink-2`}>
-              Optional preferences and founder visibility settings.
-            </p>
+            <h1 {...STEP_TITLE_PROPS} className={STEP_TITLE}>
+              Goals
+            </h1>
+            <p className={STEP_LEDE}>All optional. You choose who sees you.</p>
           </div>
 
           <div className="space-y-4">
@@ -812,8 +817,7 @@ export function StudentOnboarding({
               <Select
                 id="student-onboarding-when"
                 name="availability_when"
-                label="When available"
-                tag="Optional"
+                label="Available from"
                 placeholder="Select availability"
                 placeholderDisabled={false}
                 options={whenOptions}
@@ -830,7 +834,6 @@ export function StudentOnboarding({
                 id="student-onboarding-commitment"
                 name="availability_commitment"
                 label="Commitment"
-                tag="Optional"
                 placeholder="Select commitment"
                 placeholderDisabled={false}
                 options={AVAILABILITY_COMMITMENTS}
@@ -848,7 +851,6 @@ export function StudentOnboarding({
               id="student-onboarding-work-location"
               name="work_location"
               label="Work location"
-              tag="Optional"
               placeholder="Select work location"
               placeholderDisabled={false}
               options={WORK_LOCATIONS}
@@ -912,9 +914,7 @@ export function StudentOnboarding({
               error={errors.visibility}
               disabled={saving}
             />
-            <p className={`${SMALL} text-ink-3`}>
-              Resume and work authorization stay private unless attached to an application.
-            </p>
+            <p className={cn(SMALL, "text-ink-3")}>Resume and work authorization stay private unless you share them.</p>
           </div>
 
           {formError && (
@@ -936,13 +936,13 @@ export function StudentOnboarding({
           {/* Back always sits left of Continue (DESIGN.md). Phones: Back and
               Continue share the first row, Skip takes the full row below. */}
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5 border-t border-rule pt-5 sm:flex sm:justify-between">
-            <Button variant="quiet" className="justify-self-start" onClick={() => goToStep(1)} disabled={saving}>
+            <Button variant="quiet" className={cn(BACK_BUTTON, SAVING_QUIET)} onClick={() => goToStep(1)} disabled={saving}>
               Back
             </Button>
             <div className="contents sm:flex sm:items-center sm:gap-2.5">
               <Button
                 variant="secondary"
-                className="order-last col-span-2 sm:order-none"
+                className={cn("order-last col-span-2 sm:order-none", SAVING_SECONDARY)}
                 onClick={() => submitFinal(false)}
                 disabled={saving}
               >

@@ -108,7 +108,7 @@ export function MobileRoleSwitcher({ activeRole, roles }: { activeRole: Role | n
   return (
     <div>
       <p className={MENU_CAPTION}>Dashboard mode</p>
-      <div role="group" aria-label="Dashboard mode" className="mt-2 flex flex-wrap items-center gap-2">
+      <div role="group" aria-label="Dashboard mode" className="mt-3 flex flex-wrap items-center gap-2">
         {roles.map((role) => {
           const isActive = currentRole === role;
           const isPending = switchingTo === role;

@@ -10,8 +10,18 @@ import { Select } from "@/components/paper/select";
 import { StepTrack, type StepItem } from "@/components/paper/step-track";
 import { useToast } from "@/components/paper/toast";
 import { Switch } from "@/components/paper/toggle";
-import { CARD_TITLE, SMALL } from "@/components/paper/tokens";
+import { SMALL } from "@/components/paper/tokens";
 import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
+import {
+  BACK_BUTTON,
+  SAVING_QUIET,
+  SAVING_SECONDARY,
+  STEP_ENTER,
+  STEP_LEDE,
+  STEP_TITLE,
+  STEP_TITLE_PROPS,
+  useStepFocus,
+} from "@/components/onboarding/shared";
 import {
   DISPLAY_NAME_MAX,
   FIRM_DESCRIPTION_MAX,
@@ -21,9 +31,7 @@ import {
   INVESTOR_GEOGRAPHIES,
   INVESTOR_STAGES,
   INVESTOR_TYPES,
-  LINKEDIN_HINT,
   TITLE_MAX,
-  URL_HINT,
   cleanMultiLine,
   cleanSingleLine,
   codePointLength,
@@ -44,7 +52,7 @@ import { cn } from "@/lib/utils";
 
 const STEPS: readonly StepItem[] = [
   { id: "basics", label: "Basics" },
-  { id: "focus", label: "Focus & links" },
+  { id: "focus", label: "Focus" },
 ];
 
 const INITIAL_STATE: ProfileActionState = { status: "idle" };
@@ -113,6 +121,7 @@ export function InvestorOnboarding({
       linkedinUrl !== (initialProfile?.linkedin_url ?? "") ||
       firmWebsite !== (initialProfile?.firm_website ?? ""));
   useUnsavedChangesWarning(hasUnsavedInput && !saving);
+  useStepFocus(step, containerRef);
 
   function focusFirstInvalid() {
     requestAnimationFrame(() => {
@@ -280,16 +289,16 @@ export function InvestorOnboarding({
             if (validateStep1()) setStep(1);
           }}
           noValidate
-          className="space-y-5"
+          className={cn("space-y-5", STEP_ENTER)}
         >
           <div>
-            <h1 className={CARD_TITLE}>Investor profile</h1>
-            <p className={cn(SMALL, "mt-1.5 text-ink-2")}>
-              Private profile shown to founders only with intro requests.
-            </p>
+            <h1 {...STEP_TITLE_PROPS} className={STEP_TITLE}>
+              Investor profile
+            </h1>
+            <p className={STEP_LEDE}>Founders see it only with your intro requests.</p>
           </div>
 
-          <Field id="investor-display-name" label="Full name" tag="Optional" error={errors.display_name}>
+          <Field id="investor-display-name" label="Full name" error={errors.display_name}>
             {(control) => (
               <Input
                 {...control}
@@ -331,7 +340,7 @@ export function InvestorOnboarding({
           />
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field id="investor-firm" label="Firm or organization" tag="Optional" error={errors.firm_name}>
+            <Field id="investor-firm" label="Firm or organization" error={errors.firm_name}>
               {(control) => (
                 <Input
                   {...control}
@@ -347,7 +356,7 @@ export function InvestorOnboarding({
               )}
             </Field>
 
-            <Field id="investor-title" label="Position or title" tag="Optional" error={errors.title}>
+            <Field id="investor-title" label="Position or title" error={errors.title}>
               {(control) => (
                 <Input
                   {...control}
@@ -368,7 +377,6 @@ export function InvestorOnboarding({
             id="investor-affiliation"
             name="stanford_affiliation"
             label="Stanford affiliation"
-            tag="Optional"
             placeholder="Select if applicable"
             placeholderDisabled={false}
             options={INVESTOR_AFFILIATIONS}
@@ -380,16 +388,10 @@ export function InvestorOnboarding({
             }}
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-paper border border-rule bg-paper-sheet px-4 py-3.5">
-            <div className="min-w-0">
-              <label
-                htmlFor="investor-onboarding-investing"
-                className={cn(SMALL, "font-semibold text-ink")}
-              >
-                Currently investing
-              </label>
-              <p className={cn(SMALL, "mt-0.5 text-ink-2")}>Indicate whether you are actively deploying capital.</p>
-            </div>
+          <div className="flex items-center justify-between gap-4 border-t border-rule pt-5">
+            <label htmlFor="investor-onboarding-investing" className={cn(SMALL, "min-w-0 font-semibold text-ink")}>
+              Currently investing
+            </label>
             <Switch
               id="investor-onboarding-investing"
               checked={currentlyInvesting}
@@ -410,8 +412,8 @@ export function InvestorOnboarding({
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-3 border-t border-rule pt-5">
-            <Button type="submit" disabled={saving}>
+          <div className="grid border-t border-rule pt-5 sm:flex sm:justify-end">
+            <Button type="submit" disabled={saving} className="w-full sm:w-auto">
               Continue
             </Button>
           </div>
@@ -425,13 +427,13 @@ export function InvestorOnboarding({
             submitFinal(true);
           }}
           noValidate
-          className="space-y-5"
+          className={cn("space-y-5", STEP_ENTER)}
         >
           <div>
-            <h1 className={CARD_TITLE}>Focus and links</h1>
-            <p className={cn(SMALL, "mt-1.5 text-ink-2")}>
-              Optional details you can edit anytime in Profile.
-            </p>
+            <h1 {...STEP_TITLE_PROPS} className={STEP_TITLE}>
+              Focus
+            </h1>
+            <p className={STEP_LEDE}>All optional.</p>
           </div>
 
           <ChipGroup
@@ -450,7 +452,6 @@ export function InvestorOnboarding({
             id="investor-onboarding-check-size"
             name="check_size"
             label="Typical check size"
-            tag="Optional"
             placeholder="Select typical check size"
             placeholderDisabled={false}
             options={INVESTOR_CHECK_SIZES}
@@ -489,8 +490,7 @@ export function InvestorOnboarding({
 
           <Field
             id="investor-firm-description"
-            label="Firm or organization description"
-            tag="Optional"
+            label="About your firm"
             count={codePointLength(firmDescription)}
             max={FIRM_DESCRIPTION_MAX}
             error={errors.firm_description}
@@ -514,9 +514,7 @@ export function InvestorOnboarding({
           <div className="grid gap-5 sm:grid-cols-2">
             <Field
               id="investor-linkedin"
-              label="LinkedIn URL"
-              tag="Optional"
-              hint={LINKEDIN_HINT}
+              label="LinkedIn"
               error={errors.linkedin_url}
             >
               {(control) => (
@@ -547,8 +545,6 @@ export function InvestorOnboarding({
             <Field
               id="investor-website"
               label="Firm website"
-              tag="Optional"
-              hint={URL_HINT}
               error={errors.firm_website}
             >
               {(control) => (
@@ -598,7 +594,7 @@ export function InvestorOnboarding({
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5 border-t border-rule pt-5 sm:flex sm:justify-between">
             <Button
               variant="quiet"
-              className="justify-self-start"
+              className={cn(BACK_BUTTON, SAVING_QUIET)}
               onClick={() => {
                 setFormError(null);
                 setStep(0);
@@ -610,7 +606,7 @@ export function InvestorOnboarding({
             <div className="contents sm:flex sm:items-center sm:gap-2.5">
               <Button
                 variant="secondary"
-                className="order-last col-span-2 sm:order-none"
+                className={cn("order-last col-span-2 sm:order-none", SAVING_SECONDARY)}
                 onClick={() => submitFinal(false)}
                 disabled={saving}
               >

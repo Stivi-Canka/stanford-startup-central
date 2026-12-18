@@ -13,6 +13,7 @@ export function SkipLink() {
     <div className={cn(HEADER_ROW, "pointer-events-none absolute inset-x-0 top-0 z-50")}>
       <a
         href="#main"
+        data-skip-link=""
         className={cn(
           "sr-only rounded-control bg-paper-sheet text-sm font-semibold text-ink shadow-menu [color-scheme:light]",
           "focus:not-sr-only focus:pointer-events-auto focus:inline-flex focus:h-10 focus:items-center focus:px-4",

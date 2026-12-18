@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Admin", robots: { index: false, foll
 // /admin/events/new: create an event (a draft until published).
 export default function NewEventPage() {
   return (
-    <AdminPage context="New event">
+    <AdminPage>
       <Suspense fallback={<AdminSkeleton />}>
         <Content />
       </Suspense>

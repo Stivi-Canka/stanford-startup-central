@@ -19,7 +19,7 @@ type SearchParams = Promise<{ page?: string | string[] }>;
 
 export default function AdminDraftsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <AdminPage context="Draft dossiers">
+    <AdminPage>
       <Suspense fallback={<AdminSkeleton />}>
         <Content searchParams={searchParams} />
       </Suspense>
