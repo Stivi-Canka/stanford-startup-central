@@ -21,6 +21,6 @@
 - [ ] New tables enable RLS, add policies and explicit grants in the same migration.
 - [ ] `lib/supabase/database.types.ts` regenerated from dev after rebasing on `main`, with only this PR's changes.
 - [ ] `get_advisors` (security and performance) run on dev, nothing new.
-- [ ] Schema section of `CLAUDE.md` (and the README data model for a new table) updated.
+- [ ] Schema section of `AGENTS.md` (and the README data model for a new table) updated.
 
 The owner applies the migration to the live project with the Supabase CLI, then merges. Don't merge this PR yourself.

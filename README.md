@@ -33,7 +33,7 @@ A student-led project of Stanford Founders Club. Not an official Stanford Univer
 
 ## Working on this project
 
-Several people build this site together, most of them with an AI coding agent (Claude Code reads [`CLAUDE.md`](CLAUDE.md), which holds the same rules in more detail). This section is everything a teammate needs to get set up and to ship a change safely. The project owner's one-time setup of the shared services is in [`docs/team-setup.md`](docs/team-setup.md).
+Several people build this site together, most of them with an AI coding agent (every agent reads [`AGENTS.md`](AGENTS.md), which holds the same rules in more detail; Claude Code reaches it through `CLAUDE.md`). This section is everything a teammate needs to get set up and to ship a change safely. The project owner's one-time setup of the shared services is in [`docs/team-setup.md`](docs/team-setup.md).
 
 ### How the pieces fit
 
@@ -117,7 +117,7 @@ The schema lives only in `supabase/migrations/`, one SQL file per change, applie
 2. **Follow the rules for every migration:** additive and backward compatible (the live site keeps running the old code until your pull request merges); a new table enables RLS, adds its policies and grants explicit access to `anon` and/or `authenticated` in the same migration; nothing destructive (dropping or renaming a column or table, deleting rows) without the owner's agreement first.
 3. **Regenerate the types** (`lib/supabase/database.types.ts`) with the MCP's `generate_typescript_types` against dev, and check the diff shows only your change. If it also shows a teammate's unmerged change (dev is shared), leave those lines out and mention it in the pull request.
 4. **Run the security and performance advisors** (`get_advisors`) on dev and fix anything new your migration caused.
-5. **Update the docs**: the schema section of `CLAUDE.md`, and the data model table here if you added a table.
+5. **Update the docs**: the schema section of `AGENTS.md`, and the data model table here if you added a table.
 6. **Don't edit a migration after it ran on dev.** If it needs a change, add a follow-up migration in the same pull request. If you abandon the work, undo it on dev (a migration named `dev_revert_<name>` applied on dev only, never committed) so dev doesn't keep stray tables.
 7. **The owner ships it.** When your pull request is approved, the owner applies your migration files to the live project with the Supabase CLI (so the live database records the same versions as the files), checks the advisors there, and then merges. You never apply anything to the live project.
 
@@ -133,7 +133,7 @@ There's no automated test framework. Every change is checked with lint, the type
 | --- | --- |
 | `lib/supabase/database.types.ts` | Never resolve conflicts by hand: take `main`'s version, then regenerate from dev. |
 | `lib/supabase/proxy.ts` (`isPublic()`) | Every route needs sign-in unless it's listed here. Add a route only if it must be public. |
-| `CLAUDE.md` (schema and routes) | Add your own bullet; don't reformat other people's. |
+| `AGENTS.md` (schema and routes) | Add your own bullet; don't reformat other people's. |
 | `components/site-nav.tsx`, `components/nav/*` | Ask the owner before adding anything to the header. |
 | `app/globals.css`, `components/paper/*`, `DESIGN.md` | The design system: owner review. Prefer composing existing primitives over adding new ones. |
 | `package.json`, `package-lock.json` | Ask the owner before adding a dependency. |
@@ -216,7 +216,8 @@ supabase/dev/            bootstrap.sql: one-time setup for a new dev or personal
 .github/                 CI (lint, type-check, build), CODEOWNERS, the pull request template
 vercel.json              the cron schedule for the email worker
 proxy.ts                 session refresh and route protection (Next 16's middleware)
-CLAUDE.md                project rules and architecture for AI agents (and a good reference for people)
+AGENTS.md                project rules and architecture for AI agents (and a good reference for people)
+CLAUDE.md                imports AGENTS.md for Claude Code
 DESIGN.md                the design rules
 docs/roadmap.md          what's built, and ideas for later
 docs/team-setup.md       the owner's setup of GitHub, Supabase and Vercel for the team; shipping a migration live
@@ -232,7 +233,7 @@ Redirects for retired pages are in `next.config.ts`: `/founders` to `/`, `/prote
 
 ## Data model
 
-All app tables are in `public`, with row level security on and explicit column grants. Generated types are in `lib/supabase/database.types.ts`. `CLAUDE.md` has the detailed rules for each table.
+All app tables are in `public`, with row level security on and explicit column grants. Generated types are in `lib/supabase/database.types.ts`. `AGENTS.md` has the detailed rules for each table.
 
 | Table | What it holds | Who can do what |
 | --- | --- | --- |
@@ -260,7 +261,7 @@ All app tables are in `public`, with row level security on and explicit column g
 - **View** `startup_latest_updates`: each visible startup's newest update, with `security_invoker` so the reader's RLS applies.
 - **Storage**: the public `startup-logos` bucket (PNG, JPEG or WebP, up to 1 MB). Files live at `<startup id>/logo-<16 hex>.(png|jpg|webp)`; team members can upload, list or delete in their startup's folder, each account can hold at most 5 files at once, and nothing is overwritten (a new logo is a new file, then the old one is removed). The Server Action checks each file's real type from its bytes; the site shows logos only through `next/image`.
 - **Storage**: the private `resumes` bucket (PDF, up to 5 MB). Files live at `<user id>/resume-<16 hex>.pdf`; only the owner can upload, read or delete, at most 5 files per account, never overwritten. The browser uploads straight to the bucket (Vercel caps Function request bodies at 4.5 MB), then a Server Action reads the file back, checks its size and `%PDF-` header, saves it on `student_profiles` and deletes the account's other resume files. A startup's team can read a resume only when the student shared it with an intro or an application (`private.can_read_shared_resume`). Downloads use 60-second signed URLs.
-- **`private` schema**: trigger helpers and tables the Data API must not reach: the email outbox, the worker secret's hash, unsubscribe tokens and secondary-email tokens (all hashed where they're secrets), with execute revoked from `anon` and `authenticated` except the few helpers policies and check constraints need (listed in `CLAUDE.md`).
+- **`private` schema**: trigger helpers and tables the Data API must not reach: the email outbox, the worker secret's hash, unsubscribe tokens and secondary-email tokens (all hashed where they're secrets), with execute revoked from `anon` and `authenticated` except the few helpers policies and check constraints need (listed in `AGENTS.md`).
 - An event trigger (`public.rls_auto_enable()`) turns RLS on for every new table in `public`.
 
 The rules in `lib/startups.ts`, `lib/updates.ts`, `lib/logos.ts`, `lib/profiles.ts`, `lib/intros.ts`, `lib/roles.ts`, `lib/events.ts` and `lib/matching.ts` mirror the check constraints. Keep them in step with the migrations.

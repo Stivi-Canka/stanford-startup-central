@@ -51,7 +51,7 @@ import { createClient } from "@/lib/supabase/server";
 // Server Actions for role-specific profiles (`student_profiles`,
 // `founder_profiles`, `investor_profiles`) and onboarding flows.
 //
-// Security rules (CLAUDE.md):
+// Security rules (AGENTS.md):
 // - Every action checks the session via `getViewer()` (verified JWT).
 // - Every write targets ONLY the viewer's own `user_id` (RLS is the final guard).
 // - Every field, URL (normalized to https://), skill tag, and multi-select
