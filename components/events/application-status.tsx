@@ -29,6 +29,10 @@ const STATUS_NOTES: Record<string, string> = {
 export const asRoleLabel = (value: string) =>
   value === "founder" || value === "student" || value === "investor" ? roleLabel(value as Role) : value;
 
+/** "Applied as a student" / "Applied as an investor": the same words on the event page and the dashboards. */
+export const appliedAs = (asRole: string) =>
+  `Applied as ${asRole === "investor" ? "an" : "a"} ${asRoleLabel(asRole).toLowerCase()}`;
+
 export function EventApplicationStatusCard({
   asRole,
   status,
@@ -57,7 +61,7 @@ export function EventApplicationStatusCard({
               <RelativeTime date={createdAt} prefix="Applied" />
             ) : (
               <>
-                Applied as {asRole === "investor" ? "an" : "a"} {asRoleLabel(asRole).toLowerCase()} ·{" "}
+                {appliedAs(asRole)} ·{" "}
                 <RelativeTime date={createdAt} />
               </>
             )}

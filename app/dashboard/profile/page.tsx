@@ -136,8 +136,8 @@ async function ProfileForViewer({ searchParams }: Props) {
                 compact
                 summary={
                   completeness.completed === completeness.total
-                    ? "Profile complete"
-                    : `${completeness.completed} of ${completeness.total} complete`
+                    ? undefined
+                    : `${completeness.completed} of ${completeness.total}`
                 }
                 items={scopedCompletenessItems(completeness.items, "student", multiRole)}
               />
@@ -188,8 +188,8 @@ async function ProfileForViewer({ searchParams }: Props) {
                 compact
                 summary={
                   completeness.completed === completeness.total
-                    ? "Profile complete"
-                    : `${completeness.completed} of ${completeness.total} complete`
+                    ? undefined
+                    : `${completeness.completed} of ${completeness.total}`
                 }
                 items={scopedCompletenessItems(completeness.items, "founder", multiRole)}
               />
@@ -235,8 +235,8 @@ async function ProfileForViewer({ searchParams }: Props) {
               compact
               summary={
                 completeness.completed === completeness.total
-                  ? "Profile complete"
-                  : `${completeness.completed} of ${completeness.total} complete`
+                  ? undefined
+                  : `${completeness.completed} of ${completeness.total}`
               }
               items={scopedCompletenessItems(completeness.items, "investor", multiRole)}
             />

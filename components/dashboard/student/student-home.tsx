@@ -6,14 +6,14 @@ import { FollowingView } from "@/components/dashboard/investor/views";
 import { DashboardProfileCard, DashboardWorkspace } from "@/components/dashboard/workspace";
 import { Meter } from "@/components/paper/meter";
 import { getOwnStudentProfile, type Viewer } from "@/lib/auth";
-import { studentAffiliationLabel, studentCompleteness } from "@/lib/profiles";
+import { studentCompleteness } from "@/lib/profiles";
 
 // The student's dashboard (DESIGN.md): shares the exact 12-column
 // DashboardWorkspace with Founders and Investors.
 // - Main 8-col: Following, Feed, Opportunities and Matches tabs (Following and
 //   Feed reuse the shared follow/feed loaders).
-// - Aside 4-col: ProfileCard with monogram, Stanford affiliation/major summary,
-//   Doto % completeness Meter linking straight to missing profile/resume items,
+// - Aside 4-col: ProfileCard with monogram, major and follow count, the
+//   completeness Meter linking straight to missing profile/resume items,
 //   and Edit profile / Browse startups / Settings links.
 
 export async function StudentAside({ viewer }: { viewer: Viewer }) {
@@ -23,7 +23,6 @@ export async function StudentAside({ viewer }: { viewer: Viewer }) {
   ]);
 
   const completeness = studentCompleteness(profile);
-  const affiliation = studentAffiliationLabel(profile?.stanford_affiliation);
   const major = profile?.major?.trim() || null;
   const followCount = follows.ok ? follows.data.length : null;
   const isVisibleToFounders = profile?.visibility === "verified_founders";
@@ -35,14 +34,15 @@ export async function StudentAside({ viewer }: { viewer: Viewer }) {
       }))
     : completeness.items;
 
+  // Only what the card adds: the affiliation is in the masthead line, and a
+  // private profile or a missing resume is already a checklist item below.
   const meta = [
-    affiliation ? { label: "Affiliation", value: affiliation } : null,
     major ? { label: "Major", value: major } : null,
-    { label: "Visibility", value: isVisibleToFounders ? "Visible to verified founders" : "Private" },
     followCount !== null
       ? { label: "Following", value: followCount === 1 ? "1 startup" : `${followCount} startups` }
       : null,
-    { label: "Resume", value: profile?.resume_path ? "Uploaded" : "Not uploaded" },
+    isVisibleToFounders ? { label: "Visibility", value: "Visible to verified founders" } : null,
+    profile?.resume_path ? { label: "Resume", value: "Uploaded" } : null,
   ].filter((row): row is { label: string; value: string } => row !== null);
 
   return (
@@ -55,8 +55,8 @@ export async function StudentAside({ viewer }: { viewer: Viewer }) {
           compact
           summary={
             completeness.completed === completeness.total
-              ? "Profile complete"
-              : `${completeness.completed} of ${completeness.total} complete`
+              ? undefined
+              : `${completeness.completed} of ${completeness.total}`
           }
           items={meterItems}
           hideCompleted={completeness.completed < completeness.total}

@@ -8,7 +8,8 @@ import { EmptyState } from "@/components/paper/empty";
 import { VerifiedBadge } from "@/components/paper/marks";
 import { Monogram } from "@/components/paper/monogram";
 import { useToast } from "@/components/paper/toast";
-import { FOCUS, META, SMALL } from "@/components/paper/tokens";
+import { FOCUS, META } from "@/components/paper/tokens";
+import { REASON } from "@/components/recommendations/parts";
 import { cn } from "@/lib/utils";
 import type { SuggestionCard } from "./data";
 
@@ -66,12 +67,12 @@ function Card({
         return;
       }
       if (result.mutual) {
-        toast({ message: "It's a match. You can now see each other's email.", tone: "ok" });
+        toast({ message: "It's a match", tone: "ok" });
         onDone(s.userId, null);
         router.refresh();
         return;
       }
-      toast({ message: "Saved. If they say yes too, you'll both see each other's email.", tone: "ok" });
+      toast({ message: "Interest saved", tone: "ok" });
       onDone(s.userId, null);
     });
   };
@@ -97,7 +98,7 @@ function Card({
         </div>
       </div>
 
-      {s.reason && <p className={cn(SMALL, "mt-3 font-medium text-gold-ink")}>{s.reason}</p>}
+      {s.reason && <p className={cn(REASON, "mt-3")}>{s.reason}</p>}
 
       <dl className="mt-3 border-t border-rule pt-3">
         <Row label="Major">{s.major}</Row>
@@ -139,7 +140,7 @@ function Card({
 export function SuggestionList({
   suggestions,
   headingLevel = 3,
-  emptyTitle = "No suggestions right now",
+  emptyTitle = "No suggestions",
   emptyMessage,
 }: {
   suggestions: SuggestionCard[];

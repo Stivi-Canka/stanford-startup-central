@@ -40,7 +40,7 @@ export function SwitchToStudent({ modeLabel }: { modeLabel: string | null }) {
       }
     >
       <p>
-        {modeLabel ? `Currently in ${modeLabel} mode; switch to student to view matches.` : "Switch to student mode to view matches."}
+        {modeLabel ? `You're in ${modeLabel.toLowerCase()} mode.` : "Your student tabs need student mode."}
       </p>
       <p
         id="switch-to-student-error"

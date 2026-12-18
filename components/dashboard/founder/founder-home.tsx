@@ -58,7 +58,7 @@ function ListingMeter({
       value={percent}
       label="Listing completeness"
       compact
-      summary={done ? "Listing complete" : `${completed} of ${total} complete`}
+      summary={done ? undefined : `${completed} of ${total}`}
       items={items}
       hideCompleted={!done}
     />

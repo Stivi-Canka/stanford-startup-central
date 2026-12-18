@@ -3,7 +3,7 @@ import { getOwnStartupId, getViewer } from "@/lib/auth";
 import { investorTypeLabel, studentAffiliationLabel } from "@/lib/profiles";
 import { createClient } from "@/lib/supabase/server";
 
-// Quiet Plex Mono masthead context line for Dashboard and Profile pages:
+// Schibsted masthead context line for Dashboard and Profile pages:
 //   - Founder  -> "Founder · <Startup name> · Listed" (or "Unlisted", or "Founder · No startup yet")
 //   - Student  -> "Student · <stanford_affiliation>" (fallback "Student")
 //   - Investor -> "Investor · <firm_name || investor_type>" (fallback "Investor")
@@ -106,7 +106,8 @@ async function ViewerContextText({ fallback }: { fallback?: string }) {
 /** Masthead context line showing the signed-in viewer's role and key context. */
 export function DashboardContext({ fallback = "Account" }: { fallback?: string }) {
   return (
-    <Suspense fallback={<span className="inline-block h-5" aria-hidden="true" />}>
+    // An empty line of text holds the line's exact height, so the title above never moves when it streams in.
+    <Suspense fallback={<span aria-hidden="true">{"\u00a0"}</span>}>
       <ViewerContextText fallback={fallback} />
     </Suspense>
   );

@@ -19,6 +19,16 @@ export const INTROS_PATH = "/dashboard/intros";
 /** Grid of followed folders inside the 8-col workspace: 2 cols from sm, 1 below. */
 export const FOLDER_GRID = "grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2";
 
+/**
+ * One item in FOLDER_GRID as three subgrid rows (the folder's tab and body, then
+ * what sits under it), as in the catalogue (components/catalogue/grid.ts): the
+ * covers in a row start on one line however many lines a name's tab takes. The
+ * folder inside spans the first two rows with `FOLDER_ROWS`.
+ */
+export const FOLDER_ITEM = "row-span-3 grid grid-rows-subgrid gap-y-0";
+/** The folder (or the link round it) inside a FOLDER_ITEM: the tab and body rows. */
+export const FOLDER_ROWS = "row-span-2 grid grid-rows-subgrid gap-y-0";
+
 export type StudentTab = "following" | "feed" | "opportunities" | "matches";
 export type InvestorTab = "following" | "feed" | "discover";
 

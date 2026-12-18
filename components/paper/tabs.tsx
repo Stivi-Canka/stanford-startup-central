@@ -14,18 +14,39 @@ export type Tab = {
   disabled?: boolean;
 };
 
+/**
+ * 4px of padding each side gives the focus ring room off the letters; the row's
+ * -4px margin keeps the first label on the content edge, and the underline is
+ * drawn inside the padding so it stays as wide as the text.
+ */
+const TAB =
+  "relative inline-flex h-10 items-center gap-2 rounded-control px-1 text-sm font-medium leading-5 [@media(pointer:coarse)]:h-11 after:absolute after:inset-x-1 after:bottom-0 after:h-0.5 after:content-['']";
+
+/**
+ * The label with the current tab's semibold width held in every tab, so
+ * switching tabs never moves the ones after it. The visible label is centred
+ * in that width, so the spare pixel or two splits evenly on both sides.
+ */
+function TabLabel({ children }: { children: string }) {
+  return (
+    <span className="inline-grid justify-items-center">
+      <span className="col-start-1 row-start-1">{children}</span>
+      <span aria-hidden="true" className="invisible col-start-1 row-start-1 font-semibold">
+        {children}
+      </span>
+    </span>
+  );
+}
+
 export function Tabs({ tabs, label, className }: { tabs: Tab[]; label: string; className?: string }) {
   return (
     <nav aria-label={label} className={cn("border-b border-rule", className)}>
-      <ul className="-mb-px flex gap-6 overflow-x-auto">
+      <ul className="-mx-1 -mb-px flex gap-2.5 overflow-x-auto sm:gap-3">
         {tabs.map((tab) => (
           <li key={tab.href} className="shrink-0">
             {tab.disabled ? (
-              <span
-                aria-disabled="true"
-                className="inline-flex h-10 cursor-not-allowed items-center gap-2 text-sm font-medium leading-5 text-ink-3 [@media(pointer:coarse)]:h-11"
-              >
-                {tab.label}
+              <span aria-disabled="true" className={cn(TAB, "cursor-not-allowed text-ink-3")}>
+                <TabLabel>{tab.label}</TabLabel>
                 {tab.count !== undefined && (
                   <span className="font-mono text-xs font-normal tabular-nums text-ink-3">{tab.count}</span>
                 )}
@@ -35,13 +56,16 @@ export function Tabs({ tabs, label, className }: { tabs: Tab[]; label: string; c
                 href={tab.href}
                 aria-current={tab.current ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-10 items-center gap-2 text-sm font-medium leading-5 transition-colors duration-120 ease-out active:text-ink [@media(pointer:coarse)]:h-11",
-                  tab.current ? "font-semibold text-ink shadow-[inset_0_-2px_var(--ink)]" : "text-ink-3 hover:text-ink hover:shadow-[inset_0_-1px_var(--rule-strong)]",
+                  TAB,
+                  "transition-colors duration-120 ease-out after:transition-colors after:duration-120 after:ease-out active:text-ink",
+                  tab.current
+                    ? "font-semibold text-ink after:bg-ink"
+                    : "text-ink-3 hover:text-ink hover:after:h-px hover:after:bg-rule-strong",
                   FOCUS,
                   "focus-visible:-outline-offset-2",
                 )}
               >
-                {tab.label}
+                <TabLabel>{tab.label}</TabLabel>
                 {tab.count !== undefined && (
                   <span
                     className={cn(

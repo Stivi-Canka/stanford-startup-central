@@ -21,7 +21,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export type CofounderSide = "student" | "founder";
 
-/** A setting that keeps the viewer out of matching, with where to change it. */
+/** A setting that keeps the viewer out of matching (named as the state needed), with where to change it. */
 export type MissingSetting = { id: string; text: string; href: string; linkLabel: string };
 
 export type CofounderEligibility =
@@ -69,9 +69,9 @@ export function profileHref(viewer: Pick<Viewer, "roles">, role: CofounderSide, 
 
 const NOT_VERIFIED: MissingSetting = {
   id: "verified",
-  text: "Verify a stanford.edu email address.",
+  text: "Verified stanford.edu email",
   href: "/dashboard/account#secondary-email",
-  linkLabel: "Open Settings",
+  linkLabel: "Verify email",
 };
 
 /**
@@ -91,13 +91,13 @@ export async function cofounderEligibility(viewer: Viewer, side: CofounderSide):
     if (!profile || !viewer.roles.includes("student")) {
       return {
         eligible: false,
-        missing: [{ id: "profile", text: "Finish your student profile first.", href: "/onboarding", linkLabel: "Finish your profile" }],
+        missing: [{ id: "profile", text: "Finished student profile", href: "/onboarding", linkLabel: "Finish profile" }],
       };
     }
     if (profile.visibility !== "verified_founders") {
       missing.push({
         id: "visibility",
-        text: "Set profile visibility to Stanford-verified founders.",
+        text: "Visible to verified founders",
         href: profileHref(viewer, "student", "visibility"),
         linkLabel: "Update visibility",
       });
@@ -105,9 +105,9 @@ export async function cofounderEligibility(viewer: Viewer, side: CofounderSide):
     if (!profile.open_to_cofounding) {
       missing.push({
         id: "open",
-        text: "Enable Open to cofounding in your profile.",
+        text: "Open to cofounding",
         href: profileHref(viewer, "student", "cofounder"),
-        linkLabel: "Update cofounder settings",
+        linkLabel: "Edit profile",
       });
     }
   } else {
@@ -126,15 +126,15 @@ export async function cofounderEligibility(viewer: Viewer, side: CofounderSide):
     if (!profile || !viewer.roles.includes("founder")) {
       return {
         eligible: false,
-        missing: [{ id: "profile", text: "Finish your founder profile first.", href: "/onboarding", linkLabel: "Finish your profile" }],
+        missing: [{ id: "profile", text: "Finished founder profile", href: "/onboarding", linkLabel: "Finish profile" }],
       };
     }
     if (!profile.looking_for_cofounder) {
       missing.push({
         id: "looking",
-        text: "Enable Looking for a cofounder in your profile.",
+        text: "Looking for a cofounder",
         href: profileHref(viewer, "founder", "founder-cofounder"),
-        linkLabel: "Update cofounder settings",
+        linkLabel: "Edit profile",
       });
     }
   }

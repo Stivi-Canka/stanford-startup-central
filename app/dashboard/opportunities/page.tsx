@@ -10,7 +10,7 @@ import { MyEventApplications } from "@/components/events/my-event-applications";
 import { MastheadPage } from "@/components/masthead-page";
 import { MyApplications } from "@/components/opportunities/my-applications";
 import { SwitchToStudent } from "@/components/opportunities/switch-to-student";
-import { H3 } from "@/components/paper/tokens";
+import { Notice } from "@/components/paper/notice";
 import { MyIntrosSection } from "@/components/recommendations/my-intros-section";
 import { OpportunitiesSkeleton } from "@/components/recommendations/skeletons";
 import { StudentRecommendations } from "@/components/recommendations/student-recommendations";
@@ -53,22 +53,18 @@ async function Opportunities() {
   if (viewer.role !== "student") {
     // A multi-role account in another mode (often from a notification or a
     // bookmark): offer the switch instead of bouncing to /dashboard.
+    // The same notice as on Matches (components/matching/switch-to-student.tsx).
     return (
-      <section aria-labelledby="opportunities-mode-title" className="max-w-[560px]">
-        <h2 id="opportunities-mode-title" className={H3}>
-          Switch to student mode
-        </h2>
-        <p className="mb-5 mt-1 text-sm leading-5 text-ink-2">
-          {viewer.role ? `Currently in ${roleLabel(viewer.role)} mode; switch` : "Switch"} to student to view applications
-          and recommendations.
-        </p>
-        <SwitchToStudent />
-      </section>
+      <Notice as="div" headingLevel="h2" title="Switch to student mode" actions={<SwitchToStudent />}>
+        <p>{viewer.role ? `You're in ${roleLabel(viewer.role).toLowerCase()} mode.` : "Your student tabs need student mode."}</p>
+      </Notice>
     );
   }
   if (!(await hasProfileForRole(viewer.id, "student"))) redirect("/onboarding");
   return (
-    <div className="space-y-14">
+    // SECTION_RHYTHM as a flex gap: the sections stream in, and a gap ignores
+    // React's hidden <template> markers where space-y would count them.
+    <div className="flex flex-col gap-8 sm:gap-10 lg:gap-12">
       <Suspense fallback={<OpportunitiesSkeleton />}>
         <StudentRecommendations viewer={viewer} />
       </Suspense>

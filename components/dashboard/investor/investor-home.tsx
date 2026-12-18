@@ -49,8 +49,8 @@ export async function InvestorAside({ viewer }: { viewer: Viewer }) {
           compact
           summary={
             completeness.completed === completeness.total
-              ? "Profile complete"
-              : `${completeness.completed} of ${completeness.total} complete`
+              ? undefined
+              : `${completeness.completed} of ${completeness.total}`
           }
           items={meterItems}
           hideCompleted={completeness.completed < completeness.total}

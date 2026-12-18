@@ -2,7 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Monogram, type MonogramTone } from "./monogram";
-import { CARD, EASE, FOCUS, H3, LABEL, LINK, META } from "./tokens";
+import { CARD, EASE, FOCUS, H3, LABEL, LINK, META, TOUCH_LINK } from "./tokens";
 
 // Profile summary card for dashboards (DESIGN.md): sits on paper-board stock
 // with hairline rules, monogram/avatar, display name, account type label,
@@ -22,7 +22,7 @@ export type ProfileCardLink = {
 export type ProfileCardProps = {
   /** Display name (or fallback label when unset). */
   name: string;
-  /** Account type label, e.g. "Student", "Founder", "Investor". */
+  /** Account type label, e.g. "Student", "Founder", "Investor". Empty: no label (the name already says it). */
   accountType: string;
   /** Optional concise line under the name, e.g. program or firm. */
   subtitle?: string | null;
@@ -76,11 +76,13 @@ export function ProfileCard({
       <div className="flex items-start gap-3.5">
         {avatar ?? <Monogram name={displayName} initials={initials} tone={monogramTone} size="md" />}
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className={LABEL}>{accountType}</span>
-            {badge}
-          </div>
-          <h2 className={cn(H3, "mt-0.5 break-words")}>
+          {(accountType || badge) && (
+            <div className="mb-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              {accountType && <span className={LABEL}>{accountType}</span>}
+              {badge}
+            </div>
+          )}
+          <h2 className={cn(H3, "break-words")}>
             {displayName}
           </h2>
           {subtitle && <p className="mt-0.5 break-words text-sm leading-5 text-ink-2">{subtitle}</p>}
@@ -106,7 +108,8 @@ export function ProfileCard({
       {children && <div className="mt-4 border-t border-rule pt-4">{children}</div>}
 
       {hasFooter && (
-        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-4">
+        // On touch each link is a 44px row target, so the rows sit flush instead of 8px apart.
+        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-4 [@media(pointer:coarse)]:gap-x-5 [@media(pointer:coarse)]:gap-y-0 [@media(pointer:coarse)]:pt-1">
           {links?.map((item) =>
             item.external ? (
               <a
@@ -115,7 +118,7 @@ export function ProfileCard({
                 target="_blank"
                 rel="noopener noreferrer nofollow ugc"
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-paper text-sm font-medium text-ink underline decoration-rule-strong decoration-1 underline-offset-[3px] hover:decoration-gold-ink",
+                  "inline-flex items-center gap-1 rounded-paper text-sm font-medium text-ink underline decoration-rule-strong decoration-1 underline-offset-[3px] hover:decoration-gold-ink [@media(pointer:coarse)]:min-h-11",
                   EASE,
                   FOCUS,
                 )}
@@ -125,7 +128,11 @@ export function ProfileCard({
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
             ) : (
-              <Link key={`${item.href}:${item.label}`} href={item.href} className={cn(LINK, "text-sm font-medium")}>
+              <Link
+                key={`${item.href}:${item.label}`}
+                href={item.href}
+                className={cn(LINK, TOUCH_LINK, "text-sm font-medium")}
+              >
                 {item.label}
               </Link>
             ),

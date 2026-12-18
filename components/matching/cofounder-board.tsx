@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/paper/button";
 import { DotPatch } from "@/components/paper/empty";
-import { H3, LINK, META, SMALL, TABULAR } from "@/components/paper/tokens";
+import { H3, LABEL, LINK, META, SMALL, TABULAR, TOUCH_LINK } from "@/components/paper/tokens";
 import type { Viewer } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { cofounderEligibility, loadCofounderBoard, type CofounderSide, type MissingSetting } from "./data";
@@ -14,35 +14,44 @@ import { SuggestionList } from "./suggestion-list";
 
 /** What matching does and what it shares, said the same way everywhere. */
 export const MATCHING_EXPLAINER =
-  "Matches Stanford-verified members seeking cofounders; emails share only on mutual match.";
+  "For Stanford-verified members. Emails show only on a mutual yes.";
 
 const HEADING: Record<2 | 3, string> = {
   2: H3,
   3: "text-base font-semibold leading-6 text-ink",
 };
 
-/** Not taking part yet: what matching is, and each missing setting with a link to it. */
+/**
+ * Not taking part yet: what matching is, and each missing setting with a link
+ * to it. Nested under a section that already names and explains matching
+ * (founder Roles, level 3), it skips the dot patch, heading and explainer
+ * rather than repeat them, and starts at the "To join" list.
+ */
 function NotEligible({ missing, headingLevel }: { missing: MissingSetting[]; headingLevel: 2 | 3 }) {
-  const Heading = headingLevel === 2 ? "h2" : "h3";
   const first = missing[0];
   return (
     <div className="flex flex-col items-start">
-      <DotPatch className="mb-5" />
-      <Heading className={cn(HEADING[headingLevel], "mb-1")}>Enable cofounder matching</Heading>
-      <p className={cn(SMALL, "max-w-[60ch] text-ink-2")}>{MATCHING_EXPLAINER}</p>
-      <p className={cn(META, "mt-5")}>{missing.length === 1 ? "Missing requirement" : "Missing requirements"}</p>
-      <ul className="mt-2 w-full max-w-[60ch] divide-y divide-rule border-y border-rule">
+      {headingLevel === 2 && (
+        <>
+          <DotPatch className="mb-5" />
+          <h2 className={cn(HEADING[2], "mb-1 [text-wrap:balance]")}>Cofounder matching</h2>
+          <p className={cn(SMALL, "mb-6 max-w-[60ch] text-ink-2 [text-wrap:pretty]")}>{MATCHING_EXPLAINER}</p>
+        </>
+      )}
+      <p className={LABEL}>To join</p>
+      {/* Each row: what's needed on the left, where to change it on the right, across the full column. */}
+      <ul className="mt-2 w-full divide-y divide-rule border-y border-rule">
         {missing.map((m) => (
-          <li key={m.id} className={cn(SMALL, "py-3 text-ink")}>
-            {m.text}{" "}
-            <Link href={m.href} className={cn(LINK, "font-semibold")}>
+          <li key={m.id} className="flex min-h-11 items-center justify-between gap-4 py-2 [@media(pointer:coarse)]:py-0">
+            <span className={cn(SMALL, "min-w-0 text-ink")}>{m.text}</span>
+            <Link href={m.href} className={cn(LINK, TOUCH_LINK, "shrink-0 text-sm font-semibold")}>
               {m.linkLabel}
             </Link>
           </li>
         ))}
       </ul>
       {first && (
-        <Link href={first.href} className={buttonClass({ className: "mt-5" })}>
+        <Link href={first.href} className={buttonClass({ className: "mt-6 max-sm:w-full" })}>
           {first.linkLabel}
         </Link>
       )}
@@ -126,13 +135,13 @@ export async function CofounderBoard({
           )}
         </div>
         <p className={cn(SMALL, "mt-1 max-w-[60ch] text-ink-2")}>
-          Select Interested to connect; emails share only on mutual interest.
+          Emails show only when you both say Interested.
         </p>
         <div className="mt-4">
           <SuggestionList
             suggestions={suggestions}
             headingLevel={cardLevel}
-            emptyMessage="No new suggestions available right now."
+            emptyMessage="New people appear here as they join."
           />
         </div>
       </section>

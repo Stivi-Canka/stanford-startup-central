@@ -31,9 +31,10 @@ function groupByStartup(items: FeedItem[]): FeedGroup[] {
 
 export function FeedTimeline({ items }: { items: FeedItem[] }) {
   return (
-    <ol className="divide-y divide-rule border-b border-rule">
+    // Starts on the tabs' rhythm (no top padding) and ends without a rule of its own, so the footer's is the only one.
+    <ol className="divide-y divide-rule">
       {groupByStartup(items).map((group) => (
-        <li key={group.key} className="py-6">
+        <li key={group.key} className="py-6 first:pt-0">
           <StartupHeader startup={group.startup} />
           <ol className="mt-4 space-y-6">
             {group.items.map((item) => (

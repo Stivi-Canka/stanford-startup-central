@@ -4,11 +4,11 @@ import { Check } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useId, useMemo, useState, useTransition } from "react";
 import { setFollowing } from "@/app/actions/follows";
-import { EmptyState, FOLDER_GRID } from "@/components/dashboard/investor/states";
+import { EmptyState, FOLDER_GRID, FOLDER_ITEM, FOLDER_ROWS } from "@/components/dashboard/investor/states";
 import { Button } from "@/components/paper/button";
 import { StartupFolder } from "@/components/paper/folder";
 import folderStyles from "@/components/paper/folder.module.css";
-import { FOCUS, META } from "@/components/paper/tokens";
+import { META } from "@/components/paper/tokens";
 import { NotesPanel } from "@/components/intro/notes-panel";
 import { startupHref } from "@/lib/startups";
 import type { FollowedFolder as FollowedStartup } from "./following-data";
@@ -47,8 +47,8 @@ export function FollowingList({ startups, notes = false }: { startups: FollowedS
   if (shown.length === 0) {
     return (
       <EmptyState
-        title="No followed startups"
-        message="Follow startups in the catalogue to track updates here."
+        title="Nothing followed yet"
+        message="Follow a startup to see it here."
         action={{ href: "/startups", label: "Browse startups" }}
       />
     );
@@ -112,73 +112,84 @@ function FollowedFolder({
   };
 
   return (
-    <li className="flex flex-col">
+    <li className={FOLDER_ITEM}>
       {/*
         The folder as a link of our own rather than StartupFolder's: the
         catalogue's link keeps the scroll position (for its overlay), which
-        would open the full-page dossier part way down.
+        would open the full-page dossier part way down. It takes the
+        catalogue's hover, hit area (the folder only, not the space beside a
+        shorter tab) and gold ring round the folder's body.
       */}
       <Link
         href={startupHref(startup.slug)}
         className={cn(
           folderStyles.live,
-          "flex flex-1 flex-col rounded-[3px] transition-opacity duration-120 ease-out",
+          FOLDER_ROWS,
+          "pointer-events-none transition-opacity duration-120 ease-out focus-visible:outline-none",
+          "[&:focus-visible>*>:last-child]:rounded-paper [&:focus-visible>*>:last-child]:[outline-style:solid] [&:focus-visible>*>:last-child]:outline-2 [&:focus-visible>*>:last-child]:outline-offset-4 [&:focus-visible>*>:last-child]:outline-gold-ink",
           !following && "opacity-55",
-          FOCUS,
-          "focus-visible:outline-offset-4",
         )}
       >
-        <StartupFolder startup={startup} href={null} index={index} preload={index < 2} nameAs="h3" className="flex-1" />
-      </Link>
-      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Button
-          variant={following ? "quiet" : "secondary"}
-          size="xs"
-          onClick={toggle}
-          aria-disabled={pending || undefined}
-          aria-busy={pending || undefined}
-          aria-describedby={error ? errorId : undefined}
-          className={cn(
-            "group",
-            following && "-ml-2.5",
-            pending && "cursor-wait aria-disabled:border-solid aria-disabled:border-ink aria-disabled:text-ink aria-disabled:opacity-75",
-            pending && following && "aria-disabled:border-transparent",
-          )}
-        >
-          {following ? (
-            <>
-              {/* Both labels share one cell, so the button keeps its width when they swap. */}
-              <span aria-hidden="true" className="inline-grid">
-                <span className="col-start-1 row-start-1 inline-flex items-center gap-1.5 group-hover:invisible group-focus-visible:invisible">
-                  <Check strokeWidth={1.5} />
-                  Following
-                </span>
-                <span className="invisible col-start-1 row-start-1 text-center group-hover:visible group-focus-visible:visible">
-                  Unfollow
-                </span>
-              </span>
-              {/* The accessible name starts with the visible label ("Following"), so voice control finds it. */}
-              <span className="sr-only">Following {name}. Unfollow</span>
-            </>
-          ) : (
-            <>
-              Follow again<span className="sr-only"> {name}</span>
-            </>
-          )}
-        </Button>
-        {!following && !error && <span className={META}>Unfollowed</span>}
-      </div>
-      <p id={errorId} aria-live="polite" className={error ? "mt-2 text-sm leading-5 text-danger" : "sr-only"}>
-        {error}
-      </p>
-      {notes && following && (
-        <NotesPanel
-          startupId={startup.id}
-          initialNote={startup.followNote}
-          initialStage={startup.followStage}
-          className="mt-3"
+        <StartupFolder
+          startup={startup}
+          href={null}
+          index={index}
+          preload={index < 2}
+          nameAs="h3"
+          className={cn(FOLDER_ROWS, "[&>*]:pointer-events-auto")}
         />
-      )}
+      </Link>
+      <div>
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <Button
+            variant={following ? "quiet" : "secondary"}
+            size="xs"
+            onClick={toggle}
+            aria-disabled={pending || undefined}
+            aria-busy={pending || undefined}
+            aria-describedby={error ? errorId : undefined}
+            className={cn(
+              "group",
+              following && "-ml-2.5",
+              pending && "cursor-wait aria-disabled:border-solid aria-disabled:border-ink aria-disabled:text-ink aria-disabled:opacity-75",
+              pending && following && "aria-disabled:border-transparent",
+            )}
+          >
+            {following ? (
+              <>
+                {/* Both labels share one cell, so the button keeps its width when they swap. */}
+                <span aria-hidden="true" className="inline-grid">
+                  <span className="col-start-1 row-start-1 inline-flex items-center gap-1.5 group-hover:invisible group-focus-visible:invisible">
+                    <Check strokeWidth={1.5} />
+                    Following
+                  </span>
+                  <span className="invisible col-start-1 row-start-1 text-center group-hover:visible group-focus-visible:visible">
+                    Unfollow
+                  </span>
+                </span>
+                {/* The accessible name starts with the visible label ("Following"), so voice control finds it. */}
+                <span className="sr-only">Following {name}. Unfollow</span>
+              </>
+            ) : (
+              <>
+                Follow again<span className="sr-only"> {name}</span>
+              </>
+            )}
+          </Button>
+          {!following && !error && <span className={META}>Unfollowed</span>}
+        </div>
+        <p id={errorId} aria-live="polite" className={error ? "mt-2 text-sm leading-5 text-danger" : "sr-only"}>
+          {error}
+        </p>
+        {notes && following && (
+          <NotesPanel
+            startupId={startup.id}
+            initialNote={startup.followNote}
+            initialStage={startup.followStage}
+            className="mt-3"
+          />
+        )}
+      </div>
     </li>
   );
 }

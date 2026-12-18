@@ -52,7 +52,9 @@ export function DashboardWorkspace({
       </div>
       <aside
         aria-label="Account summary"
-        className="col-span-4 min-w-0 space-y-6 sm:col-span-8 lg:sticky lg:top-6 lg:col-span-4"
+        // A flex gap, not space-y: React's hidden <template> before a streaming
+        // fallback would count as a sibling and push the skeleton 24px down.
+        className="col-span-4 flex min-w-0 flex-col gap-6 sm:col-span-8 lg:sticky lg:top-6 lg:col-span-4"
       >
         {aside}
       </aside>
@@ -88,7 +90,8 @@ export function DashboardProfileCard({
   const role = activeRole ? roleLabel(activeRole) : null;
   const displayName = name ?? role ?? "Your account";
   const subtitle = viewer.email ?? undefined;
-  const accountType = name ? (role ?? "Account") : "Account";
+  // Without a name the title already says the account type, so the label above it goes.
+  const accountType = name ? (role ?? "Account") : role ? "" : "Account";
   const initials = name ? undefined : (role?.[0] ?? "A");
   const footerLinks: readonly ProfileCardLink[] = links ?? [{ href: "/dashboard/account", label: "Settings" }];
 
