@@ -69,7 +69,7 @@ For your own read-only view of the live database, add a second server on your ma
 claude mcp add --transport http --scope local supabase-live "https://mcp.supabase.com/mcp?project_ref=mwwtxtutudpqququrbkd&read_only=true"
 ```
 
-With `read_only=true`, it runs SQL as a read-only user and disables `apply_migration` and every other write tool. `CLAUDE.md` tells agents that `supabase` is dev and `supabase-live` is the live database, for reading and advisors only.
+With `read_only=true`, it runs SQL as a read-only user and disables `apply_migration` and every other write tool. `AGENTS.md` tells agents that `supabase` is dev and `supabase-live` is the live database, for reading and advisors only.
 
 ## 4. Vercel
 

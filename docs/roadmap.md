@@ -1,6 +1,6 @@
 # Roadmap
 
-The plans written during the December 2026 improvement round shipped in Milestones 3 to 7. This page records what was built and where, and keeps the ideas that remain for later. Anything new follows the project rules in `CLAUDE.md`:
+The plans written during the December 2026 improvement round shipped in Milestones 3 to 7. This page records what was built and where, and keeps the ideas that remain for later. Anything new follows the project rules in `AGENTS.md`:
 
 - Schema changes are additive migrations applied through the Supabase MCP, then `get_advisors`.
 - RLS, policies and explicit grants go in the same migration that creates a table.

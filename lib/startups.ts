@@ -228,7 +228,7 @@ type CompletenessStartup = Pick<Startup, "logo_path" | "description" | "one_line
 /**
  * How complete a founder's listing is, in the same shape as
  * studentCompleteness (lib/profiles.ts). `nowMs` is passed in rather than read
- * here, so server components read the clock only after io() (CLAUDE.md).
+ * here, so server components read the clock only after io() (AGENTS.md).
  * `latestUpdateAt` is the newest update's created_at, or null for none.
  */
 export function startupCompleteness(
