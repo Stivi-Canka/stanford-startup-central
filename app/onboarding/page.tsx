@@ -10,6 +10,7 @@ import { StudentOnboarding } from "@/components/onboarding/student-wizard";
 import { CARD_TITLE } from "@/components/paper/tokens";
 import { getOwnProfiles, requireViewer } from "@/lib/auth";
 import { normalizeRole } from "@/lib/profiles";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Onboarding",
@@ -26,7 +27,7 @@ type Props = {
 // cacheComponents safety. Uses <CardPage maxWidth="lg"> on the sky backdrop.
 export default function OnboardingPage({ searchParams }: Props) {
   return (
-    <CardPage maxWidth="lg">
+    <CardPage maxWidth="lg" align="top">
       <Suspense fallback={<OnboardingSkeleton />}>
         <OnboardingContent searchParams={searchParams} />
       </Suspense>
@@ -44,14 +45,7 @@ async function OnboardingContent({ searchParams }: Props) {
   if (!targetRole) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className={CARD_TITLE}>
-            How are you joining?
-          </h1>
-          <p className="mt-1.5 text-sm leading-5 text-ink-2">
-            Choose a role to set up your profile.
-          </p>
-        </div>
+        <h1 className={cn(CARD_TITLE, "text-balance")}>Choose your role</h1>
         <RolePickerForm />
       </div>
     );

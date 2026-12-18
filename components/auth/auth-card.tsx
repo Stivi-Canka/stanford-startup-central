@@ -1,3 +1,4 @@
+import { AUTH_EMAIL } from "@/components/auth/styles";
 import { CARD_TITLE, SMALL } from "@/components/paper/tokens";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +39,7 @@ export function AuthCard({
       >
         {title}
       </h1>
-      {description && <div className={cn(SMALL, "mt-2.5 space-y-2 text-ink-2")}>{description}</div>}
+      {description && <div className={cn(SMALL, "mt-2.5 space-y-2 text-pretty text-ink-2")}>{description}</div>}
       {children && <div className="mt-5 sm:mt-6">{children}</div>}
       {footer && (
         <div className="mt-5 flex flex-col gap-2 border-t border-rule pt-4 sm:mt-6 sm:pt-5 text-sm leading-5 text-ink-2">{footer}</div>
@@ -48,14 +49,28 @@ export function AuthCard({
 }
 
 /**
- * The honest note under "Check your email": confirmation and reset emails come
- * from Supabase's built-in email service, which only delivers to a small set
- * of addresses. Update when custom SMTP is configured.
+ * The note under "Check your email": confirmation and reset emails come from
+ * Supabase's built-in email service, which is rate-limited and often lands in
+ * spam. Revisit when custom SMTP is configured.
  */
 export function EmailDeliveryNote({ className }: { className?: string }) {
   return (
     <p className={cn(SMALL, "text-ink-3", className)}>
-      Check spam after a few minutes; email delivery is currently rate-limited.
+      Not there? Check spam.
     </p>
+  );
+}
+
+/**
+ * An email address in card copy. The address moves to the next line whole, and
+ * `end` (punctuation such as ".") stays glued to it rather than starting a line.
+ */
+export function AuthEmail({ email, end }: { email: string; end?: string }) {
+  if (!end) return <span className={AUTH_EMAIL}>{email}</span>;
+  return (
+    <span className="whitespace-nowrap">
+      <span className={AUTH_EMAIL}>{email}</span>
+      {end}
+    </span>
   );
 }

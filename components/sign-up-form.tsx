@@ -15,8 +15,10 @@ import { RoleChoice } from "@/components/auth/role-choice";
 import { AUTH_LINK, authButtonClass } from "@/components/auth/styles";
 import { Button } from "@/components/paper/button";
 import { Field, Input } from "@/components/paper/field";
+import { TOUCH_LINK } from "@/components/paper/tokens";
 import type { Role } from "@/lib/profiles";
 import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
 
 /**
  * The sign-up form with ?role= and ?next= from the URL. useSearchParams needs a
@@ -52,7 +54,7 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
     setFormError(null);
 
     if (!role) {
-      setRoleError("Choose Student, Founder, or Investor to continue.");
+      setRoleError("Choose a role.");
       firstRoleRef.current?.focus();
       return;
     }
@@ -128,7 +130,7 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
       footer={
         <p>
           Already have an account?{" "}
-          <Link href={authHref("/auth/login", { next })} className={AUTH_LINK}>
+          <Link href={authHref("/auth/login", { next })} className={cn(AUTH_LINK, TOUCH_LINK)}>
             Sign in
           </Link>
         </p>
@@ -165,7 +167,7 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
               }}
               onBlur={(e) => {
                 if (e.currentTarget.value.trim() && !e.currentTarget.validity.valid) {
-                  setEmailError("Enter an email address like you@example.com.");
+                  setEmailError("Enter a valid email.");
                 }
               }}
             />
@@ -224,7 +226,7 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
           </button>
           <p className="text-sm leading-5 text-ink-3">
             We store your email and role.{" "}
-            <Link href="/privacy" className={AUTH_LINK}>
+            <Link href="/privacy" className={cn(AUTH_LINK, TOUCH_LINK)}>
               Privacy
             </Link>
           </p>

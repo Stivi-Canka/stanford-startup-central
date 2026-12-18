@@ -4,11 +4,11 @@
 type AuthErrorLike = { code?: string | null; message?: string; status?: number; name?: string } | null | undefined;
 
 const MESSAGES: Record<string, string> = {
-  invalid_credentials: "That email and password don't match an account. Check them and try again.",
-  email_not_confirmed: "Confirm your email first: open the link we sent when you signed up.",
+  invalid_credentials: "Wrong email or password.",
+  email_not_confirmed: "Confirm your email first.",
   user_already_exists: "An account with this email already exists. Sign in instead.",
   email_exists: "An account with this email already exists. Sign in instead.",
-  weak_password: "Choose a stronger password: make it longer and harder to guess.",
+  weak_password: "Choose a longer, harder-to-guess password.",
   same_password: "That's your current password. Choose a different one.",
   over_email_send_rate_limit: "Too many emails were sent just now. Wait a few minutes, then try again.",
   over_request_rate_limit: "Too many attempts. Wait a few minutes, then try again.",
@@ -44,5 +44,5 @@ export function emailProblem(form: HTMLFormElement) {
   const input = form.elements.namedItem("email");
   if (!(input instanceof HTMLInputElement) || input.validity.valid) return null;
   input.focus();
-  return input.validity.valueMissing ? "Enter your email address." : "Enter an email address like you@example.com.";
+  return input.validity.valueMissing ? "Enter your email address." : "Enter a valid email.";
 }

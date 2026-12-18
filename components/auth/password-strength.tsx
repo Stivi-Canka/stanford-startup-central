@@ -27,7 +27,10 @@ const LABEL_TONE: Record<PasswordStrengthLevel, string> = {
 /**
  * Subtle 3-segment password strength meter + mono label and short hint.
  * WCAG AA contrast in both day and night paper stocks; pairs colour with
- * segment count and plain words (DESIGN.md §3.3).
+ * segment count and plain words (DESIGN.md §3.3). Stays visually empty below
+ * the minimum length: the field's hint and error already say so, and a third
+ * message there only repeats them. Screen readers still hear "Too short" and
+ * how many characters to add through the live region, as before.
  */
 export function PasswordStrength({
   password,
@@ -38,12 +41,14 @@ export function PasswordStrength({
   id?: string;
   className?: string;
 }) {
-  const empty = password.length === 0;
-  const result = empty ? null : passwordStrength(password);
+  const measured = password.length === 0 ? null : passwordStrength(password);
+  const result = measured && measured.level !== "short" ? measured : null;
+  const empty = result === null;
   const filled = result ? FILLED_SEGMENTS[result.level] : 0;
 
   return (
     <div id={id} aria-live="polite" aria-atomic="true" className={cn(empty ? "sr-only" : "space-y-1.5", className)}>
+      {empty && measured && <p>{measured.label} {measured.hint}</p>}
       {result && (
         <>
           <div aria-hidden="true" className="grid grid-cols-3 gap-1.5">
@@ -59,7 +64,7 @@ export function PasswordStrength({
           </div>
           <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs leading-4">
             <span className={cn("font-mono font-medium", LABEL_TONE[result.level])}>{result.label}</span>
-            <span className="text-ink-3">{result.hint}</span>
+            {result.hint && <span className="text-ink-3">{result.hint}</span>}
           </p>
         </>
       )}

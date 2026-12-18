@@ -365,7 +365,7 @@ export function PasswordForm() {
                   if (problem) setPasswordError(problem.message);
                 }
                 if (confirm.length > 0 && confirm !== password) {
-                  setConfirmError("The two passwords don't match. Type the same password in both fields.");
+                  setConfirmError("Passwords don't match.");
                 }
               }}
             />
@@ -391,7 +391,7 @@ export function PasswordForm() {
             }}
             onBlur={() => {
               if (confirm.length > 0 && confirm !== password) {
-                setConfirmError("The two passwords don't match. Type the same password in both fields.");
+                setConfirmError("Passwords don't match.");
               }
             }}
           />

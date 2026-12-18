@@ -62,14 +62,14 @@ export function passwordStrength(password: string): PasswordStrengthResult {
     return {
       level: "strong",
       label: "Strong",
-      hint: "Good length and mix.",
+      hint: "",
     };
   }
 
   return {
     level: "fair",
     label: "Fair",
-    hint: len < 12 ? "Longer or a mix of characters makes it stronger." : "Add a number or symbol to make it stronger.",
+    hint: len < 12 ? "Longer is stronger." : "Add a number or symbol.",
   };
 }
 
@@ -85,7 +85,7 @@ export function passwordProblem(password: unknown, confirm?: unknown): { field: 
     return { field: "password", message: "That password is too long. Use 72 characters or fewer." };
   }
   if (confirm !== undefined && confirm !== password) {
-    return { field: "confirm", message: "The two passwords don't match. Type the same password in both fields." };
+    return { field: "confirm", message: "Passwords don't match." };
   }
   return null;
 }

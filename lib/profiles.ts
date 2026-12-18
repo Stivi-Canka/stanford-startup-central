@@ -46,9 +46,9 @@ export type InvestorProfile = Tables<"investor_profiles">;
 export type DiscoverableStudentProfile = Tables<"discoverable_student_profiles">;
 
 export const ROLES = [
-  { value: "student", label: "Student", description: "Explore startups, find roles and match with cofounders." },
-  { value: "founder", label: "Founder", description: "List your startup, post updates and meet talent or investors." },
-  { value: "investor", label: "Investor", description: "Follow startups, track deal flow and request intros." },
+  { value: "student", label: "Student", description: "Find roles, startups and cofounders." },
+  { value: "founder", label: "Founder", description: "List your startup and post updates." },
+  { value: "investor", label: "Investor", description: "Follow startups and request intros." },
 ] as const;
 export type Role = (typeof ROLES)[number]["value"];
 
@@ -179,7 +179,7 @@ export function availabilityWhenOptions(now: Date): readonly { value: Availabili
   return [
     { value: "now", label: "Now" },
     { value: "next_summer", label: nextSummerLabel(now) },
-    { value: "after_graduation", label: "After Graduation" },
+    { value: "after_graduation", label: "After graduation" },
     { value: "flexible", label: "Flexible" },
   ];
 }
@@ -187,8 +187,8 @@ export function availabilityWhenOptions(now: Date): readonly { value: Availabili
 export function availabilityWhenLabel(value: string | null | undefined, now?: Date): string | null {
   if (!isAvailabilityWhen(value)) return null;
   if (value === "now") return "Now";
-  if (value === "next_summer") return now ? nextSummerLabel(now) : "Next Summer";
-  if (value === "after_graduation") return "After Graduation";
+  if (value === "next_summer") return now ? nextSummerLabel(now) : "Next summer";
+  if (value === "after_graduation") return "After graduation";
   return "Flexible";
 }
 
@@ -243,7 +243,7 @@ export const COFOUNDER_SKILLS = [
   { value: "technical", label: "Technical" },
   { value: "business", label: "Business" },
   { value: "design", label: "Design" },
-  { value: "domain_expertise", label: "Domain Expertise" },
+  { value: "domain_expertise", label: "Domain expertise" },
 ] as const;
 export type CofounderSkill = (typeof COFOUNDER_SKILLS)[number]["value"];
 export const isCofounderSkill = (value: unknown): value is CofounderSkill =>
@@ -255,12 +255,12 @@ export const STUDENT_VISIBILITIES = [
   {
     value: "private",
     label: "Private",
-    description: "Only you can see your student profile.",
+    description: "Only you can see it.",
   },
   {
     value: "verified_founders",
-    label: "Visible to Stanford-Verified Founders",
-    description: "Required for matching and recruiting. Your resume and work authorization stay private unless you share them in an application.",
+    label: "Stanford-verified founders",
+    description: "Needed for matching and recruiting.",
   },
 ] as const;
 export type StudentVisibility = (typeof STUDENT_VISIBILITIES)[number]["value"];

@@ -27,11 +27,11 @@ export function RolePickerForm() {
         error={state.status === "error" ? state.message : null}
         disabled={pending}
       />
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Button type="submit" loading={pending} loadingLabel="Saving…" className="min-w-[120px]">
+      <div className="flex flex-col gap-3 border-t border-rule pt-5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <p className={cn(SMALL, "text-ink-3")}>You can add roles later in Settings.</p>
+        <Button type="submit" loading={pending} loadingLabel="Saving…" className="w-full sm:w-auto sm:min-w-[120px]">
           Continue
         </Button>
-        <p className={cn(SMALL, "text-ink-2")}>You can change or add roles anytime in Settings.</p>
       </div>
     </form>
   );

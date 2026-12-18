@@ -6,8 +6,9 @@
 export const URL_MAX = 2048;
 
 export const URL_HINT = "We add https:// automatically.";
-export const LINKEDIN_HINT = "e.g. linkedin.com/in/your-name (https:// added automatically).";
-export const GITHUB_HINT = "e.g. github.com/your-handle (https:// added automatically).";
+// The placeholder already shows the format, so the hints only say what we add.
+export const LINKEDIN_HINT = URL_HINT;
+export const GITHUB_HINT = URL_HINT;
 
 const HTTPS_URL = /^https:\/\/[^\s/?#]+\.[^\s/?#]+\S*$/i;
 const LINKEDIN_URL = /^https:\/\/([a-z0-9-]+\.)*linkedin\.com\/\S+$/i;

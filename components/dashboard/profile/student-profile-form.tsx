@@ -69,8 +69,8 @@ const INITIAL: ProfileActionState = { status: "idle" };
 
 const STATIC_AVAILABILITY_WHEN = [
   { value: "now", label: "Now" },
-  { value: "next_summer", label: "Next Summer" },
-  { value: "after_graduation", label: "After Graduation" },
+  { value: "next_summer", label: "Next summer" },
+  { value: "after_graduation", label: "After graduation" },
   { value: "flexible", label: "Flexible" },
 ] as const;
 
@@ -319,7 +319,7 @@ export function StudentProfileForm({
       return openToCofounding && val && !isCofounderStatus(val) ? "Choose your cofounder status from the list." : null;
     }
     const vis = raw ?? visibility;
-    return isStudentVisibility(vis) ? null : "Choose Private or Visible to Stanford-Verified Founders.";
+    return isStudentVisibility(vis) ? null : "Choose who can see your profile.";
   }
 
   function validateAll(): Record<string, string> {

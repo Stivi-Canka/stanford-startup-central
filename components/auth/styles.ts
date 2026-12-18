@@ -33,7 +33,10 @@ export const AUTH_LINK_BLOCK = cn(LINK, TOUCH_LINK, "text-left");
 export const AUTH_HINT = META;
 
 /** An email address emphasized in card copy. */
-export const AUTH_EMAIL = "break-all font-semibold text-ink";
+// An inline-block moves the address whole to the next line (no break at its
+// hyphens), and overflow-wrap splits it only when it's wider than the line.
+// Render it with <AuthEmail> (auth-card.tsx), which keeps trailing punctuation on its line.
+export const AUTH_EMAIL = "inline-block max-w-full whitespace-normal font-semibold text-ink [overflow-wrap:anywhere]";
 
 /** An error line that announces when shown and collapses cleanly when empty. */
 export const authErrorClass = (error: string | null | undefined) => (error ? "text-sm leading-5 text-danger" : "sr-only");
