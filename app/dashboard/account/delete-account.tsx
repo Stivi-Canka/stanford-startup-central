@@ -169,7 +169,7 @@ function DeleteAccountDialog({ email, hasStartup }: { email: string; hasStartup:
       </Button>
 
       <PaperDialog open={open} onClose={close} labelledBy={headingId} size="sm">
-        <div className="rounded-paper bg-paper-sheet p-5 shadow-sheet sm:p-6">
+        <div className="p-5 sm:p-6">
           <h2 id={headingId} className={cn(H3, "pr-10")}>
             Delete your account?
           </h2>

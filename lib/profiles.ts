@@ -111,11 +111,11 @@ export const studentAffiliationLabel = (value: string | null | undefined) =>
 
 export const STUDENT_OPPORTUNITIES = [
   { value: "cofounder", label: "Cofounder" },
-  { value: "founding_team", label: "Founding Team Member" },
+  { value: "founding_team", label: "Founding team member" },
   { value: "intern", label: "Intern" },
-  { value: "part_time", label: "Part-time Contributor" },
-  { value: "full_time", label: "Full-time Employee" },
-  { value: "exploring", label: "Exploring Startups" },
+  { value: "part_time", label: "Part-time contributor" },
+  { value: "full_time", label: "Full-time employee" },
+  { value: "exploring", label: "Exploring startups" },
 ] as const;
 export type StudentOpportunity = (typeof STUDENT_OPPORTUNITIES)[number]["value"];
 export const isStudentOpportunity = (value: unknown): value is StudentOpportunity =>
@@ -126,10 +126,10 @@ export const studentOpportunityLabel = (value: string) =>
 export const STUDENT_EXPERTISE = [
   { value: "engineering", label: "Engineering" },
   { value: "research", label: "Research" },
-  { value: "product_management", label: "Product Management" },
+  { value: "product_management", label: "Product management" },
   { value: "design", label: "Design" },
-  { value: "business_development", label: "Business Development" },
-  { value: "sales_marketing", label: "Sales & Marketing" },
+  { value: "business_development", label: "Business development" },
+  { value: "sales_marketing", label: "Sales & marketing" },
   { value: "operations", label: "Operations" },
   { value: "finance", label: "Finance" },
   { value: "strategy", label: "Strategy" },
@@ -193,9 +193,9 @@ export function availabilityWhenLabel(value: string | null | undefined, now?: Da
 }
 
 export const AVAILABILITY_COMMITMENTS = [
-  { value: "full_time", label: "Full-Time" },
-  { value: "part_time", label: "Part-Time (10–20 h/wk)" },
-  { value: "few_hours", label: "A Few Hours a Week" },
+  { value: "full_time", label: "Full-time" },
+  { value: "part_time", label: "Part-time (10–20 h/wk)" },
+  { value: "few_hours", label: "A few hours a week" },
 ] as const;
 export type AvailabilityCommitment = (typeof AVAILABILITY_COMMITMENTS)[number]["value"];
 export const isAvailabilityCommitment = (value: unknown): value is AvailabilityCommitment =>
@@ -204,7 +204,7 @@ export const availabilityCommitmentLabel = (value: string | null | undefined) =>
   AVAILABILITY_COMMITMENTS.find((item) => item.value === value)?.label ?? null;
 
 export const WORK_LOCATIONS = [
-  { value: "onsite_bay_area", label: "On-Site (Bay Area)" },
+  { value: "onsite_bay_area", label: "On-site (Bay Area)" },
   { value: "hybrid", label: "Hybrid" },
   { value: "remote", label: "Remote" },
   { value: "open", label: "Open" },

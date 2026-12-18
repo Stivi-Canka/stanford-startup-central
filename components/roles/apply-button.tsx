@@ -90,11 +90,11 @@ export function ApplyButton({
       setSent({ status: "new" });
       setJustSent(true);
       setOpen(false);
-      toast({ message: `Applied. ${startupName} will see your application.`, tone: "ok" });
+      toast({ message: "Application sent", tone: "ok" });
     });
   };
 
-  const checkbox = cn("mt-[3px] size-4 shrink-0 accent-[var(--ink)]", FOCUS);
+  const checkbox = cn("mt-0.5 size-4 shrink-0 accent-[var(--ink)]", FOCUS);
   const option = (enabled: boolean) => cn("flex items-start gap-3 text-sm leading-5", !enabled && "text-ink-3");
 
   return (
@@ -119,17 +119,18 @@ export function ApplyButton({
       <PaperDialog open={open} onClose={() => setOpen(false)} labelledBy={titleId} size="md">
         {open && (
           <form onSubmit={submit} className="space-y-6 p-5 sm:p-8">
-            <div className="pr-10">
-              <h2 id={titleId} className={cn(H3, "[overflow-wrap:anywhere]")}>
+            <div>
+              {/* Only the heading clears the close button; the line under it can use the full width. */}
+              <h2 id={titleId} className={cn(H3, "pr-10 [overflow-wrap:anywhere]")}>
                 Apply to {roleTitle} at {startupName}
               </h2>
               <p className={cn(SMALL, "mt-1 text-ink-2")}>
-                Shares your profile summary now; email only if they contact you.
+                Shares your profile. Email only if they reach out.
               </p>
             </div>
 
             <fieldset className="space-y-3">
-              <legend className={cn(LABEL, "mb-2")}>Share with team</legend>
+              <legend className={cn(LABEL, "mb-2")}>Share with the team</legend>
               <label className={option(hasResume)}>
                 <input
                   type="checkbox"
@@ -139,8 +140,8 @@ export function ApplyButton({
                   onChange={(e) => setShareResume(e.target.checked)}
                 />
                 <span>
-                  Share my resume
-                  {!hasResume && <span className="block text-sm leading-5 text-ink-3">Upload in profile to share.</span>}
+                  Resume
+                  {!hasResume && <span className="block text-sm leading-5 text-ink-3">Add a resume in your profile first.</span>}
                 </span>
               </label>
               <label className={option(Boolean(workAuthorization))}>
@@ -152,9 +153,9 @@ export function ApplyButton({
                   onChange={(e) => setShareWorkAuthorization(e.target.checked)}
                 />
                 <span>
-                  Share my work authorization
+                  Work authorization
                   <span className="block text-sm leading-5 text-ink-3">
-                    {workAuthorization ?? "Add in profile to share."}
+                    {workAuthorization ?? "Add it in your profile first."}
                   </span>
                 </span>
               </label>
@@ -167,8 +168,8 @@ export function ApplyButton({
                   onChange={(e) => setShareLinkedin(e.target.checked)}
                 />
                 <span>
-                  Share my LinkedIn
-                  {!hasLinkedin && <span className="block text-sm leading-5 text-ink-3">Add in profile to share.</span>}
+                  LinkedIn
+                  {!hasLinkedin && <span className="block text-sm leading-5 text-ink-3">Add LinkedIn in your profile first.</span>}
                 </span>
               </label>
             </fieldset>
@@ -196,7 +197,7 @@ export function ApplyButton({
                 Cancel
               </button>
               <button type="submit" aria-disabled={pending || undefined} className={buttonClass({ loading: pending })}>
-                Apply with my profile
+                Apply
               </button>
             </div>
           </form>

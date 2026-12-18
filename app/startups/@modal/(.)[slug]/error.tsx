@@ -23,7 +23,7 @@ export default function DossierOverlayError({ error, retry }: { error: unknown; 
       <div role="alert" className={cn(DOSSIER_SHEET, "max-sm:min-h-svh max-sm:rounded-none max-sm:shadow-none max-sm:ring-0")}>
         <DotPatch className="text-danger/70" />
         <h2 id={id} className={cn(H1, "mt-6")}>
-          Couldn&apos;t open this startup
+          Couldn&apos;t load this startup
         </h2>
         <p className="mt-2 text-base leading-[26px] text-ink-2">Try again in a moment.</p>
         <Button onClick={() => retry()} className="mt-6">

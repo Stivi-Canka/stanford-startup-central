@@ -36,3 +36,13 @@ export function RelativeTime({
     </time>
   );
 }
+
+/** A relative date on screen and the absolute date in print, where "5 minutes ago" would go stale. */
+export function PrintableDate({ date, prefix }: { date: string; prefix?: string }): React.JSX.Element {
+  return (
+    <>
+      <RelativeTime date={date} prefix={prefix} className="print:hidden" />
+      <span className="hidden print:inline">{[prefix, formatAbsoluteDate(date)].filter(Boolean).join(" ")}</span>
+    </>
+  );
+}

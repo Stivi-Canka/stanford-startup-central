@@ -24,8 +24,8 @@ import { cn } from "@/lib/utils";
 
 type Props = { params: Promise<{ slug: string }> };
 
-/** The record's column; "More startups" below it uses the full grid. */
-const RECORD_COLUMN = "mx-auto w-full max-w-[1116px]";
+/** The record fills the shared container, so its edges match the masthead and "More startups" (the overlay caps it at 1,116px). */
+const RECORD_COLUMN = "w-full";
 
 /** Full-bleed white record on phones aligned to the 20px container edge; lifted paper sheet from 640px. */
 const ON_PAPER = "max-sm:-mx-5 max-sm:rounded-none max-sm:border-y max-sm:border-rule max-sm:shadow-none";

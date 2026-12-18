@@ -1,4 +1,4 @@
-import { StatusTag } from "@/components/paper/marks";
+import { Fragment } from "react";
 import { LABEL, TABULAR } from "@/components/paper/tokens";
 import { formatComp, formatEquity, roleAnchor, roleFacts, type StartupRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
@@ -43,14 +43,16 @@ export function DossierRoles({
               <Title className="font-sans text-base font-semibold leading-6 text-ink [overflow-wrap:anywhere]">
                 {role.title}
               </Title>
+              {/* One quiet line rather than boxed chips, which wrapped in the narrow jacket. Lines break only between facts. */}
               {facts.length > 0 && (
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {facts.map((fact) => (
-                    <StatusTag key={fact} tone="muted">
-                      {fact}
-                    </StatusTag>
+                <p className={cn(LABEL, "mt-1.5 text-ink-3")}>
+                  {facts.map((fact, i) => (
+                    <Fragment key={`${i}-${fact}`}>
+                      {i > 0 && " · "}
+                      <span className="whitespace-nowrap">{fact}</span>
+                    </Fragment>
                   ))}
-                </div>
+                </p>
               )}
               {pay.length > 0 && (
                 <p className={cn(LABEL, TABULAR, "mt-2 text-ink-2")}>{pay.join(" · ")}</p>
@@ -60,7 +62,7 @@ export function DossierRoles({
                   {description}
                 </p>
               )}
-              {action && <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">{action(role)}</div>}
+              {action && <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden print:hidden">{action(role)}</div>}
             </li>
           );
         })}

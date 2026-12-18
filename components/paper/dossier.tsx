@@ -25,7 +25,7 @@ import { StartupMark } from "./mark";
 import { HiringBadge, RaisingLabel, StageTrack, VerifiedBadge } from "./marks";
 import { DossierUpdates } from "./dossier-updates";
 import styles from "./dossier.module.css";
-import { RelativeTime } from "./relative-time";
+import { PrintableDate } from "./relative-time";
 import { FOCUS, H1, LABEL, LINK, META, TABULAR } from "./tokens";
 
 export type DossierFounder = Founder;
@@ -116,7 +116,7 @@ export const DOSSIER_SHEET =
 /** Both pages supply their own inset. The loader uses the same frame. */
 export const DOSSIER_SPREAD = cn(DOSSIER_SHEET, "p-0 sm:p-0 lg:p-0");
 
-const RECORD_VALUE = "text-[15px] leading-[22px] text-ink";
+const RECORD_VALUE = "text-base leading-6 text-ink";
 
 /** One label/value row of the record. */
 function RecordRow({
@@ -136,21 +136,24 @@ function RecordRow({
   );
 }
 
-/** An external link: host (or custom label), an up-right arrow at stroke 1.5, opens in a new tab. */
-function WebsiteLink({ href, label, className }: { href: string; label?: string; className?: string }) {
+/**
+ * An external link in a record row: the host and an up-right
+ * arrow, opening in a new tab. It keeps the row's 24px line; a pseudo-element
+ * extends the hit area to 44px on touch without moving the rows around it.
+ */
+function WebsiteLink({ href }: { href: string }) {
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer nofollow ugc"
       className={cn(
-        "inline-flex min-h-9 min-w-0 max-w-full items-center gap-1 rounded-paper text-sm text-ink underline decoration-rule-strong underline-offset-[3px] transition-colors duration-120 ease-out hover:decoration-gold-ink active:decoration-ink [@media(pointer:coarse)]:min-h-11",
+        "relative inline-flex min-w-0 max-w-full items-center gap-1 rounded-paper text-ink underline decoration-rule-strong underline-offset-[3px] transition-colors duration-120 ease-out hover:decoration-gold-ink active:decoration-ink print:no-underline [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:inset-x-0 [@media(pointer:coarse)]:after:-inset-y-2.5 [@media(pointer:coarse)]:after:content-['']",
         FOCUS,
-        className,
       )}
     >
-      <span className="min-w-0 [overflow-wrap:anywhere]">{label ?? displayHost(href)}</span>
-      <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-ink-2" strokeWidth={1.5} />
+      <span className="min-w-0 [overflow-wrap:anywhere]">{displayHost(href)}</span>
+      <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-ink-2 print:hidden" strokeWidth={1.5} />
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
@@ -298,7 +301,7 @@ export function Dossier({
   updates: DossierUpdate[];
   /** Auth-sensitive control supplied by the route inside its existing Suspense boundary. */
   follow?: React.ReactNode;
-  /** "Request an intro" / "I'm interested" (signed-in students and investors), beside Follow. */
+  /** "Request intro" / "I'm interested" (signed-in students and investors), beside Follow. */
   intro?: React.ReactNode;
   /** A Report control, beside Copy link. */
   report?: React.ReactNode;
@@ -354,13 +357,18 @@ export function Dossier({
         <div className={styles.jacket}>
           <header className={styles.identity}>
             <StartupMark {...mark} size={DOSSIER_MARK_SIZE} preload className={styles.logo} />
-            <div className="min-w-0 flex-1">
-              {sectors.length > 0 && <span className={cn(LABEL, "block text-ink")}>{sectors.join(", ")}</span>}
-              {startup.location && <span className={cn(META, "mt-0.5 block")}>{startup.location}</span>}
-            </div>
-            <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-              {startup.hiring && <HiringBadge />}
-              {startup.raising && <RaisingLabel />}
+            {/* The badges sit beside the text while it has room (9rem), else drop under it, so sectors and place never wrap word by word. */}
+            <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+              <div className="min-w-0 flex-[1_1_9rem]">
+                {sectors.length > 0 && <span className={cn(LABEL, "block text-ink")}>{sectors.join(", ")}</span>}
+                {startup.location && <span className={cn(META, "mt-0.5 block")}>{startup.location}</span>}
+              </div>
+              {(startup.hiring || startup.raising) && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {startup.hiring && <HiringBadge />}
+                  {startup.raising && <RaisingLabel />}
+                </div>
+              )}
             </div>
           </header>
           <Heading
@@ -372,13 +380,12 @@ export function Dossier({
           </Heading>
           {startup.one_liner && <p className={styles.pitch}>{startup.one_liner}</p>}
 
+          {/* Follow, the intro control, then the icon pair at the right. Website and demo are record rows, so a control streaming in never wraps the row. */}
           <div className={styles.actions}>
             {follow}
             {intro}
-            {website && <WebsiteLink href={website} label="Visit website" className={styles.website} />}
             <div className={styles.actionTail}>
-              {demo && <WebsiteLink href={demo} label="Demo" className={styles.demo} />}
-              <span className="-mr-1.5 ml-auto flex items-center gap-0.5">
+              <span className="-mr-2 ml-auto flex items-center">
                 {report}
                 <CopyLinkButton path={path} title={name} iconLabel={`${name} profile`} />
               </span>
@@ -403,8 +410,16 @@ export function Dossier({
             )}
             {lookingFor.length > 0 && <RecordRow label="Seeking">{lookingFor.join(", ")}</RecordRow>}
             {startup.raising === false && <RecordRow label="Raising">Not raising</RecordRow>}
-            {website && <RecordRow label="Website" className="hidden print:grid">{displayHost(website)}</RecordRow>}
-            {demo && <RecordRow label="Demo" className="hidden print:grid">{displayHost(demo)}</RecordRow>}
+            {website && (
+              <RecordRow label="Website">
+                <WebsiteLink href={website} />
+              </RecordRow>
+            )}
+            {demo && (
+              <RecordRow label="Demo">
+                <WebsiteLink href={demo} />
+              </RecordRow>
+            )}
           </dl>
           <TeamSection
             founders={startup.founders}
@@ -442,8 +457,8 @@ export function Dossier({
             reportable={startup.listed}
           />
           <div className={cn(META, styles.dates)}>
-            <RelativeTime date={startup.created_at} prefix="Added" />
-            {differentDay && startup.updated_at && <RelativeTime date={startup.updated_at} prefix="Updated" />}
+            <PrintableDate date={startup.created_at} prefix="Added" />
+            {differentDay && startup.updated_at && <PrintableDate date={startup.updated_at} prefix="Updated" />}
             <span className="hidden print:inline">{SITE_NAME}</span>
           </div>
         </div>

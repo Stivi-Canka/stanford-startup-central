@@ -105,7 +105,7 @@ export type Sector = (typeof SECTORS)[number]["value"];
 /** Active "Looking for connections with" values accepted by server & DB. */
 export const LOOKING_FOR_OPTIONS = [
   { value: "investors", label: "Investors" },
-  { value: "students", label: "Interested students" },
+  { value: "students", label: "Students" },
 ] as const;
 export type LookingFor = (typeof LOOKING_FOR_OPTIONS)[number]["value"];
 

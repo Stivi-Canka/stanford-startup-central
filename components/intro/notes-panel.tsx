@@ -34,6 +34,7 @@ export function NotesPanel({
   const [pending, startTransition] = useTransition();
   const ids = useId();
   const dirty = note !== saved.note || stage !== saved.stage;
+  // Closed, the summary still says whether a note exists.
   const summary = [pipelineStageLabel(saved.stage), saved.note ? "Notes" : null].filter(Boolean).join(" · ");
 
   const submit = (event: React.FormEvent) => {
@@ -44,7 +45,7 @@ export function NotesPanel({
       if (!result.ok) return setStatus({ tone: "error", message: result.error });
       setSaved({ note: note.trim(), stage });
       setNote(note.trim());
-      setStatus({ tone: "ok", message: "Saved. Only you can see these." });
+      setStatus({ tone: "ok", message: "Saved" });
     });
   };
 
@@ -53,15 +54,15 @@ export function NotesPanel({
       <summary
         className={cn(
           FOCUS,
-          "flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-paper px-3 text-sm font-semibold [&::-webkit-details-marker]:hidden",
+          "flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-paper px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden",
         )}
       >
         <NotebookPen aria-hidden="true" className="size-4" strokeWidth={1.5} />
         Private notes
         {summary && <span className={cn(META, "ml-1 truncate font-normal")}>{summary}</span>}
-        <ChevronDown aria-hidden="true" className="ml-auto size-4 transition-transform group-open:rotate-180" strokeWidth={1.5} />
+        <ChevronDown aria-hidden="true" className="ml-auto size-4 transition-transform duration-150 ease-out group-open:rotate-180 motion-reduce:transition-none" strokeWidth={1.5} />
       </summary>
-      <form onSubmit={submit} className="space-y-4 border-t border-rule p-3">
+      <form onSubmit={submit} className="space-y-4 border-t border-rule p-4">
         <Select
           id={`${ids}-stage`}
           label="Stage"
@@ -69,7 +70,7 @@ export function NotesPanel({
           onChange={(e) => setStage(e.target.value)}
           options={[{ value: "", label: "No stage" }, ...PIPELINE_STAGES.map((s) => ({ value: s.value, label: s.label }))]}
         />
-        <Field id={`${ids}-note`} label="Notes" count={Array.from(note).length} max={FOLLOW_NOTE_MAX}>
+        <Field id={`${ids}-note`} label="Notes" hint="Only you can see these." count={Array.from(note).length} max={FOLLOW_NOTE_MAX}>
           {(control) => (
             <Textarea {...control} value={note} onChange={(e) => setNote(e.target.value)} className="min-h-28" />
           )}

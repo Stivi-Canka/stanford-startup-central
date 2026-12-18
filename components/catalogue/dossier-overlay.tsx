@@ -125,7 +125,7 @@ export function DossierOverlay({ children }: { children: React.ReactNode }) {
         </span>
         <div ref={stageRef} className={styles.stage}>
           <div className={styles.sheet} data-catalogue-sheet="">
-            <SheetCloseButton onClick={close} />
+            <SheetCloseButton onClick={close} raised />
             {children}
           </div>
         </div>

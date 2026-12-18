@@ -25,10 +25,10 @@ export const ROLE_COLUMNS =
 /** Role types (the student opportunity values, so matching is a plain comparison). */
 export const ROLE_TYPES = [
   { value: "cofounder", label: "Cofounder" },
-  { value: "founding_team", label: "Founding Team Member" },
+  { value: "founding_team", label: "Founding team member" },
   { value: "intern", label: "Intern" },
-  { value: "part_time", label: "Part-time Contributor" },
-  { value: "full_time", label: "Full-time Employee" },
+  { value: "part_time", label: "Part-time contributor" },
+  { value: "full_time", label: "Full-time employee" },
 ] as const;
 export type RoleType = (typeof ROLE_TYPES)[number]["value"];
 export const isRoleType = (v: unknown): v is RoleType => ROLE_TYPES.some((t) => t.value === v);
@@ -87,7 +87,9 @@ export function formatEquity(role: Pick<StartupRole, "equity_min" | "equity_max"
 
 /** One line of facts for a role: type, area, location, commitment. */
 export function roleFacts(role: Pick<StartupRole, "type" | "area" | "location" | "commitment">): string[] {
-  return [roleTypeLabel(role.type), roleAreaLabel(role.area), roleLocationLabel(role.location), roleCommitmentLabel(role.commitment)].filter(
+  // "Full-time employee · Full-time" says it twice. Part-time keeps its commitment: it carries the hours.
+  const commitment = role.type === "full_time" && role.commitment === "full_time" ? null : roleCommitmentLabel(role.commitment);
+  return [roleTypeLabel(role.type), roleAreaLabel(role.area), roleLocationLabel(role.location), commitment].filter(
     (x): x is string => Boolean(x),
   );
 }

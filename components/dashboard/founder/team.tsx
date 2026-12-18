@@ -264,7 +264,7 @@ export function TeamPanel({
           labelledBy={handoverTitleId}
           size="sm"
         >
-          <div className="rounded-paper bg-paper-sheet p-5 shadow-sheet sm:p-6">
+          <div className="p-5 sm:p-6">
             <h2 id={handoverTitleId} className={cn(H3, "pr-10")}>
               Make {handover?.name ?? "this teammate"} the owner?
             </h2>

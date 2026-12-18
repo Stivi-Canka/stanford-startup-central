@@ -6,7 +6,7 @@ import { getMembership, getViewer, type Viewer } from "@/lib/auth";
 import type { IntroKind } from "@/lib/intros";
 import { createClient } from "@/lib/supabase/server";
 
-// The signed-in parts of a dossier beyond Follow: "Request an intro" or "I'm
+// The signed-in parts of a dossier beyond Follow: "Request intro" or "I'm
 // interested", Report, and an investor's private notes. Each reads the
 // session, so each streams inside its own <Suspense> (nothing meanwhile).
 
@@ -57,7 +57,7 @@ async function IntroControl({ startup }: { startup: DossierTarget }) {
   );
 }
 
-/** Request an intro / I'm interested, for signed-in students and investors (not the startup's own team). */
+/** Request intro / I'm interested, for signed-in students and investors (not the startup's own team). */
 export function DossierIntro({ startup }: { startup: DossierTarget }) {
   if (!startup.listed) return null;
   return (
@@ -83,6 +83,14 @@ export function DossierReport({ startup }: { startup: DossierTarget }) {
   );
 }
 
+/**
+ * On the dossier the notes are one more section of the jacket (top rule, the
+ * jacket's reading edge, an H3-sized title) rather than a boxed widget. The
+ * investor dashboard keeps the boxed panel.
+ */
+const DOSSIER_NOTES =
+  "mt-6 rounded-none border-x-0 border-b-0 border-t-rule bg-transparent pt-2 [&>form]:border-t-0 [&>form]:px-0 [&>form]:pt-2 [&>summary]:px-0 [&>summary>svg:first-child]:hidden [&>summary]:text-lg [&>summary]:leading-6 [&>summary]:tracking-[-0.01em]";
+
 async function NotesControl({ startup }: { startup: DossierTarget }) {
   const viewer = await getViewer();
   if (!viewer || !viewer.roles.includes("investor")) return null;
@@ -95,7 +103,14 @@ async function NotesControl({ startup }: { startup: DossierTarget }) {
     .maybeSingle();
   if (error) console.error("Loading notes failed:", error.code, error.message);
   if (!data) return null;
-  return <NotesPanel startupId={startup.id} initialNote={data.note} initialStage={data.pipeline_stage} className="mt-6" />;
+  return (
+    <NotesPanel
+      startupId={startup.id}
+      initialNote={data.note}
+      initialStage={data.pipeline_stage}
+      className={DOSSIER_NOTES}
+    />
+  );
 }
 
 /** An investor's private notes and pipeline stage, once they follow the startup. */

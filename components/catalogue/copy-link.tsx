@@ -85,14 +85,15 @@ export function CopyLinkButton({
     }
   };
 
-  const action = state === "copied" ? "Link copied" : share ? "Share" : "Copy link";
+  const idle = share ? "Share" : "Copy link";
+  const action = state === "copied" ? "Link copied" : idle;
   const label = iconLabel && state !== "copied" ? (share ? "Share " : "Copy link to ") + iconLabel : action;
   return (
     <span ref={wrapRef} data-quiet-action="" className={cn("relative inline-flex min-w-0 max-w-full flex-col items-start gap-2", className)}>
       <button
         type="button"
         onClick={copy}
-        title={iconLabel ? action : undefined}
+        title={iconLabel ? idle : undefined}
         aria-label={iconLabel ? label : undefined}
         className={cn(
           buttonClass({
@@ -112,18 +113,19 @@ export function CopyLinkButton({
         {iconLabel ? (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-full right-0 z-20 mb-1.5 whitespace-nowrap rounded-paper border border-rule-strong bg-paper-sheet px-2 py-0.5 font-mono text-xs font-medium leading-4 text-ink opacity-0 shadow-menu transition-opacity duration-120 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+            className="pointer-events-none absolute bottom-full right-0 z-20 mb-1.5 whitespace-nowrap rounded-paper border border-rule-strong bg-paper-sheet px-2 py-0.5 font-mono text-xs font-medium leading-4 text-ink opacity-0 shadow-menu transition-opacity duration-120 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none [@media(pointer:coarse)]:hidden"
           >
-            {action}
+            {/* The check and the toast confirm a copy; the tooltip keeps naming the action. */}
+            {idle}
           </span>
         ) : (
           action
         )}
       </button>
       {state === "manual" && (
-        <span className="flex max-w-full flex-col gap-1.5">
+        <span data-copy-fallback="" className="flex max-w-full flex-col gap-1.5">
           <label htmlFor={fieldId} className="text-sm text-ink-2">
-            Couldn&apos;t copy automatically. Copy this link:
+            Copy this link
           </label>
           <input
             ref={fieldRef}
