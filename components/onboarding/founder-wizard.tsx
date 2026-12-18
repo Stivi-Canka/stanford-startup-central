@@ -366,7 +366,7 @@ export function FounderOnboarding({
 
           <Field
             id="founder-website"
-            label="Website"
+            label="Personal website"
             error={errors.website_url}
           >
             {(control) => (

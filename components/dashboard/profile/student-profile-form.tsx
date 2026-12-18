@@ -7,13 +7,13 @@ import { ChipGroup } from "@/components/paper/chips";
 import { ChoiceList } from "@/components/paper/choice-list";
 import { Field, Input } from "@/components/paper/field";
 import { useFocusFirstError, useHydrated } from "@/components/paper/form";
-import { StatusTag } from "@/components/paper/marks";
 import { SaveRow } from "@/components/paper/save-row";
 import { Select } from "@/components/paper/select";
 import { TagInput } from "@/components/paper/tag-input";
 import { useToast } from "@/components/paper/toast";
 import { Switch } from "@/components/paper/toggle";
 import { H2, SMALL } from "@/components/paper/tokens";
+import { PROFILE_FORM, PROFILE_REVEAL, PROFILE_SAVE_ROW, PROFILE_SAVE_ROW_DIRTY, SWITCH_ROW } from "./shared";
 import { useHashFocus } from "@/components/paper/use-hash-focus";
 import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import {
@@ -21,9 +21,7 @@ import {
   COFOUNDER_SKILLS,
   COFOUNDER_STATUSES,
   DISPLAY_NAME_MAX,
-  GITHUB_HINT,
   HEADLINE_MAX,
-  LINKEDIN_HINT,
   MAJOR_MAX,
   SKILL_MAX_LEN,
   SKILLS_MAX,
@@ -32,7 +30,6 @@ import {
   STUDENT_EXPERTISE,
   STUDENT_OPPORTUNITIES,
   STUDENT_VISIBILITIES,
-  URL_HINT,
   WORK_AUTHORIZATIONS,
   WORK_LOCATIONS,
   availabilityWhenOptions,
@@ -79,10 +76,12 @@ const COFOUNDER_STATUS_CHOICES = COFOUNDER_STATUSES.map((item) => ({
   title: item.label,
 }));
 
+// The privacy reassurance sits on the choice itself, where the decision is made.
 const VISIBILITY_CHOICES = STUDENT_VISIBILITIES.map((item) => ({
   value: item.value,
   title: item.label,
-  description: item.description,
+  description:
+    item.value === "verified_founders" ? "Needed for matching. Resume stays private unless you share it." : item.description,
 }));
 
 type StudentSnapshot = {
@@ -409,8 +408,8 @@ export function StudentProfileForm({
       setVisibility(saved.visibility);
       setFieldErrors({});
       setFormError(null);
-      setSavedMessage(state.message ?? "Profile saved.");
-      toast({ message: "Profile saved.", tone: "ok" });
+      // SaveRow answers in place, so success doesn't also toast.
+      setSavedMessage(state.message ?? "Saved");
       router.refresh();
     } else if (state.status === "error") {
       setSavedMessage(null);
@@ -504,7 +503,7 @@ export function StudentProfileForm({
         onSubmit={handleSubmit}
         noValidate
         aria-busy={pending || undefined}
-        className="space-y-8"
+        className={PROFILE_FORM}
       >
         <input type="hidden" name="skills_present" value="1" />
         <input type="hidden" name="opportunities_present" value="1" />
@@ -517,12 +516,12 @@ export function StudentProfileForm({
         <section aria-labelledby="student-basics-heading" className="space-y-5">
           <div>
             <h2 id="student-basics-heading" className={H2}>
-              Personal details
+              Basics
             </h2>
-            <p className={cn(SMALL, "mt-2 text-ink-2")}>
+            <p className={cn(SMALL, "mt-2 text-pretty text-ink-2")}>
               {visibility === "verified_founders"
-                ? "Visible to Stanford-verified founders; resume and work authorization stay private."
-                : "Private until you enable founder visibility below."}
+                ? "Shown to Stanford-verified founders. Resume and work authorization stay private unless you share them."
+                : "Private. Choose who sees it under Visibility."}
             </p>
           </div>
 
@@ -556,7 +555,6 @@ export function StudentProfileForm({
             <Field
               id="student-headline"
               label="Headline"
-              tag="Optional"
               count={charLength(headline)}
               max={HEADLINE_MAX}
               error={fieldErrors.headline}
@@ -574,7 +572,7 @@ export function StudentProfileForm({
                     const err = validateField("headline");
                     if (err) setFieldErrors((prev) => ({ ...prev, headline: err }));
                   }}
-                  placeholder="e.g. CS Master's student building ML systems"
+                  placeholder="CS master's, ML systems"
                 />
               )}
             </Field>
@@ -587,7 +585,7 @@ export function StudentProfileForm({
               label="Stanford affiliation"
               tag="Required"
               options={STUDENT_AFFILIATIONS}
-              placeholder="Choose your affiliation"
+              placeholder="Select your affiliation"
               value={affiliation}
               onChange={(e) => {
                 setAffiliation(e.target.value);
@@ -606,7 +604,6 @@ export function StudentProfileForm({
             <Field
               id="student-major"
               label="Major or field of study"
-              tag="Optional"
               count={charLength(major)}
               max={MAJOR_MAX}
               error={fieldErrors.major}
@@ -624,7 +621,7 @@ export function StudentProfileForm({
                     const err = validateField("major");
                     if (err) setFieldErrors((prev) => ({ ...prev, major: err }));
                   }}
-                  placeholder="e.g. Computer Science, Mechanical Engineering"
+                  placeholder="Computer Science, Economics…"
                 />
               )}
             </Field>
@@ -632,8 +629,6 @@ export function StudentProfileForm({
             <Field
               id="student-graduation-year"
               label="Graduation year"
-              tag="Optional"
-              hint="Actual or expected year."
               error={fieldErrors.graduation_year}
             >
               {(control) => (
@@ -653,7 +648,7 @@ export function StudentProfileForm({
                     const err = validateField("graduation_year");
                     if (err) setFieldErrors((prev) => ({ ...prev, graduation_year: err }));
                   }}
-                  placeholder="e.g. 2027"
+                  placeholder="2027"
                 />
               )}
             </Field>
@@ -671,9 +666,7 @@ export function StudentProfileForm({
 
           <Field
             id="student-linkedin"
-            label="LinkedIn profile"
-            tag="Optional"
-            hint={LINKEDIN_HINT}
+            label="LinkedIn"
             error={fieldErrors.linkedin_url}
           >
             {(control) => (
@@ -703,9 +696,7 @@ export function StudentProfileForm({
 
           <Field
             id="student-github"
-            label="GitHub profile"
-            tag="Optional"
-            hint={GITHUB_HINT}
+            label="GitHub"
             error={fieldErrors.github_url}
           >
             {(control) => (
@@ -735,9 +726,7 @@ export function StudentProfileForm({
 
           <Field
             id="student-portfolio"
-            label="Portfolio or personal site"
-            tag="Optional"
-            hint={URL_HINT}
+            label="Website"
             error={fieldErrors.portfolio_url}
           >
             {(control) => (
@@ -760,7 +749,7 @@ export function StudentProfileForm({
                   const err = validateField("portfolio_url", normalized);
                   if (err) setFieldErrors((prev) => ({ ...prev, portfolio_url: err }));
                 }}
-                placeholder="example.com"
+                placeholder="yoursite.com"
               />
             )}
           </Field>
@@ -772,17 +761,16 @@ export function StudentProfileForm({
           className="scroll-mt-8 space-y-5 border-t border-rule pt-8"
         >
           <h2 id="student-availability-heading" className={H2}>
-            Availability &amp; work preferences
+            Availability
           </h2>
 
           <div className="grid gap-5 sm:grid-cols-2">
             <Select
               id="student-availability-when"
               name="availability_when"
-              label="When available"
-              tag="Optional"
+              label="Available from"
               options={whenOptions}
-              placeholder="Select availability"
+              placeholder="Not set"
               placeholderDisabled={false}
               value={availabilityWhen}
               onChange={(e) => {
@@ -796,9 +784,8 @@ export function StudentProfileForm({
               id="student-availability-commitment"
               name="availability_commitment"
               label="Commitment"
-              tag="Optional"
               options={AVAILABILITY_COMMITMENTS}
-              placeholder="Select commitment"
+              placeholder="Not set"
               placeholderDisabled={false}
               value={availabilityCommitment}
               onChange={(e) => {
@@ -812,9 +799,8 @@ export function StudentProfileForm({
               id="student-work-location"
               name="work_location"
               label="Work location"
-              tag="Optional"
               options={WORK_LOCATIONS}
-              placeholder="Select work location"
+              placeholder="Not set"
               placeholderDisabled={false}
               value={workLocation}
               onChange={(e) => {
@@ -828,10 +814,9 @@ export function StudentProfileForm({
               id="student-work-authorization"
               name="work_authorization"
               label="Work authorization"
-              tag={<StatusTag tone="muted">Private</StatusTag>}
-              hint="Private; shared only when attached to an application."
+              tag="Private"
               options={WORK_AUTHORIZATIONS}
-              placeholder="Select work authorization"
+              placeholder="Not set"
               placeholderDisabled={false}
               value={workAuthorization}
               onChange={(e) => {
@@ -845,7 +830,7 @@ export function StudentProfileForm({
 
         <section aria-labelledby="student-interests-heading" className="space-y-6 border-t border-rule pt-8">
           <h2 id="student-interests-heading" className={H2}>
-            Skills, interests &amp; goals
+            Goals
           </h2>
 
           <div id="skills" className="scroll-mt-8">
@@ -853,9 +838,8 @@ export function StudentProfileForm({
               id="student-skills"
               name="skills"
               label="Skills"
-              tag="Optional"
-              placeholder="e.g. Python, PyTorch, Figma, Go-to-Market"
-              hint="Up to 10 skills; press Enter or comma to add."
+              placeholder="Python, Figma…"
+              hint="Press Enter or comma to add."
               value={skills}
               onChange={(next) => {
                 setSkills(next);
@@ -898,7 +882,7 @@ export function StudentProfileForm({
           <div id="expertise" className="scroll-mt-8">
             <ChipGroup
               name="expertise"
-              legend="Areas of expertise and interest"
+              legend="Areas of expertise or interest"
               options={STUDENT_EXPERTISE}
               value={expertise}
               onChange={(next) => {
@@ -912,7 +896,7 @@ export function StudentProfileForm({
           <div id="connections" className="scroll-mt-8">
             <ChipGroup
               name="connections"
-              legend="Looking for connections with"
+              legend="Connect with"
               options={STUDENT_CONNECTION_DISPLAY_OPTIONS}
               value={connections}
               onChange={(next) => {
@@ -931,19 +915,17 @@ export function StudentProfileForm({
         >
           <div>
             <h2 id="student-cofounder-heading" className={H2}>
-              Cofounder interest
+              Cofounding
             </h2>
-            <p className={cn(SMALL, "mt-2 text-ink-2")}>
-              Requires verified status and founder visibility; emails share only on mutual match.
-            </p>
+            <p className={cn(SMALL, "mt-2 text-pretty text-ink-2")}>Emails are shared only on a mutual match.</p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-paper border border-rule bg-paper-board px-4 py-3.5">
-            <div className="min-w-0">
+          <div className={SWITCH_ROW}>
+            <div className="min-w-0 flex-1">
               <label htmlFor="student-open-to-cofounding" className={cn(SMALL, "font-semibold text-ink")}>
                 Open to cofounding
               </label>
-              <p className={cn(SMALL, "mt-0.5 text-ink-2")}>Set status and skills to view suggestions under Matches.</p>
+              <p className={cn(SMALL, "mt-0.5 text-pretty text-ink-2")}>Needs Stanford verification and founder visibility.</p>
             </div>
             <Switch
               id="student-open-to-cofounding"
@@ -957,11 +939,12 @@ export function StudentProfileForm({
               label="Open to cofounding"
               onText="Yes"
               offText="No"
+              className="shrink-0"
             />
           </div>
 
           {openToCofounding && (
-            <div className="space-y-5">
+            <div className={cn("space-y-5", PROFILE_REVEAL)}>
               <ChoiceList
                 name="cofounder_status"
                 legend="Cofounder status"
@@ -1008,7 +991,7 @@ export function StudentProfileForm({
           className="scroll-mt-8 space-y-4 border-t border-rule pt-8"
         >
           <h2 id="student-visibility-heading" className={H2}>
-            Profile visibility
+            Visibility
           </h2>
 
           <ChoiceList
@@ -1024,10 +1007,6 @@ export function StudentProfileForm({
             }}
             error={fieldErrors.visibility}
           />
-
-          <p className={cn(SMALL, "text-ink-3")}>
-            Resume and work authorization remain private unless attached to an application.
-          </p>
         </section>
 
         <SaveRow
@@ -1037,11 +1016,7 @@ export function StudentProfileForm({
           error={formError}
           onRetry={submitForm}
           savedMessage={savedMessage}
-          className={cn(
-            "border-t border-rule pt-6",
-            dirty &&
-              "sticky bottom-0 z-10 -mx-5 bg-paper px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-6",
-          )}
+          className={cn(PROFILE_SAVE_ROW, dirty && PROFILE_SAVE_ROW_DIRTY)}
         />
       </form>
 

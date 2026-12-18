@@ -122,5 +122,5 @@ export async function saveNotificationPreferences(_prev: PreferencesState, formD
     return { status: "error", message: "Couldn't save your preferences. Please try again." };
   }
   revalidatePath("/dashboard/account");
-  return { status: "ok", message: "Preferences saved." };
+  return { status: "ok", message: "Saved" };
 }

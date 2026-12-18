@@ -12,6 +12,7 @@ import { Select } from "@/components/paper/select";
 import { useToast } from "@/components/paper/toast";
 import { Switch } from "@/components/paper/toggle";
 import { H2, LINK, SMALL } from "@/components/paper/tokens";
+import { PROFILE_FORM, PROFILE_REVEAL, PROFILE_SAVE_ROW, PROFILE_SAVE_ROW_DIRTY, SWITCH_ROW } from "./shared";
 import { useHashFocus } from "@/components/paper/use-hash-focus";
 import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import {
@@ -19,8 +20,6 @@ import {
   DISPLAY_NAME_MAX,
   FOUNDER_AFFILIATIONS,
   FOUNDER_ROLES,
-  LINKEDIN_HINT,
-  URL_HINT,
   cleanSingleLine,
   hasControlCharacters,
   httpsUrlProblem,
@@ -181,8 +180,8 @@ export function FounderProfileForm({
       setCofounderNeeds(saved.cofounderNeeds);
       setFieldErrors({});
       setFormError(null);
-      setSavedMessage(state.message ?? "Profile saved.");
-      toast({ message: "Profile saved.", tone: "ok" });
+      // SaveRow answers in place, so success doesn't also toast.
+      setSavedMessage(state.message ?? "Saved");
       router.refresh();
     } else if (state.status === "error") {
       setSavedMessage(null);
@@ -249,7 +248,7 @@ export function FounderProfileForm({
       onSubmit={handleSubmit}
       noValidate
       aria-busy={pending || undefined}
-      className="w-full space-y-8"
+      className={PROFILE_FORM}
     >
       <input type="hidden" name="cofounder_present" value="1" />
       <input type="hidden" name="looking_for_cofounder" value={lookingForCofounder ? "true" : "false"} />
@@ -257,11 +256,9 @@ export function FounderProfileForm({
       <section aria-labelledby="founder-basics-heading" className="space-y-5">
         <div>
           <h2 id="founder-basics-heading" className={H2}>
-            Personal details
+            Basics
           </h2>
-          <p className={cn(SMALL, "mt-2 text-ink-2")}>
-            Private profile; edit public founder details on your Startup tab.
-          </p>
+          <p className={cn(SMALL, "mt-2 text-pretty text-ink-2")}>Private. Public founder details live on your Startup tab.</p>
         </div>
 
         <Field
@@ -298,7 +295,7 @@ export function FounderProfileForm({
               label="Stanford affiliation"
               tag="Required"
               options={FOUNDER_AFFILIATIONS}
-              placeholder="Choose affiliation"
+              placeholder="Select your affiliation"
               value={affiliation}
               onChange={(e) => {
                 setAffiliation(e.target.value);
@@ -320,7 +317,7 @@ export function FounderProfileForm({
               label="Current role"
               tag="Required"
               options={FOUNDER_ROLES}
-              placeholder="Choose role"
+              placeholder="Select your role"
               value={currentRole}
               onChange={(e) => {
                 setCurrentRole(e.target.value);
@@ -339,9 +336,7 @@ export function FounderProfileForm({
         <div id="founder-linkedin" className="scroll-mt-8">
           <Field
             id="founder-linkedin-input"
-            label="LinkedIn profile"
-            tag="Optional"
-            hint={LINKEDIN_HINT}
+            label="LinkedIn"
             error={fieldErrors.linkedin_url}
           >
             {(control) => (
@@ -374,8 +369,6 @@ export function FounderProfileForm({
           <Field
             id="founder-website-input"
             label="Personal website"
-            tag="Optional"
-            hint={URL_HINT}
             error={fieldErrors.website_url}
           >
             {(control) => (
@@ -398,7 +391,7 @@ export function FounderProfileForm({
                   const err = validateField("website_url", normalized);
                   if (err) setFieldErrors((prev) => ({ ...prev, website_url: err }));
                 }}
-                placeholder="example.com"
+                placeholder="yoursite.com"
               />
             )}
           </Field>
@@ -412,21 +405,22 @@ export function FounderProfileForm({
       >
         <div>
           <h2 id="founder-cofounder-heading" className={H2}>
-            Cofounder search
+            Cofounding
           </h2>
-          <p className={cn(SMALL, "mt-2 text-ink-2")}>
-            Matches verified accounts open to cofounding; emails share only on mutual match.
-          </p>
+          <p className={cn(SMALL, "mt-2 text-pretty text-ink-2")}>For Stanford-verified accounts. Emails shared only on a mutual match.</p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-paper border border-rule bg-paper-board px-4 py-3.5">
-          <div className="min-w-0">
+        <div className={SWITCH_ROW}>
+          <div className="min-w-0 flex-1">
             <label htmlFor="founder-looking-for-cofounder" className={cn(SMALL, "font-semibold text-ink")}>
               Looking for a cofounder
             </label>
             <p className={cn(SMALL, "mt-0.5 text-ink-2")}>
-              <Link href="/dashboard/startup/roles#cofounders" className={LINK}>
-                View suggestions on the Roles tab
+              <Link
+                href="/dashboard/startup/roles#cofounders"
+                className={cn(LINK, "[@media(pointer:coarse)]:inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center")}
+              >
+                See suggestions on the Roles tab
               </Link>
             </p>
           </div>
@@ -440,21 +434,24 @@ export function FounderProfileForm({
             label="Looking for a cofounder"
             onText="Yes"
             offText="No"
+            className="shrink-0"
           />
         </div>
 
         {lookingForCofounder && (
-          <ChipGroup
-            name="cofounder_needs"
-            legend="What you need"
-            options={COFOUNDER_SKILLS}
-            value={cofounderNeeds}
-            onChange={(next) => {
-              setCofounderNeeds(next);
-              clearFeedback("cofounder_needs");
-            }}
-            error={fieldErrors.cofounder_needs}
-          />
+          <div className={PROFILE_REVEAL}>
+            <ChipGroup
+              name="cofounder_needs"
+              legend="What you need"
+              options={COFOUNDER_SKILLS}
+              value={cofounderNeeds}
+              onChange={(next) => {
+                setCofounderNeeds(next);
+                clearFeedback("cofounder_needs");
+              }}
+              error={fieldErrors.cofounder_needs}
+            />
+          </div>
         )}
       </section>
 
@@ -465,11 +462,7 @@ export function FounderProfileForm({
         error={formError}
         onRetry={submitForm}
         savedMessage={savedMessage}
-        className={cn(
-          "border-t border-rule pt-6",
-          dirty &&
-            "sticky bottom-0 z-10 -mx-5 bg-paper px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-6",
-        )}
+        className={cn(PROFILE_SAVE_ROW, dirty && PROFILE_SAVE_ROW_DIRTY)}
       />
     </form>
   );

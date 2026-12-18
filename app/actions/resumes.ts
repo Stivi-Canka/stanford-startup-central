@@ -126,7 +126,7 @@ export async function finishResumeUpload(path: string, rawName: string): Promise
   revalidatePath("/onboarding");
   return {
     status: "ok",
-    message: existing.resume_path ? "Resume replaced." : "Resume uploaded.",
+    message: existing.resume_path ? "Resume replaced" : "Resume uploaded",
     resumeName,
     resumeUploadedAt: uploadedAt,
   };
@@ -171,7 +171,7 @@ export async function removeResume(_prev: ResumeActionState, formData?: FormData
   }
   if (!existing || !existing.resume_path) {
     await sweepResumes(supabase, viewer.id, null);
-    return { status: "ok", message: "Resume removed.", resumeName: null, resumeUploadedAt: null };
+    return { status: "ok", message: "Resume removed", resumeName: null, resumeUploadedAt: null };
   }
 
   // Clear DB reference first so UI never points at a deleted file.
@@ -193,7 +193,7 @@ export async function removeResume(_prev: ResumeActionState, formData?: FormData
 
   revalidatePath("/dashboard", "layout");
   revalidatePath("/onboarding");
-  return { status: "ok", message: "Resume removed.", resumeName: null, resumeUploadedAt: null };
+  return { status: "ok", message: "Resume removed", resumeName: null, resumeUploadedAt: null };
 }
 
 /**

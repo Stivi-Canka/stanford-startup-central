@@ -9,7 +9,6 @@
 
 import type { Tables } from "@/lib/supabase/database.types";
 import {
-  GITHUB_HINT,
   LINKEDIN_HINT,
   URL_HINT,
   URL_MAX,
@@ -25,7 +24,6 @@ import {
 } from "@/lib/urls";
 
 export {
-  GITHUB_HINT,
   LINKEDIN_HINT,
   URL_HINT,
   URL_MAX,
@@ -143,8 +141,8 @@ export const studentExpertiseLabel = (value: string) =>
 /** Active saved connection options for students ("Mentors" is Soon and excluded). */
 export const STUDENT_CONNECTIONS = [
   { value: "founders", label: "Founders" },
-  { value: "founding_team", label: "Founding Team Members" },
-  { value: "students", label: "Other Entrepreneurial Students" },
+  { value: "founding_team", label: "Founding team members" },
+  { value: "students", label: "Other student entrepreneurs" },
   { value: "investors", label: "Investors" },
   { value: "class_teams", label: "Class teams" },
 ] as const;
@@ -216,10 +214,10 @@ export const workLocationLabel = (value: string | null | undefined) =>
   WORK_LOCATIONS.find((item) => item.value === value)?.label ?? null;
 
 export const WORK_AUTHORIZATIONS = [
-  { value: "needs_sponsorship", label: "Needs Visa Sponsorship" },
-  { value: "cpt_opt", label: "CPT/OPT Eligible" },
-  { value: "no_sponsorship", label: "No Sponsorship Needed" },
-  { value: "prefer_not_to_say", label: "Prefer Not to Say" },
+  { value: "needs_sponsorship", label: "Needs visa sponsorship" },
+  { value: "cpt_opt", label: "CPT/OPT eligible" },
+  { value: "no_sponsorship", label: "No sponsorship needed" },
+  { value: "prefer_not_to_say", label: "Prefer not to say" },
 ] as const;
 export type WorkAuthorization = (typeof WORK_AUTHORIZATIONS)[number]["value"];
 export const isWorkAuthorization = (value: unknown): value is WorkAuthorization =>
@@ -228,8 +226,8 @@ export const workAuthorizationLabel = (value: string | null | undefined) =>
   WORK_AUTHORIZATIONS.find((item) => item.value === value)?.label ?? null;
 
 export const COFOUNDER_STATUSES = [
-  { value: "have_idea", label: "I Have an Idea" },
-  { value: "join_idea", label: "I Want to Join an Idea" },
+  { value: "have_idea", label: "I have an idea" },
+  { value: "join_idea", label: "I want to join an idea" },
   { value: "either", label: "Either" },
 ] as const;
 export type CofounderStatus = (typeof COFOUNDER_STATUSES)[number]["value"];
@@ -304,10 +302,10 @@ export const founderRoleLabel = (value: string | null | undefined) =>
 // ---------------------------------------------------------------------------
 
 export const INVESTOR_TYPES = [
-  { value: "angel", label: "Angel Investor" },
-  { value: "vc", label: "Venture Capital" },
-  { value: "family_office", label: "Family Office" },
-  { value: "cvc", label: "Corporate Venture Capital" },
+  { value: "angel", label: "Angel investor" },
+  { value: "vc", label: "Venture capital" },
+  { value: "family_office", label: "Family office" },
+  { value: "cvc", label: "Corporate venture capital" },
   { value: "scout", label: "Scout" },
   { value: "other", label: "Other" },
 ] as const;
@@ -320,9 +318,9 @@ export const investorTypeLabel = (value: string | null | undefined) =>
 export const INVESTOR_AFFILIATIONS = [
   { value: "alumni", label: "Alumni" },
   { value: "faculty", label: "Faculty" },
-  { value: "current_student", label: "Current Student" },
+  { value: "current_student", label: "Current student" },
   { value: "other", label: "Other" },
-  { value: "none", label: "No Affiliation" },
+  { value: "none", label: "No affiliation" },
 ] as const;
 export type InvestorAffiliation = (typeof INVESTOR_AFFILIATIONS)[number]["value"];
 export const isInvestorAffiliation = (value: unknown): value is InvestorAffiliation =>
@@ -331,7 +329,7 @@ export const investorAffiliationLabel = (value: string | null | undefined) =>
   INVESTOR_AFFILIATIONS.find((item) => item.value === value)?.label ?? null;
 
 export const INVESTOR_STAGES = [
-  { value: "pre_seed", label: "Pre-Seed" },
+  { value: "pre_seed", label: "Pre-seed" },
   { value: "seed", label: "Seed" },
   { value: "series_a", label: "Series A" },
   { value: "series_b_plus", label: "Series B+" },
@@ -483,7 +481,7 @@ export function studentCompleteness(profile: StudentProfile | null): RoleComplet
     },
     {
       id: "links",
-      label: "Add LinkedIn, GitHub, or portfolio",
+      label: "Add LinkedIn, GitHub or website",
       done: Boolean(profile?.linkedin_url?.trim() || profile?.github_url?.trim() || profile?.portfolio_url?.trim()),
       href: "/dashboard/profile#linkedin",
     },

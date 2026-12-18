@@ -11,6 +11,8 @@ import { useToast } from "@/components/paper/toast";
 import { H2, META, SMALL } from "@/components/paper/tokens";
 import { RESUME_ACCEPT, RESUME_MAX_BYTES, RESUME_MIME } from "@/lib/resumes";
 import { removeResumeFile, uploadResumeFile } from "@/lib/resume-upload";
+import { cn } from "@/lib/utils";
+import { PROFILE_REVEAL } from "./shared";
 
 // Private student PDF resume upload/download/remove section (#resume).
 // Uses private bucket `resumes`: the browser uploads straight to the bucket and
@@ -52,9 +54,8 @@ export function ResumeControl({
       if (uploadState.resumeUploadedAt !== undefined) setUploadedAt(uploadState.resumeUploadedAt);
       lastFileRef.current = null;
       setRetryKind(null);
-      const text = uploadState.message ?? "Saved.";
-      setMessage({ tone: "ok", text });
-      toast({ message: text, tone: "ok" });
+      // FileUpload answers in place, so success doesn't also toast.
+      setMessage({ tone: "ok", text: uploadState.message ?? "Saved" });
       router.refresh();
     } else if (uploadState.status === "error") {
       // The stored file didn't change, so drop the size of the rejected one.
@@ -76,9 +77,7 @@ export function ResumeControl({
       setLocalSize(null);
       lastFileRef.current = null;
       setRetryKind(null);
-      const text = removeState.message ?? "Resume removed.";
-      setMessage({ tone: "ok", text });
-      toast({ message: text, tone: "ok" });
+      setMessage({ tone: "ok", text: removeState.message ?? "Resume removed" });
       router.refresh();
     } else if (removeState.status === "error") {
       const text = removeState.message ?? "Couldn't remove your resume. Please try again.";
@@ -167,9 +166,7 @@ export function ResumeControl({
           <h2 id="resume-heading" className={H2}>
             Resume
           </h2>
-          <p className={`${SMALL} mt-1.5 text-ink-2`}>
-            Private unless attached to an application.
-          </p>
+          <p className={`${SMALL} mt-1.5 text-ink-2`}>Private unless you share it.</p>
         </div>
         {resumeName && uploadedAt && <RelativeTime date={uploadedAt} prefix="Uploaded" className={META} />}
       </div>
@@ -220,7 +217,10 @@ export function ResumeControl({
         <div
           role="group"
           aria-label="Remove your resume"
-          className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-paper border border-rule bg-paper-board px-4 py-3"
+          className={cn(
+            "mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-paper border border-rule bg-paper-board px-4 py-3",
+            PROFILE_REVEAL,
+          )}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.preventDefault();
