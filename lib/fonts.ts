@@ -6,7 +6,7 @@ import { Doto, IBM_Plex_Mono, Schibsted_Grotesk } from "next/font/google";
 // - IBM Plex Mono: small labels and metadata ONLY (<= 13px: dates, counts,
 //   field labels, status tags, card type labels). Never headings or sentences.
 // - Doto: dot-matrix display face (`ROND 100`), used ONLY for the homepage hero
-//   wordmark and the single landing-page $2.7T readout (plain Schibsted on phones).
+//   wordmark. (The landing estimate readout is an SVG dot-matrix, not Doto.)
 
 export const grotesk = Schibsted_Grotesk({
   subsets: ["latin"],

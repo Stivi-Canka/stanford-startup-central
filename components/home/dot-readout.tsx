@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { ESTIMATE_LABEL } from "@/data/economic-impact";
 import { cn } from "@/lib/utils";
 import { buildBoard, type Font } from "./dot-board";
 import styles from "./landing.module.css";
 
 // Dot-matrix glyphs in the campus halftone language (components/skyline/banner.ts).
 // Digits and letters are 7 dots tall on rows 1-7 of a 9-row board; the dollar
-// sign's bar runs the full 9 rows so it reads cleanly at half scale. "$" lights
-// in accent gold; "2.7T" in warm white.
+// sign's bar runs the full 9 rows so it reads cleanly at small scale. "$" lights
+// in accent gold; the rest in warm white. The glyphs cover the estimate's
+// characters (data/economic-impact.ts): "~", "$", digits, "." and "T".
 const GLYPHS: Font = {
   $: {
     accent: true,
@@ -24,6 +26,15 @@ const GLYPHS: Font = {
       "...#...",
     ],
   },
+  "~": { rows: [".....", ".....", ".....", ".#...", "#.#.#", "...#.", ".....", ".....", "....."] },
+  "0": { rows: [".....", ".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###.", "....."] },
+  "1": { rows: [".....", "..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###.", "....."] },
+  "3": { rows: [".....", "#####", "...#.", "..#..", "...#.", "....#", "#...#", ".###.", "....."] },
+  "4": { rows: [".....", "...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#.", "....."] },
+  "5": { rows: [".....", "#####", "#....", "####.", "....#", "....#", "#...#", ".###.", "....."] },
+  "6": { rows: [".....", "..##.", ".#...", "#....", "####.", "#...#", "#...#", ".###.", "....."] },
+  "8": { rows: [".....", ".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###.", "....."] },
+  "9": { rows: [".....", ".###.", "#...#", "#...#", ".####", "....#", "...#.", ".##..", "....."] },
   "2": { rows: [".....", ".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####", "....."] },
   ".": { rows: ["..", "..", "..", "..", "..", "..", "##", "##", ".."] },
   "7": { rows: [".....", "#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#...", "....."] },
@@ -32,10 +43,10 @@ const GLYPHS: Font = {
 
 const ROWS = 9;
 
-const BOARD = buildBoard("$2.7T", GLYPHS, ROWS);
+const BOARD = buildBoard(ESTIMATE_LABEL, GLYPHS, ROWS);
 
 /**
- * The compact "$2.7T" dot-matrix readout (tablet/desktop only). Its dots fly in
+ * The compact estimate dot-matrix readout (tablet/desktop only). Its dots fly in
  * and settle once, the first time a third of it is on screen. It renders settled
  * on the server, so it is complete without JavaScript, under reduced motion, and
  * when the page loads with it already in view.

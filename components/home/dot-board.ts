@@ -1,4 +1,4 @@
-// Dot-matrix board builder for the landing page "$2.7T" readout.
+// Dot-matrix board builder for the landing page estimate readout.
 // Every lit dot gets a deterministic scatter offset and a left-to-right delay,
 // so the board flies in and settles from its own resting state.
 
