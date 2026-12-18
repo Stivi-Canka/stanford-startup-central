@@ -6,17 +6,18 @@ import { EmptyState } from "@/components/paper/empty";
 // compact illustration and one way forward. The add action lives in the toolbar.
 
 /** No startups are listed at all. */
-export function EmptyCatalogue() {
-  return <EmptyState art="folder" title="No startups yet" message="Startups from the community will appear here." />;
+export function EmptyCatalogue({ className }: { className?: string }) {
+  return <EmptyState art="folder" title="No startups yet" message="Listed startups will appear here." className={className} />;
 }
 
 /** Startups exist, but the search and filters match none. */
-export function NoResults({ clearHref }: { clearHref: string }) {
+export function NoResults({ clearHref, className }: { clearHref: string; className?: string }) {
   return (
     <EmptyState
       art="folder"
-      title="No matching startups"
-      message="Try another search or clear your filters."
+      title="No matches"
+      message="Try a different search or fewer filters."
+      className={className}
       action={
         // This goes away once the filters are cleared: focus continues from the search field.
         <FocusIntentLink href={clearHref} focus="search" className={buttonClass({ variant: "secondary" })}>

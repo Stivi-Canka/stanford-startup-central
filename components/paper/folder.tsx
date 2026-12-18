@@ -8,15 +8,19 @@ import { StartupMark } from "./mark";
 import { HiringBadge, RaisingLabel, StageTrack } from "./marks";
 import { RelativeTime } from "./relative-time";
 import { Skeleton } from "./skeleton";
-import { FOCUS, META } from "./tokens";
+import { META } from "./tokens";
 
 // The folder (DESIGN.md): a real letter folder lying closed, in paper stock.
 // A back panel in a deeper stock carries the cut tab with the name printed on
 // it, a white sheet peeks out above the shorter front cover, and the cover
 // holds the mark with a halftone imprint, the one-liner, then the stage, the
 // sectors and the date of the last change. Edges are hairlines in the rule
-// colour with a soft paper shadow; ink lines appear only on hover and focus.
-// Plain component (renders on server and client).
+// colour with a soft paper shadow; they darken on hover, and turn ink on focus
+// and press. Plain component (renders on server and client).
+//
+// The frame is two grid rows, the tab and the body. In the catalogue grid
+// (FOLDER_GRID) those rows are subgrid rows shared across a grid row, so every
+// cover starts on one line and a long name's taller tab hangs up from it.
 
 /** The mark's side on a cover. */
 export const FOLDER_MARK_SIZE = 72;
@@ -32,7 +36,7 @@ export const tabOffset = (index: number) => TAB_OFFSETS[wrap(index, TAB_OFFSETS.
 /** A small fixed tilt for the sheet, in degrees. */
 const TILTS = [-0.5, 0.35, -0.25, 0.6, -0.6, 0.4];
 
-/** The edge colour of every part: a hairline, ink on hover and focus (folder.module.css). */
+/** The edge colour of every part: a hairline that darkens on hover and turns ink on focus (folder.module.css). */
 const EDGE = styles.edge;
 
 /** One angled shoulder of the cut tab: a filled triangle with its edge, stretched to the tab's height. */
@@ -87,14 +91,14 @@ export function FolderFrame({
     <>
       {/* The cut tab on the back panel, with the name printed on it. */}
       <span
-        className="relative z-[1] -mb-px flex min-h-11 text-[19px] sm:text-[20px]"
+        className="relative z-[1] -mb-px flex min-h-11 self-end text-[19px] sm:text-[20px]"
         style={{ width, marginLeft: `calc((100% - ${width}) * ${tabOffset(index)})` }}
       >
         <Shoulder side="left" />
         <span className={cn(EDGE, "flex min-w-0 flex-1 items-center border-t bg-paper-back px-2.5 py-2")}>{label}</span>
         <Shoulder side="right" />
       </span>
-      <span className="relative flex flex-1 flex-col">
+      <span className="relative flex flex-col">
         {/* The back panel, a deeper stock behind the cover. */}
         <span aria-hidden="true" className={cn(EDGE, styles.back, "absolute inset-0 rounded-paper border bg-paper-back")} />
         {/* The sheet inside, peeking out above the cover. */}
@@ -136,8 +140,14 @@ export type StartupFolderProps = {
   className?: string;
 };
 
-/** A folder is as tall as its content, which flows from the top; folders in a grid row share the row's height. */
-const FRAME_BOX = "relative flex h-full flex-col";
+/**
+ * A folder is as tall as its content, which flows from the top; folders in a
+ * grid row share the row's height. Two rows, the tab and the body (FOLDER_GRID
+ * turns them into subgrid rows, so tabs and covers line up across a row).
+ */
+const FRAME_BOX = "relative grid h-full grid-rows-[auto_1fr]";
+/** On a link: only the folder itself takes clicks and hover, not the free space above a shorter tab in a subgrid row. The focus ring (styles.ring) is drawn round the body for the same reason. */
+const HIT_FOLDER_ONLY = "pointer-events-none [&>*]:pointer-events-auto";
 
 /** A closed folder in the catalogue. The whole folder is one link. */
 export function StartupFolder({
@@ -175,22 +185,24 @@ export function StartupFolder({
       )}
       {(startup.stage || sectors.length > 0 || updatedAt || startup.raising || startup.hiring) && (
         <span className="mt-auto block pt-5">
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-rule pt-3">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-rule pt-3">
             <StageTrack stage={startup.stage} label="Stage: " className="[&>span:first-child>span]:w-3" />
             {sectors.length > 0 && <span className={cn(META, "min-w-0")}>{sectors.join(", ")}</span>}
+          </span>
+          {/* Always a second line, the date and then the tags, so every folder in a row ends on the same two lines. */}
+          <span className="mt-1.5 flex min-h-[22px] flex-wrap items-center gap-x-2 gap-y-1">
+            {updatedAt && (
+              <span className={META}>
+                <RelativeTime date={updatedAt} prefix="Updated" />
+              </span>
+            )}
             {(startup.hiring || startup.raising === true) && (
-              <span className="ml-auto inline-flex flex-wrap items-center gap-1.5">
+              <span className="ml-auto inline-flex items-center gap-1.5">
                 {startup.hiring && <HiringBadge />}
                 {startup.raising === true && <RaisingLabel />}
               </span>
             )}
           </span>
-          {/* Always its own line, so every folder in a row keeps the same baseline. */}
-          {updatedAt && (
-            <span className={cn(META, "mt-1.5 block")}>
-              <RelativeTime date={updatedAt} prefix="Updated" />
-            </span>
-          )}
         </span>
       )}
     </FolderFrame>
@@ -206,7 +218,7 @@ export function StartupFolder({
       // The catalogue opens the dossier as an overlay; keep the page where it is.
       scroll={false}
       data-folder-link={startup.slug}
-      className={cn(styles.folder, styles.live, FRAME_BOX, "rounded-[3px]", FOCUS, "focus-visible:outline-offset-4", className)}
+      className={cn(styles.folder, styles.live, styles.ring, FRAME_BOX, HIT_FOLDER_ONLY, className)}
     >
       {body}
     </Link>
@@ -235,11 +247,13 @@ export function StartupFolderSkeleton({ index = 0, className }: { index?: number
           <Skeleton className="h-3.5 w-4/5" />
         </span>
         <span className="mt-auto block pt-5">
-          <span className="flex items-center gap-4 border-t border-rule pt-3">
+          <span className="flex h-[33px] items-center gap-4 border-t border-rule pt-3">
             <Skeleton className="h-3 w-20" />
             <Skeleton className="h-3 w-24" />
           </span>
-          <Skeleton className="mt-2 h-2.5 w-28" />
+          <span className="mt-1.5 flex min-h-[22px] items-center">
+            <Skeleton className="h-2.5 w-28" />
+          </span>
         </span>
       </FolderFrame>
     </div>
@@ -262,30 +276,60 @@ export function EmptyFolder() {
   );
 }
 
+/** The invite tab's width: room for "Your startup", from 56% up to 100%. */
+const INVITE_TAB = "min(100%, max(56%, 12rem))";
+
 /**
  * An open slot in the grid while the catalogue is sparse: a dashed folder with
- * a "Your startup" tab, one line and a link to list a startup. Presentational;
- * the caller decides when to show it and where `href` leads.
+ * a "Your startup" tab, one line and a button-styled label. Like every folder,
+ * the whole folder is one link. Presentational; the caller decides when to
+ * show it and where `href` leads. `index` is its grid position (tab offset).
  */
-export function InviteFolder({ href, label, className }: { href: string; label: string; className?: string }) {
+export function InviteFolder({
+  href,
+  label,
+  index = 0,
+  className,
+}: {
+  href: string;
+  label: string;
+  index?: number;
+  className?: string;
+}) {
+  const dashed =
+    "border-dashed border-rule-strong transition-colors duration-120 ease-out group-hover:border-field group-focus-visible:border-ink group-active:border-ink";
   return (
-    <div className={cn(FRAME_BOX, className)}>
-      <span className="relative z-[1] -mb-px flex min-h-11 w-[min(100%,max(56%,12rem))]" style={{ marginLeft: "3%" }}>
+    <Link
+      href={href}
+      // The folder's lines would all be read as the link's name; the action is the name.
+      aria-label={label}
+      className={cn(styles.ring, FRAME_BOX, HIT_FOLDER_ONLY, "group", className)}
+    >
+      <span
+        className="relative z-[1] -mb-px flex min-h-11 self-end"
+        style={{ width: INVITE_TAB, marginLeft: `calc((100% - ${INVITE_TAB}) * ${tabOffset(index)})` }}
+      >
         <Shoulder side="left" dashed filled />
-        <span className="flex min-w-0 flex-1 items-center border-t border-dashed border-rule-strong bg-paper-back px-2.5 py-2">
+        <span className={cn(dashed, "flex min-w-0 flex-1 items-center border-t bg-paper-back px-2.5 py-2")}>
           <span className={cn(TAB_NAME, "font-semibold text-ink-2")}>Your startup</span>
         </span>
         <Shoulder side="right" dashed filled />
       </span>
-      <span className="relative flex flex-1 flex-col">
-        <span aria-hidden="true" className="absolute inset-0 rounded-paper border border-dashed border-rule-strong bg-paper-back" />
-        <span className="relative mt-6 flex flex-1 flex-col items-start gap-4 rounded-paper border border-dashed border-rule-strong bg-paper-board p-5">
-          <span className="block text-base leading-6 text-ink-2 [text-wrap:pretty]">List your startup and post updates.</span>
-          <Link href={href} className={buttonClass({ variant: "secondary", size: "sm", className: "mt-auto" })}>
+      <span className="relative flex flex-col">
+        <span aria-hidden="true" className={cn(dashed, "absolute inset-0 rounded-paper border bg-paper-back")} />
+        <span className={cn(dashed, "relative mt-6 flex flex-1 flex-col items-start gap-4 rounded-paper border bg-paper-board p-5")}>
+          <span className="block text-base leading-6 text-ink-2 [text-wrap:pretty]">Post updates for students and investors.</span>
+          <span
+            className={buttonClass({
+              variant: "secondary",
+              size: "sm",
+              className: "mt-auto group-hover:bg-ink/[0.05] group-active:bg-ink/[0.10]",
+            })}
+          >
             {label}
-          </Link>
+          </span>
         </span>
       </span>
-    </div>
+    </Link>
   );
 }

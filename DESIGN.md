@@ -179,9 +179,9 @@ Use 4 columns for section headings and 8 for controls on desktop; stack on small
 
 ### 6.9 Catalogue and folders
 
-Keep search and the applicable add/manage action on the first row. On phones and tablets place Sector, Stage, and Raising underneath. Keep filters shareable in the URL. Do not duplicate the unfiltered startup count above the folders (it sits in the masthead context); show `"Showing X of Y"` and `Clear filters` only when filtered or paginated, keeping Sort right-aligned.
+Keep search and the applicable add/manage action on the first row. On phones and tablets place Sector, Stage, Raising, and Open to students underneath; on phones as two equal columns (two rows) so chosen values and full labels never truncate. Keep filters shareable in the URL. Do not duplicate the unfiltered startup count above the folders (it sits in the masthead context); show the count (`"X of Y startups"`, `"X of Y matches"` when paginated, `"N matches"`) and `Clear filters` only when filtered or paginated, keeping Sort right-aligned. The results bar is always one row of fixed height, in every state (loading skeleton and no results included), so filtering never moves the grid; on phones the count's noun is left to screen readers. While a search, filter, or sort change loads, the results fade to 60% after 150ms (`CatalogueResultsFrame`, `aria-busy`).
 
-Keep the responsive folder grid with 32px column and 40px row gaps. Print the startup name in **larger high-contrast bold Schibsted Grotesk** on the folder tab so names are crisp and never awkwardly truncated. Show the exposed insert, crisp 72px `StartupMark`, faded cover imprint, and pitch. Align `StageTrack`, sectors, `HiringBadge`, and `RaisingLabel` (`StatusTag`) below the rule, with the relative update date on its own line. Each catalogue folder is a single link; match invite tab and skeleton geometry identically.
+Keep the responsive folder grid with 32px column and 40px row gaps. Print the startup name in **larger high-contrast bold Schibsted Grotesk** on the folder tab so names are crisp and never awkwardly truncated. Show the exposed insert, crisp 72px `StartupMark`, faded cover imprint (raster logos lighter than dot emblems, fading in from the cover's top edge), and pitch. Below the rule, end every folder on the same two lines: `StageTrack` and sectors, then the relative update date with `HiringBadge` and `RaisingLabel` (`StatusTag`) at the right. In the catalogue grid the folder's tab and body are subgrid rows, so covers in a row start on one line and a long name's taller tab hangs up from it. On hover the edges darken to `field` and the insert lifts; focus and press turn the edges ink. Each catalogue folder, the invite folder included, is a single link whose hit area and gold focus ring are the folder itself (the ring goes round the body, with the tab passing over its top edge); match invite tab and skeleton geometry identically.
 
 ### 6.9a Open roles board
 
@@ -265,7 +265,7 @@ Every section aligns on the shared `CONTAINER` with vertical rhythm from one spa
 
 ## 8. Motion and View Transitions
 
-Use 120ms ease-out for colour and border changes, `--ease-out` (0.2, 0.7, 0.2, 1) on entry, and `--ease-in` (0.4, 0, 1, 1) on exit. Lift folder inserts 5px over 200ms on hover or focus. Keep menu motion small.
+Use 120ms ease-out for colour and border changes, `--ease-out` (0.2, 0.7, 0.2, 1) on entry, and `--ease-in` (0.4, 0, 1, 1) on exit. Lift folder inserts 5px over 200ms on hover or focus (edges `field` on hover, `ink` on focus and press). Keep menu motion small.
 
 Return a fragment with top-level named React `ViewTransition` elements (`site-header` z 10; `masthead-text`, `page-content`, `card`, `home-copy` z 3; `scene` z 2; `paper` z 1). Keep wrapping DOM out of route layouts and leave `:root` uncaptured so the live fixed `Backdrop` stays continuous underneath. Synchronize horizon and paper glides over ~460ms; disable motion cleanly under `prefers-reduced-motion: reduce`.
 

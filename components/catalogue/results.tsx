@@ -25,18 +25,31 @@ import { cn } from "@/lib/utils";
 const SPARSE_BELOW = 6;
 
 const plural = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "startup" : "startups"}`;
+const num = (n: number) => n.toLocaleString("en-US");
 
-/** The results bar: count & Clear filters on the left (only when filtered or paginated), Sort on the right. */
-function ResultsLine({ line, clearHref }: { line: string | null; clearHref: string | null }) {
+/** The count above the grid: the figures, then a noun that phones leave to screen readers so the line stays one row. */
+type Count = { figures: string; noun?: string };
+
+/**
+ * The results bar: count & Clear filters on the left (only when filtered or
+ * paginated), Sort on the right. Always one row of the same height, so turning
+ * a filter on or off never moves the folders.
+ */
+function ResultsLine({ count, clearHref }: { count: Count | null; clearHref: string | null }) {
   return (
-    <div className="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 border-b border-rule pb-2">
-      {line && <p className={cn(META, "tabular-nums")}>{line}</p>}
+    <div className="flex min-h-10 flex-nowrap items-center gap-x-2 border-b border-rule pb-2">
+      {count && (
+        <p className={cn(META, "min-w-0 truncate tabular-nums")}>
+          {count.figures}
+          {count.noun && <span className="max-sm:sr-only"> {count.noun}</span>}
+        </p>
+      )}
       {clearHref && (
-        <FocusIntentLink href={clearHref} focus="search" className={buttonClass({ variant: "quiet", size: "xs" })}>
+        <FocusIntentLink href={clearHref} focus="search" className={buttonClass({ variant: "quiet", size: "xs", className: "shrink-0" })}>
           Clear filters
         </FocusIntentLink>
       )}
-      <div className="-mr-2.5 ml-auto">
+      <div className="-mr-2.5 ml-auto shrink-0">
         <Suspense fallback={null}>
           <SortMenu />
         </Suspense>
@@ -74,10 +87,13 @@ export async function CatalogueResults({
   const clearHref = filtered ? catalogueHref({ sort: filters.sort }) : null;
 
   if (startups.length === 0) {
+    // The bar stays (Sort included) so the rule under the controls doesn't jump;
+    // the empty state's own action clears the filters.
     return (
       <div>
         <Announce key={catalogueHref(filters)} message={filtered ? "No startups match." : "No startups are listed yet."} />
-        {clearHref ? <NoResults clearHref={clearHref} /> : <EmptyCatalogue />}
+        <ResultsLine count={null} clearHref={null} />
+        {clearHref ? <NoResults clearHref={clearHref} className="border-t-0" /> : <EmptyCatalogue className="border-t-0" />}
       </div>
     );
   }
@@ -85,30 +101,30 @@ export async function CatalogueResults({
   const more = total > startups.length;
   const invite = !filtered && !more && startups.length < SPARSE_BELOW;
   const canShowMore = more && filters.page < CATALOGUE_MAX_PAGE;
-  const shown = startups.length.toLocaleString("en-US");
+  const shown = num(startups.length);
 
   // Only show a count line above the grid when filters are active or results
   // are paginated; the unfiltered total already lives in the masthead context.
-  let line: string | null = null;
+  let count: Count | null = null;
   if (filtered) {
     if (more) {
-      line = `Showing ${shown} of ${total.toLocaleString("en-US")} matching startups`;
+      count = { figures: `${shown} of ${num(total)}`, noun: "matches" };
     } else if (stats && stats.startups >= total) {
-      line = `Showing ${shown} of ${stats.startups.toLocaleString("en-US")}`;
+      count = { figures: `${shown} of ${num(stats.startups)}`, noun: "startups" };
     } else {
-      line = `${total.toLocaleString("en-US")} ${total === 1 ? "match" : "matches"}`;
+      count = { figures: `${num(total)} ${total === 1 ? "match" : "matches"}` };
     }
   } else if (more) {
-    line = `Showing ${shown} of ${total.toLocaleString("en-US")}`;
+    count = { figures: `${shown} of ${num(total)}`, noun: "startups" };
   }
 
-  const announcement = line ? `${line}.` : `${plural(total)}.`;
+  const announcement = count ? `${[count.figures, count.noun].filter(Boolean).join(" ")}.` : `${plural(total)}.`;
 
   return (
     <div>
       {!filtered && <JsonLd data={catalogueJsonLd(page, startups)} />}
       <Announce key={catalogueHref(filters)} message={announcement} />
-      <ResultsLine line={line} clearHref={clearHref} />
+      <ResultsLine count={count} clearHref={clearHref} />
       <FolderGrid href={catalogueHref(filters)} className="mt-6">
         <ul className={FOLDER_GRID}>
           {startups.map((startup, index) => (
@@ -116,7 +132,7 @@ export async function CatalogueResults({
               <StartupFolder startup={startup} index={index} preload={index < 3} />
             </li>
           ))}
-          {invite && <InviteFolderSlot />}
+          {invite && <InviteFolderSlot index={startups.length} />}
         </ul>
       </FolderGrid>
 
@@ -130,10 +146,10 @@ export async function CatalogueResults({
               folderIndex={startups.length}
               className={buttonClass({ variant: "secondary" })}
             >
-              Show {Math.min(CATALOGUE_PAGE_SIZE, total - startups.length).toLocaleString("en-US")} more
+              Show {num(Math.min(CATALOGUE_PAGE_SIZE, total - startups.length))} more
             </FocusIntentLink>
           ) : (
-            <p className={cn(META, "max-w-sm")}>First {limit.toLocaleString("en-US")} shown. Search for more.</p>
+            <p className={cn(META, "max-w-sm")}>First {num(limit)} shown. Narrow your search.</p>
           )}
         </div>
       )}
