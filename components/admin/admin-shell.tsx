@@ -41,9 +41,11 @@ export function AdminTabs({ current }: { current: AdminSection }) {
  * allowlist before the page renders. Put <AdminTabs> and the body, after
  * requireAdmin(), inside a <Suspense> child (fallback: <AdminSkeleton />).
  */
-export function AdminPage({ context, children }: { context?: React.ReactNode; children: React.ReactNode }) {
+export function AdminPage({ children }: { children: React.ReactNode }) {
+  // One context line on every admin page: the tabs and the H2 below already
+  // name the section, and a steady line keeps the masthead still between tabs.
   return (
-    <MastheadPage title="Admin" context={context ?? "Club operations"}>
+    <MastheadPage title="Admin" context="Club operations">
       {children}
     </MastheadPage>
   );

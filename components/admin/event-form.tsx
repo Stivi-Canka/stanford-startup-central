@@ -225,7 +225,7 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
 
   return (
     <form onSubmit={submit} noValidate className="space-y-8">
-      <Section title="Details" hint="Times are in Stanford time (Pacific).">
+      <Section title="Details" hint="All times are Pacific.">
         <Field id={id("title")} label="Title" error={fieldErrors.title} count={Array.from(values.title).length} max={EVENT_TITLE_MAX}>
           {(control) => (
             <Input {...control} value={values.title} onChange={onText("title")} autoComplete="off" required placeholder="Winter Demo Day" />
@@ -243,7 +243,7 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
           className="sm:max-w-xs"
         />
         <div className="grid gap-x-4 gap-y-6 sm:grid-cols-2">
-          <Field id={id("startsAt")} label="Starts at" hint="Pacific time" error={fieldErrors.startsAt}>
+          <Field id={id("startsAt")} label="Starts at" error={fieldErrors.startsAt}>
             {(control) => (
               <Input
                 {...control}
@@ -255,7 +255,7 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
               />
             )}
           </Field>
-          <Field id={id("endsAt")} label="Ends at" tag="Optional" hint="Pacific time" error={fieldErrors.endsAt}>
+          <Field id={id("endsAt")} label="Ends at" tag="Optional" error={fieldErrors.endsAt}>
             {(control) => (
               <Input
                 {...control}
@@ -300,7 +300,7 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
         </Field>
       </Section>
 
-      <Section title="Applications" hint="Choose eligible roles and application window.">
+      <Section title="Applications" hint="Who can apply, and until when.">
         <div id={id("eligibleRoles")} tabIndex={-1} className="outline-none">
           <ChipGroup
             legend="Who can apply"
@@ -312,9 +312,7 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
           />
         </div>
         <div>
-          <p className={cn(LABEL, "mb-2")}>
-            Applications
-          </p>
+          <p className={cn(LABEL, "mb-2")}>Status</p>
           <Switch
             label="Applications open"
             onText="Open"
@@ -322,13 +320,13 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
             checked={values.applicationsOpen}
             onCheckedChange={(checked) => patch({ applicationsOpen: checked })}
           />
-          <p className={cn(META, "mt-2")}>Requires the event to be published.</p>
+          <p className={cn(META, "mt-2")}>Opens only once published.</p>
         </div>
         <Field
           id={id("applicationsCloseAt")}
           label="Applications close at"
           tag="Optional"
-          hint="Pacific time; leave blank to close manually."
+          hint="Pacific time. Leave blank to close them yourself."
           error={fieldErrors.applicationsCloseAt}
           className="sm:max-w-xs"
         >
@@ -398,6 +396,7 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
                       disabled={i === 0}
                       onClick={() => moveQuestion(i, -1)}
                       aria-label={`Move question ${i + 1} up`}
+                      title="Move up"
                     >
                       <ArrowUp aria-hidden="true" strokeWidth={1.5} />
                     </Button>
@@ -407,6 +406,7 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
                       disabled={i === values.questions.length - 1}
                       onClick={() => moveQuestion(i, 1)}
                       aria-label={`Move question ${i + 1} down`}
+                      title="Move down"
                     >
                       <ArrowDown aria-hidden="true" strokeWidth={1.5} />
                     </Button>
@@ -429,7 +429,7 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
             ))}
           </ol>
         ) : (
-          <p className="text-sm leading-5 text-ink-2">No custom questions added yet.</p>
+          <p className="text-sm leading-5 text-ink-2">No questions yet.</p>
         )}
         {editing && values.questions.some((q) => q.id) && (
           <p className={META}>Editing keeps existing applicant answers.</p>
@@ -448,7 +448,7 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
         </p>
       </Section>
 
-      <Section title="Publishing" hint="Published events are listed on the public events page.">
+      <Section title="Publishing" hint="Published events show on the events page.">
         <div>
           <p className={cn(LABEL, "mb-2")}>Visibility</p>
           <Switch

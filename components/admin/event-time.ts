@@ -1,6 +1,7 @@
-// Event times are entered and shown in Stanford time (America/Los_Angeles),
-// whatever the admin's own clock says. The form's datetime-local values
-// ("2026-12-14T18:00") are converted to ISO timestamps on the server. Pure
+// Event times are entered in Stanford time (America/Los_Angeles), whatever
+// the admin's own clock says. The form's datetime-local values
+// ("2026-12-14T18:00") are converted to ISO timestamps on the server and back
+// for editing. Display formatting lives in components/events/format.ts. Pure
 // functions: they never read the clock, so server components can use them.
 
 export const EVENT_TIME_ZONE = "America/Los_Angeles";
@@ -66,39 +67,4 @@ export function isoToPacificLocal(iso: string | null | undefined): string {
   if (!Number.isFinite(ms)) return "";
   const p = pacificParts(ms);
   return `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}`;
-}
-
-const DISPLAY = new Intl.DateTimeFormat("en-US", {
-  timeZone: EVENT_TIME_ZONE,
-  weekday: "short",
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-  timeZoneName: "short",
-});
-
-const DISPLAY_TIME = new Intl.DateTimeFormat("en-US", {
-  timeZone: EVENT_TIME_ZONE,
-  hour: "numeric",
-  minute: "2-digit",
-  timeZoneName: "short",
-});
-
-/** "Mon, Dec 14, 2026, 6:00 PM PST" in Stanford time. */
-export function formatPacific(iso: string): string {
-  const ms = Date.parse(iso);
-  return Number.isFinite(ms) ? DISPLAY.format(new Date(ms)) : iso;
-}
-
-/** An event's dates: the end shows only its time when it's on the same day. */
-export function formatEventDates(startsAt: string, endsAt: string | null): string {
-  const start = formatPacific(startsAt);
-  if (!endsAt) return start;
-  const startDay = isoToPacificLocal(startsAt).slice(0, 10);
-  const endDay = isoToPacificLocal(endsAt).slice(0, 10);
-  const ms = Date.parse(endsAt);
-  if (!Number.isFinite(ms)) return start;
-  return `${start} to ${startDay === endDay ? DISPLAY_TIME.format(new Date(ms)) : formatPacific(endsAt)}`;
 }

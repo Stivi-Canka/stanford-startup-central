@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { Suspense } from "react";
 import { AdminPage, AdminSkeleton, AdminTabs } from "@/components/admin/admin-shell";
 import { AdminPagination, clampPage, parsePage, TABLE, TABLE_SHELL, TD, TH, THEAD, TR } from "@/components/admin/admin-table";
-import { formatEventDates } from "@/components/admin/event-time";
+import { formatEventRange } from "@/components/events/format";
 import { buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
 import { StatusTag } from "@/components/paper/marks";
@@ -93,7 +93,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
         <EmptyState
           art="none"
           title="No events yet"
-          message="Create an event draft and publish it when ready."
+          message="Events stay drafts until published."
           action={
             <Link href="/admin/events/new" className={buttonClass({ variant: "secondary", size: "sm" })}>
               New event
@@ -143,15 +143,18 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
                           </div>
                         </div>
                       </td>
-                      <td className={cn(TD, TABULAR, "min-w-44 text-ink-2")}>{formatEventDates(e.starts_at, e.ends_at)}</td>
+                      <td className={cn(TD, "min-w-44 text-ink-2")}>{formatEventRange(e.starts_at, e.ends_at)}</td>
                       <td className={TD}>
                         <div className="flex flex-wrap gap-1.5">
                           <StatusTag tone={e.published ? "ok" : "muted"}>
                             {e.published ? "Published" : "Draft"}
                           </StatusTag>
-                          <StatusTag tone={open ? "ok" : "muted"}>
-                            {open ? "Applications open" : "Applications closed"}
-                          </StatusTag>
+                          {/* A draft already says applications can't open. */}
+                          {e.published && (
+                            <StatusTag tone={open ? "ok" : "muted"}>
+                              {open ? "Applications open" : "Applications closed"}
+                            </StatusTag>
+                          )}
                         </div>
                       </td>
                       <td className={cn(TD, TABULAR, "whitespace-nowrap")}>

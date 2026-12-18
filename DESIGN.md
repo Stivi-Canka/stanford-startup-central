@@ -200,12 +200,14 @@ Keep the responsive folder grid with 32px column and 40px row gaps. Print the st
 
 ### 6.9c Admin operations console
 
-`/admin` uses `MastheadPage` titled `Admin` with tabs `Overview`, `Events`, `Draft dossiers`, `Moderation`, and `Audit log`. It renders only for allowlisted admins (404 for everyone else).
+`/admin` uses `MastheadPage` titled `Admin` with tabs `Overview`, `Events`, `Draft dossiers`, `Moderation`, and `Audit log`, and one context line on every admin page (`Club operations`; the tabs and the section's `H2` name where you are). It renders only for allowlisted admins: signed in without admin rights, the ordinary 404; signed out, the usual sign-in redirect, like any unknown path.
 
 - **Overview stat tiles**: 4 real-count Schibsted Grotesk tabular stat tiles (`BIG_NUMBER`) linking directly to their tabs. No dot rings or decorative circles; zero always renders as plain `"0"` (never `"–"`).
 - **Quick actions**: direct `New event` and `New draft dossier` controls on Overview.
 - **Recent activity**: compact table of the last 10 audit-log entries on Overview linking to the full `Audit log` tab.
-- **Consistent tables**: uniform hairline-ruled table structure (`LABEL` column headers, `SMALL` Schibsted rows, `TABULAR` numbers/dates, unified `StatusTag` status badges, compact `xs` row actions) across all 5 views.
+- **Consistent tables**: uniform hairline-ruled table structure (`rule-strong` outer frame, `rule` row dividers, `LABEL` column headers, `SMALL` Schibsted rows, `TABULAR` numeric columns, unified `StatusTag` status badges, compact `xs` row actions) across all 5 views. Event dates use the public format (`Wed, Jan 13, 2027 · 6:00–8:30 PM PST`, §6.9b) without tabular figures; on the event edit and applications pages the kind is a quiet mono label beside them (the events list keeps it as a `StatusTag` beside the title), and the applications page names itself with a mono `Applications` label over the event title. A draft event shows only `Draft`, with no applications tag. States are tags, never parentheses (`Unlisted`, `No link`); a report's status stays neutral (`Hidden` in ink) so only the content's own `Hidden` is red.
+- **Filters and reveals**: filter chips (Moderation, Audit log) are links on a `field` edge that hold their semibold width like `Tabs`. The review drawer and the delete-event panel (neutral `rule-strong` frame) open with the inline 150ms fade and 4px rise; the drawer's toggle stays secondary in both states, so the drawer's own Save buttons are the only primary.
+- **Confirms**: deleting a draft confirms in `ConfirmDialog`, never the browser's box; hiding a startup or update uses the same layout (question, one line, the danger action first, quiet Cancel). Row-level Delete on drafts is a quiet danger-text button; the danger button lives in the confirm.
 
 ### 6.10 Dossier
 

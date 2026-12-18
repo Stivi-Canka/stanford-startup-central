@@ -19,7 +19,7 @@ type SearchParams = Promise<{ all?: string | string[]; page?: string | string[] 
 
 export default function Page({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <AdminPage context="Moderation queue">
+    <AdminPage>
       <Suspense fallback={<AdminSkeleton />}>
         <Content searchParams={searchParams} />
       </Suspense>

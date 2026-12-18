@@ -36,7 +36,7 @@ export function DraftsPanel({
             New draft dossier
           </h2>
           <p className={cn(SMALL, "mt-1.5 max-w-[36ch] text-ink-2")}>
-            Create an unlisted draft for a founder to claim and publish.
+            Unlisted until a founder claims it.
           </p>
         </div>
         <div className="col-span-full min-w-0 lg:col-span-8">
@@ -51,7 +51,7 @@ export function DraftsPanel({
               Drafts
             </h2>
             <p className={cn(SMALL, "mt-1 text-ink-2")}>
-              Claim links work once and expire after {CLAIM_LINK_DAYS} days.
+              Claim links work once, for {CLAIM_LINK_DAYS} days.
             </p>
             {!loadFailed && (
               <p className={cn(META, TABULAR, "mt-1")}>
@@ -65,7 +65,7 @@ export function DraftsPanel({
         {loadFailed ? (
           <EmptyState art="none" title="Drafts unavailable" message="Reload the page to try again." />
         ) : drafts.length === 0 ? (
-          <EmptyState art="none" title="No drafts yet" message="Create a draft above to generate a claim link." />
+          <EmptyState art="none" title="No drafts yet" message="Create one above to get a claim link." />
         ) : (
           <>
             <div className={TABLE_SHELL}>
