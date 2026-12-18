@@ -246,7 +246,7 @@ export function startupCompleteness(
     { id: "description", label: "Write a description", done: Boolean(startup.description?.trim()), href: h.description },
     {
       id: "one-liner",
-      label: `Sharpen the one-liner (${ONE_LINER_GOOD_LENGTH}+ characters)`,
+      label: `One-liner of ${ONE_LINER_GOOD_LENGTH}+ characters`,
       done: charLength(startup.one_liner.trim()) >= ONE_LINER_GOOD_LENGTH,
       href: h.oneLiner,
     },

@@ -74,19 +74,23 @@ export function formatFileSize(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-const DEFAULT_COPY: Record<FileUploadKind, { prompt: string; browse: string; typeError: string }> = {
+// `touchPrompt` replaces the prompt on coarse pointers, where nothing can be dropped.
+const DEFAULT_COPY: Record<FileUploadKind, { prompt: string; touchPrompt: string; browse: string; typeError: string }> = {
   image: {
     prompt: "Drop a logo or choose a file",
+    touchPrompt: "No logo yet",
     browse: "Choose image",
     typeError: "Choose a PNG, JPEG or WebP image.",
   },
   pdf: {
     prompt: "Drop a PDF resume or choose a file",
+    touchPrompt: "No resume yet",
     browse: "Choose PDF",
     typeError: "Choose a PDF file.",
   },
   file: {
     prompt: "Drop a file or choose one",
+    touchPrompt: "No file yet",
     browse: "Choose file",
     typeError: "Unsupported file type.",
   },
@@ -352,7 +356,16 @@ export function FileUpload({
             </span>
             <div className="min-w-0">
               <p className={cn("text-sm font-semibold leading-5", isDisabled ? "text-ink-3" : "text-ink")}>
-                {loading ? loadingLabel : dragging ? "Drop to upload" : copy.prompt}
+                {loading ? (
+                  loadingLabel
+                ) : dragging ? (
+                  "Drop to upload"
+                ) : (
+                  <>
+                    <span className="[@media(pointer:coarse)]:hidden">{copy.prompt}</span>
+                    <span className="hidden [@media(pointer:coarse)]:inline">{copy.touchPrompt}</span>
+                  </>
+                )}
               </p>
               {hint && (
                 <p id={hintId} className={cn(META, "mt-0.5")}>

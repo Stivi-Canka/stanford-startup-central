@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { FOCUS } from "./tokens";
 
-/** A switch with its state spelled out beside it ("Listed" / "Hidden"). */
+/** A switch with its state spelled out beside it ("Listed" / "Unlisted"). */
 export function Switch({
   checked,
   onCheckedChange,

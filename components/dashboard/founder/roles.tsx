@@ -1,9 +1,9 @@
 "use client";
 
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { Fragment, useId, useState, useTransition } from "react";
 import { deleteRole, setRoleOpen, type RoleActionResult } from "@/app/actions/roles";
 import { FOUNDER_INBOX_PATH } from "@/components/dashboard/founder/states";
 import { buttonClass } from "@/components/paper/button";
@@ -12,10 +12,11 @@ import { EmptyState } from "@/components/paper/empty";
 import { StatusTag } from "@/components/paper/marks";
 import { RelativeTime } from "@/components/paper/relative-time";
 import { useToast } from "@/components/paper/toast";
-import { H3, LINK, META, SMALL, TOUCH_LINK } from "@/components/paper/tokens";
+import { H3, LABEL, LINK, META, SMALL, TABULAR, TOUCH_LINK } from "@/components/paper/tokens";
 import { formatComp, formatEquity, roleAnchor, roleFacts, type StartupRole } from "@/lib/roles";
 import { startupHref } from "@/lib/startups";
 import { cn } from "@/lib/utils";
+import { ConfirmDialog } from "./confirm-dialog";
 import { RoleForm } from "./role-form";
 
 // The founder dashboard's Roles tab: add a role, then edit, close, reopen or
@@ -23,6 +24,7 @@ import { RoleForm } from "./role-form";
 // add a Hiring badge to the startup's folder; applications arrive in the Inbox.
 
 const applicantsLabel = (n: number) => (n === 1 ? "1 applicant" : `${n} applicants`);
+const applicationsLabel = (n: number) => (n === 1 ? "1 application" : `${n} applications`);
 
 export function RolesPanel({
   roles,
@@ -41,6 +43,8 @@ export function RolesPanel({
   const { toast } = useToast();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<StartupRole | null>(null);
+  // The role whose Delete is waiting for the confirm dialog.
+  const [deleting, setDeleting] = useState<StartupRole | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -73,14 +77,10 @@ export function RolesPanel({
   };
 
   const remove = (role: StartupRole) => {
-    const count = applicants[role.id] ?? 0;
-    const warning =
-      count > 0
-        ? `Delete "${role.title}"? Its ${applicantsLabel(count)} will be deleted too. This can't be undone. To stop new applications and keep them, close the role instead.`
-        : `Delete "${role.title}"? Any applications to it will be deleted too. This can't be undone.`;
-    if (!window.confirm(warning)) return;
+    setDeleting(null);
     run(role.id, () => deleteRole(role.id), "Role deleted");
   };
+  const deletingCount = deleting ? (applicants[deleting.id] ?? 0) : 0;
 
   return (
     <div className="space-y-10">
@@ -91,14 +91,14 @@ export function RolesPanel({
               Roles
             </h2>
             <p className={cn(SMALL, "mt-1 text-ink-2")}>
-              Open roles appear on your dossier and board; applications arrive in{" "}
+              Shown on your dossier and Open roles. Applicants land in{" "}
               <Link href={FOUNDER_INBOX_PATH} className={LINK}>
                 Inbox
               </Link>
               .
             </p>
             {!listed && roles.length > 0 && (
-              <p className={cn(SMALL, "mt-2 text-ink-3")}>Your startup is hidden, so roles are not public.</p>
+              <p className={cn(SMALL, "mt-2 text-ink-3")}>Unlisted, so roles aren&apos;t public.</p>
             )}
           </div>
           {!adding && roles.length > 0 && (
@@ -112,7 +112,7 @@ export function RolesPanel({
         {adding && (
           <section
             aria-labelledby={addTitleId}
-            className="mt-6 rounded-paper border border-rule-strong bg-paper-board p-4 sm:p-5"
+            className="mt-6 rounded-paper border border-rule-strong bg-paper-board p-4 duration-150 ease-out animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none sm:p-5"
           >
             <h3 id={addTitleId} className={cn(H3, "mb-5")}>
               Add a role
@@ -141,23 +141,35 @@ export function RolesPanel({
               {openCount === 1 ? "1 open role" : `${openCount} open roles`}
               {roles.length > openCount ? `, ${roles.length - openCount} closed` : ""}
             </p>
-            <ul className="mt-2 divide-y divide-rule border-y border-rule">
+            {/* No rule under the list: the cofounder section below opens with its own. */}
+            <ul className="mt-2 divide-y divide-rule border-t border-rule">
               {roles.map((role) => {
                 const facts = roleFacts(role);
-                const pay = [formatComp(role), formatEquity(role)].filter(Boolean).join(", ");
+                const pay = [formatComp(role), formatEquity(role)].filter(Boolean).join(" · ");
                 const count = applicants[role.id] ?? 0;
                 const busy = busyId === role.id;
                 return (
                   <li key={role.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="min-w-0 break-words text-[15px] font-semibold leading-[22px] text-ink">
-                          {role.title}
-                        </h3>
+                        <h3 className={cn(H3, "min-w-0 break-words [text-wrap:balance]")}>{role.title}</h3>
                         <StatusTag tone={role.is_open ? "ok" : "muted"}>{role.is_open ? "Open" : "Closed"}</StatusTag>
                       </div>
-                      {facts.length > 0 && <p className="mt-1 text-sm leading-5 text-ink-2">{facts.join(" · ")}</p>}
-                      {pay && <p className="mt-0.5 text-sm leading-5 text-ink-2">{pay}</p>}
+                      {/* The role cards' quiet facts line: it breaks only between facts. */}
+                      {facts.length > 0 && (
+                        <p className={cn(LABEL, "mt-1.5 text-ink-3")}>
+                          {facts.map((fact, i) => (
+                            <Fragment key={`${i}-${fact}`}>
+                              {i > 0 && " "}
+                              <span className="whitespace-nowrap">
+                                {i > 0 && "· "}
+                                {fact}
+                              </span>
+                            </Fragment>
+                          ))}
+                        </p>
+                      )}
+                      {pay && <p className={cn(LABEL, TABULAR, "mt-1 text-ink-2")}>{pay}</p>}
                       {role.description && (
                         <p className="mt-2 line-clamp-2 whitespace-pre-line break-words text-sm leading-5 text-ink-3">
                           {role.description}
@@ -182,7 +194,8 @@ export function RolesPanel({
                         )}
                       </p>
                     </div>
-                    <div className="flex shrink-0 flex-wrap gap-1 sm:-mr-2.5">
+                    {/* Quiet buttons carry 10px of padding: pull them onto the text edge. */}
+                    <div className="-ml-2.5 flex shrink-0 flex-wrap gap-1 sm:-mr-2.5 sm:ml-0">
                       <button
                         type="button"
                         onClick={() => {
@@ -192,7 +205,6 @@ export function RolesPanel({
                         aria-disabled={busy || undefined}
                         className={buttonClass({ variant: "quiet", size: "xs" })}
                       >
-                        <Pencil aria-hidden="true" strokeWidth={1.5} />
                         Edit<span className="sr-only"> {role.title}</span>
                       </button>
                       <button
@@ -212,11 +224,15 @@ export function RolesPanel({
                       </button>
                       <button
                         type="button"
-                        onClick={() => remove(role)}
+                        aria-haspopup="dialog"
+                        onClick={() => {
+                          if (busyId) return;
+                          setError(null);
+                          setDeleting(role);
+                        }}
                         aria-disabled={busy || undefined}
                         className={buttonClass({ variant: "quiet", size: "xs", className: "text-danger hover:text-danger" })}
                       >
-                        <Trash2 aria-hidden="true" strokeWidth={1.5} />
                         Delete<span className="sr-only"> {role.title}</span>
                       </button>
                     </div>
@@ -231,6 +247,20 @@ export function RolesPanel({
           {error}
         </p>
       </section>
+
+      <ConfirmDialog
+        open={deleting !== null}
+        title={`Delete ${deleting?.title ?? "this role"}?`}
+        message={
+          deletingCount > 0
+            ? `Deletes ${applicationsLabel(deletingCount)}. Close it to keep them.`
+            : "This can't be undone."
+        }
+        confirmLabel="Delete role"
+        danger
+        onConfirm={() => deleting && remove(deleting)}
+        onClose={() => setDeleting(null)}
+      />
 
       <PaperDialog open={editing !== null} onClose={() => setEditing(null)} labelledBy={editTitleId} size="md">
         {editing && (

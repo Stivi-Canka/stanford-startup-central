@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { blockApplicant, getApplicationResumeUrl, setApplicationStatus } from "@/app/actions/applicants";
 import { buttonClass } from "@/components/paper/button";
+import { EmptyState } from "@/components/paper/empty";
 import { StatusTag, VerifiedBadge } from "@/components/paper/marks";
 import { Monogram } from "@/components/paper/monogram";
 import { RelativeTime } from "@/components/paper/relative-time";
@@ -24,6 +25,7 @@ import {
 import { APPLICATION_STATUSES, applicationStatusLabel, type ApplicationStatus } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import type { InboxApplication } from "./applications-data";
+import { ConfirmDialog } from "./confirm-dialog";
 import { FOUNDER_ROLES_PATH } from "./states";
 
 // Applications in the founder's Inbox, newest first. Each card shows the
@@ -58,7 +60,7 @@ function statusTone(status: string) {
 const STATUS_DONE: Record<ApplicationStatus, string> = {
   new: "Moved back to New",
   reviewing: "Marked Reviewing",
-  contacted: "Marked Contacted. You can now see each other's email.",
+  contacted: "Marked Contacted. Emails shared",
   not_a_fit: "Marked Not a fit",
 };
 
@@ -103,15 +105,17 @@ function StatusControl({
 }) {
   const labelId = useId();
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <span id={labelId} className={LABEL}>
+    <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 sm:w-auto">
+      <span id={labelId} className={cn(LABEL, "basis-full sm:basis-auto")}>
         Status<span className="sr-only"> of {name}&apos;s application</span>
       </span>
       <div
         role="group"
         aria-labelledby={labelId}
         aria-busy={disabled || undefined}
-        className="inline-flex flex-wrap rounded-control border border-rule-strong bg-paper-sheet p-0.5"
+        // Two even rows of two on phones (four segments don't fit one row in a
+        // card), one row from 640px.
+        className="grid w-full grid-cols-2 gap-0.5 rounded-control border border-rule-strong bg-paper-sheet p-0.5 sm:inline-flex sm:w-auto"
       >
         {APPLICATION_STATUSES.map((s) => {
           const selected = s.value === current;
@@ -127,7 +131,7 @@ function StatusControl({
               }}
               className={cn(
                 FOCUS,
-                "inline-flex h-8 items-center gap-1.5 rounded-[4px] px-2.5 text-sm transition-colors duration-120 ease-out aria-disabled:cursor-wait [@media(pointer:coarse)]:h-11",
+                "inline-flex h-8 items-center justify-center gap-1.5 rounded-[4px] px-2.5 text-sm transition-colors duration-120 ease-out aria-disabled:cursor-wait [@media(pointer:coarse)]:h-11",
                 selected ? "bg-ink font-semibold text-paper-board" : "text-ink-2 hover:bg-paper-wash hover:text-ink",
               )}
             >
@@ -146,6 +150,7 @@ function ApplicationCard({ application }: { application: InboxApplication }) {
   const { toast } = useToast();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [confirmBlock, setConfirmBlock] = useState(false);
   const a = application.applicant;
   const name = a.name ?? "A student";
 
@@ -217,16 +222,15 @@ function ApplicationCard({ application }: { application: InboxApplication }) {
           </p>
           {application.applicantEmail ? (
             <p className="mt-1 text-sm leading-5 text-ink-2">
-              Write to them at{" "}
               <a href={`mailto:${application.applicantEmail}`} className={cn(LINK, "inline-flex items-center gap-1 [overflow-wrap:anywhere]")}>
-                <Mail aria-hidden="true" className="size-4" strokeWidth={1.5} />
+                <Mail aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.5} />
                 {application.applicantEmail}
               </a>
-              . They see the email of whoever marked them contacted.
             </p>
           ) : (
-            <p className="mt-1 text-sm leading-5 text-ink-2">Their email couldn&apos;t be loaded. Reload the page to try again.</p>
+            <p className="mt-1 text-sm leading-5 text-ink-2">Couldn&apos;t load their email. Reload to try again.</p>
           )}
+          <p className={cn(SMALL, "mt-1 text-ink-2")}>They see the email of whoever marked them Contacted.</p>
         </div>
       )}
 
@@ -240,9 +244,10 @@ function ApplicationCard({ application }: { application: InboxApplication }) {
         <button
           type="button"
           aria-disabled={pending || undefined}
+          aria-haspopup="dialog"
           onClick={() => {
-            if (!window.confirm(`Block ${name}? They won't be able to apply to your roles or send your startup requests again.`)) return;
-            act(() => blockApplicant(application.id), `${name} is blocked`);
+            if (pending) return;
+            setConfirmBlock(true);
           }}
           className={cn(buttonClass({ variant: "quiet", size: "xs" }), "ml-auto")}
         >
@@ -253,6 +258,18 @@ function ApplicationCard({ application }: { application: InboxApplication }) {
       <p aria-live="polite" className={error ? "mt-2 text-sm leading-5 text-danger" : "sr-only"}>
         {error}
       </p>
+      <ConfirmDialog
+        open={confirmBlock}
+        title={`Block ${name}?`}
+        message="They can't apply or contact your startup again."
+        confirmLabel="Block"
+        danger
+        onConfirm={() => {
+          setConfirmBlock(false);
+          act(() => blockApplicant(application.id), `${name} is blocked`);
+        }}
+        onClose={() => setConfirmBlock(false)}
+      />
     </li>
   );
 }
@@ -284,15 +301,18 @@ export function ApplicationsPanel({ applications }: { applications: InboxApplica
         )}
       </div>
       {applications.length === 0 ? (
-        <p className={cn(SMALL, "mt-3 text-ink-2")}>
-          No applications yet.{" "}
-          <Link href={FOUNDER_ROLES_PATH} className={cn(LINK, TOUCH_LINK, "font-medium")}>
-            Manage roles
-          </Link>
-        </p>
+        <EmptyState
+          className="mt-6"
+          message="Student applications land here."
+          action={
+            <Link href={FOUNDER_ROLES_PATH} className={cn(LINK, TOUCH_LINK, "font-medium")}>
+              Manage roles
+            </Link>
+          }
+        />
       ) : (
         <>
-          <p className={cn(SMALL, "mt-2 text-ink-2")}>Contacted and Not a fit notify the applicant; Contacted shares emails.</p>
+          <p className={cn(SMALL, "mt-2 text-ink-2")}>Contacted and Not a fit notify the applicant. Contacted shares your email.</p>
           <ul className="mt-4 space-y-4">
             {shown.map((a) => (
               <ApplicationCard key={a.id} application={a} />

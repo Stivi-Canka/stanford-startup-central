@@ -160,6 +160,9 @@ const snapshot = (v: StartupValues) =>
  * phones it blends onto the page paper with no extra padding.
  */
 const SHEET_PAD = "sm:px-10 lg:px-8 xl:px-10";
+// The stuck Save bar bleeds into SHEET_PAD but stops 1px short of each side,
+// so the sheet's inset ring stays unbroken along the bar.
+const BAR_BLEED = "sm:-mx-[39px] sm:px-[39px] lg:-mx-[31px] lg:px-[31px] xl:-mx-[39px] xl:px-[39px]";
 
 export function FounderEditor({
   startup,
@@ -245,8 +248,10 @@ export function FounderEditor({
         setDraft(withKeys(saved, keys.current));
         keys.current += saved.founders.length;
       }
+      // Once saved, the bar stops sticking and drops back to the end of the
+      // form, often off screen, so a toast confirms where the founder clicked.
+      toast({ message: "Changes saved", tone: "ok" });
       setNote({ text: "Saved" });
-      toast({ message: "Changes saved.", tone: "ok" });
       router.refresh();
     } else if (state.status === "error") {
       setNote(null);
@@ -261,7 +266,7 @@ export function FounderEditor({
     if (!url.searchParams.has("created")) return;
     url.searchParams.delete("created");
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-    if (!creating) toast({ message: "Startup created.", tone: "ok" });
+    if (!creating) toast({ message: "Startup created", tone: "ok" });
   }, [creating, toast]);
 
   // Arriving from a checklist link (/dashboard#logo etc.): the editor streams in
@@ -379,7 +384,7 @@ export function FounderEditor({
       setNote(null);
       setClientErrors(validation.errors);
       setClientRowErrors(validation.rowErrors);
-      setClientFormError("Some fields need a fix. Check the messages next to them.");
+      setClientFormError("Fix the highlighted fields.");
       requestAnimationFrame(() => {
         formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']:enabled")?.focus();
       });
@@ -435,7 +440,8 @@ export function FounderEditor({
   const err = (field: StartupField) => (errors[field] ? `${ids}-${field}-error` : undefined);
   const invalid = (field: StartupField) => (errors[field] ? true : undefined);
 
-  // Listed: saves at once (setVisibility), shown optimistically with Saving / Saved / error + Retry + toast.
+  // Listed: saves at once (setVisibility), shown optimistically with Saving / Saved
+  // beside the switch (no toast: the answer is already in view), or error + Retry + toast.
   const [visibilityState, visibilityAction, visibilityPending] = useActionState(setVisibility, idle);
   const [listedSaved, setListedShown] = useOptimistic(startup?.listed ?? true);
   const [listedNew, setListedNew] = useState(true);
@@ -450,7 +456,6 @@ export function FounderEditor({
     if (visibilityState.status === "success") {
       const text = visibilityState.message ?? "Saved";
       setVisibilityFeedback({ kind: "saved", text });
-      toast({ message: text, tone: "ok" });
       router.refresh();
     } else if (visibilityState.status === "error") {
       const text = visibilityState.message ?? "Couldn't save the visibility. Please try again.";
@@ -501,6 +506,9 @@ export function FounderEditor({
     <DashboardWorkspace
       tabs={founderTabs("startup", { updates: updatesTotal, inbox: inboxCount, hasStartup: !creating })}
       tabsLabel="Founder dashboard"
+      // The profile card scrolls away; only the live folder follows the editor,
+      // so the aside is never taller than the screen it's pinned to.
+      asideSticky={false}
       main={
         <>
           <article
@@ -517,8 +525,7 @@ export function FounderEditor({
               <p className="mb-6 flex items-start gap-2 rounded-paper border border-dashed border-rule-strong bg-paper-wash p-3 text-sm leading-5 text-ink-2 sm:mb-8">
                 <EyeOff aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-ink" strokeWidth={1.5} />
                 <span>
-                  <strong className="font-semibold text-ink">Hidden by moderators</strong> until restored; you can still
-                  edit this listing.
+                  <strong className="font-semibold text-ink">Hidden by moderators.</strong> You can still edit it.
                 </span>
               </p>
             )}
@@ -590,28 +597,25 @@ export function FounderEditor({
                 </div>
               </div>
 
-              {/* Under the head: Listed switch and public dossier link. */}
-              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+              {/* Under the head: Listed switch, public dossier link and the switch's
+                  own answer on the same row, so saving never moves the record. */}
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 sm:gap-x-6">
                 <Switch
                   checked={listed}
                   onCheckedChange={toggleListed}
                   loading={visibilityPending}
                   label="Listed in the catalogue"
                   onText="Listed"
-                  offText="Hidden"
+                  offText="Unlisted"
                 />
                 {startup && (
                   <Link href={startupHref(startup.slug)} className={cn(LINK, TOUCH_LINK, "text-[15px]")}>
                     {listed ? "View public dossier" : "Preview dossier"}
                   </Link>
                 )}
-              </div>
-              {creating && <input type="hidden" name="listed" value={listed ? "listed" : "unlisted"} />}
-
-              {!creating && (
-                <div className={cn((visibilityPending || visibilityFeedback) && "mt-3")}>
-                  {visibilityFeedback?.kind === "error" && !visibilityPending ? (
-                    <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                {!creating &&
+                  (visibilityFeedback?.kind === "error" && !visibilityPending ? (
+                    <div role="alert" className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1.5">
                       <p className="text-sm leading-5 text-danger">{visibilityFeedback.text}</p>
                       {lastVisibilityChoiceRef.current !== null && (
                         <Button
@@ -632,21 +636,23 @@ export function FounderEditor({
                       className={cn(
                         "text-sm leading-5",
                         !visibilityPending && !visibilityFeedback && "sr-only",
-                        visibilityPending ? META : "text-ok",
+                        visibilityPending ? "text-ink-3" : "text-ok",
                       )}
                     >
                       {visibilityPending ? (
                         "Saving…"
                       ) : visibilityFeedback?.kind === "saved" ? (
                         <span className="inline-flex items-center gap-1.5">
-                          <Check aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-                          <span>{visibilityFeedback.text}</span>
+                          <Check aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.5} />
+                          <span>
+                            Saved<span className="sr-only">. {visibilityFeedback.text}</span>
+                          </span>
                         </span>
                       ) : null}
                     </p>
-                  )}
-                </div>
-              )}
+                  ))}
+              </div>
+              {creating && <input type="hidden" name="listed" value={listed ? "listed" : "unlisted"} />}
 
               {/* Description (optional, max 200 words, live word count). */}
               <div id="description" className="mt-8 scroll-mt-24 border-t border-rule pt-6">
@@ -654,7 +660,6 @@ export function FounderEditor({
                   id={`${ids}-description`}
                   label="Description"
                   tag="Optional"
-                  hint="Plain text shown on your public dossier."
                   count={descriptionWords}
                   max={DESCRIPTION_MAX_WORDS}
                   countUnit="words"
@@ -666,8 +671,10 @@ export function FounderEditor({
                       name="description"
                       value={draft.description}
                       onChange={(e) => set("description", e.target.value)}
-                      placeholder="What are you building, who is it for, and what traction or milestones have you hit?"
-                      className="min-h-32"
+                      placeholder="What you build, for whom, and traction so far"
+                      // Grows with the text where field-sizing is supported (the name and
+                      // one-liner grow too); elsewhere it keeps the fixed height.
+                      className="min-h-32 [field-sizing:content] max-h-[28rem]"
                     />
                   )}
                 </Field>
@@ -701,14 +708,14 @@ export function FounderEditor({
                     </MenuContent>
                   </Menu>
                 </EditRow>
-                <EditRow label="Raising" error={errors.raising} errorId={err("raising")}>
+                <EditRow label="Fundraising" error={errors.raising} errorId={err("raising")}>
                   <input type="hidden" name="raising" value={draft.raising} />
                   <Menu>
                     <MenuTrigger asChild>
                       <MenuButton
                         quiet
                         value={raisingName}
-                        aria-label={`Raising: ${raisingName}`}
+                        aria-label={`Fundraising: ${raisingName}`}
                         aria-invalid={invalid("raising")}
                         aria-describedby={err("raising")}
                         className="-ml-2.5 h-8 [@media(pointer:coarse)]:h-11"
@@ -764,7 +771,8 @@ export function FounderEditor({
                     className={INLINE_VALUE}
                   />
                   {!errors.website && (
-                    <p id={`${ids}-website-hint`} className={cn(META, "mt-1")}>
+                    // Completed on blur anyway; kept for screen readers so the row stays one line.
+                    <p id={`${ids}-website-hint`} className="sr-only">
                       {URL_HINT}
                     </p>
                   )}
@@ -786,7 +794,7 @@ export function FounderEditor({
                     className={INLINE_VALUE}
                   />
                   {!errors.demo_url && (
-                    <p id={`${ids}-demo-hint`} className={cn(META, "mt-1")}>
+                    <p id={`${ids}-demo-hint`} className="sr-only">
                       {URL_HINT}
                     </p>
                   )}
@@ -808,7 +816,7 @@ export function FounderEditor({
                         return next;
                       });
                     }}
-                    placeholder={`e.g. ${maxYear - 1}`}
+                    placeholder={String(maxYear - 1)}
                     autoComplete="off"
                     aria-invalid={invalid("founded_year")}
                     aria-describedby={err("founded_year")}
@@ -833,7 +841,7 @@ export function FounderEditor({
                           return next;
                         });
                       }}
-                      placeholder="e.g. 4"
+                      placeholder="4"
                       autoComplete="off"
                       aria-invalid={invalid("team_size")}
                       aria-describedby={err("team_size")}
@@ -858,7 +866,7 @@ export function FounderEditor({
                 <div className="border-b border-rule py-3 [@container(min-width:680px)]:col-span-2">
                   <ChipGroup
                     name="looking_for"
-                    legend="Looking for connections with"
+                    legend="Seeking"
                     options={LOOKING_FOR_DISPLAY_OPTIONS}
                     value={draft.looking_for}
                     onChange={(next) => set("looking_for", next)}
@@ -866,7 +874,7 @@ export function FounderEditor({
                   />
                 </div>
                 <div id="logo" className="scroll-mt-24 border-b border-rule py-4 [@container(min-width:680px)]:col-span-2">
-                  <p className={cn(META, "mb-2")}>Logo</p>
+                  <p className={cn(LABEL, "mb-2")}>Logo</p>
                   <LogoUploadField logo={logo} logoPath={startup?.logo_path} disabled={creating} />
                 </div>
                 <div id="founders" className="scroll-mt-24 [@container(min-width:680px)]:col-span-2">
@@ -889,8 +897,13 @@ export function FounderEditor({
                 className={cn(
                   "flex-wrap items-center gap-3 pt-5",
                   barShown ? "flex" : "hidden",
-                  (creating || dirty || pending || formError) &&
-                    "sticky bottom-0 z-10 border-t border-rule bg-paper pb-4 pt-4 sm:bg-paper-sheet",
+                  // The stuck bar spans the sheet's padding too, so nothing shows
+                  // at its sides. -mt-px lays its hairline over the record's last
+                  // rule when it rests at the end of the form, so the rules never double.
+                  (creating || dirty || pending || formError) && [
+                    "sticky bottom-0 z-10 -mt-px border-t border-rule bg-paper pb-4 pt-4 duration-150 ease-out animate-in fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none sm:bg-paper-sheet",
+                    BAR_BLEED,
+                  ],
                 )}
               >
                 <div className="mr-auto min-w-0">
@@ -948,9 +961,10 @@ export function FounderEditor({
       aside={
         <>
           {profileCard}
-          <div>
+          <div className="lg:sticky lg:top-6">
             <p className={cn(LABEL, "mb-3")}>Your folder</p>
-            <StartupFolder startup={folder} href={null} index={0} logoSrc={logo.preview} nameAs="span" className="w-full" />
+            {/* h-auto: the stretched aside gives this block a definite height, which the folder's h-full would fill. */}
+            <StartupFolder startup={folder} href={null} index={0} logoSrc={logo.preview} nameAs="span" className="h-auto w-full" />
             {startup && listed && (
               <p className="mt-4">
                 <Link href="/startups" className={cn(LINK, TOUCH_LINK, "text-sm font-medium")}>

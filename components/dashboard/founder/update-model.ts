@@ -36,7 +36,7 @@ export function validateUpdate(values: UpdateValues): Partial<Record<UpdateField
   const errors: Partial<Record<UpdateField, string>> = {};
   if (!values.title) errors.title = "Give the update a title.";
   else if (charLength(values.title) > UPDATE_TITLE_MAX) errors.title = `Keep the title to ${UPDATE_TITLE_MAX} characters or fewer.`;
-  if (!values.body) errors.body = "Write the update. A few sentences on what changed is plenty.";
+  if (!values.body) errors.body = "Add a few details.";
   else if (charLength(values.body) > UPDATE_BODY_MAX) errors.body = `Keep the update to ${UPDATE_BODY_MAX.toLocaleString("en-US")} characters or fewer.`;
   return errors;
 }

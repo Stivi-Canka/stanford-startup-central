@@ -37,8 +37,8 @@ export function LoadError({ what, retryHref }: { what: string; retryHref: string
   return (
     <div role="alert">
       <EmptyState
-        title="Couldn't load your dashboard"
-        message={`Couldn't load ${what}. Check your connection, then try again.`}
+        title={`Couldn't load ${what}`}
+        message="Check your connection and try again."
         action={
           /* A full page load, so the data is fetched afresh. */
           <a href={retryHref} className={buttonClass({ variant: "secondary" })}>

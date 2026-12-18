@@ -13,8 +13,8 @@ import { createClient } from "@/lib/supabase/server";
 // from the file's bytes, never its name or declared type; SVG is never accepted.
 
 const SIGNED_OUT = "Your session has ended. Sign in again, then try once more.";
-const TOO_BIG = "That image is over 1 MB. Export a smaller PNG, JPEG or WebP (512 × 512 px is plenty) and upload it again.";
-const WRONG_TYPE = "That file isn't a PNG, JPEG or WebP image. Choose one of those (SVG isn't accepted).";
+const TOO_BIG = "Logo must be 1 MB or smaller.";
+const WRONG_TYPE = "Use a PNG, JPEG or WebP image.";
 
 // The logo shows on the catalogue folder, the dossier and its share image
 // (cached publicly, expired by tag) and on the dashboard.
@@ -84,7 +84,7 @@ export async function uploadLogo(_prev: ActionState, formData: FormData): Promis
   revalidateLogo(startup.slug);
   return {
     status: "success",
-    message: startup.logo_path ? "Logo replaced." : "Logo uploaded.",
+    message: startup.logo_path ? "Logo replaced" : "Logo uploaded",
   };
 }
 
@@ -103,7 +103,7 @@ export async function removeLogo(_prev: ActionState, formData: FormData): Promis
     return { status: "error", message: "Couldn't remove your logo. Please try again." };
   }
   if (!startup) return { status: "error", message: "There's no startup on this account." };
-  if (!startup.logo_path) return { status: "success", message: "Logo removed." };
+  if (!startup.logo_path) return { status: "success", message: "Logo removed" };
 
   // Point the row away first, so the page never shows a missing file.
   const { data: updated, error: updateError } = await supabase
@@ -120,5 +120,5 @@ export async function removeLogo(_prev: ActionState, formData: FormData): Promis
   if (removeError) console.error("removeLogo: removing the file failed:", removeError.message);
 
   revalidateLogo(startup.slug);
-  return { status: "success", message: "Logo removed." };
+  return { status: "success", message: "Logo removed" };
 }

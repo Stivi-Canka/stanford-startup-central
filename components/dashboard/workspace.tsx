@@ -22,6 +22,7 @@ export function DashboardWorkspace({
   framedMain,
   main,
   aside,
+  asideSticky = true,
   className,
 }: {
   tabs?: Tab[];
@@ -32,6 +33,12 @@ export function DashboardWorkspace({
   framedMain?: boolean;
   main: React.ReactNode;
   aside: React.ReactNode;
+  /**
+   * Pin the whole aside while the main column scrolls (default). Pass false
+   * when the aside can be taller than the viewport: it then stretches to the
+   * row's height so one of its own children can stick instead.
+   */
+  asideSticky?: boolean;
   className?: string;
 }) {
   const boxMain = framedMain ?? !(tabs?.length || tabsNode);
@@ -54,7 +61,10 @@ export function DashboardWorkspace({
         aria-label="Account summary"
         // A flex gap, not space-y: React's hidden <template> before a streaming
         // fallback would count as a sibling and push the skeleton 24px down.
-        className="col-span-4 flex min-w-0 flex-col gap-6 sm:col-span-8 lg:sticky lg:top-6 lg:col-span-4"
+        className={cn(
+          "col-span-4 flex min-w-0 flex-col gap-6 sm:col-span-8 lg:col-span-4",
+          asideSticky ? "lg:sticky lg:top-6" : "lg:self-stretch",
+        )}
       >
         {aside}
       </aside>
