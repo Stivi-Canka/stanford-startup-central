@@ -43,13 +43,16 @@ export function DossierRoles({
               <Title className="font-sans text-base font-semibold leading-6 text-ink [overflow-wrap:anywhere]">
                 {role.title}
               </Title>
-              {/* One quiet line rather than boxed chips, which wrapped in the narrow jacket. Lines break only between facts. */}
+              {/* One quiet line rather than boxed chips, which wrapped in the narrow jacket. Lines break only between facts, never after a dot. */}
               {facts.length > 0 && (
                 <p className={cn(LABEL, "mt-1.5 text-ink-3")}>
                   {facts.map((fact, i) => (
                     <Fragment key={`${i}-${fact}`}>
-                      {i > 0 && " · "}
-                      <span className="whitespace-nowrap">{fact}</span>
+                      {i > 0 && " "}
+                      <span className="whitespace-nowrap">
+                        {i > 0 && "· "}
+                        {fact}
+                      </span>
                     </Fragment>
                   ))}
                 </p>

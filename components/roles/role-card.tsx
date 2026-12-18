@@ -1,8 +1,8 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { StartupMark } from "@/components/paper/mark";
-import { StatusTag } from "@/components/paper/marks";
 import { RelativeTime } from "@/components/paper/relative-time";
-import { FOCUS, H3, LABEL, META, TABULAR } from "@/components/paper/tokens";
+import { FOCUS_WITHIN, H3, LABEL, META, TABULAR } from "@/components/paper/tokens";
 import type { BoardRole } from "@/lib/roles-data";
 import { formatComp, formatEquity, roleAnchor, roleFacts } from "@/lib/roles";
 import { isSector, sectorLabel, startupHref } from "@/lib/startups";
@@ -13,8 +13,8 @@ export const roleHref = (slug: string, roleId: string) => `${startupHref(slug)}#
 
 /**
  * One open role on the board (DESIGN.md §6.9a): startup mark and name,
- * Schibsted H3 role title (single stretched card link), compact StatusTag
- * metadata, mono pay/equity, and relative posted date.
+ * Schibsted H3 role title (single stretched card link), one quiet mono facts
+ * line (as on the dossier), mono pay/equity, and relative posted date.
  */
 export function RoleCard({ role, preload = false }: { role: BoardRole; preload?: boolean }) {
   const { startup } = role;
@@ -25,7 +25,14 @@ export function RoleCard({ role, preload = false }: { role: BoardRole; preload?:
   const sectors = startup.sectors.filter(isSector).map(sectorLabel);
 
   return (
-    <article className="group relative flex h-full flex-col rounded-paper border border-rule-strong bg-paper-board p-4 transition-colors duration-120 ease-out hover:border-ink sm:p-5">
+    // The whole card is the link, so hover, press and focus show on its edge
+    // (hover the lighter field grey, press and focus ink, as on folders).
+    <article
+      className={cn(
+        "relative flex h-full flex-col rounded-paper border border-rule-strong bg-paper-board p-4 transition-colors duration-120 ease-out hover:border-field active:border-ink has-[a:focus-visible]:border-ink sm:p-5",
+        FOCUS_WITHIN,
+      )}
+    >
       <div className="flex items-center gap-3">
         <StartupMark id={role.startup_id} name={name} logoPath={startup.logo_path} size={40} decorative preload={preload} />
         <div className="min-w-0 flex-1">
@@ -34,32 +41,34 @@ export function RoleCard({ role, preload = false }: { role: BoardRole; preload?:
         </div>
       </div>
 
-      <h2 className={cn(H3, "mt-4 font-bold [overflow-wrap:anywhere]")}>
+      <h2 className={cn(H3, "mt-4 text-balance [overflow-wrap:anywhere]")}>
         <Link
           href={roleHref(startup.slug, role.id)}
-          className={cn(
-            "rounded-paper underline decoration-transparent underline-offset-[3px] transition-colors duration-120 ease-out after:absolute after:inset-0 after:rounded-paper group-hover:decoration-rule-strong",
-            FOCUS,
-          )}
+          className="after:absolute after:inset-0 after:rounded-paper focus-visible:outline-none"
         >
           {role.title}
           <span className="sr-only"> at {name}</span>
         </Link>
       </h2>
+      {/* One quiet line rather than boxed chips (the dossier's). Lines break only between facts, never after a dot. */}
       {facts.length > 0 && (
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
-          {facts.map((fact) => (
-            <StatusTag key={fact} tone="default">
-              {fact}
-            </StatusTag>
+        <p className={cn(LABEL, "mt-2 text-ink-3")}>
+          {facts.map((fact, i) => (
+            <Fragment key={`${i}-${fact}`}>
+              {i > 0 && " "}
+              <span className="whitespace-nowrap">
+                {i > 0 && "· "}
+                {fact}
+              </span>
+            </Fragment>
           ))}
-        </div>
+        </p>
       )}
 
       <div className="mt-auto pt-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-rule pt-3">
           {comp || equity ? (
-            <p className={cn(LABEL, TABULAR, "text-ink")}>{[comp, equity].filter(Boolean).join(" · ")}</p>
+            <p className={cn(LABEL, TABULAR, "text-ink-2")}>{[comp, equity].filter(Boolean).join(" · ")}</p>
           ) : (
             <span />
           )}

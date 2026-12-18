@@ -8,8 +8,7 @@ import { RoleStats, RoleStatsFallback } from "@/components/roles/role-stats";
 import { SITE_OG_IMAGE } from "@/lib/seo";
 import { SITE_NAME } from "@/lib/site";
 
-const DESCRIPTION =
-  "Open roles at startups from the Stanford Founders Club community: internships, part-time and full-time roles, founding team seats and cofounders.";
+const DESCRIPTION = "Internships, full-time, founding team and cofounder roles at Stanford Founders Club startups.";
 
 export const metadata: Metadata = {
   title: "Open roles",
@@ -43,7 +42,7 @@ export default function RolesPage({ searchParams }: { searchParams: Promise<Role
       <Suspense fallback={<RoleFiltersFallback />}>
         <RoleFilters />
       </Suspense>
-      <div className="mt-6 sm:mt-8">
+      <div className="mt-4 sm:mt-5">
         <Suspense fallback={<RoleBoardSkeleton />}>
           <RoleBoard searchParams={searchParams} />
         </Suspense>
