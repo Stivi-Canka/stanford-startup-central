@@ -16,7 +16,7 @@ export async function saveFollowNote(startupId: string, rawNote: string, rawStag
   if (typeof rawNote !== "string" || typeof rawStage !== "string") return { ok: false, error: "Couldn't read the note." };
   const note = rawNote.replace(/\r\n?/g, "\n").trim() || null;
   if (note && Array.from(note).length > FOLLOW_NOTE_MAX) {
-    return { ok: false, error: `Keep notes under ${FOLLOW_NOTE_MAX} characters.` };
+    return { ok: false, error: `Keep notes under ${FOLLOW_NOTE_MAX.toLocaleString("en-US")} characters.` };
   }
   if (note && /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(note)) {
     return { ok: false, error: "Remove the unusual characters from the note." };
@@ -36,7 +36,7 @@ export async function saveFollowNote(startupId: string, rawNote: string, rawStag
     .select("notes_updated_at");
   if (error) {
     console.error("saveFollowNote failed:", error.code, error.message);
-    return { ok: false, error: "Couldn't save your notes. Please try again." };
+    return { ok: false, error: "Couldn't save your notes." };
   }
   if (!data?.length) return { ok: false, error: "Follow this startup to keep notes on it." };
   revalidatePath("/dashboard", "layout");

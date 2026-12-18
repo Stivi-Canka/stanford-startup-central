@@ -197,7 +197,7 @@ export async function FounderUpdatesHome({ viewer }: { viewer: Viewer }) {
   return (
     <DashboardWorkspace
       tabs={founderTabs("updates", { updates: updatesTotal, inbox: inboxCount, hasStartup: Boolean(startup) })}
-      tabsLabel="Founder dashboard"
+      tabsLabel="Dashboard sections"
       asideSticky={false}
       main={
         <UpdatesSection
@@ -279,7 +279,7 @@ export async function FounderTeamHome({ viewer }: { viewer: Viewer }) {
   return (
     <DashboardWorkspace
       tabs={founderTabs("team", { updates: frame.updatesTotal, inbox: frame.inboxCount })}
-      tabsLabel="Founder dashboard"
+      tabsLabel="Dashboard sections"
       main={
         team.status === "error" ? (
           <LoadError what="your team" retryHref={FOUNDER_TEAM_PATH} />
@@ -300,7 +300,7 @@ export async function FounderInboxHome({ viewer }: { viewer: Viewer }) {
   return (
     <DashboardWorkspace
       tabs={founderTabs("inbox", { updates: frame.updatesTotal, inbox: frame.inboxCount })}
-      tabsLabel="Founder dashboard"
+      tabsLabel="Dashboard sections"
       main={
         <div className="space-y-12">
           <Suspense fallback={null}>

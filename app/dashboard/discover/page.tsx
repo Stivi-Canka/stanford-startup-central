@@ -47,7 +47,9 @@ async function Discover() {
   if (viewer.role !== "investor") redirect("/dashboard");
   if (!(await hasProfileForRole(viewer.id, "investor"))) redirect("/onboarding");
   return (
-    <div className="space-y-14">
+    // SECTION_RHYTHM as a flex gap: the sections stream in, and a gap ignores
+    // React's hidden <template> markers where space-y would count them.
+    <div className="flex flex-col gap-8 sm:gap-10 lg:gap-12">
       <Suspense fallback={<DiscoverSkeleton />}>
         <InvestorRecommendations viewer={viewer} />
       </Suspense>

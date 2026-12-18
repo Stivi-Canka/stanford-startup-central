@@ -9,11 +9,11 @@ import { cn } from "@/lib/utils";
 
 // The feed as a timeline (DESIGN.md): consecutive updates from one startup sit
 // under one header (its small mark and name, linking to the dossier). From
-// 560px each update has the dossier's date column on the left; on phones the
+// 640px each update has the dossier's date column on the left; on phones the
 // date sits above the title. Titles link to the update on the dossier
 // (/startups/<slug>#update-<id>). Everything renders as plain text.
 
-/** The dossier's updates grid: a 112px date column from 560px up. */
+/** The dossier's updates grid: a 112px date column from 640px up. */
 const ROW = "grid gap-1.5 sm:grid-cols-[112px_minmax(0,1fr)] sm:gap-4";
 
 type FeedGroup = { key: string; startup: FeedItem["startup"]; items: FeedItem[] };

@@ -74,7 +74,7 @@ export async function FounderRolesHome({ viewer }: { viewer: Viewer }) {
     return (
       <DashboardWorkspace
         tabs={founderTabs("roles", { hasStartup: false })}
-        tabsLabel="Founder dashboard"
+        tabsLabel="Dashboard sections"
         main={
           <div className="space-y-12">
             <NoStartupYet />
@@ -89,7 +89,7 @@ export async function FounderRolesHome({ viewer }: { viewer: Viewer }) {
   return (
     <DashboardWorkspace
       tabs={founderTabs("roles", { updates: frame.updatesTotal, inbox: frame.inboxCount })}
-      tabsLabel="Founder dashboard"
+      tabsLabel="Dashboard sections"
       main={
         <div className="space-y-12">
           {team.status === "error" ? (

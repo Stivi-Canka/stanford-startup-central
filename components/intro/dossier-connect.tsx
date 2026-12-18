@@ -89,7 +89,7 @@ export function DossierReport({ startup }: { startup: DossierTarget }) {
  * investor dashboard keeps the boxed panel.
  */
 const DOSSIER_NOTES =
-  "mt-6 rounded-none border-x-0 border-b-0 border-t-rule bg-transparent pt-2 [&>form]:border-t-0 [&>form]:px-0 [&>form]:pt-2 [&>summary]:px-0 [&>summary>svg:first-child]:hidden [&>summary]:text-lg [&>summary]:leading-6 [&>summary]:tracking-[-0.01em]";
+  "mt-6 rounded-none border-x-0 border-b-0 border-t-rule bg-transparent pt-2 [&>form]:border-t-0 [&>form]:px-0 [&>form]:pt-2 [&>summary]:px-0 [&>summary]:text-lg [&>summary]:leading-6 [&>summary]:tracking-[-0.01em]";
 
 async function NotesControl({ startup }: { startup: DossierTarget }) {
   const viewer = await getViewer();

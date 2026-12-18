@@ -75,7 +75,7 @@ export function StudentHome({ viewer }: { viewer: Viewer }) {
   return (
     <DashboardWorkspace
       tabs={studentTabs("following")}
-      tabsLabel="Student dashboard"
+      tabsLabel="Dashboard sections"
       main={
         <Suspense fallback={<FollowingSkeleton />}>
           <FollowingView viewerId={viewer.id} retryHref="/dashboard" />

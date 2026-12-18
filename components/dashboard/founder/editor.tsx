@@ -505,7 +505,7 @@ export function FounderEditor({
   return (
     <DashboardWorkspace
       tabs={founderTabs("startup", { updates: updatesTotal, inbox: inboxCount, hasStartup: !creating })}
-      tabsLabel="Founder dashboard"
+      tabsLabel="Dashboard sections"
       // The profile card scrolls away; only the live folder follows the editor,
       // so the aside is never taller than the screen it's pinned to.
       asideSticky={false}
