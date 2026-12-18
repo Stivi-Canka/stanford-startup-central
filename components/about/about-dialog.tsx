@@ -19,6 +19,10 @@ const SCRIM: Record<NavVariant, string> = {
 };
 const CLOSE = cn(buttonClass({ variant: "quiet", size: "icon" }), "absolute right-2 top-2");
 
+/** Below 640px the panel is a bottom sheet, like the compact PaperDialogs (DESIGN.md §6.13). */
+const PHONE = "(max-width: 639.98px)";
+const isPhone = () => window.matchMedia(PHONE).matches;
+
 /**
  * Where the panel goes: above its trigger if it fits (the hero's sign, the
  * hero's About button), else to its left, else below, else centred. Returns
@@ -54,9 +58,9 @@ function placement(panel: HTMLElement, anchor: DOMRect | null) {
 }
 
 /**
- * The About panel as a dialog that unfolds from its trigger like a plaque
- * opening (a short scale and tilt from the trigger; a fade with reduced
- * motion). Focus moves into it and stays there; Esc, the close button or a
+ * The About panel as a dialog that tips up out of its trigger like a plaque
+ * (a short tilt and scale; below 640px a bottom sheet that rises in; a fade
+ * with reduced motion). Focus moves into it and stays there; Esc, the close button or a
  * click outside closes it, and focus returns to the trigger. Following a link
  * inside calls `onNavigate` (default: close). `children` is the content,
  * normally <AboutPanel>, whose heading id is `labelledBy`.
@@ -82,12 +86,18 @@ export function AboutDialog({
   children: React.ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
 
   const place = () => {
     const panel = panelRef.current;
     if (!panel) return;
+    // On phones the classes pin it to the bottom edge, full width.
+    if (isPhone()) {
+      panel.style.left = "";
+      panel.style.top = "";
+      panel.style.transformOrigin = "";
+      return;
+    }
     const p = placement(panel, anchor.current?.getBoundingClientRect() ?? null);
     panel.style.left = `${p.left}px`;
     panel.style.top = `${p.top}px`;
@@ -100,10 +110,9 @@ export function AboutDialog({
     returnFocus: () => anchor.current,
     onOpen: () => {
       const panel = panelRef.current;
-      const content = contentRef.current;
       const scrim = scrimRef.current;
-      if (!panel || !content || !scrim) return;
-      for (const el of [panel, content, scrim]) el.getAnimations().forEach((a) => a.cancel());
+      if (!panel || !scrim) return;
+      for (const el of [panel, scrim]) el.getAnimations().forEach((a) => a.cancel());
       place();
       panel.focus({ preventScroll: true });
       if (prefersReducedMotion()) {
@@ -111,32 +120,33 @@ export function AboutDialog({
         scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 });
         return;
       }
-      // The plaque swings up from flat and grows out of the trigger; its text
-      // fades in once it's mostly open.
+      // Phones: the sheet rises 12px as it fades in, like the compact dialogs.
+      // Wider: the plaque tips up a little out of its trigger.
       panel.animate(
-        [
-          { opacity: 0, transform: "perspective(1200px) rotateX(68deg) scale(0.16, 0.08)" },
-          { opacity: 1, offset: 0.3 },
-          { opacity: 1, transform: "none" },
-        ],
-        { duration: 440, easing: EASE_OUT },
+        isPhone()
+          ? [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }]
+          : [
+              { opacity: 0, transform: "perspective(1200px) rotateX(24deg) scale(0.92)" },
+              { opacity: 1, transform: "none" },
+            ],
+        { duration: isPhone() ? 220 : 240, easing: EASE_OUT },
       );
-      content.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], { duration: 440 });
-      scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: EASE_OUT });
+      scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: EASE_OUT });
     },
     exit: () => {
       const panel = panelRef.current;
       const scrim = scrimRef.current;
       if (!panel || !scrim) return null;
       const reduce = prefersReducedMotion();
-      const duration = reduce ? 120 : 200;
+      const duration = reduce ? 120 : 160;
       scrim.animate([{ opacity: 1 }, { opacity: 0 }], { duration, easing: EASE_IN, fill: "forwards" });
+      const gone = isPhone() ? "translateY(8px)" : "perspective(1200px) rotateX(16deg) scale(0.96)";
       return panel.animate(
         reduce
           ? [{ opacity: 1 }, { opacity: 0 }]
           : [
               { opacity: 1, transform: "none" },
-              { opacity: 0, transform: "perspective(1200px) rotateX(50deg) scale(0.3, 0.14)" },
+              { opacity: 0, transform: gone },
             ],
         { duration, easing: EASE_IN, fill: "forwards" },
       );
@@ -172,13 +182,15 @@ export function AboutDialog({
         className={cn(
           "absolute left-4 top-4 max-h-[calc(100dvh-2rem)] w-[min(26rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain p-6 focus:outline-none sm:p-7",
           PANEL,
+          // Phones: a full-width sheet on the bottom edge, square top corners, clear of the home indicator.
+          "max-sm:bottom-0 max-sm:left-0 max-sm:top-auto max-sm:max-h-[calc(100dvh-2.5rem)] max-sm:w-full max-sm:rounded-b-none max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))]",
         )}
       >
         <button type="button" onClick={onClose} className={CLOSE}>
           <X aria-hidden="true" strokeWidth={1.5} />
           <span className="sr-only">Close</span>
         </button>
-        <div ref={contentRef}>{children}</div>
+        {children}
       </div>
     </dialog>
   );

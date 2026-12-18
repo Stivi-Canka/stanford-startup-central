@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { MastheadPage } from "@/components/masthead-page";
 import { RelativeTime } from "@/components/paper/relative-time";
-import { BODY, FOCUS, GRID_12, H2, LEDE, LINK, TABULAR, TOUCH_LINK } from "@/components/paper/tokens";
+import { BODY, FOCUS, GRID_12, H2, LABEL, LEDE, LINK, TOUCH_LINK } from "@/components/paper/tokens";
 import { PRIVACY_LAST_UPDATED } from "@/lib/seo";
 import { DISCLAIMER } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -72,22 +73,34 @@ export default function PrivacyPage() {
   return (
     <MastheadPage
       title="Privacy"
-      context={<RelativeTime date={PRIVACY_LAST_UPDATED} prefix="Updated" className={TABULAR} />}
+      context={<RelativeTime date={PRIVACY_LAST_UPDATED} prefix="Updated" />}
     >
       <div className={cn(GRID_12, "items-start")}>
         <nav aria-label="Privacy sections" className="col-span-full lg:sticky lg:top-8 lg:col-span-4 lg:col-start-9 lg:row-start-1">
-          <details className="lg:hidden">
-            <summary className={cn(FOCUS, "min-h-11 cursor-pointer py-2 font-semibold")}>On this page</summary>
+          <details className="group lg:hidden">
+            <summary
+              className={cn(
+                FOCUS,
+                "flex min-h-11 cursor-pointer list-none items-center justify-between border-y border-rule py-2 font-semibold group-open:border-b-0 [&::-webkit-details-marker]:hidden",
+              )}
+            >
+              On this page
+              <ChevronDown
+                aria-hidden="true"
+                strokeWidth={1.5}
+                className="size-4 text-ink-2 transition-transform duration-150 ease-out group-open:rotate-180 motion-reduce:transition-none"
+              />
+            </summary>
             <PrivacyIndex />
           </details>
           <div className="hidden lg:block">
-            <h2 className={cn(H2, "mb-4")}>On this page</h2>
+            <h2 className={cn(LABEL, "mb-3")}>On this page</h2>
             <PrivacyIndex />
           </div>
         </nav>
         <article className={cn(BODY, "col-span-full min-w-0 max-w-[66ch] lg:col-span-8 lg:col-start-1 lg:row-start-1")}>
           <p className={LEDE}>
-            {DISCLAIMER} This page explains what the site stores about you, who can see it, and how to remove it.
+            {DISCLAIMER} This page covers what the site stores about you, who can see it, and how to remove it.
           </p>
 
           <Section id="stored">
@@ -111,7 +124,7 @@ export default function PrivacyPage() {
                     cofounder (and what you need).
                   </Item>
                   <Item term="Investors:">
-                    investor type, firm, title, Stanford affiliation, stage and industry focus, check size, geography, firm
+                    Investor type, firm, title, Stanford affiliation, stage and industry focus, check size, geography, firm
                     description, LinkedIn and firm website links.
                   </Item>
                 </ul>

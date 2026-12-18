@@ -1,22 +1,24 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/paper/button";
 import { BODY, H2, SMALL } from "@/components/paper/tokens";
-import { DISCLAIMER, SITE_NAME } from "@/lib/site";
+import { SITE_NAME } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { SignMark } from "./sign-mark";
 
 /**
- * Concise summary of the project, audiences, primary actions, and student-led
- * disclaimer rendered inside AboutDialog (opened from the phone menu on
- * non-home routes).
+ * Concise summary of the project, audiences and primary actions, rendered
+ * inside AboutDialog (opened from the phone menu on non-home routes). The
+ * student-led disclaimer isn't repeated here: the menu behind it and every
+ * page footer carry it (DESIGN.md §1).
  */
 export function AboutPanel({ headingId, addStartup }: { headingId: string; addStartup: React.ReactNode }) {
   return (
     <div>
       <div className="flex items-start gap-4 pr-10">
-        <SignMark variant="panel" className="mt-1 h-12 w-8 shrink-0" />
+        {/* Phones: the heading and line take the sheet's full width instead. */}
+        <SignMark variant="panel" className="mt-1 h-12 w-8 shrink-0 max-sm:hidden" />
         <div className="min-w-0">
-          <h2 id={headingId} className={H2}>
+          <h2 id={headingId} className={cn(H2, "[text-wrap:balance]")}>
             {SITE_NAME}
           </h2>
           <p className={cn(BODY, "mt-2 text-ink-2")}>
@@ -47,7 +49,6 @@ export function AboutPanel({ headingId, addStartup }: { headingId: string; addSt
         {addStartup}
       </div>
 
-      <p className="mt-6 text-xs leading-5 text-ink-3">{DISCLAIMER}</p>
     </div>
   );
 }

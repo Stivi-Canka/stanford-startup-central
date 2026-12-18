@@ -21,7 +21,11 @@ export { HEADER_ROW };
 
 /** The site name: one line, never wrapping. */
 export const SITE_NAME_CLASS: Record<NavVariant, string> = {
-  scene: cn("text-paper-board [text-shadow:0_1px_6px_rgb(4_6_11/0.6)] hover:text-white", FOCUS_SCENE),
+  // Hidden while the skip link (drawn over it) has focus, so no half-covered name peeks out beside it.
+  scene: cn(
+    "text-paper-board [text-shadow:0_1px_6px_rgb(4_6_11/0.6)] hover:text-white [header:has([data-skip-link]:focus)_&]:invisible",
+    FOCUS_SCENE,
+  ),
   paper: cn("text-ink", PAPER_FOCUS),
 };
 
@@ -47,6 +51,20 @@ export const ICON_BUTTON: Record<NavVariant, string> = {
     "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-rule-strong text-ink transition-colors duration-120 ease-out hover:border-ink-2 data-[state=open]:border-ink [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 [&_svg]:size-4 [&_svg]:stroke-[1.5]",
     PAPER_FOCUS,
   ),
+};
+
+/**
+ * Borderless 36px icon controls on the sky (the bell, the sun/moon button):
+ * the account button and the phone menu button keep the only rings, so the
+ * row reads as links, two quiet icons and one account control. Same size and
+ * focus as ICON_BUTTON.scene; hover and the current page get a faint wash.
+ */
+export const ICON_BUTTON_QUIET = {
+  scene: cn(
+    "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-paper-board transition-colors duration-120 ease-out hover:bg-white/10 hover:text-white [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 [&_svg]:size-4 [&_svg]:stroke-[1.5]",
+    FOCUS_SCENE,
+  ),
+  current: "bg-white/10 text-white",
 };
 
 /** Phone menu primary items: 56px rows on paper, active state marked by colour and weight only. */

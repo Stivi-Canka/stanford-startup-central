@@ -61,6 +61,22 @@ export function NavLink(props: Props) {
   );
 }
 
+/**
+ * A header link's label holding its semibold (current) width at all times, as
+ * Tabs does, so marking the current page never widens the link and shifts the
+ * right-aligned row on navigation. The invisible copy is hidden from assistive tech.
+ */
+export function HeldLabel({ children }: { children: string }) {
+  return (
+    <span className="inline-grid justify-items-center">
+      <span className="col-start-1 row-start-1">{children}</span>
+      <span aria-hidden="true" className="invisible col-start-1 row-start-1 font-semibold">
+        {children}
+      </span>
+    </span>
+  );
+}
+
 type SignInProps = { className?: string; children?: React.ReactNode };
 
 function CurrentSignInLink({ className, children }: SignInProps) {

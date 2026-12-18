@@ -534,6 +534,48 @@ html[data-form="home"]:not([data-vt]) [data-backdrop-wrap] {
 }
 
 /*
+ * Phones: the shared Radix menus (components/paper/menu.tsx, [data-paper-menu])
+ * sit on the bottom edge as sheets, like the compact dialogs (DESIGN.md §6.1,
+ * §6.13). Position and paint only: Radix still owns focus, keyboard, dismissal
+ * and focus return. Its popper wrapper positions with inline styles, hence the
+ * !important. The ink scrim is the sheet's own spread shadow (Radix menus are
+ * already modal, so it is visual only) and fades with the sheet.
+ */
+@media (max-width: 639.98px) {
+  [data-radix-popper-content-wrapper]:has(> [data-paper-menu]) {
+    position: fixed !important;
+    inset: auto 0 0 0 !important;
+    transform: none !important;
+    min-width: 0 !important;
+  }
+  [data-paper-menu] {
+    width: 100% !important;
+    max-height: 70svh !important;
+    border-width: 1px 0 0 !important;
+    border-radius: 2px 2px 0 0 !important;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom)) !important;
+    box-shadow:
+      0 0 0 100vmax rgb(14 13 12 / 0.48),
+      0 -16px 40px -24px rgb(28 27 25 / 0.3) !important;
+  }
+  /* Dividers run the sheet's full width, past its 8px padding. */
+  [data-paper-menu] [role="separator"] {
+    margin-inline: -8px !important;
+  }
+}
+
+@media (max-width: 639.98px) and (prefers-reduced-motion: no-preference) {
+  [data-paper-menu][data-state="open"] {
+    --tw-enter-translate-y: 12px !important;
+    animation-duration: 220ms !important;
+  }
+  [data-paper-menu][data-state="closed"] {
+    --tw-exit-translate-y: 8px !important;
+    animation-duration: 160ms !important;
+  }
+}
+
+/*
  * Dossier one-pager print styles (DESIGN.md §6.15):
  * Produces a clean, ink-on-white investor-forwardable summary from either the
  * direct /startups/[slug] route or the intercepted dossier overlay dialog.

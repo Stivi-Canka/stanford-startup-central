@@ -132,11 +132,13 @@ Use `components/paper/` and combine classes with `cn()`. Change shared behaviour
 
 ### 6.1 Header and menus
 
-The desktop header (`lg`, 1024px and up) holds `SiteName` on the left and on the right: `SkyModeToggle`, `Browse startups`, `Open roles`, `Events`, then either `Sign in` (signed out) or `Dashboard`, the notifications bell, and the account menu (signed in). Hold the desktop account slot at a steady width with hidden inert copies while the session streams so links never shift. The bell is a 36px control (`44px` on touch) with a 16px Lucide icon, a small gold unread count (`ink` lettering, `99+` cap), and an accessible unread label.
+The desktop header (`lg`, 1024px and up) holds `SiteName` on the left and on the right: `SkyModeToggle`, `Browse startups`, `Open roles`, `Events`, then either `Sign in` (signed out) or `Dashboard`, the notifications bell, and the account menu (signed in). Hold the desktop account slot at a steady width with hidden inert copies while the session streams so links never shift, and let every header link hold its semibold width (`HeldLabel`, like `Tabs`), so marking the current page never moves the row between pages. The bell is a 36px control (`44px` on touch) with a 16px Lucide icon, a small gold unread count (`ink` lettering, `99+` cap), and an accessible unread label. The bell and the sun/moon button are borderless (`ICON_BUTTON_QUIET`: a faint white wash on hover, and on the bell while on Notifications); the account button and the phone Menu button keep the only rings. The sun/moon icon follows `html[data-sky]`, set before paint, so it never flips at hydration. While the skip link has focus, the site name it covers hides.
 
 Mark active destinations with colour and font weight ONLY (never underlines): `text-white font-semibold` over `text-paper-board/88 font-normal` on the sky, and `text-ink font-semibold` over `text-ink-2 font-normal` inside paper menus and the account dropdown.
 
-The account menu opens as a `w-60` (240px) paper sheet with `shadow-menu`, right-aligned to its trigger (`align="end"`, `sideOffset={8}`, `collisionPadding={12}`) so it never covers main content awkwardly or overflows the viewport. When an account holds multiple roles (Student, Founder, Investor), show a compact one-click dashboard mode switcher inside the account menu and phone menu, plus `"Add a role"`. Below 1024px (`lg`) collapse into the full-screen paper `MobileMenu` (with Notifications + count, About, and sky toggle). Escape, outside dismissal, and focus return work in every menu.
+The account menu opens as a `w-60` (240px) paper sheet with `shadow-menu`, right-aligned to its trigger (`align="end"`, `sideOffset={8}`, `collisionPadding={12}`) so it never covers main content awkwardly or overflows the viewport. Its top shows the name and the whole email (wrapping, never truncated); "Signed in as" is for screen readers. Below 640px every shared Radix menu (`MenuContent`, `[data-paper-menu]`) sits on the bottom edge as a full-width sheet over the ink scrim, like the compact dialogs (§6.13): position and paint only, the items, keyboard, dismissal and focus return stay Radix's. When an account holds multiple roles (Student, Founder, Investor), show a compact one-click dashboard mode switcher inside the account menu and phone menu, plus `"Add a role"`. Below 1024px (`lg`) collapse into the full-screen paper `MobileMenu` (with Notifications + count, About, and sky toggle; its body rises 12px over 220ms, and its groups sit 24px apart). Escape, outside dismissal, and focus return work in every menu.
+
+Notifications (`/dashboard/notifications`) is one `max-w-2xl` list on the content edge (rows 16/24 with the mono date under them; the hover wash stays inside the hairlines). Answers use the status words of the UI (`"<Startup> replied: Not now"`, `"replied: Not a fit"`).
 
 ### 6.2 Actions
 
@@ -159,7 +161,7 @@ Expand targets to 44px on coarse pointers. Every button uses `rounded-control`, 
 
 ### 6.4 Feedback
 
-Clear stale status immediately on input edit. Use `SaveRow` for profile, Settings, and editor forms: `"Unsaved changes"` when dirty, `"Saving…"` with busy state while pending, `"Saved"` when synced, and inline error with an explicit `Retry` button on failure, paired with `useUnsavedChangesWarning`. Use `FileUpload` for upload progress and retry. Keep one `ToastProvider` (`useToast()`) for crisp paper toasts (`shadow-menu`, `rounded-paper`) on saves, follow toggles, link copies (`"Link copied"`), and recoverable errors with Retry. A control whose answer stays in view where it was clicked doesn't also toast (§6.7).
+Clear stale status immediately on input edit. Use `SaveRow` for profile, Settings, and editor forms: `"Unsaved changes"` when dirty, `"Saving…"` with busy state while pending, `"Saved"` when synced, and inline error with an explicit `Retry` button on failure, paired with `useUnsavedChangesWarning`. Use `FileUpload` for upload progress and retry. Keep one `ToastProvider` (`useToast()`) for crisp paper toasts (`shadow-menu`, `rounded-paper`, one `rule-strong` hairline; only errors keep a tinted edge, the check carries the positive tone) on saves, follow toggles (`"Following <Startup>"`, `"Unfollowed"`), link copies (`"Link copied"`), and recoverable errors with Retry. A control's new toast replaces the one it showed last, so contradictory toasts never stack. Toasts enter in 200ms and fade out in 120ms (none under reduced motion); a one-line toast centres its icon, text and close button, and the stack clears the phone's safe-area inset. A control whose answer stays in view where it was clicked doesn't also toast (§6.7).
 
 ### 6.5 Onboarding
 
@@ -233,11 +235,13 @@ Reserve exact final geometry in halftone dot-matrix `Skeleton` primitives (gentl
 
 Use a native modal `<dialog>` with a visible close control over a uniform ink scrim (`rgb(14 13 12 / 0.48)`, no blur) across `PaperDialog`, `AboutDialog`, and `CommandPalette`. Lock background scroll, trap focus, support Escape, and restore focus on close.
 
+`AboutDialog` tips up out of its trigger (240ms, a 24° tilt and 0.92 scale) from 640px; below that it is a bottom sheet like the compact dialogs (rises 12px over 220ms, leaves in 160ms), without the sign mark so the heading and line get the full width. It doesn't repeat the disclaimer: the menu behind it and the footer carry it.
+
 Compact `PaperDialog`s (`sm`, `md`) are their own paper (`paper-sheet`, `rule` hairline ring, `shadow-sheet`, `rounded-paper`); content passes padding only, never its own surface. Below 640px they sit at the bottom as full-width sheets (square top corners, safe-area inset at the foot) so the primary action is in thumb reach; from 640px they are centered. Only the heading clears the close button, which stays a quiet X there (only the dossier's close button gets a ring and shadow on phones, since its text scrolls under it). Form dialogs keep one voice: a short heading, one supporting line (`"Shares your profile. Email only if they accept."`), `LABEL` legends (`"Share with the team"`) with plain option names (`Resume`, `LinkedIn`), a short submit (`Send`, `Apply`, `Send report`), and a two-word success toast (`"Interest sent"`, `"Intro requested"`, `"Application sent"`, `"Report sent"`). A missing choice shows its error under the group's legend and focuses the first option.
 
 ### 6.14 Privacy and footer
 
-Keep Privacy readable in one prose column with a desktop index and mobile disclosure. Keep policy wording clear and free of placeholder text or draft banners. Leave 48px before the footer rule on phones and 64px on larger screens. Include the student-led disclaimer and Privacy link on paper (`SiteFooter`).
+Keep Privacy readable in one prose column with a desktop index (titled with a mono `LABEL`, so it never competes with the section headings) and a mobile disclosure (hairlined row with a chevron, no browser triangle). Keep policy wording clear and free of placeholder text or draft banners; the lede names who runs the site (`DISCLAIMER`), since a policy states its operator in its own text. Leave 48px before the footer rule on phones and 64px on larger screens. Include the student-led disclaimer and Privacy link on paper (`SiteFooter`).
 
 ### 6.15 Dossier print styles
 
@@ -245,7 +249,7 @@ Browser print produces a clean ink-on-white summary from either `/startups/[slug
 
 ### 6.16 Command palette
 
-Mount `CommandPalette` once in `app/layout.tsx`. Toggle with `Cmd+K` / `Ctrl+K`; ignore bare `/` so catalogue search stays undisturbed. Live startup search via `/api/search`, direct jumps to primary routes, keyboard navigation, prefetching, and uniform `StatusTag` badges.
+Mount `CommandPalette` once in `app/layout.tsx`. Toggle with `Cmd+K` / `Ctrl+K`; ignore bare `/` so catalogue search stays undisturbed. Live startup search via `/api/search`, direct jumps to primary routes, keyboard navigation, prefetching, and uniform `StatusTag` badges. Page rows show the label alone in semibold (their detail stays searchable); 12px mono keyboard hints (`↑↓ Navigate`, `↵ Open`) show only on devices with a keyboard; the `Esc` button in the search row closes it.
 
 ### 6.17 Landing page
 

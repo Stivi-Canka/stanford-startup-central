@@ -7,7 +7,7 @@ import { isAdmin } from "@/lib/admin";
 import { getOwnStartupId, getViewer, type Viewer } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./account-menu";
-import { NavLink, SignInLink } from "./nav-link";
+import { HeldLabel, NavLink, SignInLink } from "./nav-link";
 import { countLabel, NotificationBell, NOTIFICATIONS_PATH, unreadNotificationCount } from "./notifications";
 import { MobileRoleSwitcher } from "./role-switcher";
 import { HEADER_BUTTON, HEADER_LINK, ICON_BUTTON, MENU_CAPTION, MENU_ITEM, MENU_ROW } from "./styles";
@@ -35,7 +35,7 @@ async function AccountActions() {
         className={HEADER_LINK.base}
         currentClassName={HEADER_LINK.current}
       >
-        Dashboard
+        <HeldLabel>Dashboard</HeldLabel>
       </NavLink>
       <NotificationBell />
       <AccountMenu
@@ -56,7 +56,9 @@ export function HeaderAccount() {
   return (
     <li className="grid shrink-0">
       <div className={cn(row, "invisible")} aria-hidden="true">
-        <span className={cn(HEADER_LINK.base, HEADER_LINK.current)}>Dashboard</span>
+        <span className={HEADER_LINK.base}>
+          <HeldLabel>Dashboard</HeldLabel>
+        </span>
         <span className="h-9 w-9 [@media(pointer:coarse)]:w-11" />
         <span className={ICON_BUTTON.scene} />
       </div>
@@ -90,12 +92,12 @@ async function MenuSignedIn() {
         </NavLink>
       </li>
       {viewer.roles.length > 0 && (
-        <li className="mt-4">
+        <li className="mt-6">
           <MobileRoleSwitcher activeRole={viewer.role} roles={viewer.roles} />
         </li>
       )}
-      <li className="mt-4">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <li className="mt-6">
+        <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
           <p className={MENU_CAPTION}>Signed in as {nameOf(viewer)}</p>
           {viewer.stanfordVerified && <VerifiedBadge compact />}
         </div>

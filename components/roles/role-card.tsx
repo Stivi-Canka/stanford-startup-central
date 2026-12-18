@@ -72,7 +72,7 @@ export function RoleCard({ role, preload = false }: { role: BoardRole; preload?:
           ) : (
             <span />
           )}
-          <RelativeTime date={role.created_at} prefix="Posted" className={cn(META, TABULAR)} />
+          <RelativeTime date={role.created_at} prefix="Posted" className={META} />
         </div>
       </div>
     </article>
