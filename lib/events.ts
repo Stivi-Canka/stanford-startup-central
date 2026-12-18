@@ -7,9 +7,9 @@ import type { Json } from "@/lib/supabase/database.types";
 
 export const EVENT_KINDS = [
   { value: "demo_day", label: "Demo Day" },
-  { value: "vc_dinner", label: "VC Dinner" },
+  { value: "vc_dinner", label: "VC dinner" },
   { value: "panel", label: "Panel" },
-  { value: "site_visit", label: "Site Visit" },
+  { value: "site_visit", label: "Site visit" },
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number]["value"];
 export const isEventKind = (v: unknown): v is EventKind => EVENT_KINDS.some((k) => k.value === v);

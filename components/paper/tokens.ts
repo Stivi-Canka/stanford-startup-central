@@ -31,7 +31,7 @@ export const TOUCH = "[@media(pointer:coarse)]:min-h-11";
 export const TOUCH_LINK =
   "[@media(pointer:coarse)]:inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center";
 
-/** Tabular lining figures for numbers, counts, dates, percentages, and tables. */
+/** Tabular lining figures for numeric columns, counts, percentages, and tables; not for date or prose sentences (DESIGN.md §4.1). */
 export const TABULAR = "tabular-nums";
 
 // ---------------------------------------------------------------------------

@@ -59,7 +59,11 @@ export function ApplyForm({
 
   if (sent) {
     return (
-      <div aria-live="polite">
+      // A short rise as the status card replaces the form (none with reduced motion).
+      <div
+        aria-live="polite"
+        className="motion-safe:duration-200 motion-safe:ease-out motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1"
+      >
         <EventApplicationStatusCard
           asRole={sent.asRole}
           status={sent.status}
@@ -122,13 +126,13 @@ export function ApplyForm({
     if (error) setError(null);
   };
 
-  const checkbox = cn("mt-[3px] size-4 shrink-0 accent-[var(--ink)]", FOCUS);
+  const checkbox = cn("size-4 shrink-0 accent-[var(--ink)] [@media(pointer:fine)]:mt-[3px]", FOCUS);
 
   return (
     <form onSubmit={submit} noValidate aria-label={`Apply to ${eventTitle}`} className="space-y-6">
       {single ? (
-        <p className="text-[15px] leading-[22px] text-ink">
-          You&apos;re applying as {single.role === "investor" ? "an" : "a"} {single.label.toLowerCase()}.
+        <p className={SMALL}>
+          Applying as {single.role === "investor" ? "an" : "a"} {single.label.toLowerCase()}
         </p>
       ) : (
         <ChoiceList<EventRole>
@@ -151,22 +155,24 @@ export function ApplyForm({
 
       {chosen && chosen.available && (
         <div className="space-y-3">
-          <p className={LABEL}>Shared with club team</p>
+          <p className={LABEL}>Shared with the club</p>
           {chosen.role === "founder" ? (
             <p className={cn(SMALL, "text-ink-2")}>
-              Shares{" "}
-              <strong className="font-semibold text-ink [overflow-wrap:anywhere]">
-                {chosen.startupName || "your startup"}
-              </strong>
-              &apos;s dossier, your name and email.
+              {chosen.startupName ? (
+                <>
+                  The <strong className="font-semibold text-ink [overflow-wrap:anywhere]">{chosen.startupName}</strong>{" "}
+                  dossier, your name and email.
+                </>
+              ) : (
+                "Your startup's dossier, your name and email."
+              )}
             </p>
           ) : (
             <>
-              <p className={cn(SMALL, "text-ink-2")}>
-                Shares your {chosen.label.toLowerCase()} profile summary, name and email.
-              </p>
+              <p className={cn(SMALL, "text-ink-2")}>Your {chosen.label.toLowerCase()} profile, name and email.</p>
               {chosen.hasLinkedin && (
-                <label className="flex items-start gap-3 text-sm leading-5 text-ink">
+                // 44px tall on touch screens; the box sits on the text's first line elsewhere.
+                <label className="flex items-start gap-3 text-sm leading-5 text-ink [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center">
                   <input
                     type="checkbox"
                     className={checkbox}
@@ -182,7 +188,7 @@ export function ApplyForm({
       )}
 
       {chosen && !chosen.available && chosen.reason && (
-        <p className="text-[15px] leading-[22px] text-ink-2">{chosen.reason}</p>
+        <p className={cn(SMALL, "text-ink-2")}>{chosen.reason}</p>
       )}
 
       {questions.length > 0 && (
@@ -198,7 +204,12 @@ export function ApplyForm({
               <Field
                 key={q.id}
                 id={id}
-                label={<span className="[overflow-wrap:anywhere]">{q.label}</span>}
+                // Admin-written questions are sentences: Schibsted, not the mono field label.
+                label={
+                  <span className="font-sans text-sm font-medium leading-5 text-ink [overflow-wrap:anywhere] [text-wrap:pretty]">
+                    {q.label}
+                  </span>
+                }
                 tag={q.required ? "Required" : "Optional"}
                 error={fieldErrors[q.id] ?? null}
                 count={answerLength(value)}
@@ -243,8 +254,8 @@ export function ApplyForm({
         </button>
         <p className={cn(SMALL, "text-ink-3")}>
           {chosen?.role === "founder"
-            ? "One application per startup; status updates appear here."
-            : "One application per person; status updates appear here."}
+            ? "One per startup. Status shows here."
+            : "One per person. Status shows here."}
         </p>
       </div>
     </form>

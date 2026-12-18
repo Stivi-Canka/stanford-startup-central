@@ -102,7 +102,7 @@ Every text element in the product maps onto one of seven canonical steps in `com
 
 Dedicated exception: `HERO_WORDMARK` (`40 / 56 / 64px` at `0.95` leading, Doto 700 `ROND 100`) for the homepage hero wordmark only.
 
-Use `TABULAR` (`tabular-nums`) for all numbers, counts, percentages, and date columns. Keep long prose around 60–66 characters per line and wrap user text and URLs inside their column.
+Use `TABULAR` (`tabular-nums`) for all numbers, counts, percentages, and date columns. Tabular figures go on numeric columns and counts, never on prose or date sentences: Schibsted's tabular set widens commas and colons too ("Jan 7 , 2027 , 11 : 59 PM"). Keep long prose around 60–66 characters per line and wrap user text and URLs inside their column.
 
 ## 5. Layout and depth
 
@@ -189,7 +189,7 @@ Keep the responsive folder grid with 32px column and 40px row gaps. Print the st
 
 ### 6.9b Events
 
-`/events` uses `MastheadPage` with clearly separated **Upcoming** and **Past** sections (distinct section headers, spacing, and visual weight so upcoming opportunities stand out immediately from archive records). Each event card uses crisp typographic hierarchy: a `<= 13px` mono kind label (`Panel`, `Demo Day`, `VC dinner`, `Site visit`) paired with the unified `StatusTag` (`Applications open`, `Applications closed`, `Happening now`), bold Schibsted Grotesk event title (`H3`), structured Pacific-time date/location/audience/capacity rows, and clear card affordance. Event detail pages show plain-text description and role-aware apply flow; after applying, a status card replaces the form.
+`/events` uses `MastheadPage` with clearly separated **Upcoming** and **Past** sections (an `H2` row with a mono count at the right, `SECTION_RHYTHM` on both sides of the hairline rule above Past; past cards sit on `paper-wash` in ink-2). With no upcoming events the section keeps its one heading and shows a title-less `EmptyState` ("New events appear here when announced."). Each event card: the kind as a quiet mono label (`Panel`, `Demo Day`, `VC dinner`, `Site visit`; no box) with `StatusTag` only for the status (`Applications open`, `Applications closed`, `Happening now`) at the right, the event name in `H3` (600, balanced wrap; the card's one stretched link), the date in `SMALL` medium and the place in `SMALL` ink-2 (no icons), then one mono facts line under a hairline rule (`Founders, students and investors · Up to 250 guests`, the same audience wording as the event page; it breaks only between facts). Hover, press and focus follow the role cards: field-grey edge on hover, ink edge on press and keyboard focus, and the gold ring round the whole card. Dates are Pacific with the zone once: `Wed, Jan 13, 2027 · 6:00–8:30 PM PST`, `Fri, Feb 5, 9:00 AM – Sat, Feb 6, 2027, 2:00 PM PST` (en dash for ranges; dates and times never break inside, only at the `·` or `–`). The event page puts the mono kind label over the `H1`, the plain-text description (`text-wrap: pretty`) and the Apply section in 8 columns, and the facts (When, Where, Open to, Capacity, Apply by; mono keys, 16/24 values, divided rows, no box) in 4 columns from `lg` (`grid-rows-[auto_1fr]`, so the gap under the title never grows with the facts), or straight under the title between two rules on phones. Signed out, Apply shows one line and a primary `Sign in to apply`. The form's questions read as Schibsted 14/20 sentences (the Required/Optional tag stays mono); after applying, a status card ("Your application" with "Applied as a student · 3 days ago", or "Your startup's application" with "Applied 6 days ago"; tag at the right, one note that never repeats the tag) rises in to replace the form (200ms, none with reduced motion). Skeletons copy the card and page geometry.
 
 ### 6.9c Admin operations console
 
@@ -214,11 +214,11 @@ Use one profile for the direct route and the intercepted catalogue dialog (40/60
 
 Use `StartupMark` with uploaded logos in a crisp white 2px tile (`rule` ring, subtle shadow) or halftone emblem. Mark `decorative` when the name sits beside it, and `preload` only above-the-fold marks.
 
-Use ONE shared **`StatusTag`** component (`components/paper/marks.tsx`, alias `Badge`) for all inline status and type labels sitewide (`Applications open`, `Applications closed`, `Hiring`, `Listed`, `Draft`, `Hidden`, `Raising`, event/role kinds): strictly 12/16 IBM Plex Mono (`<= 13px`), `rounded-paper` (2px), 1px border, uniform `px-2 py-0.5` padding, and WCAG AA tones (`default`, `muted`, `ink`, `ok`, `danger`, `gold`). `RaisingLabel`, `HiringBadge`, and `VerifiedBadge` build directly on `StatusTag`.
+Use ONE shared **`StatusTag`** component (`components/paper/marks.tsx`, alias `Badge`) for all inline status and type labels sitewide (`Applications open`, `Applications closed`, `Hiring`, `Listed`, `Draft`, `Hidden`, `Raising`, event kinds in admin tables; public event cards and role cards show their kind as a plain mono label): strictly 12/16 IBM Plex Mono (`<= 13px`), `rounded-paper` (2px), 1px border, uniform `px-2 py-0.5` padding, and WCAG AA tones (`default`, `muted`, `ink`, `ok`, `danger`, `gold`). `RaisingLabel`, `HiringBadge`, and `VerifiedBadge` build directly on `StatusTag`.
 
 ### 6.12 Waiting, empty, and error states
 
-Reserve exact final geometry in halftone dot-matrix `Skeleton` primitives (gentle pulse disabled under reduced motion, wrapped in a single labelled `role="status"`). Use `EmptyState` consistently across the product: one concise heading (1–4 words), one plain sentence under 15 words, one clear next action, and appropriate art (`folder` for catalogue, `dots` for lists/dashboards, `none` for compact admin tables). Prefer retry for transient errors and Browse startups for lost routes.
+Reserve exact final geometry in halftone dot-matrix `Skeleton` primitives (gentle pulse disabled under reduced motion, wrapped in a single labelled `role="status"`). Use `EmptyState` consistently across the product: one concise heading (1–4 words), one plain sentence under 15 words, one clear next action (exception: the events list keeps only its section heading and sentence, §6.9b), and appropriate art (`folder` for catalogue, `dots` for lists/dashboards, `none` for compact admin tables). Prefer retry for transient errors and Browse startups for lost routes.
 
 ### 6.13 Dialogs and About
 
