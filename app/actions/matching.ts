@@ -29,7 +29,7 @@ function decideError(error: { code?: string; hint?: string | null }): string {
     case "rate_limit":
       return "You've made 30 choices today. Try again tomorrow.";
     case "invalid_choice":
-      return "Choose Interested or Not now.";
+      return "Choose Interested or Not interested.";
   }
   if (error.code === "42501") return SIGNED_OUT;
   return "Couldn't save your choice. Please try again.";
@@ -72,10 +72,10 @@ export async function joinCofounderMatching(side: CofounderSide): Promise<JoinMa
   return { ok: true };
 }
 
-/** Say yes ("Interested") or no ("Not now") to a suggested cofounder. */
+/** Say yes ("Interested") or no ("Not interested") to a suggested cofounder. */
 export async function decideCofounder(targetUserId: string, choice: CofounderChoice): Promise<DecideCofounderResult> {
   if (!isUuid(targetUserId)) return { ok: false, error: NOT_AVAILABLE };
-  if (choice !== "yes" && choice !== "no") return { ok: false, error: "Choose Interested or Not now." };
+  if (choice !== "yes" && choice !== "no") return { ok: false, error: "Choose Interested or Not interested." };
 
   const viewer = await getViewer();
   if (!viewer) return { ok: false, error: SIGNED_OUT };

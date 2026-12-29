@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 // /admin/accounts: find one account by its exact email, and reset its
 // two-factor when someone lost their authenticator. Both are audited.
 
-export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Accounts | Admin", robots: { index: false, follow: false } };
 
 export default function Page() {
   return (

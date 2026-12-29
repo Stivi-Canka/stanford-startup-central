@@ -16,8 +16,10 @@ import { MENU_CAPTION } from "./styles";
 // switching (DESIGN.md §6.1). Used by AccountMenu (desktop dropdown) and
 // MenuSignedIn (phone full-screen paper menu).
 
-/** Dashboard sub-routes tied to a specific role's home view. */
-function isRoleSpecificDashboardPath(pathname: string): boolean {
+/** Dashboard sub-routes that `role` has no tab for, or that show another role's view of it. */
+function leavesDashboardPath(pathname: string, role: Role): boolean {
+  if (pathname === "/dashboard/opportunities" || pathname === "/dashboard/matches") return role !== "student";
+  if (pathname === "/dashboard/discover") return role !== "investor";
   return (
     pathname === "/dashboard/startup" ||
     pathname.startsWith("/dashboard/startup/") ||
@@ -58,7 +60,7 @@ export function useRoleSwitch(activeRole: Role | null) {
 
           if (res.needsOnboarding) {
             router.push(`/onboarding?role=${role}`);
-          } else if (isRoleSpecificDashboardPath(pathname)) {
+          } else if (leavesDashboardPath(pathname, role)) {
             router.push("/dashboard");
             router.refresh();
           } else if (
@@ -85,7 +87,7 @@ export function useRoleSwitch(activeRole: Role | null) {
         setCurrentRole(previous);
         options?.onDone?.();
         toast({
-          message: "Could not switch dashboard mode.",
+          message: "Couldn't switch dashboard mode.",
           tone: "danger",
           action: { label: "Retry", onClick: () => void switchTo(role) },
         });
@@ -131,10 +133,10 @@ export function MobileRoleSwitcher({
               type="button"
               aria-pressed={isActive}
               aria-busy={isPending || undefined}
-              disabled={switchingTo !== null}
+              aria-disabled={switchingTo !== null || undefined}
               onClick={() => void switchTo(role)}
               className={cn(
-                "inline-flex h-10 items-center gap-1.5 rounded-control border px-3 text-sm disabled:pointer-events-none",
+                "inline-flex h-10 items-center gap-1.5 rounded-control border px-3 text-sm aria-disabled:pointer-events-none",
                 TOUCH,
                 EASE,
                 FOCUS,

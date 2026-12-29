@@ -31,11 +31,11 @@ export function ShareFields({ items, profileHref }: { items: readonly ShareItem[
         <fieldset className="space-y-3">
           <legend className={cn(LABEL, "mb-2")}>Share with the team</legend>
           {shareable.map((item) => (
-            <label key={item.label} className="flex items-start gap-3 text-sm leading-5">
+            <label key={item.label} className="flex items-start gap-3 text-sm leading-5 [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center">
               <input
                 type="checkbox"
                 name={`share_${item.anchor}`}
-                className={cn("mt-0.5 size-4 shrink-0 accent-[var(--ink)]", FOCUS)}
+                className={cn("size-4 shrink-0 [@media(pointer:fine)]:mt-0.5 accent-[var(--ink)]", FOCUS)}
                 checked={item.checked}
                 onChange={(e) => item.set(e.target.checked)}
               />

@@ -48,3 +48,11 @@ export function reapply(investor: Viewer["investor"], nowMs: number): Reapply {
   const from = Date.parse(investor.decidedAt) + INVESTOR_REAPPLY_DAYS * 86_400_000;
   return nowMs >= from ? { can: true } : { can: false, from: new Date(from).toISOString() };
 }
+
+/**
+ * Where "Add your startup" leads a signed-in account: the dashboard in founder
+ * mode, the roles in Settings when it holds Founder but uses another mode, else
+ * the founder setup.
+ */
+export const addStartupHref = (mode: string | null, founder: boolean) =>
+  mode === "founder" ? "/dashboard" : founder ? ROLES_HREF : "/onboarding?role=founder";

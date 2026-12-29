@@ -23,7 +23,7 @@ const TOKEN = /^[A-Za-z0-9_-]{32,128}$/;
 export default function VerifyEmailPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <CardPage maxWidth="sm">
-      <Suspense fallback={<AuthCard title="Confirm your Stanford email" description={<p>Loading…</p>} />}>
+      <Suspense fallback={<AuthCard title="Confirm Stanford email" description={<p>Loading…</p>} />}>
         <VerifyEmail searchParams={searchParams} />
       </Suspense>
     </CardPage>

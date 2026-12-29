@@ -1,9 +1,11 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { removeSecondaryEmail, requestSecondaryEmail, type SecondaryEmailState } from "@/app/actions/email-settings";
+import { ConfirmDialog } from "@/components/dashboard/founder/confirm-dialog";
 import { Button } from "@/components/paper/button";
 import { Field, Input } from "@/components/paper/field";
+import { useServerForm } from "@/components/paper/form";
 import { VerifiedBadge } from "@/components/paper/marks";
 import { SMALL } from "@/components/paper/tokens";
 import { cn } from "@/lib/utils";
@@ -20,6 +22,7 @@ import { cn } from "@/lib/utils";
 export type SecondaryEmail = { email: string; verified: boolean };
 
 const IDLE: SecondaryEmailState = { status: "idle" };
+const failed = (message: string): SecondaryEmailState => ({ status: "error", message });
 
 export function SecondaryEmailSettings({
   current,
@@ -29,11 +32,13 @@ export function SecondaryEmailSettings({
   /** Whether email is switched on for this site (links can be sent). */
   emailOn: boolean;
 }) {
-  const [requestState, requestAction, requesting] = useActionState(requestSecondaryEmail, IDLE);
-  const [removeState, removeAction, removing] = useActionState(removeSecondaryEmail, IDLE);
+  const [requestState, requestAction, requesting] = useServerForm(requestSecondaryEmail, IDLE, failed);
+  const [removeState, removeAction, removing] = useServerForm(removeSecondaryEmail, IDLE, failed);
   const [value, setValue] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const outcomeRef = useRef<HTMLParagraphElement>(null);
 
   // Show the latest outcome of either form, whichever ran last.
   const [last, setLast] = useState<"request" | "remove" | null>(null);
@@ -60,6 +65,11 @@ export function SecondaryEmailSettings({
   const outcome = last === "remove" ? removeState : last === "request" ? requestState : null;
   const showOutcome = outcome && outcome.status !== "idle" && !(outcome.status === "error" && outcome.field === "address");
 
+  // A finished step swaps the controls for the next state's: the outcome takes the focus they lose.
+  useEffect(() => {
+    if (last && document.activeElement === document.body) outcomeRef.current?.focus();
+  }, [last, requestState, removeState]);
+
   function submitRequest(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (requesting || !emailOn) return;
@@ -84,8 +94,8 @@ export function SecondaryEmailSettings({
   function submitRemove(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (removing) return;
-    const formData = new FormData(event.currentTarget);
-    startTransition(() => removeAction(formData));
+    if (current?.verified) setConfirming(true);
+    else startTransition(() => removeAction(new FormData()));
   }
 
   const removeForm = (
@@ -108,7 +118,7 @@ export function SecondaryEmailSettings({
             <p className={cn(SMALL, "break-all text-ink")}>{current.email}</p>
             <VerifiedBadge />
           </div>
-          <p className={cn(SMALL, "mt-1.5 text-ink-2")}>Removing it locks your Student and Founder tools.</p>
+          <p className={cn(SMALL, "mt-1.5 text-ink-2")}>Removing it locks your Student and Founder tools, and unlists a startup you own.</p>
           <div className="mt-4">{removeForm}</div>
         </div>
       ) : current ? (
@@ -162,6 +172,7 @@ export function SecondaryEmailSettings({
                 onChange={(e) => {
                   setValue(e.target.value);
                   setFieldError(null);
+                  setLast(null);
                 }}
               />
             )}
@@ -177,9 +188,27 @@ export function SecondaryEmailSettings({
 
       <div aria-live="polite" className={cn("text-sm leading-5", !showOutcome && "sr-only")}>
         {showOutcome && (
-          <p className={cn("mt-3", outcome.status === "error" ? "text-danger" : "text-ok")}>{outcome.message}</p>
+          <p
+            ref={outcomeRef}
+            tabIndex={-1}
+            className={cn("mt-3 outline-none", outcome.status === "error" ? "text-danger" : "text-ok")}
+          >
+            {outcome.message}
+          </p>
         )}
       </div>
+      <ConfirmDialog
+        open={confirming}
+        title="Remove Stanford email?"
+        message="Your Stanford verification goes with it, and a startup you own is unlisted."
+        confirmLabel="Remove"
+        danger
+        onConfirm={() => {
+          setConfirming(false);
+          startTransition(() => removeAction(new FormData()));
+        }}
+        onClose={() => setConfirming(false)}
+      />
     </div>
   );
 }

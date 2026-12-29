@@ -1,24 +1,27 @@
 "use client";
 
-import { useActionState, useId, useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { findAccount, resetTwoFactor, type FindAccountState, type FoundAccount } from "@/app/actions/admin-accounts";
 import { Button } from "@/components/paper/button";
 import { PaperDialog } from "@/components/paper/dialog";
 import { Field, Input } from "@/components/paper/field";
-import { submitWithoutReset } from "@/components/paper/form";
+import { submitWithoutReset, useFocusFirstError, useServerForm } from "@/components/paper/form";
 import { VerifiedBadge } from "@/components/paper/marks";
 import { useToast } from "@/components/paper/toast";
 import { CARD, H3, LABEL, SMALL } from "@/components/paper/tokens";
 import { formatAbsoluteDate } from "@/lib/dates";
+import { reach } from "@/lib/reach";
 import { cn } from "@/lib/utils";
 
 const INITIAL: FindAccountState = { status: "idle" };
+const failed = (message: string, previous: FindAccountState): FindAccountState => ({ status: "error", message, email: previous.email });
 const CONFIRMED_MAX = 300;
 
 /** Find an account by email, then reset its two-factor if they lost their authenticator. */
 export function AccountLookup({ adminId }: { adminId: string }) {
-  const [state, formAction, pending] = useActionState(findAccount, INITIAL);
+  const [state, formAction, pending] = useServerForm(findAccount, INITIAL, failed);
   const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstError(formRef, state);
 
   return (
     <div className="max-w-2xl">
@@ -52,7 +55,11 @@ export function AccountLookup({ adminId }: { adminId: string }) {
             key={`${state.account.id}-${state.account.authenticators}`}
             account={state.account}
             isSelf={state.account.id === adminId}
-            onReset={() => formRef.current?.requestSubmit()}
+            onReset={() => {
+              // The card re-reads itself without its Reset button, so focus goes back to the search.
+              document.getElementById("account-email")?.focus();
+              formRef.current?.requestSubmit();
+            }}
           />
         )}
       </div>
@@ -83,7 +90,7 @@ function AccountCard({ account, isSelf, onReset }: { account: FoundAccount; isSe
     if (pending) return;
     setError(null);
     startTransition(async () => {
-      const result = await resetTwoFactor(account.id, how);
+      const result = await reach(() => resetTwoFactor(account.id, how));
       if (!result.ok) {
         setError(result.error);
         return;
@@ -119,7 +126,7 @@ function AccountCard({ account, isSelf, onReset }: { account: FoundAccount; isSe
           </Button>
         )
       )}
-      <PaperDialog open={open} onClose={() => !pending && setOpen(false)} labelledBy={titleId} size="sm">
+      <PaperDialog open={open} onClose={() => setOpen(false)} busy={pending} labelledBy={titleId} size="sm">
         <form
           className="p-5 sm:p-6"
           onSubmit={(event) => {
@@ -159,7 +166,7 @@ function AccountCard({ account, isSelf, onReset }: { account: FoundAccount; isSe
             <Button type="submit" variant="danger" loading={pending} loadingLabel="Resetting…">
               Reset two-factor
             </Button>
-            <Button variant="quiet" onClick={() => setOpen(false)} disabled={pending}>
+            <Button variant="quiet" onClick={() => setOpen(false)} aria-disabled={pending || undefined}>
               Cancel
             </Button>
           </div>

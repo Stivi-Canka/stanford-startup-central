@@ -3,7 +3,7 @@
 import { Check, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useEffect, useId, useOptimistic, useRef, useState } from "react";
+import { startTransition, useEffect, useId, useOptimistic, useRef, useState } from "react";
 import { createStartup, setVisibility, updateStartup } from "@/app/dashboard/startup/actions";
 import {
   EMPTY_STARTUP_VALUES,
@@ -28,7 +28,7 @@ import { ChipGroup } from "@/components/paper/chips";
 import { DOSSIER_MARK_SIZE } from "@/components/paper/dossier";
 import { CharCount, Field, Textarea } from "@/components/paper/field";
 import { StartupFolder } from "@/components/paper/folder";
-import { describedBy, useFocusFirstError } from "@/components/paper/form";
+import { describedBy, focusHeading, useFocusFirstError, useServerForm } from "@/components/paper/form";
 import { StartupMark } from "@/components/paper/mark";
 import {
   Menu,
@@ -43,6 +43,7 @@ import { RelativeTime } from "@/components/paper/relative-time";
 import { useToast } from "@/components/paper/toast";
 import { Switch } from "@/components/paper/toggle";
 import { H1, LABEL, LEDE, LINK, META, TOUCH_LINK } from "@/components/paper/tokens";
+import { useHashFocus } from "@/components/paper/use-hash-focus";
 import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import {
   DESCRIPTION_MAX_WORDS,
@@ -117,6 +118,8 @@ const NEW_ID = "new-startup";
 
 const idleStartup: StartupFormState = { status: "idle" };
 const idle: ActionState = { status: "idle" };
+const failedSave = (message: string): StartupFormState => ({ status: "error", message });
+const failedVisibility = (message: string): ActionState => ({ status: "error", message });
 
 const withKeys = (values: StartupValues, start: number): Draft => ({
   ...values,
@@ -189,6 +192,7 @@ export function FounderEditor({
   const creating = startup === null;
   const ids = useId();
   const formRef = useRef<HTMLFormElement>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
 
   // The record as last saved, and as typed. Founder rows carry keys for React.
   const [initial] = useState(() => (startup ? valuesFromStartup(startup) : EMPTY_STARTUP_VALUES));
@@ -223,7 +227,11 @@ export function FounderEditor({
     }
   };
 
-  const [state, formAction, pending] = useActionState(creating ? createStartup : updateStartup, idleStartup);
+  const [state, formAction, pending] = useServerForm(
+    creating ? createStartup : updateStartup,
+    idleStartup,
+    failedSave,
+  );
   const submitted = useRef<string | null>(null);
   const valuesRef = useRef(values);
   valuesRef.current = values;
@@ -256,7 +264,6 @@ export function FounderEditor({
     } else if (state.status === "error") {
       setNote(null);
       setServerErrorsShown(true);
-      toast({ message: state.message ?? "Couldn't save your changes. Please try again.", tone: "danger" });
     }
   }, [state, router, toast]);
 
@@ -269,25 +276,16 @@ export function FounderEditor({
     if (!creating) toast({ message: "Startup created", tone: "ok" });
   }, [creating, toast]);
 
-  // Arriving from a checklist link (/dashboard#logo etc.): the editor streams in
-  // after the browser's own hash scroll, so scroll to the field and focus it here.
-  useEffect(() => {
-    const id = decodeURIComponent(window.location.hash.slice(1));
-    if (!id) return;
-    const target = document.getElementById(id);
-    if (!target) return;
-    target.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
-    const focusable = target.matches("input, textarea, select, button")
-      ? target
-      : target.querySelector<HTMLElement>("input:not([type=hidden]), textarea, select, button");
-    focusable?.focus({ preventScroll: true });
-  }, []);
+  // Checklist links (/dashboard#logo etc.), on arrival and when followed on this page.
+  useHashFocus();
 
   // Leaving the page with unsaved changes asks first.
   const guard = creating ? snapshot(values) !== snapshot(EMPTY_STARTUP_VALUES) : dirty;
   useUnsavedChangesWarning(guard);
 
   function discard() {
+    // The Save bar goes away with the changes.
+    focusHeading(`${ids}-title`);
     setDraft(withKeys(baseline, keys.current));
     keys.current += baseline.founders.length;
     setServerErrorsShown(false);
@@ -441,8 +439,12 @@ export function FounderEditor({
   const invalid = (field: StartupField) => (errors[field] ? true : undefined);
 
   // Listed: saves at once (setVisibility), shown optimistically with Saving / Saved
-  // beside the switch (no toast: the answer is already in view), or error + Retry + toast.
-  const [visibilityState, visibilityAction, visibilityPending] = useActionState(setVisibility, idle);
+  // beside the switch, or an error with Retry (no toast: the answer is already in view).
+  const [visibilityState, visibilityAction, visibilityPending] = useServerForm(
+    setVisibility,
+    idle,
+    failedVisibility,
+  );
   const [listedSaved, setListedShown] = useOptimistic(startup?.listed ?? true);
   const [listedNew, setListedNew] = useState(true);
   const listed = creating ? listedNew : listedSaved;
@@ -460,9 +462,8 @@ export function FounderEditor({
     } else if (visibilityState.status === "error") {
       const text = visibilityState.message ?? "Couldn't save the visibility. Please try again.";
       setVisibilityFeedback({ kind: "error", text });
-      toast({ message: text, tone: "danger" });
     }
-  }, [visibilityState, router, toast]);
+  }, [visibilityState, router]);
 
   function toggleListed(next: boolean) {
     if (creating) {
@@ -855,7 +856,7 @@ export function FounderEditor({
                     </span>
                   </span>
                 </EditRow>
-                <div className="border-b border-rule py-3 [@container(min-width:680px)]:col-span-2">
+                <div className="border-b border-rule pb-3 pt-4 [@container(min-width:680px)]:col-span-2">
                   <ChipGroup
                     name="sectors"
                     legend="Sectors"
@@ -866,7 +867,7 @@ export function FounderEditor({
                     error={errors.sectors}
                   />
                 </div>
-                <div className="border-b border-rule py-3 [@container(min-width:680px)]:col-span-2">
+                <div className="border-b border-rule pb-3 pt-4 [@container(min-width:680px)]:col-span-2">
                   <ChipGroup
                     name="looking_for"
                     legend="Seeking"
@@ -914,7 +915,15 @@ export function FounderEditor({
                     <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                       <p className="text-sm leading-5 text-danger">{formError}</p>
                       {canRetrySave && (
-                        <Button type="button" variant="secondary" size="xs" onClick={submitEditor}>
+                        <Button
+                          variant="secondary"
+                          size="xs"
+                          onClick={() => {
+                            // Retry goes away once pressed; Save shows the progress.
+                            saveRef.current?.focus();
+                            submitEditor();
+                          }}
+                        >
                           Retry
                         </Button>
                       )}
@@ -933,21 +942,29 @@ export function FounderEditor({
                     </p>
                   ) : null}
                 </div>
-                {(creating || dirty || pending || formError) && (
+                {/* Just saved, the button stays (quieter), so it keeps the focus it had. */}
+                {barShown && (
                   <span className="flex shrink-0 gap-3">
-                    {!creating && (
+                    {!creating && !showSavedNote && (
                       <Button variant="quiet" onClick={discard} disabled={pending}>
                         Discard
                       </Button>
                     )}
-                    <Button type="submit" loading={pending} loadingLabel={creating ? "Creating…" : "Saving…"}>
+                    <Button
+                      ref={saveRef}
+                      type="submit"
+                      variant={showSavedNote ? "secondary" : "primary"}
+                      loading={pending}
+                      loadingLabel={creating ? "Creating…" : "Saving…"}
+                    >
                       {creating ? "Create startup" : "Save changes"}
                     </Button>
                   </span>
                 )}
               </div>
               <p aria-live="polite" className="sr-only">
-                {!pending && (formError ?? (showSavedNote ? note.text : dirty ? "Unsaved changes" : ""))}
+                {/* An error is announced by its own alert. */}
+                {!pending && !formError && (showSavedNote ? note.text : dirty ? "Unsaved changes" : "")}
               </p>
             </form>
 

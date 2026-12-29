@@ -1,11 +1,11 @@
 import { Suspense } from "react";
-import { FounderProfileCard, loadFounderFrame, NoStartupYet } from "@/components/dashboard/founder/founder-home";
+import { FounderProfileCard, loadFounderFrame } from "@/components/dashboard/founder/founder-home";
 import { RolesPanel } from "@/components/dashboard/founder/roles";
-import { founderTabs, FOUNDER_ROLES_PATH, LoadError } from "@/components/dashboard/founder/states";
+import { founderTabs, FOUNDER_ROLES_PATH, LoadError, NoStartupYet } from "@/components/dashboard/founder/states";
 import { DashboardWorkspace } from "@/components/dashboard/workspace";
 import { FounderCofounderSection } from "@/components/matching/founder-cofounder-section";
 import { H3 } from "@/components/paper/tokens";
-import { getOwnFounderProfile, type Viewer } from "@/lib/auth";
+import type { Viewer } from "@/lib/auth";
 import { ROLE_COLUMNS, type StartupRole } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 
@@ -68,20 +68,19 @@ function CofounderMatchesSection({ viewer }: { viewer: Viewer }) {
 
 export async function FounderRolesHome({ viewer }: { viewer: Viewer }) {
   const frame = await loadFounderFrame(viewer);
-  if (frame.result.status === "error") return <LoadError what="your roles" retryHref={FOUNDER_ROLES_PATH} />;
   if (!frame.membership) {
-    const profile = await getOwnFounderProfile(viewer.id);
+    const failed = frame.result.status === "error";
     return (
       <DashboardWorkspace
-        tabs={founderTabs("roles", { hasStartup: false })}
+        tabs={founderTabs("roles", { hasStartup: failed })}
         tabsLabel="Dashboard sections"
         main={
           <div className="space-y-12">
-            <NoStartupYet />
+            {failed ? <LoadError what="your roles" retryHref={FOUNDER_ROLES_PATH} /> : <NoStartupYet />}
             <CofounderMatchesSection viewer={viewer} />
           </div>
         }
-        aside={<FounderProfileCard viewer={viewer} profile={profile} startup={null} updatesTotal={0} />}
+        aside={<FounderProfileCard viewer={viewer} profile={frame.founderProfile} startup={null} />}
       />
     );
   }

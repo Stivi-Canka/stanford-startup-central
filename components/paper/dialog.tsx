@@ -1,7 +1,8 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lockScroll } from "@/components/nav/scroll-lock";
 import { cn } from "@/lib/utils";
 import { buttonClass } from "./button";
 import styles from "./dialog.module.css";
@@ -26,6 +27,7 @@ export function SheetCloseButton({ onClick, label = "Close", raised = false }: {
     <div className="sticky top-0 z-30 flex h-0 justify-end">
       <button
         type="button"
+        title={label}
         onClick={onClick}
         className={buttonClass({
           variant: "quiet",
@@ -40,11 +42,17 @@ export function SheetCloseButton({ onClick, label = "Close", raised = false }: {
   );
 }
 
+/** How long the exit animations in dialog.module.css take. */
+const exitMs = () => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 120 : 160);
+
 export function PaperDialog({
   open,
   onClose,
   labelledBy,
   size = "dossier",
+  busy = false,
+  mayClose,
+  returnFocus,
   children,
 }: {
   open: boolean;
@@ -53,6 +61,12 @@ export function PaperDialog({
   labelledBy: string;
   /** Width preset: "dossier" (880px, top-aligned), "md" (576px, centered), or "sm" (448px, centered). */
   size?: PaperDialogSize;
+  /** While its action runs, the sheet stays: Esc, the close button and outside clicks do nothing. */
+  busy?: boolean;
+  /** Asked before Esc, the close button or an outside click closes the sheet; false keeps it open. */
+  mayClose?: () => boolean;
+  /** Takes the focus once the sheet has gone, when set by then: for a trigger its action replaces. Default: the trigger. */
+  returnFocus?: React.RefObject<HTMLElement | null>;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -60,6 +74,19 @@ export function PaperDialog({
   const pressedOutside = useRef(false);
   const timer = useRef<number | undefined>(undefined);
   const trigger = useRef<Element | null>(null);
+
+  // Closed sheets hold nothing, so each opening starts fresh. One that is
+  // leaving keeps what it last showed, or it would go blank as it fades.
+  const [wasOpen, setWasOpen] = useState(open);
+  const [leaving, setLeaving] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    setLeaving(!open);
+  }
+  const lastShown = useRef<React.ReactNode>(null);
+  useLayoutEffect(() => {
+    if (open) lastShown.current = children;
+  }, [open, children]);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -69,22 +96,27 @@ export function PaperDialog({
       delete dialog.dataset.state;
       dialog.showModal();
       dialog.scrollTop = 0;
-    } else if (!open && dialog.open) {
-      dialog.close();
-      if (trigger.current instanceof HTMLElement) trigger.current.focus();
+    } else if (open) {
+      // Reopened while it was leaving.
+      window.clearTimeout(timer.current);
+      delete dialog.dataset.state;
+    } else if (dialog.open) {
+      const finish = () => {
+        dialog.close();
+        setLeaving(false);
+        const next = returnFocus?.current ?? trigger.current;
+        if (next instanceof HTMLElement) next.focus();
+      };
+      // Closed by its own Cancel or a finished action: it leaves the same way as with Esc.
+      if (dialog.dataset.state === "closing") finish();
+      else {
+        dialog.dataset.state = "closing";
+        timer.current = window.setTimeout(finish, exitMs());
+      }
     }
-    if (!open) return;
-    // The page behind stays put while the sheet is open (keeping the scrollbar's space).
-    const root = document.documentElement;
-    const saved = { overflow: root.style.overflow, paddingRight: root.style.paddingRight };
-    const gap = window.innerWidth - root.clientWidth;
-    root.style.overflow = "hidden";
-    if (gap > 0) root.style.paddingRight = `${gap}px`;
-    return () => {
-      root.style.overflow = saved.overflow;
-      root.style.paddingRight = saved.paddingRight;
-    };
-  }, [open]);
+    // The page behind stays put while the sheet is open.
+    if (open) return lockScroll();
+  }, [open, returnFocus]);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -96,12 +128,12 @@ export function PaperDialog({
 
   const requestClose = useCallback(() => {
     const dialog = ref.current;
-    if (!dialog || dialog.dataset.state === "closing") return;
+    if (busy || !dialog || dialog.dataset.state === "closing") return;
+    if (mayClose && !mayClose()) return;
     dialog.dataset.state = "closing";
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(onClose, reduced ? 120 : 160);
-  }, [onClose]);
+    timer.current = window.setTimeout(onClose, exitMs());
+  }, [busy, mayClose, onClose]);
 
   const compact = size !== "dossier";
 
@@ -138,7 +170,7 @@ export function PaperDialog({
           )}
         >
           <SheetCloseButton onClick={requestClose} raised={!compact} />
-          {children}
+          {open ? children : leaving ? lastShown.current : null}
         </div>
       </div>
     </dialog>

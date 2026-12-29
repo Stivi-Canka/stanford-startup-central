@@ -7,7 +7,6 @@ import { getResumeSignedUrl, type ResumeActionState } from "@/app/actions/resume
 import { Button } from "@/components/paper/button";
 import { FileUpload, type UploadedFileInfo } from "@/components/paper/file-upload";
 import { RelativeTime } from "@/components/paper/relative-time";
-import { useToast } from "@/components/paper/toast";
 import { H2, META, SMALL } from "@/components/paper/tokens";
 import { RESUME_ACCEPT, RESUME_MAX_BYTES, RESUME_MIME } from "@/lib/resumes";
 import { removeResumeFile, uploadResumeFile } from "@/lib/resume-upload";
@@ -32,7 +31,6 @@ export function ResumeControl({
   initialUploadedAt: string | null;
 }) {
   const router = useRouter();
-  const { toast } = useToast();
   const [uploadState, uploadAction, uploading] = useActionState(uploadStep, INITIAL);
   const [removeState, removeAction, removing] = useActionState(removeStep, INITIAL);
   const [resumeName, setResumeName] = useState<string | null>(initialName);
@@ -42,6 +40,7 @@ export function ResumeControl({
   const [retryKind, setRetryKind] = useState<"upload" | "remove" | "download" | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
   const lastFileRef = useRef<File | null>(null);
 
@@ -63,9 +62,8 @@ export function ResumeControl({
       const text = uploadState.message ?? "Couldn't upload your resume. Please try again.";
       setMessage({ tone: "error", text });
       setRetryKind(lastFileRef.current ? "upload" : null);
-      toast({ message: text, tone: "danger" });
     }
-  }, [uploadState, router, toast]);
+  }, [uploadState, router]);
 
   const lastRemoveRef = useRef(removeState);
   useEffect(() => {
@@ -83,15 +81,23 @@ export function ResumeControl({
       const text = removeState.message ?? "Couldn't remove your resume. Please try again.";
       setMessage({ tone: "error", text });
       setRetryKind("remove");
-      toast({ message: text, tone: "danger" });
     }
-  }, [removeState, router, toast]);
+  }, [removeState, router]);
 
   useEffect(() => {
     if (confirming) confirmRef.current?.focus();
   }, [confirming]);
 
   const pending = uploading || removing;
+
+  /** The confirm row (or Retry) is about to go away: hand focus to one of the upload's own buttons. */
+  const focusAction = (action: "remove" | "replace") =>
+    sectionRef.current?.querySelector<HTMLElement>(`[data-upload-action="${action}"]`)?.focus();
+
+  function cancelRemove() {
+    focusAction("remove");
+    setConfirming(false);
+  }
 
   function handleSelect(file: File) {
     if (pending) return;
@@ -111,6 +117,7 @@ export function ResumeControl({
 
   function confirmRemove() {
     if (pending) return;
+    focusAction("replace");
     setConfirming(false);
     setMessage(null);
     setRetryKind(null);
@@ -129,7 +136,6 @@ export function ResumeControl({
       if (!result.ok) {
         setMessage({ tone: "error", text: result.error });
         setRetryKind("download");
-        toast({ message: result.error, tone: "danger" });
         return;
       }
       // The signed URL is served as an attachment, so the page stays put.
@@ -142,6 +148,7 @@ export function ResumeControl({
 
   function handleRetry() {
     if (pending || downloading) return;
+    focusAction("replace");
     if (retryKind === "upload" && lastFileRef.current) {
       handleSelect(lastFileRef.current);
     } else if (retryKind === "remove") {
@@ -160,7 +167,7 @@ export function ResumeControl({
     : null;
 
   return (
-    <section id="resume" aria-labelledby="resume-heading" className="scroll-mt-8 border-t border-rule pt-8">
+    <section ref={sectionRef} id="resume" aria-labelledby="resume-heading" className="scroll-mt-8 border-t border-rule pt-8">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div>
           <h2 id="resume-heading" className={H2}>
@@ -176,7 +183,7 @@ export function ResumeControl({
         accept={RESUME_ACCEPT}
         acceptedTypes={[RESUME_MIME]}
         maxBytes={RESUME_MAX_BYTES}
-        hint="PDF only, up to 5 MB."
+        hint={"PDF only, up to 5\u00a0MB."}
         file={fileInfo}
         onSelect={handleSelect}
         onReject={handleReject}
@@ -188,7 +195,7 @@ export function ResumeControl({
               size="xs"
               loading={downloading}
               loadingLabel="Opening…"
-              disabled={pending}
+              aria-disabled={pending || undefined}
               onClick={handleDownload}
             >
               <Download aria-hidden="true" strokeWidth={1.5} />
@@ -224,7 +231,7 @@ export function ResumeControl({
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.preventDefault();
-              setConfirming(false);
+              cancelRemove();
             }
           }}
         >
@@ -232,7 +239,7 @@ export function ResumeControl({
             Remove your uploaded resume?
           </p>
           <span className="flex gap-2">
-            <Button variant="quiet" size="xs" onClick={() => setConfirming(false)}>
+            <Button variant="quiet" size="xs" onClick={cancelRemove}>
               Cancel
             </Button>
             <Button ref={confirmRef} variant="danger" size="xs" onClick={confirmRemove}>

@@ -11,12 +11,13 @@ import { Monogram } from "@/components/paper/monogram";
 import { useToast } from "@/components/paper/toast";
 import { FOCUS, META } from "@/components/paper/tokens";
 import { REASON } from "@/components/recommendations/parts";
+import { reach } from "@/lib/reach";
 import { cn } from "@/lib/utils";
 import type { SuggestionCard } from "./data";
 
 // Suggested cofounders as cards: who they are, what they bring and look for,
 // when they're free, and one reason they're suggested. "Interested" says yes,
-// "Not now" says no; either way the card leaves the list. A mutual yes
+// "Not interested" says no for good; either way the card leaves the list. A mutual yes
 // refreshes the page so the match (with both emails) appears above.
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -41,7 +42,7 @@ function Card({
 }: {
   s: SuggestionCard;
   headingLevel: 3 | 4;
-  onDone: (userId: string, message: string | null) => void;
+  onDone: (userId: string) => void;
   cardRef: (el: HTMLLIElement | null) => void;
 }) {
   const router = useRouter();
@@ -58,23 +59,15 @@ function Card({
     setError(null);
     setChoice(next);
     startTransition(async () => {
-      const result = await decideCofounder(s.userId, next);
+      const result = await reach(() => decideCofounder(s.userId, next));
       if (!result.ok) {
         setError(result.error);
         return;
       }
-      if (next === "no") {
-        onDone(s.userId, `${name} won't be suggested again.`);
-        return;
-      }
-      if (result.mutual) {
-        toast({ message: "It's a match", tone: "ok" });
-        onDone(s.userId, null);
-        router.refresh();
-        return;
-      }
-      toast({ message: "Interest saved", tone: "ok" });
-      onDone(s.userId, null);
+      const answer = next === "no" ? `${name} won't be suggested again` : result.mutual ? "It's a match" : "Interest saved";
+      toast({ message: answer, tone: "ok" });
+      onDone(s.userId);
+      if (result.mutual) router.refresh();
     });
   };
 
@@ -128,7 +121,7 @@ function Card({
           loading={pending && choice === "no"}
           disabled={pending && choice !== "no"}
         >
-          Not now
+          Not interested
         </Button>
       </div>
       <p id={`${titleId}-error`} aria-live="polite" className={error ? "mt-2 text-sm leading-5 text-danger" : "sr-only"}>
@@ -141,14 +134,12 @@ function Card({
 export function SuggestionList({
   suggestions,
   headingLevel = 3,
-  emptyTitle = "No suggestions",
   emptyMessage,
   emptyAction,
 }: {
   suggestions: SuggestionCard[];
   /** The level of each card's name heading (one below the section heading). */
   headingLevel?: 3 | 4;
-  emptyTitle?: string;
   emptyMessage: string;
   /** What to do meanwhile. */
   emptyAction: { href: string; label: string };
@@ -158,7 +149,6 @@ export function SuggestionList({
   // remounting the list and losing the keyboard position.
   const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
   const items = suggestions.filter((s) => !removed.has(s.userId));
-  const [announcement, setAnnouncement] = useState("");
   const cards = useRef(new Map<string, HTMLLIElement>());
   const listEnd = useRef<HTMLDivElement>(null);
   const focusNext = useRef<string | null | undefined>(undefined);
@@ -172,12 +162,11 @@ export function SuggestionList({
     target?.focus();
   }, [removed]);
 
-  const done = (userId: string, message: string | null) => {
+  const done = (userId: string) => {
     const index = items.findIndex((s) => s.userId === userId);
     const rest = items.filter((s) => s.userId !== userId);
     focusNext.current = rest[index]?.userId ?? rest[index - 1]?.userId ?? null;
     setRemoved((current) => new Set(current).add(userId));
-    if (message) setAnnouncement(message);
   };
 
   return (
@@ -185,7 +174,7 @@ export function SuggestionList({
       {items.length === 0 ? (
         <div ref={listEnd} tabIndex={-1} className={cn("rounded-paper", FOCUS)}>
           <EmptyState
-            title={emptyTitle}
+            title="No suggestions"
             message={emptyMessage}
             action={
               <Link href={emptyAction.href} className={buttonClass({ variant: "secondary" })}>
@@ -210,9 +199,6 @@ export function SuggestionList({
           ))}
         </ul>
       )}
-      <p aria-live="polite" className="sr-only">
-        {announcement}
-      </p>
     </>
   );
 }

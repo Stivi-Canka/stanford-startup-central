@@ -7,9 +7,10 @@ import { authErrorMessage } from "@/components/auth/auth-errors";
 import { GoogleButton, GoogleMark } from "@/components/auth/google-button";
 import { ConfirmDialog } from "@/components/dashboard/founder/confirm-dialog";
 import { Button } from "@/components/paper/button";
+import { focusHeading } from "@/components/paper/form";
 import { useToast } from "@/components/paper/toast";
 import { SMALL } from "@/components/paper/tokens";
-import { createClient } from "@/lib/supabase/client";
+import { loadClient } from "@/lib/supabase/lazy";
 import { cn } from "@/lib/utils";
 
 const NEXT = "/dashboard/account#connected-accounts";
@@ -43,13 +44,20 @@ export function ConnectedAccounts({
     setConfirming(null);
     setRemoving(identity.identity_id);
     setError(null);
-    const { error } = await createClient().auth.unlinkIdentity(identity);
+    let failure: { code?: string; name?: string } | null;
+    try {
+      ({ error: failure } = await (await loadClient()).auth.unlinkIdentity(identity));
+    } catch (err: unknown) {
+      failure = err as { name?: string };
+    }
     setRemoving(null);
-    if (error) {
-      setError(authErrorMessage(error, "Couldn't disconnect it. Please try again."));
+    if (failure) {
+      setError(authErrorMessage(failure, "Couldn't disconnect it. Please try again."));
       return;
     }
-    toast({ message: "Google disconnected.", tone: "ok" });
+    toast({ message: "Google disconnected", tone: "ok" });
+    // Its row is about to go, and its button with it.
+    focusHeading("connected-accounts-title");
     router.refresh();
   }
 
@@ -67,7 +75,7 @@ export function ConnectedAccounts({
                   size="sm"
                   loading={removing === identity.identity_id}
                   loadingLabel="Disconnecting…"
-                  disabled={removing !== null && removing !== identity.identity_id}
+                  aria-disabled={(removing !== null && removing !== identity.identity_id) || undefined}
                   onClick={() => setConfirming(identity)}
                 >
                   Disconnect

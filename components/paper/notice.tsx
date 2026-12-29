@@ -4,8 +4,9 @@ import { DotPatch } from "./empty";
 
 /**
  * A short page message on paper (DESIGN.md): a page not found, a page that
- * didn't load, or a status confirmation. A centred 480px column: a dot patch,
- * the heading, one sentence and its actions. No server-only imports, so error
+ * didn't load, or a status confirmation. A 480px column on the page's left
+ * edge, under the masthead title: a dot patch, the heading, one sentence and
+ * its actions. No server-only imports, so error
  * pages (client components) can use it.
  */
 export function Notice({
@@ -35,8 +36,8 @@ export function Notice({
   const dotTone = tone === "danger" ? "text-danger/70" : tone === "ok" ? "text-ok/80" : undefined;
 
   return (
-    <Tag className={cn("flex flex-1 flex-col justify-center py-8 sm:py-12", className)}>
-      <div className="mx-auto w-full max-w-[480px]">
+    <Tag className={cn("flex-1 py-4 sm:py-6", className)}>
+      <div className="w-full max-w-[480px]">
         <div role={role}>
           <DotPatch className={dotTone} />
           <Heading className={cn(CARD_TITLE, "mt-5")}>

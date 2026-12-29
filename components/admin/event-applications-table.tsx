@@ -18,6 +18,7 @@ import { RelativeTime } from "@/components/paper/relative-time";
 import { SaveRow } from "@/components/paper/save-row";
 import { Select } from "@/components/paper/select";
 import { Tabs } from "@/components/paper/tabs";
+import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import { EASE, FOCUS_WITHIN, LABEL, LINK, META, SMALL, TABULAR } from "@/components/paper/tokens";
 import {
   EVENT_APPLICATION_STATUSES,
@@ -28,6 +29,7 @@ import {
 } from "@/lib/events";
 import { safeHttpUrl } from "@/lib/intros";
 import { startupHref } from "@/lib/startups";
+import { reach } from "@/lib/reach";
 import { cn } from "@/lib/utils";
 
 // The admin list of an event's applications: dense scannable operations table
@@ -89,11 +91,12 @@ export function EventApplicationsTable({
 }) {
   // Live statuses, so the counts follow changes made here. The list itself
   // keeps the rows it was filtered with, so a row doesn't vanish mid-review.
-  const [statuses, setStatuses] = useState<Record<string, EventApplicationStatus>>(() =>
-    Object.fromEntries(applications.map((a) => [a.id, a.status])),
-  );
+  const [statuses, setStatuses] = useState<Record<string, EventApplicationStatus>>({});
   const counts = new Map<EventApplicationStatus, number>();
-  for (const s of Object.values(statuses)) counts.set(s, (counts.get(s) ?? 0) + 1);
+  for (const a of applications) {
+    const current = statuses[a.id] ?? a.status;
+    counts.set(current, (counts.get(current) ?? 0) + 1);
+  }
   const total = applications.length;
   const accepted = counts.get("accepted") ?? 0;
   const shown = status ? applications.filter((a) => a.status === status) : applications;
@@ -148,6 +151,7 @@ export function EventApplicationsTable({
 
       <Tabs
         label="Filter by status"
+        name="status"
         className="mb-6"
         tabs={[
           { href: base, label: "All", count: total, current: status === null },
@@ -166,7 +170,7 @@ export function EventApplicationsTable({
           title="No matches"
           message="No applications have this status."
           action={
-            <Link href={base} className={buttonClass({ variant: "secondary", size: "xs" })}>
+            <Link href={base} className={buttonClass({ variant: "secondary", size: "sm" })}>
               Show all
             </Link>
           }
@@ -369,7 +373,7 @@ function ApplicationRow({
 /**
  * The status, saved only with its button: choosing an option just stages it,
  * since accepted, waitlisted and not selected notify the applicant (and a
- * founder's team). The select stays enabled while saving so focus stays put.
+ * founder's team). The button keeps focus while it saves and after.
  */
 function StatusControl({
   applicationId,
@@ -385,7 +389,6 @@ function StatusControl({
   onSaved: (next: EventApplicationStatus) => void;
 }) {
   const uid = useId();
-  const selectRef = useRef<HTMLSelectElement>(null);
   const [draft, setDraft] = useState<EventApplicationStatus>(saved);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -400,9 +403,7 @@ function StatusControl({
     setError(null);
     setMessage(null);
     startTransition(async () => {
-      const result = await setEventApplicationStatus(applicationId, chosen);
-      // The button disables once saved or while saving; keep focus on the row.
-      const focusLost = !document.activeElement || document.activeElement === document.body;
+      const result = await reach(() => setEventApplicationStatus(applicationId, chosen));
       if (!result.ok) {
         setError(result.error);
       } else {
@@ -413,7 +414,6 @@ function StatusControl({
             : `Saved as ${eventApplicationStatusLabel(chosen).toLowerCase()}.`,
         );
       }
-      if (focusLost) selectRef.current?.focus();
     });
   }
 
@@ -421,7 +421,6 @@ function StatusControl({
     <div>
       <div className="flex flex-wrap items-end gap-2">
         <Select
-          ref={selectRef}
           id={`${uid}-status`}
           label={
             <>
@@ -444,7 +443,7 @@ function StatusControl({
         <Button
           variant={changed ? "primary" : "secondary"}
           onClick={save}
-          disabled={!changed}
+          aria-disabled={!changed || undefined}
           loading={pending}
           loadingLabel="Saving…"
           aria-describedby={`${uid}-status-hint`}
@@ -591,6 +590,8 @@ function ReviewEditor({
   const [pending, startTransition] = useTransition();
   const dirty = score !== baseline.score || note !== baseline.note;
   const noteLength = Array.from(note).length;
+  const firstScoreRef = useRef<HTMLInputElement>(null);
+  useUnsavedChangesWarning(dirty);
 
   function edited() {
     setError(null);
@@ -612,14 +613,15 @@ function ReviewEditor({
     }
     edited();
     startTransition(async () => {
-      const result = await saveReview(applicationId, score, sentNote);
+      const result = await reach(() => saveReview(applicationId, score, sentNote));
       if (!result.ok) {
         setError(result.error);
         return;
       }
       const next = { score: result.review?.score ?? null, note: result.review?.note ?? "" };
-      setScore(next.score);
-      setNote(next.note);
+      // Anything changed while it saved stays, as unsaved changes.
+      setScore((current) => (current === score ? next.score : current));
+      setNote((current) => (current === note ? next.note : current));
       setBaseline(next);
       setSaved(result.review ? "Review saved" : "Review removed");
       onSaved(result.reviewCount, result.averageScore, result.otherReviews);
@@ -652,6 +654,7 @@ function ReviewEditor({
                   )}
                 >
                   <input
+                    ref={i === 0 ? firstScoreRef : undefined}
                     type="radio"
                     name={`${uid}-score`}
                     value={n}
@@ -673,6 +676,7 @@ function ReviewEditor({
             variant="quiet"
             size="xs"
             onClick={() => {
+              firstScoreRef.current?.focus();
               setScore(null);
               edited();
             }}

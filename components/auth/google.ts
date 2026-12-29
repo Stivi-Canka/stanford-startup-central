@@ -1,5 +1,5 @@
 import { confirmUrl } from "@/components/auth/landing";
-import { createClient } from "@/lib/supabase/client";
+import { loadClient } from "@/lib/supabase/lazy";
 
 // Google through Supabase Auth, basic scopes only. Both calls leave the page
 // for Google and come back through /auth/confirm, like an email link.
@@ -17,11 +17,11 @@ function options(next: string) {
 }
 
 /** Sign in (or up) with Google, then go to `next`. */
-export function signInWithGoogle(next: string) {
-  return createClient().auth.signInWithOAuth({ provider: "google", options: options(next) });
+export async function signInWithGoogle(next: string) {
+  return (await loadClient()).auth.signInWithOAuth({ provider: "google", options: options(next) });
 }
 
 /** Add Google to the signed-in account, then come back to `next`. Never creates another account. */
-export function connectGoogle(next: string) {
-  return createClient().auth.linkIdentity({ provider: "google", options: options(next) });
+export async function connectGoogle(next: string) {
+  return (await loadClient()).auth.linkIdentity({ provider: "google", options: options(next) });
 }

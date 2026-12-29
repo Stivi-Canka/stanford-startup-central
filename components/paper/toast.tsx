@@ -147,7 +147,8 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: strin
 
   return (
     <div
-      role={item.tone === "danger" ? "alert" : "status"}
+      // The viewport around it is a polite live region already; only errors interrupt.
+      role={item.tone === "danger" ? "alert" : undefined}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
       onMouseEnter={() => setPaused(true)}
@@ -204,6 +205,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: strin
 
       <button
         type="button"
+        title="Dismiss"
         onClick={() => onDismiss(item.id)}
         className={cn(
           "-mr-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-ink-2 hover:bg-paper-wash hover:text-ink active:bg-paper-back [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11",

@@ -19,6 +19,7 @@ import { EASE_IN, EASE_OUT, prefersReducedMotion, useModalDialog } from "@/compo
 import { catalogueHref, normalizeQuery } from "@/lib/catalogue";
 import { stageLabel, startupHref } from "@/lib/startups";
 import { cn } from "@/lib/utils";
+import { isPaletteShortcut } from "./command-palette-shortcut";
 import { StartupMark } from "./mark";
 import { StatusTag } from "./marks";
 import { Skeleton } from "./skeleton";
@@ -122,6 +123,12 @@ type PaletteItem =
   | { kind: "page"; id: string; href: string; page: PageEntry }
   | { kind: "catalogue-search"; id: string; href: string; query: string };
 
+const NO_STARTUPS: SearchStartup[] = [];
+
+function focusedElement() {
+  return document.activeElement instanceof HTMLElement ? document.activeElement : null;
+}
+
 function matchesPage(page: PageEntry, query: string): boolean {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return true;
@@ -129,11 +136,13 @@ function matchesPage(page: PageEntry, query: string): boolean {
   return words.every((word) => haystack.includes(word));
 }
 
+/** Mounts open: CommandPaletteShortcut renders it on the first press of the shortcut. */
 export function CommandPalette() {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [query, setQuery] = useState("");
-  const [startups, setStartups] = useState<SearchStartup[]>([]);
+  // The last answer and the search it answers.
+  const [results, setResults] = useState({ query: "", startups: NO_STARTUPS });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retryToken, setRetryToken] = useState(0);
@@ -142,7 +151,7 @@ export function CommandPalette() {
   const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLElement | null>(null);
+  const triggerRef = useRef<HTMLElement | null>(focusedElement());
   const optionRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const prefetchedRef = useRef<Set<string>>(new Set());
 
@@ -157,12 +166,12 @@ export function CommandPalette() {
   // Global Cmd+K / Ctrl+K listener. Strictly ignores `/` and all other keys.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k") {
+      if (isPaletteShortcut(event)) {
         event.preventDefault();
         if (openRef.current) {
           setOpen(false);
         } else {
-          triggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          triggerRef.current = focusedElement();
           setQuery("");
           setActiveIndex(0);
           setError(null);
@@ -234,12 +243,13 @@ export function CommandPalette() {
         if (!res.ok) throw new Error("Search failed");
         const body = (await res.json()) as { startups?: SearchStartup[] };
         if (!controller.signal.aborted) {
-          setStartups(Array.isArray(body.startups) ? body.startups : []);
+          setResults({ query: normalized, startups: Array.isArray(body.startups) ? body.startups : NO_STARTUPS });
           setLoading(false);
         }
       } catch (err) {
         if (controller.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
-        setError("Could not search startups.");
+        setResults({ query: normalized, startups: NO_STARTUPS });
+        setError("Couldn't search startups.");
         setLoading(false);
       }
     }, delay);
@@ -250,7 +260,21 @@ export function CommandPalette() {
     };
   }, [open, normalized, retryToken]);
 
-  const matchingPages = useMemo(() => PAGES.filter((page) => matchesPage(page, normalized)), [normalized]);
+  // Until the new answer arrives, only the startups on screen that still match
+  // stay, so Enter never opens a result of an earlier search.
+  const startups = useMemo(() => {
+    if (results.query === normalized) return results.startups;
+    if (!normalized) return NO_STARTUPS;
+    const words = normalized.toLowerCase();
+    return results.startups.filter((startup) => startup.name.toLowerCase().includes(words));
+  }, [results, normalized]);
+
+  // Pages named like the search come before pages that only mention it.
+  const matchingPages = useMemo(() => {
+    const matches = PAGES.filter((page) => matchesPage(page, normalized));
+    const named = (page: PageEntry) => normalized !== "" && page.label.toLowerCase().startsWith(normalized.toLowerCase());
+    return [...matches.filter(named), ...matches.filter((page) => !named(page))];
+  }, [normalized]);
 
   // Order: when typing, startups first so typing a company name selects it immediately;
   // when empty, pages first then recent startups.
@@ -325,7 +349,7 @@ export function CommandPalette() {
         event.preventDefault();
         setActiveIndex(items.length - 1);
       }
-    } else if (event.key === "Enter" && activeItem) {
+    } else if (event.key === "Enter" && activeItem && !event.nativeEvent.isComposing) {
       event.preventDefault();
       navigate(activeItem.href);
     }
@@ -345,10 +369,10 @@ export function CommandPalette() {
     );
 
   const renderStartupsSection = () => {
-    if (!loading && !error && startupEntries.length === 0) return null;
+    if (!loading && startupEntries.length === 0) return null;
     return (
       <div className="py-1.5">
-        <p className={cn(META, "px-3.5 py-1.5")}>{normalized ? "Startups" : "Recent startups"}</p>
+        <p aria-hidden="true" className={cn(META, "px-3.5 py-1.5")}>{normalized ? "Startups" : "Recent startups"}</p>
         {loading && startupEntries.length === 0 ? (
           <div className="space-y-2 px-3.5 py-2" aria-hidden="true">
             {[0, 1, 2].map((i) => (
@@ -360,21 +384,6 @@ export function CommandPalette() {
                 </div>
               </div>
             ))}
-          </div>
-        ) : error ? (
-          <div className="flex items-center justify-between gap-3 px-3.5 py-2 text-sm text-danger" role="alert">
-            <span>{error}</span>
-            <button
-              type="button"
-              onClick={() => setRetryToken((n) => n + 1)}
-              className={cn(
-                "rounded-paper font-semibold text-ink underline decoration-field underline-offset-[3px] hover:decoration-gold-ink",
-                EASE,
-                FOCUS,
-              )}
-            >
-              Retry
-            </button>
           </div>
         ) : (
           <ul role="group" aria-label="Startups">
@@ -433,7 +442,7 @@ export function CommandPalette() {
     if (pageEntries.length === 0) return null;
     return (
       <div className="py-1.5">
-        <p className={cn(META, "px-3.5 py-1.5")}>Pages</p>
+        <p aria-hidden="true" className={cn(META, "px-3.5 py-1.5")}>Pages</p>
         <ul role="group" aria-label="Pages">
           {pageEntries.map(({ item, index }) => {
             const selected = index === clampedIndex;
@@ -499,7 +508,7 @@ export function CommandPalette() {
             Command palette
           </h2>
 
-          <div className="flex items-center gap-2.5 border-b border-rule px-3.5">
+          <div className="flex items-center gap-2.5 border-b border-rule px-3.5 has-[input:focus-visible]:border-ink">
             <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-3" strokeWidth={1.5} />
             <input
               ref={inputRef}
@@ -530,6 +539,7 @@ export function CommandPalette() {
                   inputRef.current?.focus();
                 }}
                 aria-label="Clear search"
+                title="Clear search"
                 className={cn(
                   "inline-flex h-7 w-7 items-center justify-center rounded-control text-ink-3 hover:bg-paper-wash hover:text-ink",
                   EASE,
@@ -552,63 +562,82 @@ export function CommandPalette() {
             </button>
           </div>
 
-          <div
-            id={listboxId}
-            role="listbox"
-            aria-label="Matching startups and pages"
-            className="min-h-0 flex-1 divide-y divide-rule overflow-y-auto overscroll-contain"
-          >
-            {normalized ? (
-              <>
-                {renderStartupsSection()}
-                {renderPagesSection()}
-              </>
-            ) : (
-              <>
-                {renderPagesSection()}
-                {renderStartupsSection()}
-              </>
-            )}
-
-            {noMatches && (
-              <p className="px-3.5 py-5 text-sm text-ink-2">
-                No results for &ldquo;{normalized}&rdquo;.
-              </p>
-            )}
-
-            {searchAllEntry && (
-              <div className="py-1.5">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            {/* Messages sit outside the listbox, which may hold only options. */}
+            {error && (
+              <div
+                role="alert"
+                className="flex items-center justify-between gap-3 border-b border-rule px-3.5 py-3 text-sm text-danger"
+              >
+                <span>{error}</span>
                 <button
-                  ref={(node) => {
-                    if (node) optionRefs.current.set(searchAllEntry.item.id, node);
-                    else optionRefs.current.delete(searchAllEntry.item.id);
-                  }}
-                  id={`${listboxId}-${searchAllEntry.item.id}`}
                   type="button"
-                  role="option"
-                  aria-selected={searchAllEntry.index === clampedIndex}
-                  tabIndex={-1}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onMouseEnter={() => {
-                    setActiveIndex(searchAllEntry.index);
-                    prefetchHref(searchAllEntry.item.href);
+                  onClick={() => {
+                    setRetryToken((n) => n + 1);
+                    inputRef.current?.focus();
                   }}
-                  onClick={() => navigate(searchAllEntry.item.href)}
                   className={cn(
-                    "flex w-full items-center gap-3 px-3.5 py-2.5 text-left text-sm transition-colors duration-120 ease-out",
-                    searchAllEntry.index === clampedIndex ? "bg-paper-wash text-ink" : "text-ink-2 hover:bg-paper-wash hover:text-ink",
+                    "rounded-paper font-semibold text-ink underline decoration-field underline-offset-[3px] hover:decoration-gold-ink",
+                    EASE,
+                    FOCUS,
                   )}
                 >
-                  <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-3" strokeWidth={1.5} />
-                  <span className="min-w-0 flex-1 truncate">
-                    Search startups for <span className="font-semibold text-ink">&ldquo;{searchAllEntry.item.query}&rdquo;</span>
-                  </span>
-                  {searchAllEntry.index === clampedIndex && (
-                    <CornerDownLeft aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-3" strokeWidth={1.5} />
-                  )}
+                  Try again
                 </button>
               </div>
             )}
+            {noMatches && (
+              <p className="border-b border-rule px-3.5 py-5 text-sm text-ink-2 [overflow-wrap:anywhere]">
+                No results for &ldquo;{normalized}&rdquo;.
+              </p>
+            )}
+            <div id={listboxId} role="listbox" aria-label="Matching startups and pages" className="divide-y divide-rule">
+              {normalized ? (
+                <>
+                  {renderStartupsSection()}
+                  {renderPagesSection()}
+                </>
+              ) : (
+                <>
+                  {renderPagesSection()}
+                  {renderStartupsSection()}
+                </>
+              )}
+
+              {searchAllEntry && (
+                <div className="py-1.5">
+                  <button
+                    ref={(node) => {
+                      if (node) optionRefs.current.set(searchAllEntry.item.id, node);
+                      else optionRefs.current.delete(searchAllEntry.item.id);
+                    }}
+                    id={`${listboxId}-${searchAllEntry.item.id}`}
+                    type="button"
+                    role="option"
+                    aria-selected={searchAllEntry.index === clampedIndex}
+                    tabIndex={-1}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onMouseEnter={() => {
+                      setActiveIndex(searchAllEntry.index);
+                      prefetchHref(searchAllEntry.item.href);
+                    }}
+                    onClick={() => navigate(searchAllEntry.item.href)}
+                    className={cn(
+                      "flex w-full items-center gap-3 px-3.5 py-2.5 text-left text-sm transition-colors duration-120 ease-out",
+                      searchAllEntry.index === clampedIndex ? "bg-paper-wash text-ink" : "text-ink-2 hover:bg-paper-wash hover:text-ink",
+                    )}
+                  >
+                    <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-3" strokeWidth={1.5} />
+                    <span className="min-w-0 flex-1 truncate">
+                      Search startups for <span className="font-semibold text-ink">&ldquo;{searchAllEntry.item.query}&rdquo;</span>
+                    </span>
+                    {searchAllEntry.index === clampedIndex && (
+                      <CornerDownLeft aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-3" strokeWidth={1.5} />
+                    )}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Keyboard hints only where there's a keyboard; the Esc button above already says how to close. */}

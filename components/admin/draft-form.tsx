@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { saveDraft, type DraftField, type DraftFormState } from "@/app/actions/admin-drafts";
 import { Button } from "@/components/paper/button";
 import { ChipGroup } from "@/components/paper/chips";
 import { Field, Input } from "@/components/paper/field";
-import { submitWithoutReset, useFocusFirstError } from "@/components/paper/form";
+import { submitWithoutReset, useFocusFirstError, useServerForm } from "@/components/paper/form";
 import { Select } from "@/components/paper/select";
 import { useToast } from "@/components/paper/toast";
+import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import { MAX_SECTORS, NAME_MAX, ONE_LINER_MAX, SECTORS, STAGES, charLength } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,7 @@ export type DraftFields = {
 };
 
 const INITIAL: DraftFormState = { status: "idle" };
+const failed = (message: string): DraftFormState => ({ status: "error", message });
 const STAGE_OPTIONS = STAGES.map((s) => ({ value: s.value, label: s.label }));
 
 export function DraftForm({
@@ -50,7 +52,7 @@ export function DraftForm({
   // Fields edited since the last submit hide their stale server error.
   const [edited, setEdited] = useState<ReadonlySet<DraftField>>(new Set());
 
-  const [state, formAction, pending] = useActionState<DraftFormState, FormData>(async (prev, formData) => {
+  const [state, formAction, pending] = useServerForm<DraftFormState>(async (prev, formData) => {
     const result = await saveDraft(prev, formData);
     setEdited(new Set());
     if (result.status === "saved") {
@@ -65,8 +67,16 @@ export function DraftForm({
       onDone?.();
     }
     return result;
-  }, INITIAL);
+  }, INITIAL, failed);
   useFocusFirstError(formRef, state);
+
+  const dirty =
+    name !== (draft?.name ?? "") ||
+    oneLiner !== (draft?.one_liner ?? "") ||
+    website !== (draft?.website ?? "") ||
+    stage !== (draft?.stage ?? "") ||
+    [...sectors].sort().join() !== [...(draft?.sectors ?? [])].sort().join();
+  useUnsavedChangesWarning(dirty && !pending);
 
   const touch = (field: DraftField) => setEdited((prev) => (prev.has(field) ? prev : new Set(prev).add(field)));
   const errorFor = (field: DraftField) =>
@@ -165,15 +175,15 @@ export function DraftForm({
           touch("sectors");
         }}
       />
-      <p aria-live="polite" className={cn(formError ? "text-sm leading-5 text-danger" : "sr-only")}>
+      <p role="alert" className={cn(formError ? "text-sm leading-5 text-danger" : "sr-only")}>
         {formError}
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" loading={pending}>
+        <Button type="submit" loading={pending} loadingLabel={draft ? "Saving…" : "Creating…"}>
           {draft ? "Save draft" : "Create draft"}
         </Button>
         {onCancel && (
-          <Button type="button" variant="quiet" onClick={onCancel} disabled={pending}>
+          <Button type="button" variant="quiet" onClick={onCancel} aria-disabled={pending || undefined}>
             Cancel
           </Button>
         )}

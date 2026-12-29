@@ -1,11 +1,16 @@
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { cn } from "@/lib/utils";
 import { TabRow } from "./tab-row";
 import { FOCUS } from "./tokens";
 
 // Tabs (DESIGN.md): page-level navigation over a 1px rule; the current tab is
 // marked with an ink rule and a stronger label. Links, so each tab has its own URL;
-// the current one has aria-current="page".
+// the current one has aria-current="page". Following one slides the ink rule to
+// its new place (the tab-line rules in globals.css); nothing else in the row moves.
+
+/** Marks a navigation as a move along a tab row, so only those slide the rule. */
+const TAB_CHANGE = "tab-change";
 
 export type Tab = {
   href: string;
@@ -39,7 +44,18 @@ function TabLabel({ children }: { children: string }) {
   );
 }
 
-export function Tabs({ tabs, label, className }: { tabs: Tab[]; label: string; className?: string }) {
+export function Tabs({
+  tabs,
+  label,
+  className,
+  name = "page",
+}: {
+  tabs: Tab[];
+  label: string;
+  className?: string;
+  /** Tells rows on the same page apart: the page's own tabs keep the default. */
+  name?: string;
+}) {
   return (
     <nav aria-label={label} className={cn("border-b border-rule", className)}>
       <TabRow current={tabs.find((tab) => tab.current)?.href ?? null} className="-mx-1 -mb-px flex gap-2.5 sm:gap-3">
@@ -56,11 +72,12 @@ export function Tabs({ tabs, label, className }: { tabs: Tab[]; label: string; c
               <Link
                 href={tab.href}
                 aria-current={tab.current ? "page" : undefined}
+                transitionTypes={[TAB_CHANGE]}
                 className={cn(
                   TAB,
                   "transition-colors duration-120 ease-out after:transition-colors after:duration-120 after:ease-out active:text-ink",
                   tab.current
-                    ? "font-semibold text-ink after:bg-ink"
+                    ? "font-semibold text-ink"
                     : "text-ink-3 hover:text-ink hover:after:h-px hover:after:bg-rule-strong",
                   FOCUS,
                   "focus-visible:-outline-offset-2",
@@ -76,6 +93,11 @@ export function Tabs({ tabs, label, className }: { tabs: Tab[]; label: string; c
                   >
                     {tab.count}
                   </span>
+                )}
+                {tab.current && (
+                  <ViewTransition name={`tab-line-${name}`} share={{ [TAB_CHANGE]: "tab-line", default: "none" }} default="none">
+                    <span aria-hidden="true" className="absolute inset-x-1 bottom-0 h-0.5 bg-ink" />
+                  </ViewTransition>
                 )}
               </Link>
             )}

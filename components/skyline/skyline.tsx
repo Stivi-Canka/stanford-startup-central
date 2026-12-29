@@ -449,11 +449,11 @@ export function Skyline({
       {mode === "backdrop" && <div className="absolute inset-0" style={{ background: BACKDROP.hero[view] }} />}
       <canvas
         ref={stillRef}
-        className={cn("absolute inset-0 h-full w-full transition-opacity duration-1000", mode === "still" ? "opacity-100" : "opacity-0")}
+        className={cn("absolute inset-0 h-full w-full transition-opacity duration-1000 motion-reduce:transition-none", mode === "still" ? "opacity-100" : "opacity-0")}
       />
       <canvas
         ref={canvasRef}
-        className={cn("absolute inset-0 h-full w-full transition-opacity duration-1000", mode === "live" ? "opacity-100" : "opacity-0")}
+        className={cn("absolute inset-0 h-full w-full transition-opacity duration-1000 motion-reduce:transition-none", mode === "live" ? "opacity-100" : "opacity-0")}
       />
     </div>
   );

@@ -12,13 +12,11 @@ export async function FollowControl({
   startupId,
   startupName,
   returnTo,
-  variant,
   className,
 }: {
   startupId: string;
   startupName: string;
   returnTo: string;
-  variant?: "marketing" | "app";
   className?: string;
 }) {
   const viewer = await getViewer();
@@ -44,7 +42,6 @@ export async function FollowControl({
       viewer={kind}
       initialFollowing={following}
       returnTo={returnTo}
-      variant={variant}
       className={className}
     />
   );

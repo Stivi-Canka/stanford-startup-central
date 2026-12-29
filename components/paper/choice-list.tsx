@@ -3,12 +3,11 @@
 import { Check } from "lucide-react";
 import { useId, type Ref } from "react";
 import { cn } from "@/lib/utils";
-import { StatusTag } from "./marks";
 import { FOCUS_WITHIN, LABEL, META } from "./tokens";
 
 // Generalized N-option selectable radio card list (DESIGN.md). Extends the
 // RoleChoice pattern cleanly to 2, 3, or more options with titles,
-// descriptions, optional icons, and disabled / "Soon" options. Works inside
+// descriptions, optional icons, and disabled options. Works inside
 // plain <form> elements without JavaScript (native radio inputs submit `name`).
 
 export type ChoiceIcon = React.ComponentType<{
@@ -24,8 +23,6 @@ export type ChoiceOption<T extends string = string> = {
   icon?: ChoiceIcon;
   /** Disables this option so it cannot be chosen. */
   disabled?: boolean;
-  /** Renders a subtle "Soon" tag; non-interactive and never selectable or submitted. */
-  soon?: boolean;
 };
 
 export type ChoiceListProps<T extends string = string> = {
@@ -81,8 +78,8 @@ export function ChoiceList<T extends string = string>({
   const controlled = value !== undefined;
   const stacked = columns === 1;
 
-  // Find the first interactive option so firstInputRef never lands on a disabled/soon card.
-  const firstInteractiveIndex = options.findIndex((opt) => !opt.soon && !opt.disabled && !disabled);
+  // Find the first interactive option so firstInputRef never lands on a disabled card.
+  const firstInteractiveIndex = options.findIndex((opt) => !opt.disabled && !disabled);
 
   return (
     <fieldset className={cn("min-w-0", className)} disabled={disabled} aria-describedby={hintId}>
@@ -96,13 +93,11 @@ export function ChoiceList<T extends string = string>({
           const labelId = `${id}-${option.value}-label`;
           const descriptionId = option.description ? `${id}-${option.value}-description` : undefined;
           const Icon = option.icon;
-          const isSoon = Boolean(option.soon);
-          const isDisabled = disabled || Boolean(option.disabled) || isSoon;
+          const isDisabled = disabled || Boolean(option.disabled);
 
           const described = [descriptionId, error ? errorId : null].filter(Boolean).join(" ") || undefined;
-          const Wrapper = isSoon ? "div" : "label";
           return (
-            <Wrapper
+            <label
               key={option.value}
               aria-disabled={isDisabled || undefined}
               className={cn(
@@ -118,40 +113,34 @@ export function ChoiceList<T extends string = string>({
                     ),
               )}
             >
-              {!isSoon && (
-                <input
-                  ref={index === firstInteractiveIndex ? firstInputRef : undefined}
-                  type="radio"
-                  name={groupName}
-                  value={option.value}
-                  disabled={isDisabled}
-                  {...(controlled ? { checked: value === option.value } : { defaultChecked: defaultValue === option.value })}
-                  onChange={() => onChange?.(option.value)}
-                  aria-labelledby={labelId}
-                  aria-describedby={described}
-                  className="sr-only"
-                />
-              )}
+              <input
+                ref={index === firstInteractiveIndex ? firstInputRef : undefined}
+                type="radio"
+                name={groupName}
+                value={option.value}
+                disabled={isDisabled}
+                {...(controlled ? { checked: value === option.value } : { defaultChecked: defaultValue === option.value })}
+                onChange={() => onChange?.(option.value)}
+                aria-labelledby={labelId}
+                aria-describedby={described}
+                className="sr-only"
+              />
               <span className="flex min-w-0 items-center gap-2">
                 {Icon && <Icon aria-hidden={true} className="h-4 w-4 shrink-0" strokeWidth={1.5} />}
                 <span id={labelId} className="text-base font-semibold leading-6">{option.title}</span>
               </span>
-              {isSoon ? (
-                <StatusTag tone="muted">Soon</StatusTag>
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className="mt-0.5 grid h-[18px] w-[18px] place-items-center rounded-full border border-field group-has-[:checked]:border-ink group-has-[:checked]:bg-ink"
-                >
-                  <Check className="h-3.5 w-3.5 text-paper-sheet opacity-0 group-has-[:checked]:opacity-100" strokeWidth={1.5} />
-                </span>
-              )}
+              <span
+                aria-hidden="true"
+                className="mt-0.5 grid h-[18px] w-[18px] place-items-center rounded-full border border-field group-has-[:checked]:border-ink group-has-[:checked]:bg-ink"
+              >
+                <Check className="h-3.5 w-3.5 text-paper-sheet opacity-0 group-has-[:checked]:opacity-100" strokeWidth={1.5} />
+              </span>
               {option.description && (
                 <span id={descriptionId} className="col-span-full text-sm leading-5 text-ink-2">
                   {option.description}
                 </span>
               )}
-            </Wrapper>
+            </label>
           );
         })}
       </div>

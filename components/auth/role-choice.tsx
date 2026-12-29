@@ -51,8 +51,6 @@ export function RoleChoice({
   disabled?: boolean;
   /** The first radio, so a form can move focus to the group when it's missing. */
   firstInputRef?: Ref<HTMLInputElement>;
-  /** @deprecated Kept for backwards compatibility. */
-  variant?: "sky" | "app";
   className?: string;
 }) {
   return (

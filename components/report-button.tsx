@@ -5,13 +5,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 import { createReport } from "@/app/actions/reports";
-import { buttonClass } from "@/components/paper/button";
+import { Button, buttonClass } from "@/components/paper/button";
 import { ChoiceList } from "@/components/paper/choice-list";
 import { Field, Textarea } from "@/components/paper/field";
 import { PaperDialog } from "@/components/paper/dialog";
 import { useToast } from "@/components/paper/toast";
 import { H3, LINK } from "@/components/paper/tokens";
 import { REPORT_NOTE_MAX, REPORT_REASONS, type ReportReason, type ReportTarget } from "@/lib/intros";
+import { reach } from "@/lib/reach";
 import { cn } from "@/lib/utils";
 
 const NOUN: Record<ReportTarget, string> = {
@@ -60,6 +61,7 @@ export function ReportButton({
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
+    if (pending) return;
     if (!reason) {
       // The error sits under the group's legend, and focus moves to its first reason (DESIGN.md §6.3).
       setReasonError(true);
@@ -68,10 +70,10 @@ export function ReportButton({
     }
     setError(null);
     startTransition(async () => {
-      const result = await createReport({ target, targetId, reason, note });
+      const result = await reach(() => createReport({ target, targetId, reason, note }));
       if (!result.ok) {
         setError(result.error);
-        setSignIn(Boolean(result.signIn));
+        setSignIn("signIn" in result && Boolean(result.signIn));
         return;
       }
       setOpen(false);
@@ -110,59 +112,63 @@ export function ReportButton({
           </>
         )}
       </button>
-      <PaperDialog open={open} onClose={close} labelledBy={titleId} size="sm">
-        {open && (
-          <form onSubmit={submit} className="space-y-5 p-5 sm:p-8">
-            <div>
-              {/* Only the heading clears the close button; the line under it can use the full width. */}
-              <h2 id={titleId} className={cn(H3, "pr-10")}>
-                Report this {NOUN[target]}
-              </h2>
-              <p className="mt-1 text-sm leading-5 text-ink-2">
-                Only moderators see reports.
-              </p>
-            </div>
-            <ChoiceList
-              legend="Reason"
-              options={REPORT_REASONS.map((r) => ({ value: r.value, title: r.title }))}
-              value={reason}
-              onChange={(v) => {
-                setReason(v);
-                setReasonError(false);
-              }}
-              error={reasonError ? "Choose a reason" : null}
-              firstInputRef={firstReason}
-              columns={1}
-            />
-            <Field id={noteId} label="Details" tag="Optional" count={Array.from(note).length} max={REPORT_NOTE_MAX}>
-              {(control) => (
-                <Textarea
-                  {...control}
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  maxLength={REPORT_NOTE_MAX * 2}
-                  className="min-h-24"
-                />
-              )}
-            </Field>
-            <p aria-live="polite" className={error ? "text-sm leading-5 text-danger" : "sr-only"}>
-              {error}{" "}
-              {signIn && (
-                <Link href={`/auth/login?next=${encodeURIComponent(pathname)}`} className={LINK}>
-                  Sign in
-                </Link>
-              )}
+      <PaperDialog open={open} onClose={close} busy={pending} labelledBy={titleId} size="sm">
+        <form onSubmit={submit} className="space-y-5 p-5 sm:p-8">
+          <div>
+            {/* Only the heading clears the close button; the line under it can use the full width. */}
+            <h2 id={titleId} className={cn(H3, "pr-10")}>
+              Report this {NOUN[target]}
+            </h2>
+            <p className="mt-1 text-sm leading-5 text-ink-2">
+              Only moderators see reports.
             </p>
-            <div className="flex flex-wrap justify-end gap-3">
-              <button type="button" onClick={close} className={buttonClass({ variant: "secondary" })}>
-                Cancel
-              </button>
-              <button type="submit" aria-disabled={pending || undefined} className={buttonClass({ loading: pending })}>
-                Send report
-              </button>
-            </div>
-          </form>
-        )}
+          </div>
+          <ChoiceList
+            legend="Reason"
+            options={REPORT_REASONS.map((r) => ({ value: r.value, title: r.title }))}
+            value={reason}
+            onChange={(v) => {
+              setReason(v);
+              setReasonError(false);
+              setError(null);
+              setSignIn(false);
+            }}
+            error={reasonError ? "Choose a reason" : null}
+            firstInputRef={firstReason}
+            columns={1}
+          />
+          <Field id={noteId} label="Details" tag="Optional" count={Array.from(note).length} max={REPORT_NOTE_MAX}>
+            {(control) => (
+              <Textarea
+                {...control}
+                value={note}
+                onChange={(e) => {
+                  setNote(e.target.value);
+                  setError(null);
+                  setSignIn(false);
+                }}
+                maxLength={REPORT_NOTE_MAX * 2}
+                className="min-h-24"
+              />
+            )}
+          </Field>
+          <p role="alert" className={error ? "text-sm leading-5 text-danger" : "sr-only"}>
+            {error}{" "}
+            {signIn && (
+              <Link href={`/auth/login?next=${encodeURIComponent(pathname)}`} className={LINK}>
+                Sign in
+              </Link>
+            )}
+          </p>
+          <div className="flex flex-wrap justify-end gap-3">
+            <Button variant="secondary" aria-disabled={pending || undefined} onClick={close}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={pending} loadingLabel="Sending…">
+              Send report
+            </Button>
+          </div>
+        </form>
       </PaperDialog>
     </>
   );

@@ -1,4 +1,3 @@
-import { FOUNDER_ROLES_PATH } from "@/components/dashboard/founder/states";
 import type { Viewer } from "@/lib/auth";
 import { CofounderBoard } from "./cofounder-board";
 
@@ -16,7 +15,7 @@ export async function FounderCofounderSection({ viewer }: { viewer: Viewer }) {
         Stanford-verified students open to cofounding.
       </p>
       <div className="mt-6">
-        <CofounderBoard viewer={viewer} side="founder" headingLevel={3} retryHref={`${FOUNDER_ROLES_PATH}#cofounders`} />
+        <CofounderBoard viewer={viewer} side="founder" headingLevel={3} />
       </div>
     </div>
   );

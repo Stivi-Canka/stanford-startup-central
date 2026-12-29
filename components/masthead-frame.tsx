@@ -14,7 +14,7 @@ export type MastheadPageProps = {
   titleAs?: "h1" | "p";
   /**
    * Optional compact light-on-sky action(s) aligned at the right end of the masthead band.
-   * Keep primary page CTAs on paper so the compact 112px phone masthead band stays uncluttered.
+   * Keep primary page CTAs on paper so the 176px phone masthead band stays uncluttered.
    */
   actions?: React.ReactNode;
   /** Render the site footer at the foot of the paper surface. Defaults to true. */

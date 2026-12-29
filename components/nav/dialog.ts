@@ -124,6 +124,8 @@ export function useModalDialog({ open, onClose, returnFocus, onOpen, exit }: Opt
       latest.current.onClose();
     };
     const onClosed = () => {
+      // The event arrives late: ignore it when the dialog is open again.
+      if (dialog.open) return;
       // The browser closed it itself (a repeated Esc): catch the owner up.
       if (latest.current.open) latest.current.onClose();
       const target = latest.current.returnFocus?.();

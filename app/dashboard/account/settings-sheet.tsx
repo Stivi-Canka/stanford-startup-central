@@ -4,6 +4,8 @@ import { signOut } from "@/app/actions/auth";
 import { VerifyOptionsSkeleton } from "@/components/access/locked";
 import { VerifyOptions } from "@/components/access/verify-options";
 import { buttonClass } from "@/components/paper/button";
+import { HashFocus } from "@/components/paper/hash-focus";
+import { LoadFailed } from "@/components/paper/load-failed";
 import { VerifiedBadge } from "@/components/paper/marks";
 import { Skeleton, SkeletonField } from "@/components/paper/skeleton";
 import { GRID_12, H3, SMALL } from "@/components/paper/tokens";
@@ -73,8 +75,8 @@ export function SettingsContent({
   authenticators: Authenticator[];
   /** Google accounts and whether to offer connecting one; null hides the section. */
   google: { identities: UserIdentity[]; canConnect: boolean; onlySignIn: boolean; failure: string | null } | null;
-  /** Saved notification preferences (null: never saved, so the defaults). */
-  preferences: NotificationPreferences | null;
+  /** Saved notification preferences (null: never saved, so the defaults). "failed" never passes for either. */
+  preferences: NotificationPreferences | null | "failed";
   /** Whether email can be sent: the flag is on (emailEnabled()) and the worker secret is registered (email_sending_ready()). */
   emailOn: boolean;
   /** The account's secondary Stanford email, if one was added. */
@@ -85,6 +87,7 @@ export function SettingsContent({
   const hasStartup = viewer.team?.role === "owner";
   return (
     <div>
+      <HashFocus />
       <SettingsSection id="your-roles" title="Your roles" hint="Removing a role keeps its saved answers.">
         <YourRolesManager
           activeRole={viewer.role}
@@ -146,7 +149,11 @@ export function SettingsContent({
         title="Notifications"
         hint={emailOn ? "In the app and by email." : "What you hear about in the app."}
       >
-        <NotificationPreferencesForm initial={preferences} emailOn={emailOn} />
+        {preferences === "failed" ? (
+          <LoadFailed>Couldn&apos;t load your preferences.</LoadFailed>
+        ) : (
+          <NotificationPreferencesForm initial={preferences} emailOn={emailOn} />
+        )}
       </SettingsSection>
 
       <SettingsSection id="sign-out" title="Sign out" hint="Ends your session on all devices.">
@@ -158,7 +165,11 @@ export function SettingsContent({
       </SettingsSection>
 
       {viewer.email && (
-        <SettingsSection id="delete-account" title="Delete account" hint="Permanent. Your posted updates stay with the startup.">
+        <SettingsSection id="delete-account" title="Delete account" hint={
+            hasStartup && !deletionBlocked
+              ? "Permanent. Your startup goes with it."
+              : "Permanent. Your posted updates stay with the startup."
+          }>
           <DeleteAccount
             email={viewer.email}
             hasStartup={hasStartup}
@@ -179,7 +190,7 @@ export function SettingsSkeleton() {
   );
   return (
     <div role="status">
-      <span className="sr-only">Loading your settings</span>
+      <span className="sr-only">Loading your settings…</span>
       <div aria-hidden="true">
         <SettingsSection id="loading-roles" title="Your roles" hint="Removing a role keeps its saved answers.">
           <div className="space-y-2">

@@ -11,8 +11,9 @@ import { Field, Input } from "@/components/paper/field";
 import { Skeleton } from "@/components/paper/skeleton";
 import { useToast } from "@/components/paper/toast";
 import { LINK, SMALL, TOUCH_LINK } from "@/components/paper/tokens";
+import { useOnHide } from "@/components/paper/use-on-hide";
 import { SITE_NAME } from "@/lib/site";
-import { createClient } from "@/lib/supabase/client";
+import { loadClient } from "@/lib/supabase/lazy";
 import { cn } from "@/lib/utils";
 
 // Two-factor with an authenticator app (Supabase Auth TOTP). Everything here
@@ -31,7 +32,7 @@ function sessionEnded(error: { code?: string; name?: string } | null): boolean {
 
 /** Clear what's left of an ended session in this browser, then sign in and come back. */
 async function signInAgain(next: string) {
-  await createClient().auth.signOut({ scope: "local" });
+  await (await loadClient()).auth.signOut({ scope: "local" });
   // A full load, so nothing rendered for the old session stays.
   window.location.assign(authHref("/auth/login", { next }));
 }
@@ -99,9 +100,15 @@ export function TwoFactorChallenge({ next }: { next: string }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
+  useOnHide(() => {
+    setPending(false);
+    setCode("");
+    setError(null);
+  });
+
   /** Null when one of the authenticators accepted the code. */
   async function check(entered: string): Promise<string | null> {
-    const { mfa } = createClient().auth;
+    const { mfa } = (await loadClient()).auth;
     const { data, error } = await mfa.listFactors();
     if (error) {
       if (sessionEnded(error)) await signInAgain(next);
@@ -185,6 +192,7 @@ export function TwoFactorSetup({ next, backup = false }: { next: string; backup?
   const { toast } = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const started = useRef(false);
+  const finished = useRef(false);
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -195,7 +203,7 @@ export function TwoFactorSetup({ next, backup = false }: { next: string; backup?
   const begin = useCallback(async () => {
     setLoadError(null);
     try {
-      const { mfa } = createClient().auth;
+      const { mfa } = (await loadClient()).auth;
       const { data: factors, error: listError } = await mfa.listFactors();
       if (listError) throw listError;
       // Setups that were started and never finished.
@@ -213,6 +221,16 @@ export function TwoFactorSetup({ next, backup = false }: { next: string; backup?
       setLoadError(authErrorMessage(err as { code?: string; name?: string }, "Couldn't start the setup. Please try again."));
     }
   }, [next]);
+
+  // A backup added later in this tab needs its own key, not the one just used.
+  useOnHide(() => {
+    if (!finished.current) return;
+    finished.current = false;
+    started.current = false;
+    setEnrollment(null);
+    setCode("");
+    setPending(false);
+  });
 
   useEffect(() => {
     // Once per visit: each call makes a new key.
@@ -232,7 +250,7 @@ export function TwoFactorSetup({ next, backup = false }: { next: string; backup?
     setError(null);
     let failure: { code?: string; name?: string } | null;
     try {
-      const { mfa } = createClient().auth;
+      const { mfa } = (await loadClient()).auth;
       ({ error: failure } = await mfa.challengeAndVerify({ factorId: enrollment.factorId, code: entered }));
     } catch (err: unknown) {
       failure = err as { name?: string };
@@ -250,6 +268,7 @@ export function TwoFactorSetup({ next, backup = false }: { next: string; backup?
       inputRef.current?.focus();
       return;
     }
+    finished.current = true;
     toast({ tone: "ok", message: backup ? "Backup authenticator added" : "Two-factor is on" });
     router.replace(next);
     router.refresh();
@@ -269,7 +288,14 @@ export function TwoFactorSetup({ next, backup = false }: { next: string; backup?
     return (
       <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <p className="text-sm leading-5 text-danger">{loadError}</p>
-        <Button variant="secondary" size="xs" onClick={() => void begin()}>
+        <Button
+          variant="secondary"
+          size="xs"
+          onClick={() => {
+            void begin();
+            window.requestAnimationFrame(() => inputRef.current?.focus());
+          }}
+        >
           Retry
         </Button>
       </div>
@@ -316,7 +342,7 @@ export function TwoFactorSetup({ next, backup = false }: { next: string; backup?
             </>
           ) : (
             <div role="status" className="mt-4 space-y-2">
-              <span className="sr-only">Making your key</span>
+              <span className="sr-only">Making your key…</span>
               <Skeleton className="h-3 w-full" />
               <Skeleton className="h-3 w-2/3" />
             </div>

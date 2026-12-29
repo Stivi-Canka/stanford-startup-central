@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { joinCofounderMatching } from "@/app/actions/matching";
 import { Button } from "@/components/paper/button";
 import { useToast } from "@/components/paper/toast";
+import { reach } from "@/lib/reach";
 import type { CofounderSide } from "./data";
 
 /**
@@ -22,7 +23,7 @@ export function JoinMatching({ side }: { side: CofounderSide }) {
     if (pending) return;
     setError(null);
     startTransition(async () => {
-      const result = await joinCofounderMatching(side);
+      const result = await reach(() => joinCofounderMatching(side));
       if (!result.ok) return setError(result.error);
       toast({ message: "You joined matching", tone: "ok" });
       document.getElementById("main")?.focus({ preventScroll: true });

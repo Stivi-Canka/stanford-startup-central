@@ -91,7 +91,8 @@ export async function loadInbox(startupId: string): Promise<InboxData> {
     (data ?? []).map(async (r): Promise<InboxRequest> => {
       let contact: InboxRequest["contact"] = null;
       if (r.status === "accepted") {
-        const { data: rows } = await supabase.rpc("intro_contacts", { target_request_id: r.id });
+        const { data: rows, error: contactError } = await supabase.rpc("intro_contacts", { target_request_id: r.id });
+        if (contactError) console.error("Loading an intro's contacts failed:", contactError.code, contactError.message);
         if (rows?.[0]) contact = { requester: rows[0].requester_email, responder: rows[0].responder_email };
       }
       return {

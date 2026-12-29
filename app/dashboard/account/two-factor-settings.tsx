@@ -6,10 +6,11 @@ import { useState } from "react";
 import { authErrorMessage } from "@/components/auth/auth-errors";
 import { ConfirmDialog } from "@/components/dashboard/founder/confirm-dialog";
 import { Button, buttonClass } from "@/components/paper/button";
+import { focusHeading } from "@/components/paper/form";
 import { useToast } from "@/components/paper/toast";
 import { SMALL } from "@/components/paper/tokens";
 import { formatAbsoluteDate } from "@/lib/dates";
-import { createClient } from "@/lib/supabase/client";
+import { loadClient } from "@/lib/supabase/lazy";
 import { cn } from "@/lib/utils";
 
 export type Authenticator = { id: string; name: string; addedAt: string };
@@ -35,17 +36,23 @@ export function TwoFactorSettings({
     setConfirming(null);
     setRemoving(item.id);
     setError(null);
-    const { auth } = createClient();
-    const { error } = await auth.mfa.unenroll({ factorId: item.id });
-    if (error) {
-      setError(authErrorMessage(error, "Couldn't remove it. Please try again."));
-      setRemoving(null);
+    let failure: { code?: string; name?: string } | null;
+    try {
+      const { auth } = await loadClient();
+      ({ error: failure } = await auth.mfa.unenroll({ factorId: item.id }));
+      // The session may have been signed in with the one that's gone.
+      if (!failure) await auth.refreshSession();
+    } catch (err: unknown) {
+      failure = err as { name?: string };
+    }
+    setRemoving(null);
+    if (failure) {
+      setError(authErrorMessage(failure, "Couldn't remove it. Please try again."));
       return;
     }
-    // The session may have been signed in with the one that's gone.
-    await auth.refreshSession();
-    toast({ message: "Authenticator removed.", tone: "ok" });
-    setRemoving(null);
+    toast({ message: "Authenticator removed", tone: "ok" });
+    // Its row is about to go, and its button with it.
+    focusHeading("two-factor-title");
     router.refresh();
   }
 
@@ -78,7 +85,7 @@ export function TwoFactorSettings({
                 size="sm"
                 loading={removing === item.id}
                 loadingLabel="Removing…"
-                disabled={removing !== null && removing !== item.id}
+                aria-disabled={(removing !== null && removing !== item.id) || undefined}
                 onClick={() => setConfirming(item)}
               >
                 Remove

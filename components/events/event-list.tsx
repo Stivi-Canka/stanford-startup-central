@@ -125,7 +125,8 @@ function SkeletonEventCard() {
 /** The list's geometry while it loads: the Upcoming heading row and two card rows. */
 export function EventListSkeleton() {
   return (
-    <div role="status" aria-label="Loading events">
+    <div role="status">
+      <span className="sr-only">Loading events…</span>
       <div className="mb-4 flex items-baseline justify-between gap-4 sm:mb-6">
         <Skeleton className="h-7 w-32 sm:h-[30px]" />
         <Skeleton className="h-4 w-16" />

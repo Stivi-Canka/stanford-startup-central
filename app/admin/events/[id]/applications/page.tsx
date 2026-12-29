@@ -14,6 +14,7 @@ import {
 import { parseAnswers, parseEventSnapshot } from "@/components/admin/event-snapshot";
 import { formatEventRange } from "@/components/events/format";
 import { buttonClass } from "@/components/paper/button";
+import { LoadFailed } from "@/components/paper/load-failed";
 import { H2, LABEL, SMALL } from "@/components/paper/tokens";
 import { recordAdminView, requireAdmin } from "@/lib/admin";
 import { eventKindLabel, isEventApplicationStatus, parseQuestions, type EventApplicationStatus } from "@/lib/events";
@@ -21,7 +22,7 @@ import { isUuid } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Applications | Admin", robots: { index: false, follow: false } };
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -59,6 +60,14 @@ async function Content({ params, searchParams }: Props) {
     .eq("id", eventId)
     .maybeSingle();
   if (eventError) console.error("Loading the event failed:", eventError.code, eventError.message);
+  if (eventError) {
+    return (
+      <>
+        <AdminTabs current="events" />
+        <AdminLoadError title="Couldn't load this event" />
+      </>
+    );
+  }
   if (!event) notFound();
 
   const [{ data: rows, error }, { data: reviews, error: reviewsError }] = await Promise.all([
@@ -127,9 +136,7 @@ async function Content({ params, searchParams }: Props) {
       </div>
 
       {reviewsError && !error && (
-        <p role="alert" className={cn(SMALL, "mb-4 text-danger")}>
-          Reviews failed to load. Reload before scoring.
-        </p>
+        <LoadFailed className="mb-4">Couldn&apos;t load reviews. Try again before scoring.</LoadFailed>
       )}
       {error ? (
         <AdminLoadError title="Couldn't load applications" />

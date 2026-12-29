@@ -78,25 +78,34 @@ export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   size?: ButtonSize;
   /** On the Scene (the sky): the inverted look. */
   scene?: boolean;
-  /** Busy/submitting state: disables clicks, sets aria-busy, shows a spinner. */
+  /**
+   * Busy/submitting state: ignores clicks, sets aria-busy, shows a spinner. Never
+   * the `disabled` attribute, which would drop keyboard focus to the page. A
+   * button waiting for another one's action takes `aria-disabled` the same way.
+   */
   loading?: boolean;
   /** Optional replacement text while loading, e.g. "Saving…". */
   loadingLabel?: React.ReactNode;
 };
 
+const ignoreClick = (event: React.MouseEvent) => event.preventDefault();
+
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant, size, scene, loading = false, loadingLabel, disabled, className, type = "button", children, ...props },
+  { variant, size, scene, loading = false, loadingLabel, disabled, className, type = "button", "aria-disabled": ariaDisabled, onClick, children, ...props },
   ref,
 ) {
+  const waiting = loading || ariaDisabled === true;
   return (
     <button
       ref={ref}
       type={type}
-      disabled={disabled || loading}
+      disabled={disabled}
+      aria-disabled={waiting || undefined}
       aria-busy={loading || undefined}
       data-loading={loading ? "true" : undefined}
       className={buttonClass({ variant, size, scene, loading, className })}
       {...props}
+      onClick={waiting ? ignoreClick : onClick}
     >
       {loading && <Loader2 aria-hidden="true" className="motion-safe:animate-spin" strokeWidth={1.5} />}
       {loading && loadingLabel !== undefined ? loadingLabel : children}

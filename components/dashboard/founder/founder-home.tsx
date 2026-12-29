@@ -13,6 +13,8 @@ import {
   FOUNDER_TEAM_PATH,
   FOUNDER_UPDATES_PATH,
   LoadError,
+  NoStartupYet,
+  type FounderTab,
 } from "@/components/dashboard/founder/states";
 import { TeamPanel } from "@/components/dashboard/founder/team";
 import { maxFoundedYear } from "@/components/dashboard/founder/startup-model";
@@ -78,8 +80,6 @@ export function FounderProfileCard({
   viewer: Viewer;
   profile: FounderProfile | null;
   startup: OwnStartup | null;
-  /** Kept for callers; the count lives on the Updates tab, not the card. */
-  updatesTotal: number;
   /** How many accounts follow the startup (a number only; never who). */
   followers?: number | null;
   meter?: React.ReactNode;
@@ -92,14 +92,14 @@ export function FounderProfileCard({
   // visibility, and the Updates tab carries the update count.
   const meta = [
     personalSummary ? { label: "Profile", value: personalSummary } : null,
-    startup && typeof followers === "number" ? { label: "Followers", value: String(followers) } : null,
+    startup && typeof followers === "number" ? { label: "Followers", value: followers.toLocaleString("en-US") } : null,
   ].filter((row): row is { label: string; value: string } => row !== null);
 
   const profileHref = viewer.roles.length > 1 ? "/dashboard/profile?role=founder" : "/dashboard/profile";
   const links = startup
     ? [
         { href: profileHref, label: "Edit profile" },
-        { href: startupHref(startup.slug), label: "Public dossier" },
+        { href: startupHref(startup.slug), label: startup.listed ? "Public dossier" : "Preview dossier" },
         { href: "/dashboard/account", label: "Settings" },
       ]
     : [
@@ -110,12 +110,42 @@ export function FounderProfileCard({
   return <DashboardProfileCard viewer={viewer} meta={meta} meter={meter} links={links} />;
 }
 
+/** The dashboard frame round a tab with nothing to show, so the other tabs stay in reach. */
+function FounderFrame({
+  viewer,
+  profile,
+  current,
+  hasStartup,
+  children,
+}: {
+  viewer: Viewer;
+  profile: FounderProfile | null;
+  current: FounderTab;
+  hasStartup: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <DashboardWorkspace
+      tabs={founderTabs(current, { hasStartup })}
+      tabsLabel="Dashboard sections"
+      main={children}
+      aside={<FounderProfileCard viewer={viewer} profile={profile} startup={null} />}
+    />
+  );
+}
+
 export async function FounderHome({ viewer }: { viewer: Viewer }) {
   const [result, founderProfile] = await Promise.all([
     loadOwnStartup(viewer.id),
     getOwnFounderProfile(viewer.id),
   ]);
-  if (result.status === "error") return <LoadError what="your startup" retryHref="/dashboard" />;
+  if (result.status === "error") {
+    return (
+      <FounderFrame viewer={viewer} profile={founderProfile} current="startup" hasStartup>
+        <LoadError what="your startup" retryHref="/dashboard" />
+      </FounderFrame>
+    );
+  }
 
   // loadOwnStartup went through createClient(), which awaited io(): reading the clock is fine here.
   const now = new Date();
@@ -128,7 +158,7 @@ export async function FounderHome({ viewer }: { viewer: Viewer }) {
         startup={null}
         updatesTotal={0}
         maxYear={maxYear}
-        profileCard={<FounderProfileCard viewer={viewer} profile={founderProfile} startup={null} updatesTotal={0} />}
+        profileCard={<FounderProfileCard viewer={viewer} profile={founderProfile} startup={null} />}
       />
     );
   }
@@ -158,7 +188,6 @@ export async function FounderHome({ viewer }: { viewer: Viewer }) {
           viewer={viewer}
           profile={founderProfile}
           startup={startup}
-          updatesTotal={updatesTotal}
           followers={followers}
           meter={
             own.status === "ok" && (
@@ -181,7 +210,13 @@ export async function FounderUpdatesHome({ viewer }: { viewer: Viewer }) {
     loadOwnStartup(viewer.id),
     getOwnFounderProfile(viewer.id),
   ]);
-  if (result.status === "error") return <LoadError what="your updates" retryHref={FOUNDER_UPDATES_PATH} />;
+  if (result.status === "error") {
+    return (
+      <FounderFrame viewer={viewer} profile={founderProfile} current="updates" hasStartup>
+        <LoadError what="your updates" retryHref={FOUNDER_UPDATES_PATH} />
+      </FounderFrame>
+    );
+  }
 
   const startup = result.status === "ok" ? result.startup : null;
   const [own, inboxCount, followers]: [OwnUpdates, number, number | null] = startup
@@ -215,7 +250,6 @@ export async function FounderUpdatesHome({ viewer }: { viewer: Viewer }) {
             viewer={viewer}
             profile={founderProfile}
             startup={startup}
-            updatesTotal={updatesTotal}
             followers={followers}
             meter={
               startup &&
@@ -244,14 +278,36 @@ export async function FounderUpdatesHome({ viewer }: { viewer: Viewer }) {
   );
 }
 
-/** Shared loader for the Team and Inbox tabs: the startup, counts and the aside. */
+/** What a tab shows when loadFounderFrame has no startup to work with: an error, or none yet. */
+function WithoutStartup({
+  viewer,
+  frame,
+  current,
+  what,
+  retryHref,
+}: {
+  viewer: Viewer;
+  frame: { result: { status: string }; founderProfile: FounderProfile | null };
+  current: FounderTab;
+  what: string;
+  retryHref: string;
+}) {
+  const failed = frame.result.status === "error";
+  return (
+    <FounderFrame viewer={viewer} profile={frame.founderProfile} current={current} hasStartup={failed}>
+      {failed ? <LoadError what={what} retryHref={retryHref} /> : <NoStartupYet />}
+    </FounderFrame>
+  );
+}
+
+/** Shared loader for the Team, Roles and Inbox tabs: the startup, counts and the aside. */
 export async function loadFounderFrame(viewer: Viewer) {
   const [result, founderProfile, membership] = await Promise.all([
     loadOwnStartup(viewer.id),
     getOwnFounderProfile(viewer.id),
     getMembership(viewer.id),
   ]);
-  if (result.status !== "ok" || !membership) return { result, membership: null } as const;
+  if (result.status !== "ok" || !membership) return { result, founderProfile, membership: null } as const;
   const { startup } = result;
   const [own, inboxCount, followers] = await Promise.all([
     loadOwnUpdates(startup.id),
@@ -264,7 +320,6 @@ export async function loadFounderFrame(viewer: Viewer) {
       viewer={viewer}
       profile={founderProfile}
       startup={startup}
-      updatesTotal={updatesTotal}
       followers={followers}
     />
   );
@@ -273,8 +328,9 @@ export async function loadFounderFrame(viewer: Viewer) {
 
 export async function FounderTeamHome({ viewer }: { viewer: Viewer }) {
   const frame = await loadFounderFrame(viewer);
-  if (frame.result.status === "error") return <LoadError what="your team" retryHref={FOUNDER_TEAM_PATH} />;
-  if (!frame.membership) return <NoStartupYet />;
+  if (!frame.membership) {
+    return <WithoutStartup viewer={viewer} frame={frame} current="team" what="your team" retryHref={FOUNDER_TEAM_PATH} />;
+  }
   const isOwner = frame.membership.role === "owner";
   const team = await loadTeam(frame.startup.id, isOwner);
   return (
@@ -295,8 +351,9 @@ export async function FounderTeamHome({ viewer }: { viewer: Viewer }) {
 
 export async function FounderInboxHome({ viewer }: { viewer: Viewer }) {
   const frame = await loadFounderFrame(viewer);
-  if (frame.result.status === "error") return <LoadError what="your inbox" retryHref={FOUNDER_INBOX_PATH} />;
-  if (!frame.membership) return <NoStartupYet />;
+  if (!frame.membership) {
+    return <WithoutStartup viewer={viewer} frame={frame} current="inbox" what="your inbox" retryHref={FOUNDER_INBOX_PATH} />;
+  }
   const [applications, inbox] = await Promise.all([loadApplications(frame.startup.id), loadInbox(frame.startup.id)]);
   const { startup } = frame;
   const noApplications = applications.status === "ok" && applications.applications.length === 0;
@@ -329,9 +386,6 @@ export async function FounderInboxHome({ viewer }: { viewer: Viewer }) {
       tabsLabel="Dashboard sections"
       main={
         <div className="space-y-12">
-          <Suspense fallback={null}>
-            <MyEventApplications viewerId={viewer.id} />
-          </Suspense>
           {noApplications && noIntros ? (
             <EmptyInbox startup={startup} />
           ) : (
@@ -340,6 +394,10 @@ export async function FounderInboxHome({ viewer }: { viewer: Viewer }) {
               <div className="border-t border-rule pt-10">{introsFirst ? applicationsSection : introsSection}</div>
             </>
           )}
+          {/* Last, so it never pushes the sections down as it streams in. */}
+          <Suspense fallback={null}>
+            <MyEventApplications viewerId={viewer.id} />
+          </Suspense>
         </div>
       }
       aside={frame.aside}
@@ -361,20 +419,6 @@ function EmptyInbox({ startup }: { startup: OwnStartup }) {
       action={
         <Link href={next.href} className={buttonClass()}>
           {next.label}
-        </Link>
-      }
-    />
-  );
-}
-
-export function NoStartupYet() {
-  return (
-    <EmptyState
-      title="No startup yet"
-      message="List your startup to use this tab."
-      action={
-        <Link href="/dashboard" className={buttonClass()}>
-          List your startup
         </Link>
       }
     />

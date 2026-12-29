@@ -1,4 +1,7 @@
+"use client";
+
 import { Check } from "lucide-react";
+import { useRef } from "react";
 import { Button, type ButtonSize } from "./button";
 import { cn } from "@/lib/utils";
 
@@ -15,8 +18,6 @@ export type SaveRowProps = {
   dirty?: boolean;
   /** Shown with a check icon in ok tone when !dirty && !pending && !error. */
   savedMessage?: string | null;
-  /** Alias for savedMessage. */
-  success?: string | null;
   /** Inline error shown in role="alert" alongside an explicit Retry button. */
   error?: string | null;
   /** Called by the Retry button on error. When omitted, Retry submits the form. */
@@ -39,7 +40,6 @@ export function SaveRow({
   pendingLabel = "Saving…",
   dirty,
   savedMessage,
-  success,
   error,
   onRetry,
   secondaryAction,
@@ -47,17 +47,20 @@ export function SaveRow({
   size = "md",
   className,
 }: SaveRowProps) {
-  const saved = savedMessage ?? success ?? null;
+  const saveRef = useRef<HTMLButtonElement>(null);
+  // Retry goes away once pressed: Save, which shows the progress, takes the focus.
+  const focusSave = () => saveRef.current?.focus();
   const isDirty = Boolean(dirty);
   const buttonVariant = dirty === undefined || isDirty ? "primary" : "secondary";
   const showError = Boolean(error && !pending);
   const showDirty = Boolean(isDirty && !pending && !error);
-  const showSaved = Boolean(!isDirty && !pending && !error && saved);
+  const showSaved = Boolean(!isDirty && !pending && !error && savedMessage);
 
   return (
     <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2", className)}>
       <div className="flex flex-wrap items-center gap-2.5">
         <Button
+          ref={saveRef}
           type="submit"
           variant={buttonVariant}
           size={size}
@@ -74,11 +77,19 @@ export function SaveRow({
         <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <p className="text-sm leading-5 text-danger">{error}</p>
           {onRetry ? (
-            <Button type="button" variant="secondary" size="xs" onClick={onRetry}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="xs"
+              onClick={() => {
+                focusSave();
+                onRetry();
+              }}
+            >
               Retry
             </Button>
           ) : (
-            <Button type="submit" variant="secondary" size="xs">
+            <Button type="submit" variant="secondary" size="xs" onClick={focusSave}>
               Retry
             </Button>
           )}
@@ -95,7 +106,7 @@ export function SaveRow({
         {showSaved && (
           <span className="inline-flex items-center gap-1.5 text-ok">
             <Check aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-            <span>{saved}</span>
+            <span>{savedMessage}</span>
           </span>
         )}
       </div>

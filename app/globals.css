@@ -18,6 +18,23 @@
   body {
     color: var(--ink);
   }
+  /* Headings take focus only from code, to say where you are. */
+  :where(h1, h2, h3)[tabindex="-1"]:focus {
+    outline: none;
+  }
+  /* Taps act at once (no double-tap zoom wait), and each control draws its own
+     pressed state, so the browser's grey tap flash is off. */
+  a,
+  button,
+  input,
+  label,
+  select,
+  summary,
+  textarea,
+  [role="button"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 
 /* Design tokens as CSS variables, for inline styles and canvas code (DESIGN.md §3, §5). */
@@ -151,6 +168,19 @@ html[data-form="home"]:not([data-vt]) [data-backdrop-wrap] {
   }
 }
 
+/* What sits under a loading shape (the footer; on phones the dashboard summary
+   too) stays hidden until the content is in, so it never jumps as the page
+   grows or shrinks (DESIGN.md §6.12). */
+main:has(.skeleton-pulse) ~ footer {
+  visibility: hidden;
+}
+
+@media (max-width: 1023.98px) {
+  [data-workspace-main]:has(.skeleton-pulse) + aside {
+    visibility: hidden;
+  }
+}
+
 /*
  * View Transitions (DESIGN.md §8).
  * :root has view-transition-name: none, so the fixed Backdrop canvas stays live
@@ -193,6 +223,20 @@ html[data-form="home"]:not([data-vt]) [data-backdrop-wrap] {
   ::view-transition-group(site-header) {
     animation: none;
     z-index: 10;
+  }
+
+  /* The current tab's ink rule slides to the tab that was followed (components/paper/tabs.tsx). */
+  ::view-transition-group(.tab-line) {
+    animation-duration: 220ms;
+    z-index: 4;
+  }
+  ::view-transition-old(.tab-line) {
+    display: none;
+  }
+  ::view-transition-new(.tab-line) {
+    animation: none;
+    width: 100%;
+    height: 100%;
   }
 
   /* Header holds rock-steady on top across every navigation. */

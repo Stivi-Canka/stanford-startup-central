@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AdminLoadError } from "@/components/admin/load-error";
 import { AdminBackLink, AdminPage, AdminSkeleton, AdminTabs } from "@/components/admin/admin-shell";
 import { EventDelete } from "@/components/admin/event-delete";
 import { EventForm } from "@/components/admin/event-form";
@@ -14,7 +15,7 @@ import { isUuid } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Edit event | Admin", robots: { index: false, follow: false } };
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -37,13 +38,22 @@ async function Content({ params }: Props) {
   await recordAdminView("view event", "events", eventId);
 
   const supabase = await createClient();
-  const [{ data: event, error }, { count }] = await Promise.all([
+  const [{ data: event, error }, { count, error: countError }] = await Promise.all([
     supabase.from("events").select(EVENT_COLUMNS).eq("id", eventId).maybeSingle(),
     supabase.from("event_applications").select("id", { count: "exact", head: true }).eq("event_id", eventId),
   ]);
   if (error) console.error("Loading the event failed:", error.code, error.message);
+  if (countError) console.error("Counting applications failed:", countError.code, countError.message);
+  if (error) {
+    return (
+      <>
+        <AdminTabs current="events" />
+        <AdminLoadError title="Couldn't load this event" />
+      </>
+    );
+  }
   if (!event) notFound();
-  const applications = count ?? 0;
+  const applications = countError ? null : (count ?? 0);
 
   return (
     <>
@@ -65,7 +75,9 @@ async function Content({ params }: Props) {
           )}
           <Link href={`/admin/events/${event.id}/applications`} className={buttonClass({ variant: "secondary", size: "sm" })}>
             Applications
-            <span className="tabular-nums text-ink-2">{applications.toLocaleString("en-US")}</span>
+            {applications !== null && (
+              <span className="tabular-nums text-ink-2">{applications.toLocaleString("en-US")}</span>
+            )}
           </Link>
         </div>
       </div>

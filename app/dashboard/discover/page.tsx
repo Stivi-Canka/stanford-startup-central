@@ -46,18 +46,12 @@ async function Discover() {
   const viewer = await requireViewer(DISCOVER_PATH);
   if (viewer.role !== "investor") redirect("/dashboard");
   return (
-    // SECTION_RHYTHM as a flex gap: the sections stream in, and a gap ignores
-    // React's hidden <template> markers where space-y would count them.
+    // The sections load side by side and appear together (the page's one
+    // <Suspense>), so none pushes another down after it's on screen.
     <div className="flex flex-col gap-8 sm:gap-10 lg:gap-12">
-      <Suspense fallback={<DiscoverSkeleton />}>
-        <InvestorRecommendations viewer={viewer} />
-      </Suspense>
-      <Suspense fallback={null}>
-        <MyIntrosSection viewerId={viewer.id} title="Your intro requests" retryHref={DISCOVER_PATH} />
-      </Suspense>
-      <Suspense fallback={null}>
-        <MyEventApplications viewerId={viewer.id} />
-      </Suspense>
+      <InvestorRecommendations viewer={viewer} />
+      <MyIntrosSection viewerId={viewer.id} title="Your intro requests" />
+      <MyEventApplications viewerId={viewer.id} />
     </div>
   );
 }

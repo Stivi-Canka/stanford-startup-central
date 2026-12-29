@@ -12,19 +12,20 @@ import { cn } from "@/lib/utils";
  */
 export function PasswordInput({
   id,
-  // Kept for backwards compatibility; stripped so it does not reach <input>.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  variant,
   className,
   disabled,
   ...props
-}: Omit<React.ComponentProps<"input">, "type"> & { id: string; variant?: "sky" | "app" }) {
+}: Omit<React.ComponentProps<"input">, "type"> & { id: string }) {
   const [visible, setVisible] = useState(false);
   const Icon = visible ? EyeOff : Eye;
 
   return (
     <div className="relative">
       <input
+        // Shown as text, a password is still not a word to correct.
+        spellCheck={false}
+        autoCapitalize="none"
+        autoCorrect="off"
         {...props}
         id={id}
         disabled={disabled}
@@ -36,7 +37,6 @@ export function PasswordInput({
         disabled={disabled}
         onClick={() => setVisible((v) => !v)}
         aria-controls={id}
-        aria-pressed={visible}
         title={visible ? "Hide password" : "Show password"}
         className={cn(
           "absolute right-1 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-control text-ink-2 transition-colors duration-120 ease-out hover:bg-paper-wash hover:text-ink active:bg-paper-back disabled:pointer-events-none disabled:text-ink-3",

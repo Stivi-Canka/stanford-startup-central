@@ -30,6 +30,7 @@ export async function NotificationBell() {
     <NavLink
       href={NOTIFICATIONS_PATH}
       section="notifications"
+      title="Notifications"
       className={cn("relative", ICON_BUTTON_QUIET.scene)}
       currentClassName={ICON_BUTTON_QUIET.current}
     >

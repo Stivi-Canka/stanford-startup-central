@@ -8,7 +8,7 @@ import { Skeleton, SkeletonField } from "@/components/paper/skeleton";
 export function OnboardingSkeleton() {
   return (
     <div role="status">
-      <span className="sr-only">Loading onboarding</span>
+      <span className="sr-only">Loading onboarding…</span>
       <div aria-hidden="true">
         <div className="mb-2 flex h-4 items-center">
           <Skeleton className="h-2.5 w-20" />

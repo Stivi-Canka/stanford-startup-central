@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useCallback, useEffect, useId, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useId, useRef, useState } from "react";
 import { deleteUpdate, postUpdate, saveUpdate } from "@/app/dashboard/startup/updates/actions";
 import type { ActionState } from "@/components/dashboard/founder/startup-model";
 import {
@@ -11,11 +10,10 @@ import {
   type UpdateField,
   type UpdateFormState,
 } from "@/components/dashboard/founder/update-model";
-import { Button, buttonClass } from "@/components/paper/button";
-import { EmptyState } from "@/components/paper/empty";
+import { Button } from "@/components/paper/button";
 import { StatusTag } from "@/components/paper/marks";
 import { Field, Input, Textarea } from "@/components/paper/field";
-import { useFocusFirstError } from "@/components/paper/form";
+import { useFocusFirstError, useServerForm } from "@/components/paper/form";
 import { RelativeTime } from "@/components/paper/relative-time";
 import { SaveRow } from "@/components/paper/save-row";
 import { useToast } from "@/components/paper/toast";
@@ -24,7 +22,7 @@ import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning
 import { charLength } from "@/lib/startups";
 import { UPDATE_BODY_MAX, UPDATE_TITLE_MAX, wasEdited } from "@/lib/updates";
 import { cn } from "@/lib/utils";
-import { FOUNDER_UPDATES_PATH } from "./states";
+import { FOUNDER_UPDATES_PATH, LoadError, NoStartupYet } from "./states";
 
 // Founder's Updates tab (DESIGN.md): composer on board stock, then the
 // founder's updates newest first, each with inline Edit and Delete confirm.
@@ -42,6 +40,8 @@ export type EditorUpdate = {
 
 const idleUpdate: UpdateFormState = { status: "idle" };
 const idle: ActionState = { status: "idle" };
+const failedUpdate = (message: string): UpdateFormState => ({ status: "error", message });
+const failedDelete = (message: string): ActionState => ({ status: "error", message });
 
 const cleanTitle = (value: string) => value.replace(/\s+/g, " ").trim();
 const titleLength = (value: string) => charLength(cleanTitle(value));
@@ -59,7 +59,7 @@ export function UpdatesSection({
   staleSince,
   className,
 }: {
-  /** False until the startup exists: an empty state points to the editor instead. */
+  /** False until the startup exists: the shared empty state points to the editor instead. */
   enabled: boolean;
   updates: EditorUpdate[];
   total: number;
@@ -77,30 +77,11 @@ export function UpdatesSection({
         Updates
       </h2>
       {enabled && staleSince && <StaleNotice since={staleSince} />}
-      {enabled ? (
-        <Composer disabled={false} />
-      ) : (
-        <EmptyState
-          title="Create your listing"
-          message="Create your startup listing to post progress updates."
-          action={
-            <Link href="/dashboard" className={buttonClass()}>
-              Create your startup
-            </Link>
-          }
-        />
-      )}
+      {enabled ? <Composer /> : <NoStartupYet />}
       {enabled &&
         (failed ? (
-          <div role="alert" className="mt-8 border-t border-rule pt-8">
-            <EmptyState
-              message="Couldn't load your updates."
-              action={
-                <a href={FOUNDER_UPDATES_PATH} className={buttonClass({ variant: "secondary" })}>
-                  Try again
-                </a>
-              }
-            />
+          <div className="mt-8 border-t border-rule pt-8">
+            <LoadError what="your updates" retryHref={FOUNDER_UPDATES_PATH} />
           </div>
         ) : updates.length === 0 ? (
           <p className="mt-6 text-sm leading-5 text-ink-2">Your first update shows on your dossier and in followers&apos; feeds.</p>
@@ -138,10 +119,10 @@ function StaleNotice({ since }: { since: string }) {
   );
 }
 
-function Composer({ disabled }: { disabled: boolean }) {
+function Composer() {
   const router = useRouter();
   const { toast } = useToast();
-  const [state, formAction, pending] = useActionState(postUpdate, idleUpdate);
+  const [state, formAction, pending] = useServerForm(postUpdate, idleUpdate, failedUpdate);
   const ids = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const [title, setTitle] = useState("");
@@ -173,11 +154,11 @@ function Composer({ disabled }: { disabled: boolean }) {
       if (Object.keys(nextErrors).length > 0) {
         setFieldErrors(nextErrors);
         setFormError(null);
+        toast({ message: state.message ?? "Couldn't post your update. Please try again.", tone: "danger" });
       } else {
         setFieldErrors({});
         setFormError(state.message ?? "Couldn't post your update. Please try again.");
       }
-      toast({ message: state.message ?? "Couldn't post your update. Please try again.", tone: "danger" });
     }
   }, [state, router, toast]);
 
@@ -193,7 +174,7 @@ function Composer({ disabled }: { disabled: boolean }) {
   }
 
   function submitForm() {
-    if (pending || disabled) return;
+    if (pending) return;
     const nextErrors = validateUpdate({ title: cleanTitle(title), body: normalizeBody(body) });
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
@@ -228,13 +209,8 @@ function Composer({ disabled }: { disabled: boolean }) {
       aria-busy={pending || undefined}
       className="rounded-paper border border-rule-strong bg-paper-board p-5"
     >
-      <fieldset disabled={disabled} className="min-w-0 space-y-4">
+      <fieldset className="min-w-0 space-y-4">
         <legend className={cn(H3, "mb-1")}>New update</legend>
-        {disabled && (
-          <p className="text-[15px] leading-[22px] text-ink-2">
-            Create your startup on the Startup tab first to post updates.
-          </p>
-        )}
         <Field id={COMPOSER_TITLE_ID} label="Title" count={titleLength(title)} max={UPDATE_TITLE_MAX} error={fieldErrors.title}>
           {(control) => (
             <Input
@@ -291,7 +267,6 @@ function Composer({ disabled }: { disabled: boolean }) {
           pendingLabel="Posting…"
           pending={pending}
           dirty={dirty}
-          disabled={disabled}
           savedMessage={savedMessage}
           error={formError}
           onRetry={submitForm}
@@ -312,7 +287,7 @@ function UpdatesList({
 }) {
   const router = useRouter();
   const { toast } = useToast();
-  const [deleteState, deleteAction, deleting] = useActionState(deleteUpdate, idle);
+  const [deleteState, deleteAction, deleting] = useServerForm(deleteUpdate, idle, failedDelete);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -339,7 +314,6 @@ function UpdatesList({
     } else if (deleteState.status === "error") {
       const text = deleteState.message ?? "Couldn't delete the update. Please try again.";
       setNotice({ tone: "error", text });
-      toast({ message: text, tone: "danger" });
     }
   }, [deleteState, router, toast]);
 
@@ -526,7 +500,7 @@ function ConfirmButton({ busy, onClick }: { busy: boolean; onClick: () => void }
 function EditUpdateForm({ update, onClose }: { update: EditorUpdate; onClose: (id: string) => void }) {
   const router = useRouter();
   const { toast } = useToast();
-  const [state, formAction, pending] = useActionState(saveUpdate, idleUpdate);
+  const [state, formAction, pending] = useServerForm(saveUpdate, idleUpdate, failedUpdate);
   const ids = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -556,11 +530,11 @@ function EditUpdateForm({ update, onClose }: { update: EditorUpdate; onClose: (i
       if (Object.keys(nextErrors).length > 0) {
         setFieldErrors(nextErrors);
         setFormError(null);
+        toast({ message: state.message ?? "Couldn't save the update. Please try again.", tone: "danger" });
       } else {
         setFieldErrors({});
         setFormError(state.message ?? "Couldn't save the update. Please try again.");
       }
-      toast({ message: state.message ?? "Couldn't save the update. Please try again.", tone: "danger" });
     }
   }, [state, onClose, update.id, router, toast]);
 
@@ -610,7 +584,8 @@ function EditUpdateForm({ update, onClose }: { update: EditorUpdate; onClose: (i
       aria-label={`Edit “${update.title}”`}
       className="space-y-4"
       onKeyDown={(event) => {
-        if (event.key === "Escape" && !pending) {
+        // Esc never throws away typing: with changes, Cancel is the way out.
+        if (event.key === "Escape" && !pending && !dirty) {
           event.preventDefault();
           onClose(update.id);
         }

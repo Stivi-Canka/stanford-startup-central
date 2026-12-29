@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
-import { createEvent, updateEvent, type EventField, type EventInput } from "@/app/actions/admin-events";
+import { createEvent, updateEvent, type EventActionResult, type EventField, type EventInput } from "@/app/actions/admin-events";
 import { isoToPacificLocal } from "@/components/admin/event-time";
 import { Button } from "@/components/paper/button";
 import { ChipGroup } from "@/components/paper/chips";
@@ -24,6 +24,7 @@ import {
   EVENT_TITLE_MAX,
   type EventQuestion,
 } from "@/lib/events";
+import { reach } from "@/lib/reach";
 import { cn } from "@/lib/utils";
 
 // The admin event form (new and edit). Values are kept as typed and checked on
@@ -184,7 +185,7 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
       questions: values.questions.map(({ id: qid, label, required, long }) => ({ id: qid, label, required, long })),
     };
     startTransition(async () => {
-      const result = event ? await updateEvent(event.id, input) : await createEvent(input);
+      const result: EventActionResult = await reach(() => (event ? updateEvent(event.id, input) : createEvent(input)));
       if (result.ok) {
         setFieldErrors({});
         setQuestionErrors({});
@@ -195,12 +196,14 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
           return;
         }
         // New questions now have their stored ids, so later saves keep them.
-        const next: Values = {
-          ...values,
-          questions: values.questions.map((row, i) => ({ ...row, id: result.questions[i]?.id ?? row.id })),
-        };
-        setValues(next);
-        setBaseline(snapshot(next));
+        // Anything typed while it saved stays, as unsaved changes.
+        const storedIds = new Map(values.questions.map((row, i) => [row.key, result.questions[i]?.id ?? row.id]));
+        const withStoredIds = (v: Values): Values => ({
+          ...v,
+          questions: v.questions.map((row) => ({ ...row, id: storedIds.get(row.key) ?? row.id })),
+        });
+        setValues(withStoredIds);
+        setBaseline(snapshot(withStoredIds(values)));
         setSaved("Saved");
         return;
       }
@@ -215,6 +218,8 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
         document.getElementById(id(`question-${values.questions[firstQuestion].key}`))?.focus();
       } else if (first === "questions") {
         document.getElementById(id("add-question"))?.focus();
+      } else if (first === "eligibleRoles") {
+        document.getElementById(id(first))?.querySelector("input")?.focus();
       } else if (first) {
         document.getElementById(id(first))?.focus();
       }
@@ -301,7 +306,7 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
       </Section>
 
       <Section title="Applications" hint="Who can apply, and until when.">
-        <div id={id("eligibleRoles")} tabIndex={-1} className="outline-none">
+        <div id={id("eligibleRoles")}>
           <ChipGroup
             legend="Who can apply"
             options={ROLE_OPTIONS}
@@ -393,7 +398,7 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
                     <Button
                       variant="quiet"
                       size="xs"
-                      disabled={i === 0}
+                      aria-disabled={i === 0 || undefined}
                       onClick={() => moveQuestion(i, -1)}
                       aria-label={`Move question ${i + 1} up`}
                       title="Move up"
@@ -403,7 +408,7 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
                     <Button
                       variant="quiet"
                       size="xs"
-                      disabled={i === values.questions.length - 1}
+                      aria-disabled={i === values.questions.length - 1 || undefined}
                       onClick={() => moveQuestion(i, 1)}
                       aria-label={`Move question ${i + 1} down`}
                       title="Move down"
@@ -415,7 +420,8 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
                       size="xs"
                       onClick={() => {
                         setQuestions((rows) => rows.filter((r) => r.key !== q.key));
-                        document.getElementById(id("add-question"))?.focus();
+                        // At the limit Add is off until this renders.
+                        window.requestAnimationFrame(() => document.getElementById(id("add-question"))?.focus());
                       }}
                       className="text-danger hover:text-danger"
                     >

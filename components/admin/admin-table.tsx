@@ -13,6 +13,10 @@ import { cn } from "@/lib/utils";
 // so the elements state their roles (role="table", "row", "cell"…), and a cell
 // that needs its column's name there carries it in a PHONE_ONLY span.
 
+/** Section headings of the queues: a decided row that leaves the list hands its focus there. */
+export const APPROVALS_HEADING_ID = "approvals-title";
+export const MODERATION_HEADING_ID = "moderation-title";
+
 export const TABLE_SHELL = "relative rounded-paper border border-rule-strong bg-paper-sheet sm:overflow-x-auto";
 export const TABLE = "w-full border-collapse text-left max-sm:block";
 export const THEAD = "border-b border-rule bg-paper-board/60 max-sm:sr-only";
@@ -80,7 +84,7 @@ export function AdminPagination({
             Previous
           </Link>
         ) : (
-          <span aria-disabled="true" className={buttonClass({ variant: "secondary", size: "xs" })}>
+          <span role="link" aria-disabled="true" className={buttonClass({ variant: "secondary", size: "xs" })}>
             <ChevronLeft aria-hidden="true" strokeWidth={1.5} />
             Previous
           </span>
@@ -94,7 +98,7 @@ export function AdminPagination({
             <ChevronRight aria-hidden="true" strokeWidth={1.5} />
           </Link>
         ) : (
-          <span aria-disabled="true" className={buttonClass({ variant: "secondary", size: "xs" })}>
+          <span role="link" aria-disabled="true" className={buttonClass({ variant: "secondary", size: "xs" })}>
             Next
             <ChevronRight aria-hidden="true" strokeWidth={1.5} />
           </span>

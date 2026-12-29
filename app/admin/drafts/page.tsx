@@ -6,7 +6,7 @@ import { DraftsPanel, type DraftItem, type DraftState } from "@/components/admin
 import { recordAdminView, requireAdmin } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Draft dossiers | Admin", robots: { index: false, follow: false } };
 
 // Draft dossiers and their one-time claim links (Milestone 6). The proxy 404s
 // non-admins before render; requireAdmin() checks again before anything

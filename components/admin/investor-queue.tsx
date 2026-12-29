@@ -2,19 +2,21 @@
 
 import { Check, X } from "lucide-react";
 import Link from "next/link";
-import { useId, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { decideInvestor } from "@/app/actions/admin-accounts";
-import { AdminPagination, clampPage, PHONE_ONLY, TABLE, TABLE_SHELL, TBODY, TD, TH, THEAD, TR } from "@/components/admin/admin-table";
+import { AdminPagination, APPROVALS_HEADING_ID, clampPage, PHONE_ONLY, TABLE, TABLE_SHELL, TBODY, TD, TH, THEAD, TR } from "@/components/admin/admin-table";
 import { Button, buttonClass } from "@/components/paper/button";
 import { PaperDialog } from "@/components/paper/dialog";
 import { EmptyState } from "@/components/paper/empty";
 import { Field, Textarea } from "@/components/paper/field";
 import { StatusTag, VerifiedBadge, type StatusTagTone } from "@/components/paper/marks";
 import { RelativeTime } from "@/components/paper/relative-time";
+import { useFocusHandoff } from "@/components/paper/removable-item";
 import { useToast } from "@/components/paper/toast";
 import { H3, LINK, META, SMALL } from "@/components/paper/tokens";
 import { safeHttpUrl } from "@/lib/intros";
 import { codePointLength, investorTypeLabel } from "@/lib/profiles";
+import { reach } from "@/lib/reach";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 25;
@@ -63,6 +65,8 @@ function ApplicationRow({ item }: { item: InvestorApplicationItem }) {
   const [declineOpen, setDeclineOpen] = useState(false);
   const [reason, setReason] = useState("");
   const titleId = useId();
+  const rowRef = useRef<HTMLTableRowElement>(null);
+  useFocusHandoff(rowRef, APPROVALS_HEADING_ID);
   const name = item.name?.trim() || item.email;
   const status = STATUS[item.status] ?? STATUS.pending;
   const place = [item.title, item.firm].filter(Boolean).join(", ");
@@ -73,7 +77,7 @@ function ApplicationRow({ item }: { item: InvestorApplicationItem }) {
     setError(null);
     setDeciding(decision);
     startTransition(async () => {
-      const result = await decideInvestor({ applicationId: item.id, decision, reason });
+      const result = await reach(() => decideInvestor({ applicationId: item.id, decision, reason }));
       if (!result.ok) {
         setError(result.error);
         return;
@@ -84,7 +88,7 @@ function ApplicationRow({ item }: { item: InvestorApplicationItem }) {
   }
 
   return (
-    <tr role="row" className={TR}>
+    <tr ref={rowRef} role="row" className={TR}>
       <td role="cell" className={TD}>
         <div className="min-w-[180px] space-y-1">
           <p className="flex flex-wrap items-center gap-2 font-semibold text-ink [overflow-wrap:anywhere]">
@@ -122,24 +126,32 @@ function ApplicationRow({ item }: { item: InvestorApplicationItem }) {
               size="xs"
               loading={pending && deciding === "approve"}
               loadingLabel="Approving…"
-              disabled={pending && deciding !== "approve"}
+              aria-disabled={(pending && deciding !== "approve") || undefined}
               onClick={() => decide("approve")}
             >
               <Check aria-hidden="true" strokeWidth={1.5} />
               Approve
               <span className="sr-only"> {name}</span>
             </Button>
-            <Button variant="secondary" size="xs" disabled={pending} onClick={() => setDeclineOpen(true)}>
+            <Button
+              variant="secondary"
+              size="xs"
+              aria-disabled={pending || undefined}
+              onClick={() => {
+                setError(null);
+                setDeclineOpen(true);
+              }}
+            >
               <X aria-hidden="true" strokeWidth={1.5} />
               Decline
               <span className="sr-only"> {name}</span>
             </Button>
           </div>
         )}
-        <p aria-live="polite" className={error && !declineOpen ? cn(SMALL, "mt-1.5 text-danger") : "sr-only"}>
+        <p role="alert" className={error && !declineOpen ? cn(SMALL, "mt-1.5 text-danger") : "sr-only"}>
           {declineOpen ? null : error}
         </p>
-        <PaperDialog open={declineOpen} onClose={() => !pending && setDeclineOpen(false)} labelledBy={titleId} size="sm">
+        <PaperDialog open={declineOpen} onClose={() => setDeclineOpen(false)} busy={pending} labelledBy={titleId} size="sm">
           <form
             className="p-5 text-left sm:p-6"
             onSubmit={(event) => {
@@ -182,7 +194,7 @@ function ApplicationRow({ item }: { item: InvestorApplicationItem }) {
               <Button type="submit" variant="danger" loading={pending} loadingLabel="Declining…">
                 Decline
               </Button>
-              <Button variant="quiet" onClick={() => setDeclineOpen(false)} disabled={pending}>
+              <Button variant="quiet" onClick={() => setDeclineOpen(false)} aria-disabled={pending || undefined}>
                 Cancel
               </Button>
             </div>

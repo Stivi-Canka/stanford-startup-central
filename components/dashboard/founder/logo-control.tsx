@@ -1,12 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { removeLogo, uploadLogo } from "@/app/dashboard/startup/logo/actions";
 import type { ActionState } from "@/components/dashboard/founder/startup-model";
 import { Button } from "@/components/paper/button";
 import { FileUpload, type UploadedFileInfo } from "@/components/paper/file-upload";
-import { useToast } from "@/components/paper/toast";
+import { useServerForm } from "@/components/paper/form";
 import { LOGO_ACCEPT, LOGO_MAX_BYTES, LOGO_TYPES, logoUrl } from "@/lib/logos";
 
 // Logo upload control powered by the shared Paper <FileUpload> component
@@ -16,15 +16,16 @@ import { LOGO_ACCEPT, LOGO_MAX_BYTES, LOGO_TYPES, logoUrl } from "@/lib/logos";
 // showing a live blob preview in StartupMark and StartupFolder as it uploads.
 
 const idle: ActionState = { status: "idle" };
+const failed = (message: string): ActionState => ({ status: "error", message });
 const ACCEPTED_LOGO_TYPES = Object.keys(LOGO_TYPES);
 
 export type LogoMessage = { tone: "error" | "ok"; text: string };
 
 export function useLogoControl() {
   const router = useRouter();
-  const { toast } = useToast();
-  const [uploadState, uploadAction, uploading] = useActionState(uploadLogo, idle);
-  const [removeState, removeAction, removing] = useActionState(removeLogo, idle);
+  const [uploadState, uploadAction, uploading] = useServerForm(uploadLogo, idle, failed);
+  const [removeState, removeAction, removing] = useServerForm(removeLogo, idle, failed);
+  const fieldRef = useRef<HTMLDivElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
   const lastFileRef = useRef<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -47,11 +48,12 @@ export function useLogoControl() {
       router.refresh();
     } else if (uploadState.status === "error") {
       const text = uploadState.message ?? "Couldn't upload your logo. Please try again.";
+      // The stored logo is back in view, so its row stops naming the file that failed.
+      setSelectedMeta(null);
       setMessage({ tone: "error", text });
       setRetryKind(lastFileRef.current ? "upload" : null);
-      toast({ message: text, tone: "danger" });
     }
-  }, [uploadState, router, toast]);
+  }, [uploadState, router]);
 
   const lastRemoveRef = useRef(removeState);
   useEffect(() => {
@@ -68,9 +70,8 @@ export function useLogoControl() {
       const text = removeState.message ?? "Couldn't remove your logo. Please try again.";
       setMessage({ tone: "error", text });
       setRetryKind("remove");
-      toast({ message: text, tone: "danger" });
     }
-  }, [removeState, router, toast]);
+  }, [removeState, router]);
 
   // Release blob preview URLs when replaced or unmounted.
   useEffect(() => {
@@ -83,6 +84,10 @@ export function useLogoControl() {
   }, [confirming]);
 
   const pending = uploading || removing;
+
+  /** The confirm row is about to go away: hand focus to one of the field's own buttons. */
+  const focusAction = (action: "remove" | "replace") =>
+    fieldRef.current?.querySelector<HTMLElement>(`[data-upload-action="${action}"]`)?.focus();
 
   function uploadFile(file: File) {
     if (pending) return;
@@ -110,11 +115,13 @@ export function useLogoControl() {
   }
 
   function cancelRemove() {
+    focusAction("remove");
     setConfirming(false);
   }
 
   function confirmRemove() {
     if (pending) return;
+    focusAction("replace");
     setConfirming(false);
     setMessage(null);
     setRetryKind(null);
@@ -123,6 +130,7 @@ export function useLogoControl() {
 
   function retry() {
     if (pending) return;
+    focusAction("replace");
     if (retryKind === "upload" && lastFileRef.current) {
       uploadFile(lastFileRef.current);
     } else if (retryKind === "remove") {
@@ -139,6 +147,7 @@ export function useLogoControl() {
     uploading,
     removing,
     confirming,
+    fieldRef,
     confirmRef,
     uploadFile,
     handleReject,
@@ -177,13 +186,13 @@ export function LogoUploadField({
     : null;
 
   return (
-    <div className={className}>
+    <div ref={logo.fieldRef} className={className}>
       <FileUpload
         kind="image"
         accept={LOGO_ACCEPT}
         acceptedTypes={ACCEPTED_LOGO_TYPES}
         maxBytes={LOGO_MAX_BYTES}
-        hint={disabled ? "Create your startup first to upload a logo." : "PNG, JPEG or WebP, up to 1 MB."}
+        hint={disabled ? "Create your startup first to upload a logo." : "PNG, JPEG or WebP, up to 1\u00a0MB."}
         file={fileInfo}
         onSelect={logo.uploadFile}
         onReject={logo.handleReject}

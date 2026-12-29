@@ -97,5 +97,5 @@ async function OnboardingContent({ searchParams }: Props) {
       />
     );
   }
-  return <FounderOnboarding key="founder" initialDisplayName={displayName} initialProfile={profiles.founder} />;
+  return <FounderOnboarding key="founder" initialDisplayName={displayName} />;
 }

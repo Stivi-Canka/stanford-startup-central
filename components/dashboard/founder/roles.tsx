@@ -3,7 +3,7 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { deleteRole, setRoleOpen, type RoleActionResult } from "@/app/actions/roles";
 import { FOUNDER_INBOX_PATH } from "@/components/dashboard/founder/states";
 import { buttonClass } from "@/components/paper/button";
@@ -12,8 +12,10 @@ import { EmptyState } from "@/components/paper/empty";
 import { Facts } from "@/components/paper/facts";
 import { StatusTag } from "@/components/paper/marks";
 import { RelativeTime } from "@/components/paper/relative-time";
+import { RemovableItem } from "@/components/paper/removable-item";
 import { useToast } from "@/components/paper/toast";
 import { H3, LABEL, LINK, META, SMALL, TABULAR, TOUCH_LINK } from "@/components/paper/tokens";
+import { reach } from "@/lib/reach";
 import { formatComp, formatEquity, roleAnchor, roleFacts, type StartupRole } from "@/lib/roles";
 import { startupHref } from "@/lib/startups";
 import { cn } from "@/lib/utils";
@@ -49,16 +51,41 @@ export function RolesPanel({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
+  // Whether the open form has changes, and whether closing it is waiting for an answer.
+  const [formDirty, setFormDirty] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const returnToAdd = useRef(false);
   const editTitleId = useId();
   const addTitleId = useId();
   const openCount = roles.filter((r) => r.is_open).length;
+
+  // The add form is gone: the button that opened it is back, and takes focus.
+  useEffect(() => {
+    if (adding || !returnToAdd.current) return;
+    returnToAdd.current = false;
+    addRef.current?.focus();
+  }, [adding]);
+
+  const closeForm = () => {
+    returnToAdd.current = adding;
+    setAdding(false);
+    setEditing(null);
+    setFormDirty(false);
+  };
+  /** True when the form may close; otherwise asks about the changes first. */
+  const mayClose = () => {
+    if (!formDirty) return true;
+    setDiscarding(true);
+    return false;
+  };
 
   const run = (roleId: string, work: () => Promise<RoleActionResult>, done: string) => {
     if (busyId) return;
     setError(null);
     setBusyId(roleId);
     startTransition(async () => {
-      const result = await work();
+      const result = await reach(work);
       setBusyId(null);
       if (!result.ok) {
         setError(result.error);
@@ -70,8 +97,7 @@ export function RolesPanel({
   };
 
   const saved = (message: string) => {
-    setAdding(false);
-    setEditing(null);
+    closeForm();
     setError(null);
     toast({ message, tone: "ok" });
     router.refresh();
@@ -103,7 +129,7 @@ export function RolesPanel({
             )}
           </div>
           {!adding && roles.length > 0 && (
-            <button type="button" onClick={() => setAdding(true)} className={buttonClass({ variant: "primary" })}>
+            <button ref={addRef} type="button" onClick={() => setAdding(true)} className={buttonClass({ variant: "primary" })}>
               <Plus aria-hidden="true" strokeWidth={1.5} />
               Add a role
             </button>
@@ -118,7 +144,7 @@ export function RolesPanel({
             <h3 id={addTitleId} className={cn(H3, "mb-5")}>
               Add a role
             </h3>
-            <RoleForm onDone={saved} onCancel={() => setAdding(false)} />
+            <RoleForm onDone={saved} onDirtyChange={setFormDirty} onCancel={() => mayClose() && closeForm()} />
           </section>
         )}
 
@@ -129,7 +155,7 @@ export function RolesPanel({
               title="No roles yet"
               message="Add an open role so students can apply from your dossier."
               action={
-                <button type="button" onClick={() => setAdding(true)} className={buttonClass({ variant: "primary" })}>
+                <button ref={addRef} type="button" onClick={() => setAdding(true)} className={buttonClass({ variant: "primary" })}>
                   <Plus aria-hidden="true" strokeWidth={1.5} />
                   Add a role
                 </button>
@@ -150,7 +176,11 @@ export function RolesPanel({
                 const count = applicants[role.id] ?? 0;
                 const busy = busyId === role.id;
                 return (
-                  <li key={role.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between">
+                  <RemovableItem
+                    key={role.id}
+                    headingId="roles-title"
+                    className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between"
+                  >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className={cn(H3, "min-w-0 break-words [text-wrap:balance]")}>{role.title}</h3>
@@ -165,7 +195,7 @@ export function RolesPanel({
                       )}
                       <p className={cn(META, "mt-2 flex flex-wrap items-center gap-x-3 gap-y-1")}>
                         {count > 0 ? (
-                          <Link href={FOUNDER_INBOX_PATH} className={cn(LINK, TOUCH_LINK, "text-ink-2")}>
+                          <Link href={`${FOUNDER_INBOX_PATH}?role=${role.id}`} className={cn(LINK, TOUCH_LINK, "text-ink-2")}>
                             {applicantsLabel(count)}
                           </Link>
                         ) : (
@@ -187,10 +217,11 @@ export function RolesPanel({
                       <button
                         type="button"
                         onClick={() => {
+                          if (busyId) return;
                           setError(null);
                           setEditing(role);
                         }}
-                        aria-disabled={busy || undefined}
+                        aria-disabled={busyId !== null || undefined}
                         className={buttonClass({ variant: "quiet", size: "xs" })}
                       >
                         Edit<span className="sr-only"> {role.title}</span>
@@ -204,7 +235,7 @@ export function RolesPanel({
                             role.is_open ? "Role closed" : "Role reopened",
                           )
                         }
-                        aria-disabled={busy || undefined}
+                        aria-disabled={busyId !== null || undefined}
                         className={buttonClass({ variant: "quiet", size: "xs", loading: busy })}
                       >
                         {role.is_open ? "Close" : "Reopen"}
@@ -218,13 +249,13 @@ export function RolesPanel({
                           setError(null);
                           setDeleting(role);
                         }}
-                        aria-disabled={busy || undefined}
+                        aria-disabled={busyId !== null || undefined}
                         className={buttonClass({ variant: "quiet", size: "xs", className: "text-danger hover:text-danger" })}
                       >
                         Delete<span className="sr-only"> {role.title}</span>
                       </button>
                     </div>
-                  </li>
+                  </RemovableItem>
                 );
               })}
             </ul>
@@ -250,13 +281,36 @@ export function RolesPanel({
         onClose={() => setDeleting(null)}
       />
 
-      <PaperDialog open={editing !== null} onClose={() => setEditing(null)} labelledBy={editTitleId} size="md">
+      <ConfirmDialog
+        open={discarding}
+        title="Discard your changes?"
+        confirmLabel="Discard"
+        danger
+        onConfirm={() => {
+          setDiscarding(false);
+          closeForm();
+        }}
+        onClose={() => setDiscarding(false)}
+      />
+
+      <PaperDialog
+        open={editing !== null}
+        onClose={closeForm}
+        mayClose={mayClose}
+        labelledBy={editTitleId}
+        size="md"
+      >
         {editing && (
           <div className="p-5 sm:p-8">
             <h2 id={editTitleId} className={cn(H3, "mb-5 pr-10")}>
               Edit role
             </h2>
-            <RoleForm key={editing.id} role={editing} onDone={saved} onCancel={() => setEditing(null)} />
+            <RoleForm
+              role={editing}
+              onDone={saved}
+              onDirtyChange={setFormDirty}
+              onCancel={() => mayClose() && closeForm()}
+            />
           </div>
         )}
       </PaperDialog>

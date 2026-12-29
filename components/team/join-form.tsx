@@ -21,7 +21,13 @@ export function JoinForm({ token }: { token: string }) {
       <p id="join-error" aria-live="polite" className={state.status === "error" ? cn(SMALL, "text-danger") : "sr-only"}>
         {state.message}
       </p>
-      <Button type="submit" loading={pending} loadingLabel="Joining…" className="w-full">
+      <Button
+        type="submit"
+        loading={pending}
+        loadingLabel="Joining…"
+        aria-describedby={state.status === "error" ? "join-error" : undefined}
+        className="w-full"
+      >
         Join team
       </Button>
     </form>

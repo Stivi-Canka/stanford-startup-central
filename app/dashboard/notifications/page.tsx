@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { markAllNotificationsRead, openNotification } from "@/app/actions/notifications";
+import { openNotification } from "@/app/actions/notifications";
+import { MarkAllRead } from "@/components/dashboard/mark-all-read";
 import { MastheadPage } from "@/components/masthead-page";
 import { buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
 import { RelativeTime } from "@/components/paper/relative-time";
 import { Skeleton } from "@/components/paper/skeleton";
-import { FOCUS, LINK, META, TABULAR } from "@/components/paper/tokens";
+import { FOCUS, LINK, META, TABULAR, TOUCH_LINK } from "@/components/paper/tokens";
 import { requireViewer } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -18,6 +19,7 @@ export const metadata: Metadata = {
 };
 
 const PATH = "/dashboard/notifications";
+const COUNT_ID = "notifications-count";
 
 // Every account's notifications, newest first. Opening one marks it read and
 // goes where it points (a Server Action form, so it works without JavaScript).
@@ -37,7 +39,7 @@ export default function NotificationsPage() {
 function NotificationsSkeleton() {
   return (
     <div role="status">
-      <span className="sr-only">Loading your notifications</span>
+      <span className="sr-only">Loading your notifications…</span>
       <div aria-hidden="true">
         <div className="flex h-8 items-center justify-between [@media(pointer:coarse)]:h-11">
           <Skeleton className="h-3 w-16" />
@@ -164,16 +166,12 @@ async function Notifications() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className={cn(META, TABULAR)}>{unread > 0 ? `${unread} unread` : "All read"}</p>
+        <p id={COUNT_ID} tabIndex={-1} className={cn(META, TABULAR, "outline-none")}>
+          {unread > 0 ? `${unread} unread` : "All read"}
+        </p>
         <div className="flex items-center gap-4">
-          {unread > 0 && (
-            <form action={markAllNotificationsRead}>
-              <button type="submit" className={buttonClass({ variant: "secondary", size: "xs" })}>
-                Mark all read
-              </button>
-            </form>
-          )}
-          <Link href="/dashboard/account#notifications" className={cn(LINK, "text-sm")}>
+          {unread > 0 && <MarkAllRead countId={COUNT_ID} />}
+          <Link href="/dashboard/account#notifications" className={cn(LINK, TOUCH_LINK, "text-sm")}>
             Preferences
           </Link>
         </div>
@@ -196,7 +194,7 @@ async function Notifications() {
                     aria-hidden="true"
                     className={cn("mt-2 size-2 shrink-0 rounded-full", n.read_at ? "bg-transparent" : "bg-gold")}
                   />
-                  <span className="min-w-0 flex-1">
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                     <span className={cn("block text-base leading-6", n.read_at ? "text-ink-2" : "font-semibold text-ink")}>
                       {describe(n.kind, name, n.count, n.role_applications, n.event_applications)}
                       {!n.read_at && <span className="sr-only"> (unread)</span>}

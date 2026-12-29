@@ -9,8 +9,9 @@ import { confirmUrl } from "@/components/auth/landing";
 import { AUTH_LINK, AUTH_LINK_BLOCK, authButtonClass, authErrorClass, authStatusClass } from "@/components/auth/styles";
 import { Button } from "@/components/paper/button";
 import { Input } from "@/components/paper/field";
+import { focusSubmit } from "@/components/paper/form";
 import { LABEL, TOUCH_LINK } from "@/components/paper/tokens";
-import { createClient } from "@/lib/supabase/client";
+import { loadClient, warmClient } from "@/lib/supabase/lazy";
 import { cn } from "@/lib/utils";
 
 /**
@@ -22,6 +23,7 @@ export function ForgotPasswordForm() {
   const errorId = useId();
   const statusId = useId();
   const formRef = useRef<HTMLFormElement>(null);
+  const resendRef = useRef<HTMLButtonElement>(null);
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<{ message: string; retryable: boolean } | null>(null);
@@ -39,7 +41,7 @@ export function ForgotPasswordForm() {
     setPending(true);
     setError(null);
     try {
-      const supabase = createClient();
+      const supabase = await loadClient();
       const { error } = await supabase.auth.resetPasswordForEmail(address, {
         redirectTo: confirmUrl(window.location.origin, "/auth/update-password"),
       });
@@ -89,7 +91,6 @@ export function ForgotPasswordForm() {
       <AuthCard
         title="Check your email"
         titleId={titleId}
-        size="message"
         description={
           <p>
             If <AuthEmail email={sentTo} /> has an account, a reset link is on its way. Open it in
@@ -124,6 +125,7 @@ export function ForgotPasswordForm() {
       >
         <div className="flex flex-col gap-4">
           <button
+            ref={resendRef}
             type="button"
             className={authButtonClass("secondary")}
             aria-disabled={pending || undefined}
@@ -142,7 +144,14 @@ export function ForgotPasswordForm() {
               {error?.message ?? (resent ? "Sent again." : null)}
             </p>
             {error?.retryable && !pending && (
-              <Button type="button" variant="secondary" size="xs" onClick={sendAgain}>
+              <Button
+                variant="secondary"
+                size="xs"
+                onClick={() => {
+                  resendRef.current?.focus();
+                  void sendAgain();
+                }}
+              >
                 Retry
               </Button>
             )}
@@ -166,7 +175,7 @@ export function ForgotPasswordForm() {
         </p>
       }
     >
-      <form ref={formRef} method="post" noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <form ref={formRef} method="post" noValidate onFocus={warmClient} onSubmit={handleSubmit} className="flex flex-col gap-5">
         <div>
           <label htmlFor="email" className={cn(LABEL, "mb-1.5 block")}>
             Email
@@ -190,8 +199,8 @@ export function ForgotPasswordForm() {
                 setError({ message: "Enter a valid email.", retryable: false });
               }
             }}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? errorId : undefined}
+            aria-invalid={error && !error.retryable ? true : undefined}
+            aria-describedby={error && !error.retryable ? errorId : undefined}
           />
         </div>
         <div
@@ -207,7 +216,10 @@ export function ForgotPasswordForm() {
               type="button"
               variant="secondary"
               size="xs"
-              onClick={() => formRef.current && void submitReset(formRef.current)}
+              onClick={() => {
+                focusSubmit(formRef.current);
+                if (formRef.current) void submitReset(formRef.current);
+              }}
             >
               Retry
             </Button>

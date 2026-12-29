@@ -1,7 +1,7 @@
 import { MyIntros } from "@/components/intro/my-intros";
 import { loadMyIntros } from "@/components/intro/my-intros-data";
-import { H3, LINK, SMALL } from "@/components/paper/tokens";
-import { cn } from "@/lib/utils";
+import { LoadFailed } from "@/components/paper/load-failed";
+import { H3 } from "@/components/paper/tokens";
 
 // The viewer's M4 intro requests (investors) or interest (students), shown on
 // Discover and Opportunities only when there is something to show. Reads the
@@ -10,11 +10,9 @@ import { cn } from "@/lib/utils";
 export async function MyIntrosSection({
   viewerId,
   title,
-  retryHref,
 }: {
   viewerId: string;
   title: string;
-  retryHref: string;
 }) {
   const result = await loadMyIntros(viewerId);
   if (result.status !== "error" && result.intros.length === 0) return null;
@@ -25,13 +23,7 @@ export async function MyIntrosSection({
       </h2>
       {result.status === "error" ? (
         // A secondary list fails quietly, like the event applications beside it.
-        // A plain <a>, so Try again is a real page load.
-        <p role="alert" className={cn(SMALL, "mt-2 text-ink-2")}>
-          Couldn&apos;t load {title.toLowerCase()}.{" "}
-          <a href={retryHref} className={LINK}>
-            Try again
-          </a>
-        </p>
+        <LoadFailed className="mt-2">Couldn&apos;t load {title.toLowerCase()}.</LoadFailed>
       ) : (
         <div className="mt-3">
           <MyIntros intros={result.intros} />

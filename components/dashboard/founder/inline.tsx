@@ -95,11 +95,13 @@ export function EditRow({
   );
 }
 
-/** A field's error: Small 14 danger, linked from the field with aria-describedby. */
+/**
+ * A field's error: Small 14 danger, linked from the field with aria-describedby.
+ * The live region is always there, so an error that appears on blur is announced.
+ */
 export function InlineError({ id, children }: { id?: string; children?: React.ReactNode }) {
-  if (!children) return null;
   return (
-    <p id={id} className="mt-1.5 text-sm leading-5 text-danger">
+    <p id={id} aria-live="polite" className={cn("mt-1.5 text-sm leading-5 text-danger", !children && "hidden")}>
       {children}
     </p>
   );

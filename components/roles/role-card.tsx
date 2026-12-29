@@ -55,10 +55,8 @@ export function RoleCard({ role, preload = false }: { role: BoardRole; preload?:
 
       <div className="mt-auto pt-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-rule pt-3">
-          {comp || equity ? (
+          {(comp || equity) && (
             <p className={cn(LABEL, TABULAR, "text-ink-2")}>{[comp, equity].filter(Boolean).join(" · ")}</p>
-          ) : (
-            <span />
           )}
           <RelativeTime date={role.created_at} prefix="Posted" className={META} />
         </div>

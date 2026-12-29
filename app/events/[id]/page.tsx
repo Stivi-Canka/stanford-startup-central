@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { APPLY_HEADING_ID } from "@/components/events/answers";
 import { ApplyControl, ApplyControlSkeleton } from "@/components/events/apply-control";
 import { capacityLabel, eventAudienceList } from "@/components/events/event-card";
 import { eventHref, EVENTS_PATH, formatEventMoment, formatEventRange } from "@/components/events/format";
@@ -14,6 +15,7 @@ import { H1, H2, LABEL, MASTHEAD_BACK_LINK } from "@/components/paper/tokens";
 import { eventKindLabel } from "@/lib/events";
 import { getPublishedEvent, type PublicEvent } from "@/lib/events-data";
 import { GRID_12 } from "@/lib/layout";
+import { SITE_OG_IMAGE } from "@/lib/seo";
 import { SITE_NAME } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +40,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: e.title,
     description,
     alternates: { canonical: path },
-    openGraph: { title: e.title, description, url: path, type: "website", siteName: SITE_NAME, locale: "en_US" },
+    openGraph: {
+      title: e.title,
+      description,
+      url: path,
+      type: "website",
+      siteName: SITE_NAME,
+      locale: "en_US",
+      images: [SITE_OG_IMAGE],
+    },
   };
 }
 
@@ -87,9 +97,9 @@ async function EventDetail({ id }: { id: string }) {
     return (
       <Notice
         as="div"
-        headingLevel="h2"
+        tone="danger"
         role="alert"
-        title="This event didn't load"
+        title="Couldn't load this event"
         actions={
           <>
             <a href={eventHref(id)} className={buttonClass()}>
@@ -143,11 +153,11 @@ async function EventDetail({ id }: { id: string }) {
           </section>
         )}
         <section
-          aria-labelledby="event-apply-title"
+          aria-labelledby={APPLY_HEADING_ID}
           // Without a description, the facts' bottom rule already sets Apply off on phones.
           className={e.description?.trim() ? "border-t border-rule pt-8" : "pt-4 lg:border-t lg:border-rule lg:pt-8"}
         >
-          <h2 id="event-apply-title" className={cn(H2, "mb-4")}>
+          <h2 id={APPLY_HEADING_ID} className={cn(H2, "mb-4")}>
             Apply
           </h2>
           <div className="max-w-[640px]">
@@ -164,7 +174,8 @@ async function EventDetail({ id }: { id: string }) {
 /** The page's geometry while it loads, in the same DOM order (on phones the facts follow the title). */
 function EventSkeleton() {
   return (
-    <div role="status" aria-label="Loading event" className={cn(GRID_12, DETAIL_ROWS)}>
+    <div role="status" className={cn(GRID_12, DETAIL_ROWS)}>
+      <span className="sr-only">Loading event…</span>
       <div className="col-span-full lg:col-span-8">
         <Skeleton className="h-4 w-20" />
         <Skeleton className="mt-2 h-[34px] w-3/4 sm:h-10" />

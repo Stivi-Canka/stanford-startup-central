@@ -184,6 +184,9 @@
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
+    /* The background ends at the box, so give the "g" of Instagram room below the tight line. */
+    padding-bottom: 0.2em;
+    margin-bottom: -0.2em;
   }
 }
 

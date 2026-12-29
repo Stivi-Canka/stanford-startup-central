@@ -2,7 +2,8 @@
 
 import { Search, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { takeFocusIntent } from "@/components/catalogue/focus-intent";
 import { buttonClass } from "@/components/paper/button";
 import { INPUT } from "@/components/paper/field";
 import { Select } from "@/components/paper/select";
@@ -52,8 +53,7 @@ const SELECTS: readonly { key: SelectKey; label: string; options: readonly Optio
 /** The filters for the current URL. Reads search params, so render inside <Suspense>. */
 export function RoleFilters() {
   const filters = parseRoleParams(Object.fromEntries(useSearchParams()));
-  // Remount on a new URL so the fields show what's applied (back/forward, Clear filters).
-  return <FilterForm key={rolesHref(filters)} filters={filters} />;
+  return <FilterForm filters={filters} />;
 }
 
 /** The same bar with nothing selected: the static fallback while the URL is read. */
@@ -63,11 +63,28 @@ export function RoleFiltersFallback() {
 
 function FilterForm({ filters }: { filters: RoleBoardFilters }) {
   const router = useRouter();
+  const href = rolesHref(filters);
+  const [shownHref, setShownHref] = useState(href);
+  const [chosen, setChosen] = useState(filters);
   const [q, setQ] = useState(filters.q);
   const input = useRef<HTMLInputElement>(null);
 
+  // A new URL (back/forward, Clear filters): show what's applied. The fields stay mounted, so they keep focus.
+  if (href !== shownHref) {
+    setShownHref(href);
+    setChosen(filters);
+    setQ(filters.q);
+  }
+
+  // Clear filters goes away once followed, and hands its focus to the search.
+  useEffect(() => {
+    if (takeFocusIntent(href, "search")) input.current?.focus();
+  }, [href]);
+
   const go = (next: Partial<RoleBoardFilters>) => {
-    router.push(rolesHref({ ...filters, q: normalizeQuery(q), ...next }), { scroll: false });
+    const wanted = { ...chosen, q: normalizeQuery(q), ...next };
+    setChosen(wanted);
+    router.push(rolesHref(wanted), { scroll: false });
   };
 
   return (
@@ -100,6 +117,7 @@ function FilterForm({ filters }: { filters: RoleBoardFilters }) {
             value={q}
             maxLength={ROLE_SEARCH_MAX}
             autoComplete="off"
+            spellCheck={false}
             enterKeyHint="search"
             placeholder="Role title"
             onChange={(event) => setQ(event.target.value)}
@@ -109,6 +127,7 @@ function FilterForm({ filters }: { filters: RoleBoardFilters }) {
           {q && (
             <button
               type="button"
+              title="Clear search"
               onClick={() => {
                 setQ("");
                 input.current?.focus();
@@ -131,11 +150,10 @@ function FilterForm({ filters }: { filters: RoleBoardFilters }) {
           id={`roles-${select.key}`}
           name={select.key}
           label={select.label}
-          // Uncontrolled, so a choice shows at once; the form remounts with the new URL.
-          defaultValue={filters[select.key] ?? ""}
+          value={chosen[select.key] ?? ""}
           onChange={(event) => go({ [select.key]: event.target.value || null })}
           // An applied filter gets the ink edge, as in the catalogue.
-          selectClassName={filters[select.key] ? "border-ink hover:border-ink" : undefined}
+          selectClassName={chosen[select.key] ? "border-ink hover:border-ink" : undefined}
           className="min-w-0"
         >
           <option value="">Any</option>

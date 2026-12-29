@@ -9,6 +9,9 @@ import { EVENT_ANSWER_MAX, type EventQuestion } from "@/lib/events";
 
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 
+/** The Apply section's heading on the event page. It stays when the status replaces the form, so focus goes to it. */
+export const APPLY_HEADING_ID = "event-apply-title";
+
 export const answerLength = (value: string) => Array.from(value).length;
 
 export const cleanAnswer = (value: string) => value.replace(/\r\n?/g, "\n").trim();

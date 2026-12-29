@@ -3,11 +3,13 @@
 import { ArrowUpRight, Ban, Check, FileText, Mail } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { answerIntro, blockRequester, getSharedResumeUrl } from "@/app/actions/intros";
-import { buttonClass } from "@/components/paper/button";
+import { answerIntro, blockRequester, getSharedResumeUrl, type IntroActionResult } from "@/app/actions/intros";
+import { Button, buttonClass } from "@/components/paper/button";
+import { LoadFailed } from "@/components/paper/load-failed";
 import { ApprovedInvestorBadge, StatusTag, VerifiedBadge } from "@/components/paper/marks";
 import { Monogram } from "@/components/paper/monogram";
 import { RelativeTime } from "@/components/paper/relative-time";
+import { RemovableItem } from "@/components/paper/removable-item";
 import { useToast } from "@/components/paper/toast";
 import { FOCUS, LABEL, LINK, META, SMALL, TABULAR } from "@/components/paper/tokens";
 import { ReportButton } from "@/components/report-button";
@@ -19,6 +21,7 @@ import {
   investorTypeLabel,
   studentAffiliationLabel,
 } from "@/lib/profiles";
+import { reach } from "@/lib/reach";
 import { sectorLabel } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -76,7 +79,7 @@ export function RequesterSummary({ requester }: { requester: RequesterSnapshot }
   const stu = requester.student ?? {};
   const studies = [studentAffiliationLabel(stu.stanford_affiliation), stu.major, stu.graduation_year ? `Class of ${stu.graduation_year}` : null]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
   const linkedin = safeHttpUrl(stu.linkedin_url);
   return (
     <dl>
@@ -101,6 +104,7 @@ function RequestCard({ request }: { request: InboxRequest }) {
   const router = useRouter();
   const { toast } = useToast();
   const [pending, startTransition] = useTransition();
+  const [answering, setAnswering] = useState<"accept" | "decline" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmBlock, setConfirmBlock] = useState(false);
   const r = request.requester;
@@ -108,20 +112,29 @@ function RequestCard({ request }: { request: InboxRequest }) {
   const what =
     request.kind === "intro" ? "Requested an intro" : `Interested in ${interestLabel(request.interest)?.toLowerCase() ?? "your startup"}`;
 
-  const act = (work: () => Promise<{ ok: boolean; error?: string }>, message: string) => {
+  const act = (work: () => Promise<IntroActionResult>, message: string) => {
+    if (pending) return;
     setError(null);
     startTransition(async () => {
-      const result = await work();
-      if (!result.ok) return setError(result.error ?? "Something went wrong. Please try again.");
+      const result = await reach(work);
+      setAnswering(null);
+      if (!result.ok) return setError(result.error);
       toast({ message, tone: "ok" });
       router.refresh();
     });
   };
 
+  const answer = (accept: boolean) => {
+    if (pending) return;
+    setAnswering(accept ? "accept" : "decline");
+    act(() => answerIntro(request.id, accept), accept ? "Intro accepted. Emails shared" : "Marked Not now");
+  };
+
   const openResume = () => {
+    if (pending) return;
     setError(null);
     startTransition(async () => {
-      const result = await getSharedResumeUrl(request.id);
+      const result = await reach(() => getSharedResumeUrl(request.id));
       if (!result.ok) return setError(result.error);
       // Served as an attachment, so the page stays put; same-tab navigation
       // avoids pop-up blockers after the await.
@@ -130,12 +143,16 @@ function RequestCard({ request }: { request: InboxRequest }) {
   };
 
   return (
-    <li className="rounded-paper border border-rule-strong bg-paper-sheet p-4 sm:p-5" id={`request-${request.id}`}>
+    <RemovableItem
+      headingId="inbox-intros-title"
+      className="rounded-paper border border-rule-strong bg-paper-sheet p-4 sm:p-5"
+      id={`request-${request.id}`}
+    >
       <div className="flex items-start gap-3">
         <Monogram name={name} size="sm" tone="paper" />
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 font-semibold leading-5">
-            {name}
+            <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
             {r.verified && <VerifiedBadge compact />}
             {r.approved ? <ApprovedInvestorBadge /> : <span className={META}>{r.role === "investor" ? "Investor" : "Student"}</span>}
           </p>
@@ -150,7 +167,7 @@ function RequestCard({ request }: { request: InboxRequest }) {
       <div className="mt-3 border-t border-rule pt-3">
         <RequesterSummary requester={r} />
         {request.note && (
-          <blockquote className="mt-3 whitespace-pre-line border-l-2 border-rule-strong pl-3 text-[15px] leading-[22px] text-ink">
+          <blockquote className="mt-3 whitespace-pre-line border-l-2 border-rule-strong pl-3 text-[15px] leading-[22px] text-ink [overflow-wrap:anywhere]">
             {request.note}
           </blockquote>
         )}
@@ -167,21 +184,25 @@ function RequestCard({ request }: { request: InboxRequest }) {
         )}
       </div>
 
-      {request.status === "accepted" && request.contact && (
+      {request.status === "accepted" && (
         <div className="mt-4 rounded-paper bg-paper-wash p-3">
           <p className="flex items-center gap-2 text-sm font-semibold">
             <Check aria-hidden="true" className="size-4 text-ok" strokeWidth={1.5} />
             Intro accepted
           </p>
-          <p className={cn(SMALL, "mt-1 text-ink-2")}>
-            <a
-              href={`mailto:${request.contact.requester}`}
-              className={cn(LINK, "inline-flex items-center gap-1 [overflow-wrap:anywhere]")}
-            >
-              <Mail aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.5} />
-              {request.contact.requester}
-            </a>
-          </p>
+          {request.contact ? (
+            <p className={cn(SMALL, "mt-1 text-ink-2")}>
+              <a
+                href={`mailto:${request.contact.requester}`}
+                className={cn(LINK, "inline-flex items-center gap-1 [overflow-wrap:anywhere]")}
+              >
+                <Mail aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.5} />
+                {request.contact.requester}
+              </a>
+            </p>
+          ) : (
+            <LoadFailed className="mt-1">Couldn&apos;t load their email.</LoadFailed>
+          )}
           <p className={cn(SMALL, "mt-1 text-ink-2")}>They can see your email too.</p>
         </div>
       )}
@@ -189,22 +210,25 @@ function RequestCard({ request }: { request: InboxRequest }) {
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {request.status === "pending" && (
           <>
-            <button
-              type="button"
+            <Button
+              size="sm"
               aria-disabled={pending || undefined}
-              onClick={() => act(() => answerIntro(request.id, true), "Intro accepted. Emails shared")}
-              className={buttonClass({ size: "sm", loading: pending })}
+              loading={answering === "accept"}
+              loadingLabel="Accepting…"
+              onClick={() => answer(true)}
             >
               Accept
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               aria-disabled={pending || undefined}
-              onClick={() => act(() => answerIntro(request.id, false), "Marked Not now")}
-              className={buttonClass({ variant: "secondary", size: "sm" })}
+              loading={answering === "decline"}
+              loadingLabel="Saving…"
+              onClick={() => answer(false)}
             >
               Not now
-            </button>
+            </Button>
           </>
         )}
         <span className="ml-auto flex items-center gap-1">
@@ -239,7 +263,7 @@ function RequestCard({ request }: { request: InboxRequest }) {
         }}
         onClose={() => setConfirmBlock(false)}
       />
-    </li>
+    </RemovableItem>
   );
 }
 

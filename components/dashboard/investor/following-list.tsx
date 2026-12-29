@@ -3,13 +3,14 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useId, useMemo, useState, useTransition } from "react";
-import { setFollowing } from "@/app/actions/follows";
+import { setFollowing, type FollowNotes } from "@/app/actions/follows";
 import { EmptyState, FOLDER_GRID, FOLDER_ITEM, FOLDER_ROWS } from "@/components/dashboard/investor/states";
 import { Button } from "@/components/paper/button";
 import { StartupFolder } from "@/components/paper/folder";
 import folderStyles from "@/components/paper/folder.module.css";
 import { META } from "@/components/paper/tokens";
 import { NotesPanel } from "@/components/intro/notes-panel";
+import { reach } from "@/lib/reach";
 import { startupHref } from "@/lib/startups";
 import type { FollowedFolder as FollowedStartup } from "./following-data";
 import { cn } from "@/lib/utils";
@@ -90,6 +91,9 @@ function FollowedFolder({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Unfollowing removes the private notes with the follow: kept here, so
+  // "Follow again" puts them back.
+  const [dropped, setDropped] = useState<FollowNotes | null>(null);
   const errorId = useId();
   const name = startup.name.trim() || "Untitled startup";
 
@@ -100,8 +104,10 @@ function FollowedFolder({
     setError(null);
     onChange(startup.id, next);
     startTransition(async () => {
-      const result = await setFollowing(startup.id, next);
+      const result = await reach(() => setFollowing(startup.id, next, next ? dropped : null));
       if (result.ok) {
+        if (!next) setDropped(result.dropped);
+        else if (!result.restored) setError("Couldn't put your notes back. Save them again.");
         const message = next ? `Following ${name} again.` : `Unfollowed ${name}.`;
         onChange(startup.id, next, message);
       } else {
@@ -178,14 +184,17 @@ function FollowedFolder({
           </Button>
           {!following && !error && <span className={META}>Unfollowed</span>}
         </div>
+        {!following && dropped && !error && (
+          <p className="mt-2 text-sm leading-5 text-ink-2">Your private notes went with it. Follow again to keep them.</p>
+        )}
         <p id={errorId} aria-live="polite" className={error ? "mt-2 text-sm leading-5 text-danger" : "sr-only"}>
           {error}
         </p>
         {notes && following && (
           <NotesPanel
             startupId={startup.id}
-            initialNote={startup.followNote}
-            initialStage={startup.followStage}
+            initialNote={dropped ? dropped.note : startup.followNote}
+            initialStage={dropped ? dropped.stage : startup.followStage}
             className="mt-3"
           />
         )}

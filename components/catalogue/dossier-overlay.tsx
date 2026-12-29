@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useId, useLayoutEffect, useRef, useState } from "react";
 import { openedFromCatalogue, restoreOpenerFocus } from "@/components/catalogue/opener";
+import { lockScroll } from "@/components/nav/scroll-lock";
 import { SheetCloseButton, dialogStyles as styles } from "@/components/paper/dialog";
 import { CATALOGUE_PATH } from "@/lib/catalogue";
 
@@ -24,19 +25,6 @@ import { CATALOGUE_PATH } from "@/lib/catalogue";
 
 /** Lets the content, which streams in later, name the dialog (see OverlayTitle). */
 const TitleContext = createContext<(id: string | null) => void>(() => {});
-
-/** Lock page scrolling behind the dialog, keeping the scrollbar's space. */
-function lockScroll(): () => void {
-  const root = document.documentElement;
-  const saved = { overflow: root.style.overflow, paddingRight: root.style.paddingRight };
-  const gap = window.innerWidth - root.clientWidth;
-  root.style.overflow = "hidden";
-  if (gap > 0) root.style.paddingRight = `${gap}px`;
-  return () => {
-    root.style.overflow = saved.overflow;
-    root.style.paddingRight = saved.paddingRight;
-  };
-}
 
 export function DossierOverlay({ children }: { children: React.ReactNode }) {
   const router = useRouter();

@@ -36,10 +36,14 @@ export function Switch({
         aria-checked={checked}
         aria-label={label}
         aria-busy={loading || undefined}
-        disabled={isDisabled}
-        onClick={() => onCheckedChange(!checked)}
+        disabled={disabled}
+        // Not `disabled` while saving: that would drop keyboard focus to the page.
+        aria-disabled={loading || undefined}
+        onClick={() => {
+          if (!loading) onCheckedChange(!checked);
+        }}
         className={cn(
-          "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-120 ease-out after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] disabled:cursor-not-allowed",
+          "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-120 ease-out after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] disabled:cursor-not-allowed aria-disabled:cursor-wait",
           isDisabled
             ? "bg-rule-strong"
             : checked

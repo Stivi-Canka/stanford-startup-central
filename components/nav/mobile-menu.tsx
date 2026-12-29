@@ -2,6 +2,8 @@
 
 import { Info, Menu, X } from "lucide-react";
 import Link from "next/link";
+import { FOCUS, TOUCH_LINK } from "@/components/paper/tokens";
+import { cn } from "@/lib/utils";
 import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { AboutDialog } from "@/components/about/about-dialog";
@@ -121,6 +123,7 @@ export function MobileMenu({
       <button
         ref={buttonRef}
         type="button"
+        title="Menu"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={menuId}
@@ -150,6 +153,7 @@ export function MobileMenu({
             <button
               ref={closeRef}
               type="button"
+              title="Close menu"
               onClick={close}
               className={ICON_BUTTON.paper}
             >
@@ -206,7 +210,14 @@ export function MobileMenu({
 
           <p className="px-5 pb-8 text-xs leading-5 text-ink-3 sm:px-8">
             {DISCLAIMER}{" "}
-            <Link href="/privacy" className="text-ink-2 underline decoration-rule-strong underline-offset-4 hover:text-ink">
+            <Link
+              href="/privacy"
+              className={cn(
+                "rounded-paper text-ink-2 underline decoration-rule-strong underline-offset-4 hover:text-ink",
+                FOCUS,
+                TOUCH_LINK,
+              )}
+            >
               Privacy
             </Link>
           </p>
@@ -220,7 +231,6 @@ export function MobileMenu({
         onNavigate={closeAll}
         anchor={aboutRef}
         labelledBy={aboutHeadingId}
-        variant="paper"
       >
         {about}
       </AboutDialog>

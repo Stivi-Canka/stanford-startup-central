@@ -48,7 +48,7 @@ function BrandName({ company }: { company: StanfordCompany }) {
       .join(", ")})`;
   }
   return (
-    <h3 style={vars as CSSProperties} className={cn(styles.name, variantClass)}>
+    <h3 translate="no" style={vars as CSSProperties} className={cn(styles.name, variantClass)}>
       <span className={styles.nameLit}>{lit}</span>
       {/* Unlit etched copy for opacity crossfade on reveal. Hidden from assistive tech. */}
       <span aria-hidden="true" className={styles.nameDim}>

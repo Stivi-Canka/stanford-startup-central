@@ -75,7 +75,7 @@ const words = (key: string) => key.replaceAll("_", " ");
 /** The details as "status: accepted, changed: status", or null when there's nothing to show. */
 function compactDetails(details: Json): string | null {
   if (details === null || typeof details !== "object" || Array.isArray(details)) return null;
-  const parts = Object.entries(details).map(([key, value]) => {
+  const parts = Object.entries(details).filter(([, value]) => value !== null).map(([key, value]) => {
     const text = Array.isArray(value)
       ? value.map((v) => words(String(v))).join(", ")
       : typeof value === "boolean"

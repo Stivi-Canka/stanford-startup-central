@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Loader2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { useId, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { StatusTag } from "./marks";
@@ -8,7 +8,7 @@ import { FOCUS_WITHIN, LABEL, META } from "./tokens";
 
 // Multi-select chip group (DESIGN.md): real checkboxes drawn as 36px chips
 // (44px on touch), 6px control radius. Supports arrow-key navigation across
-// enabled options, selection limits, error/success/loading states, and
+// enabled options, selection limits, an error state, and
 // disabled "Soon" options that are non-interactive and never included in
 // selected values.
 
@@ -34,10 +34,8 @@ export type ChipGroupProps<T extends string = string> = {
   /** Maximum number of selectable chips; disables unchosen chips once reached. */
   limit?: number;
   disabled?: boolean;
-  loading?: boolean;
   hint?: React.ReactNode;
   error?: string | null;
-  success?: string | null;
   className?: string;
 };
 
@@ -50,27 +48,23 @@ export function ChipGroup<T extends string = string>({
   onChange,
   limit,
   disabled = false,
-  loading = false,
   hint,
   error,
-  success,
   className,
 }: ChipGroupProps<T>) {
   const id = useId();
   const errorId = `${id}-error`;
   const hintId = hint && !error ? `${id}-hint` : undefined;
-  const successId = !error && success ? `${id}-success` : undefined;
-  const describedBy = [error ? errorId : null, successId, hintId].filter(Boolean).join(" ") || undefined;
+  const describedBy = [error ? errorId : null, hintId].filter(Boolean).join(" ") || undefined;
 
   const inputRefs = useRef<Map<T, HTMLInputElement>>(new Map());
 
   const soonValues = new Set(options.filter((o) => o.soon).map((o) => o.value));
   const selected = value.filter((v) => !soonValues.has(v));
   const full = limit !== undefined && selected.length >= limit;
-  const groupDisabled = disabled || loading;
 
   function toggle(optionValue: T, nextChecked: boolean) {
-    if (groupDisabled || soonValues.has(optionValue)) return;
+    if (disabled || soonValues.has(optionValue)) return;
     if (nextChecked) {
       if (selected.includes(optionValue)) return;
       if (limit !== undefined && selected.length >= limit) return;
@@ -85,7 +79,7 @@ export function ChipGroup<T extends string = string>({
     if (!keys.includes(event.key)) return;
 
     const enabledInputs = options
-      .filter((opt) => !opt.soon && !opt.disabled && !groupDisabled && (selected.includes(opt.value) || !full))
+      .filter((opt) => !opt.soon && !opt.disabled && !disabled && (selected.includes(opt.value) || !full))
       .map((opt) => inputRefs.current.get(opt.value))
       .filter((el): el is HTMLInputElement => Boolean(el && !el.disabled));
 
@@ -110,14 +104,12 @@ export function ChipGroup<T extends string = string>({
   return (
     <fieldset
       className={cn("min-w-0", className)}
-      disabled={groupDisabled}
-      aria-busy={loading || undefined}
+      disabled={disabled}
       aria-describedby={describedBy}
     >
       <legend className={cn("mb-1.5 flex w-full items-baseline justify-between gap-2", hideLegend && "sr-only")}>
         <span className={LABEL}>{legend}</span>
         <span className="inline-flex items-center gap-2">
-          {loading && <Loader2 aria-hidden="true" className="h-4 w-4 text-ink-3 motion-safe:animate-spin" strokeWidth={1.5} />}
           {limit !== undefined && (
             <span className={cn(META, "tabular-nums")}>
               {selected.length} / {limit}
@@ -142,7 +134,7 @@ export function ChipGroup<T extends string = string>({
           }
 
           const checked = selected.includes(option.value);
-          const itemDisabled = groupDisabled || Boolean(option.disabled) || (!checked && full);
+          const itemDisabled = disabled || Boolean(option.disabled) || (!checked && full);
 
           return (
             <label
@@ -182,16 +174,10 @@ export function ChipGroup<T extends string = string>({
         })}
       </div>
 
-      <div className={cn("min-w-0", (hint || error || success) && "mt-1.5")}>
+      <div className={cn("min-w-0", (hint || error) && "mt-1.5")}>
         <p id={errorId} aria-live="polite" className={cn("text-sm leading-5 text-danger", !error && "hidden")}>
           {error}
         </p>
-        {!error && success && (
-          <p id={successId} aria-live="polite" className="flex items-center gap-1.5 text-sm leading-5 text-ok">
-            <Check aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-            <span>{success}</span>
-          </p>
-        )}
         {hintId && (
           <p id={hintId} className={META}>
             {hint}

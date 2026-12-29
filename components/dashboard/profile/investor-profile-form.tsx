@@ -1,16 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { saveInvestorProfile, type ProfileActionState } from "@/app/actions/profiles";
 import { ChipGroup } from "@/components/paper/chips";
 import { Field, Input, Textarea } from "@/components/paper/field";
-import { useFocusFirstError } from "@/components/paper/form";
+import { useFocusFirstError, useServerForm } from "@/components/paper/form";
 import { SaveRow } from "@/components/paper/save-row";
 import { Select } from "@/components/paper/select";
 import { useToast } from "@/components/paper/toast";
 import { Switch } from "@/components/paper/toggle";
-import { H2, LABEL, SMALL } from "@/components/paper/tokens";
+import { H2, LABEL, LINK, SMALL } from "@/components/paper/tokens";
 import { PROFILE_FORM, PROFILE_SAVE_ROW, PROFILE_SAVE_ROW_DIRTY, SWITCH_ROW } from "./shared";
 import { useHashFocus } from "@/components/paper/use-hash-focus";
 import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
@@ -39,10 +39,12 @@ import {
   normalizeLinkedInUrl,
   type InvestorProfile,
 } from "@/lib/profiles";
-import { charLength, SECTORS } from "@/lib/startups";
+import { safeHttpUrl } from "@/lib/intros";
+import { charLength, displayHost, SECTORS } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 
 const INITIAL: ProfileActionState = { status: "idle" };
+const failed = (message: string): ProfileActionState => ({ status: "error", message });
 
 type InvestorSnapshot = {
   displayName: string;
@@ -91,7 +93,16 @@ function ReviewedDetails({ rows }: { rows: readonly (readonly [string, string | 
           value ? (
             <div key={label} className="grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 border-b border-rule py-2.5 last:border-b-0">
               <dt className={LABEL}>{label}</dt>
-              <dd className={cn(SMALL, "break-words text-ink")}>{value}</dd>
+              <dd className={cn(SMALL, "text-ink [overflow-wrap:anywhere]")}>
+                {safeHttpUrl(value) ? (
+                  <a href={value} target="_blank" rel="noopener noreferrer nofollow ugc" className={LINK}>
+                    {displayHost(value)}
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                ) : (
+                  value
+                )}
+              </dd>
             </div>
           ) : null,
         )}
@@ -112,7 +123,7 @@ export function InvestorProfileForm({
 }) {
   const router = useRouter();
   const { toast } = useToast();
-  const [state, formAction, pending] = useActionState(saveInvestorProfile, INITIAL);
+  const [state, formAction, pending] = useServerForm(saveInvestorProfile, INITIAL, failed);
   const formRef = useRef<HTMLFormElement>(null);
   useFocusFirstError(formRef, state);
   useHashFocus();
@@ -261,6 +272,7 @@ export function InvestorProfileForm({
     return next;
   }
 
+  const submittedRef = useRef<string | null>(null);
   const lastStateRef = useRef(state);
   useEffect(() => {
     if (lastStateRef.current === state) return;
@@ -284,19 +296,22 @@ export function InvestorProfileForm({
         firmWebsite: state.values?.firm_website ?? normalizeHttpsUrl(cleanSingleLine(snap.firmWebsite)),
       };
       setBaseline(saved);
-      setDisplayName(saved.displayName);
-      setInvestorType(saved.investorType);
-      setFirmName(saved.firmName);
-      setTitle(saved.title);
-      setAffiliation(saved.affiliation);
-      setCurrentlyInvesting(saved.currentlyInvesting);
-      setStageFocus(saved.stageFocus);
-      setCheckSize(saved.checkSize);
-      setGeography(saved.geography);
-      setIndustryFocus(saved.industryFocus);
-      setFirmDescription(saved.firmDescription);
-      setLinkedinUrl(saved.linkedinUrl);
-      setFirmWebsite(saved.firmWebsite);
+      // Anything typed while it saved stays, as unsaved changes.
+      if (submittedRef.current === snapshot(snap)) {
+        setDisplayName(saved.displayName);
+        setInvestorType(saved.investorType);
+        setFirmName(saved.firmName);
+        setTitle(saved.title);
+        setAffiliation(saved.affiliation);
+        setCurrentlyInvesting(saved.currentlyInvesting);
+        setStageFocus(saved.stageFocus);
+        setCheckSize(saved.checkSize);
+        setGeography(saved.geography);
+        setIndustryFocus(saved.industryFocus);
+        setFirmDescription(saved.firmDescription);
+        setLinkedinUrl(saved.linkedinUrl);
+        setFirmWebsite(saved.firmWebsite);
+      }
       setFieldErrors({});
       setFormError(null);
       // SaveRow answers in place, so success doesn't also toast.
@@ -308,11 +323,11 @@ export function InvestorProfileForm({
       if (Object.keys(nextFieldErrors).length > 0) {
         setFieldErrors(nextFieldErrors);
         setFormError(null);
+        toast({ message: state.message ?? "Couldn't save your profile. Please try again.", tone: "danger" });
       } else {
         setFieldErrors({});
         setFormError(state.message ?? "Couldn't save your profile. Please try again.");
       }
-      toast({ message: state.message ?? "Couldn't save your profile. Please try again.", tone: "danger" });
     }
   }, [state, router, toast]);
 
@@ -358,6 +373,7 @@ export function InvestorProfileForm({
     fd.set("firm_description", cleanMultiLine(firmDescription));
     fd.set("linkedin_url", normalizedLinkedIn);
     fd.set("firm_website", normalizedWebsite);
+    submittedRef.current = snapshot(current);
     startTransition(() => formAction(fd));
   }
 
@@ -395,7 +411,7 @@ export function InvestorProfileForm({
           <h2 id="investor-basics-heading" className={H2}>
             Basics
           </h2>
-          <p className={cn(SMALL, "mt-2 text-pretty text-ink-2")}>Founders see it only with your intro requests.</p>
+          <p className={cn(SMALL, "mt-2 text-pretty text-ink-2")}>Founders see your profile only with your intro requests.</p>
         </div>
 
         <Field
@@ -479,6 +495,7 @@ export function InvestorProfileForm({
                   <Input
                     {...control}
                     name="firm_name"
+                    autoComplete="organization"
                     value={firmName}
                     onChange={(e) => {
                       setFirmName(e.target.value);
@@ -505,6 +522,7 @@ export function InvestorProfileForm({
                 <Input
                   {...control}
                   name="title"
+                  autoComplete="organization-title"
                   value={title}
                   onChange={(e) => {
                     setTitle(e.target.value);
@@ -660,6 +678,7 @@ export function InvestorProfileForm({
                   {...control}
                   name="linkedin_url"
                   type="url"
+                  autoComplete="off"
                   inputMode="url"
                   spellCheck={false}
                   value={linkedinUrl}
@@ -691,6 +710,7 @@ export function InvestorProfileForm({
                 {...control}
                 name="firm_website"
                 type="url"
+                autoComplete="url"
                 inputMode="url"
                 spellCheck={false}
                 value={firmWebsite}
