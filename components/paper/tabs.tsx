@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { TabRow } from "./tab-row";
 import { FOCUS } from "./tokens";
 
 // Tabs (DESIGN.md): page-level navigation over a 1px rule; the current tab is
@@ -41,7 +42,7 @@ function TabLabel({ children }: { children: string }) {
 export function Tabs({ tabs, label, className }: { tabs: Tab[]; label: string; className?: string }) {
   return (
     <nav aria-label={label} className={cn("border-b border-rule", className)}>
-      <ul className="-mx-1 -mb-px flex gap-2.5 overflow-x-auto sm:gap-3">
+      <TabRow current={tabs.find((tab) => tab.current)?.href ?? null} className="-mx-1 -mb-px flex gap-2.5 sm:gap-3">
         {tabs.map((tab) => (
           <li key={tab.href} className="shrink-0">
             {tab.disabled ? (
@@ -80,7 +81,7 @@ export function Tabs({ tabs, label, className }: { tabs: Tab[]; label: string; c
             )}
           </li>
         ))}
-      </ul>
+      </TabRow>
     </nav>
   );
 }
