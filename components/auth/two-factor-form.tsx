@@ -2,7 +2,7 @@
 
 import { Check, Copy, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { authErrorMessage } from "@/components/auth/auth-errors";
 import { authHref } from "@/components/auth/landing";
 import { authButtonClass } from "@/components/auth/styles";
@@ -192,7 +192,7 @@ export function TwoFactorSetup({ next, backup = false }: { next: string; backup?
   const [pending, setPending] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  async function begin() {
+  const begin = useCallback(async () => {
     setLoadError(null);
     try {
       const { mfa } = createClient().auth;
@@ -212,15 +212,14 @@ export function TwoFactorSetup({ next, backup = false }: { next: string; backup?
       if (sessionEnded(err as { code?: string; name?: string })) return signInAgain(next);
       setLoadError(authErrorMessage(err as { code?: string; name?: string }, "Couldn't start the setup. Please try again."));
     }
-  }
+  }, [next]);
 
-  // Once per visit: each call makes a new key.
-  const beginOnce = useEffectEvent(() => {
+  useEffect(() => {
+    // Once per visit: each call makes a new key.
     if (started.current) return;
     started.current = true;
     void begin();
-  });
-  useEffect(() => beginOnce(), []);
+  }, [begin]);
 
   async function submit(entered: string) {
     if (pending || !enrollment) return;
