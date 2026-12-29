@@ -692,3 +692,20 @@ html[data-form="home"]:not([data-vt]) [data-backdrop-wrap] {
     text-decoration: none !important;
   }
 }
+
+/* A tab row wider than the page fades at the edge that still hides tabs
+   (components/paper/tab-row.tsx sets the attributes). */
+[data-tab-row] {
+  --tab-fade-start: 0px;
+  --tab-fade-end: 0px;
+}
+[data-tab-row][data-more-start] {
+  --tab-fade-start: 28px;
+}
+[data-tab-row][data-more-end] {
+  --tab-fade-end: 28px;
+}
+[data-tab-row]:is([data-more-start], [data-more-end]) {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--tab-fade-start), #000 calc(100% - var(--tab-fade-end)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--tab-fade-start), #000 calc(100% - var(--tab-fade-end)), transparent);
+}

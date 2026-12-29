@@ -136,7 +136,7 @@ function FollowedFolder({
           index={index}
           preload={index < 2}
           nameAs="h3"
-          className={cn(FOLDER_ROWS, "[&>*]:pointer-events-auto")}
+          className={cn(FOLDER_ROWS, folderStyles.hit)}
         />
       </Link>
       <div>

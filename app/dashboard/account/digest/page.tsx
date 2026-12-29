@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { MastheadPage } from "@/components/masthead-page";
 import { EmptyState } from "@/components/paper/empty";
-import { SkeletonText } from "@/components/paper/skeleton";
+import { Skeleton, SkeletonRow } from "@/components/paper/skeleton";
 import { H3, LINK, META, SMALL, TOUCH_LINK } from "@/components/paper/tokens";
 import { requireViewer } from "@/lib/auth";
 import { emailEnabled } from "@/lib/email/config";
@@ -30,11 +30,28 @@ export default function DigestPreviewPage() {
             Back to Settings
           </Link>
         </p>
-        <Suspense fallback={<SkeletonText lines={6} />}>
+        <Suspense fallback={<DigestSkeleton />}>
           <DigestPreview />
         </Suspense>
       </div>
     </MastheadPage>
+  );
+}
+
+/** The note about delivery, then the week's updates. */
+function DigestSkeleton() {
+  return (
+    <div role="status">
+      <span className="sr-only">Loading your digest</span>
+      <div aria-hidden="true">
+        <Skeleton className="my-1 h-3 w-64" />
+        <div className="mt-6 border-t border-rule">
+          <SkeletonRow variant="record" />
+          <SkeletonRow variant="record" />
+          <SkeletonRow variant="record" />
+        </div>
+      </div>
+    </div>
   );
 }
 

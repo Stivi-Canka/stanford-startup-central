@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Admin", robots: { index: false, foll
 export default function Page() {
   return (
     <AdminPage>
-      <Suspense fallback={<AdminSkeleton />}>
+      <Suspense fallback={<AdminSkeleton current="overview" shape="overview" title="Operations" />}>
         <Content />
       </Suspense>
     </AdminPage>

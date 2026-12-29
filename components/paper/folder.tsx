@@ -146,9 +146,6 @@ export type StartupFolderProps = {
  * turns them into subgrid rows, so tabs and covers line up across a row).
  */
 const FRAME_BOX = "relative grid h-full grid-rows-[auto_1fr]";
-/** On a link: only the folder itself takes clicks and hover, not the free space above a shorter tab in a subgrid row. The focus ring (styles.ring) is drawn round the body for the same reason. */
-const HIT_FOLDER_ONLY = "pointer-events-none [&>*]:pointer-events-auto";
-
 /** A closed folder in the catalogue. The whole folder is one link. */
 export function StartupFolder({
   startup,
@@ -218,7 +215,7 @@ export function StartupFolder({
       // The catalogue opens the dossier as an overlay; keep the page where it is.
       scroll={false}
       data-folder-link={startup.slug}
-      className={cn(styles.folder, styles.live, styles.ring, FRAME_BOX, HIT_FOLDER_ONLY, className)}
+      className={cn(styles.folder, styles.live, styles.ring, styles.hit, FRAME_BOX, className)}
     >
       {body}
     </Link>
@@ -303,7 +300,7 @@ export function InviteFolder({
       href={href}
       // The folder's lines would all be read as the link's name; the action is the name.
       aria-label={label}
-      className={cn(styles.ring, FRAME_BOX, HIT_FOLDER_ONLY, "group", className)}
+      className={cn(styles.ring, styles.hit, FRAME_BOX, "group", className)}
     >
       <span
         className="relative z-[1] -mb-px flex min-h-11 self-end"

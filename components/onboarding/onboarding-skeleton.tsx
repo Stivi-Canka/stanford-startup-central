@@ -1,35 +1,35 @@
-import { Skeleton, SkeletonText } from "@/components/paper/skeleton";
+import { Skeleton, SkeletonField } from "@/components/paper/skeleton";
 
-/** Static paper loading state inside CardPage while viewer/profile streams in. */
+/**
+ * Loading state inside the onboarding card: the step line, title and first
+ * fields. The account type (2 or 3 steps) isn't known yet, so the track is one
+ * undivided bar rather than a guess.
+ */
 export function OnboardingSkeleton() {
   return (
-    <div role="status" className="space-y-6">
+    <div role="status">
       <span className="sr-only">Loading onboarding</span>
-      <div aria-hidden="true" className="space-y-6">
-        <div className="space-y-2">
-          <Skeleton className="h-4 w-20" />
-          <div className="grid grid-cols-3 gap-2">
-            <Skeleton className="h-1.5 w-full" tone="strong" />
-            <Skeleton className="h-1.5 w-full" />
-            <Skeleton className="h-1.5 w-full" />
-          </div>
+      <div aria-hidden="true">
+        <div className="mb-2 flex h-4 items-center">
+          <Skeleton className="h-2.5 w-20" />
         </div>
-        <div className="space-y-2 pt-2">
-          <Skeleton className="h-7 w-48" />
-          <SkeletonText lines={1} lastLineWidth="75%" />
+        <Skeleton className="h-1.5 w-full" />
+        <div className="mt-2 flex h-4 items-center">
+          <Skeleton className="h-2.5 w-12" />
         </div>
-        <div className="space-y-5 pt-2">
-          <div className="space-y-2">
-            <Skeleton className="h-3 w-24" />
-            <Skeleton radius="control" className="h-10 w-full" />
-          </div>
-          <div className="space-y-2">
-            <Skeleton className="h-3 w-32" />
-            <Skeleton radius="control" className="h-10 w-full" />
-          </div>
+        <div className="mt-6 flex h-10 items-center">
+          <Skeleton tone="strong" className="h-6 w-52" />
         </div>
-        <div className="flex justify-end pt-2">
-          <Skeleton radius="control" tone="strong" className="h-10 w-28" />
+        <div className="mt-2 flex h-5 items-center">
+          <Skeleton className="h-3 w-40" />
+        </div>
+        <div className="mt-6 space-y-5">
+          <SkeletonField />
+          <SkeletonField />
+          <SkeletonField />
+        </div>
+        <div className="mt-6 flex justify-end border-t border-rule pt-5">
+          <Skeleton radius="control" tone="strong" className="h-10 w-24 [@media(pointer:coarse)]:h-11" />
         </div>
       </div>
     </div>

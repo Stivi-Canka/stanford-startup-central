@@ -70,7 +70,7 @@ export function formatEventRange(startsAt: string, endsAt: string | null): strin
   const sameZone = from.zone === to.zone;
   if (DAY.format(start) === DAY.format(end)) {
     const startTime = sameZone && from.period === to.period ? from.time : join(from.time, from.period, sameZone ? "" : from.zone);
-    return `${keep(DAY.format(start))} · ${startTime}–${join(to.time, to.period, to.zone)}`;
+    return `${keep(DAY.format(start))} · ${startTime}–\u2060${join(to.time, to.period, to.zone)}`;
   }
   const sameYear = YEAR.format(start) === YEAR.format(end);
   const startDay = sameYear ? DAY_NO_YEAR.format(start) : DAY.format(start);

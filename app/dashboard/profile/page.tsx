@@ -5,7 +5,7 @@ import { DashboardContext } from "@/components/dashboard/context";
 import { FounderProfileForm } from "@/components/dashboard/profile/founder-profile-form";
 import { InvestorProfileForm } from "@/components/dashboard/profile/investor-profile-form";
 import { StudentProfileForm } from "@/components/dashboard/profile/student-profile-form";
-import { DashboardSkeleton } from "@/components/dashboard/skeleton";
+import { ProfileSkeleton } from "@/components/dashboard/skeleton";
 import { DashboardProfileCard, DashboardWorkspace } from "@/components/dashboard/workspace";
 import { MastheadPage } from "@/components/masthead-page";
 import { StatusTag } from "@/components/paper/marks";
@@ -60,7 +60,7 @@ function scopedCompletenessItems(
 export default function ProfilePage({ searchParams }: Props) {
   return (
     <MastheadPage title="Profile" context={<DashboardContext />}>
-      <Suspense fallback={<DashboardSkeleton profile />}>
+      <Suspense fallback={<ProfileSkeleton />}>
         <ProfileForViewer searchParams={searchParams} />
       </Suspense>
     </MastheadPage>

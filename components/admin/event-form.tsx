@@ -320,7 +320,7 @@ export function EventForm({ event }: { event?: EventFormEvent | null }) {
             checked={values.applicationsOpen}
             onCheckedChange={(checked) => patch({ applicationsOpen: checked })}
           />
-          <p className={cn(META, "mt-2")}>Opens only once published.</p>
+          {!values.published && <p className={cn(META, "mt-2")}>Opens only once published.</p>}
         </div>
         <Field
           id={id("applicationsCloseAt")}

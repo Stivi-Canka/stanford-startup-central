@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CardPage } from "@/components/card-page";
 import { ClaimForm } from "@/components/claim/claim-form";
-import { Skeleton } from "@/components/paper/skeleton";
+import { SkeletonCardBody } from "@/components/paper/skeleton";
 import { requireViewer } from "@/lib/auth";
 
 export const metadata: Metadata = {
@@ -20,7 +20,7 @@ type Props = { params: Promise<{ token: string }> };
 export default function ClaimPage({ params }: Props) {
   return (
     <CardPage maxWidth="sm">
-      <Suspense fallback={<Skeleton className="h-48 w-full" />}>
+      <Suspense fallback={<SkeletonCardBody />}>
         <ClaimContent params={params} />
       </Suspense>
     </CardPage>

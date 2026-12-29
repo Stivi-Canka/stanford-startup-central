@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { Suspense } from "react";
-import { AdminPage, AdminSkeleton, AdminTabs } from "@/components/admin/admin-shell";
+import { AdminBackLink, AdminPage, AdminSkeleton, AdminTabs } from "@/components/admin/admin-shell";
 import { EventForm } from "@/components/admin/event-form";
-import { buttonClass } from "@/components/paper/button";
 import { H2 } from "@/components/paper/tokens";
 import { recordAdminView, requireAdmin } from "@/lib/admin";
 
@@ -14,7 +11,7 @@ export const metadata: Metadata = { title: "Admin", robots: { index: false, foll
 export default function NewEventPage() {
   return (
     <AdminPage>
-      <Suspense fallback={<AdminSkeleton />}>
+      <Suspense fallback={<AdminSkeleton current="events" shape="form" title="New event" back />}>
         <Content />
       </Suspense>
     </AdminPage>
@@ -27,10 +24,7 @@ async function Content() {
   return (
     <>
       <AdminTabs current="events" />
-      <Link href="/admin/events" className={buttonClass({ variant: "quiet", size: "sm", className: "-ml-3.5 mb-4" })}>
-        <ArrowLeft aria-hidden="true" strokeWidth={1.5} />
-        All events
-      </Link>
+      <AdminBackLink href="/admin/events">All events</AdminBackLink>
       <h2 className={`${H2} mb-8`}>New event</h2>
       <EventForm />
     </>

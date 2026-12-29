@@ -587,12 +587,15 @@ export function FounderEditor({
                     placeholder="What it does, in one line"
                     autoComplete="off"
                     aria-invalid={invalid("one_liner")}
-                    aria-describedby={describedBy(err("one_liner"), `${ids}-one_liner-count`)}
+                    aria-describedby={oneLinerCount > 0 ? describedBy(err("one_liner"), `${ids}-one_liner-count`) : err("one_liner")}
                     className={cn(LEDE, INLINE, "mt-3")}
                   />
-                  <div className="mt-1.5 flex items-start justify-between gap-4">
+                  {/* One line is always reserved, so the counter's arrival never moves the record. */}
+                  <div className="mt-1.5 flex min-h-4 items-start justify-between gap-4">
                     <InlineError id={err("one_liner")}>{errors.one_liner}</InlineError>
-                    <CharCount id={`${ids}-one_liner-count`} count={oneLinerCount} max={ONE_LINER_MAX} />
+                    {oneLinerCount > 0 && (
+                      <CharCount id={`${ids}-one_liner-count`} count={oneLinerCount} max={ONE_LINER_MAX} />
+                    )}
                   </div>
                 </div>
               </div>

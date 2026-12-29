@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { DashboardContext } from "@/components/dashboard/context";
 import { FounderInboxHome } from "@/components/dashboard/founder/founder-home";
 import { FOUNDER_INBOX_PATH } from "@/components/dashboard/founder/states";
-import { DashboardSkeleton } from "@/components/dashboard/skeleton";
+import { FounderSkeleton } from "@/components/dashboard/skeleton";
 import { MastheadPage } from "@/components/masthead-page";
 import { hasProfileForRole, requireViewer } from "@/lib/auth";
 
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export default function FounderInboxPage() {
   return (
     <MastheadPage title="Dashboard" context={<DashboardContext />}>
-      <Suspense fallback={<DashboardSkeleton />}>
+      <Suspense fallback={<FounderSkeleton tab="inbox" />}>
         <FounderInbox />
       </Suspense>
     </MastheadPage>

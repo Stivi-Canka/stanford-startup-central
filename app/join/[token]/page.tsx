@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CardPage } from "@/components/card-page";
-import { Skeleton } from "@/components/paper/skeleton";
+import { SkeletonCardBody } from "@/components/paper/skeleton";
 import { JoinForm } from "@/components/team/join-form";
 import { requireViewer } from "@/lib/auth";
 
@@ -19,7 +19,7 @@ type Props = { params: Promise<{ token: string }> };
 export default function JoinPage({ params }: Props) {
   return (
     <CardPage maxWidth="sm">
-      <Suspense fallback={<Skeleton className="h-48 w-full" />}>
+      <Suspense fallback={<SkeletonCardBody />}>
         <JoinContent params={params} />
       </Suspense>
     </CardPage>

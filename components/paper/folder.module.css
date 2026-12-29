@@ -83,6 +83,18 @@
   }
 }
 
+/* On a link, only the folder itself takes clicks and hover, not the free space
+   above a shorter tab in a subgrid row (the focus ring is drawn round the body
+   for the same reason). While a Radix menu is open it turns pointer events off
+   on <body>; the folder must follow, or a tap meant to close the menu opens it. */
+.hit {
+  pointer-events: none;
+}
+
+body:not([style*="pointer-events: none"]) .hit > * {
+  pointer-events: auto;
+}
+
 /* The cover reuses the tile's image request. Raster logos add a 3.5px halftone
    dot screen; dot-based SVG emblems skip it to avoid cross moiré on 1x screens. */
 .imprint {

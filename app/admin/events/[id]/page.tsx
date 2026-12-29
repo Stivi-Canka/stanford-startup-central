@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { Suspense } from "react";
-import { AdminPage, AdminSkeleton, AdminTabs } from "@/components/admin/admin-shell";
+import { AdminBackLink, AdminPage, AdminSkeleton, AdminTabs } from "@/components/admin/admin-shell";
 import { EventDelete } from "@/components/admin/event-delete";
 import { EventForm } from "@/components/admin/event-form";
 import { formatEventRange } from "@/components/events/format";
 import { buttonClass } from "@/components/paper/button";
-import { GRID_12, H2, LABEL, SMALL } from "@/components/paper/tokens";
+import { H2, LABEL, SMALL } from "@/components/paper/tokens";
 import { recordAdminView, requireAdmin } from "@/lib/admin";
 import { EVENT_COLUMNS, eventKindLabel, parseQuestions } from "@/lib/events";
 import { isUuid } from "@/lib/startups";
@@ -23,7 +22,7 @@ type Props = { params: Promise<{ id: string }> };
 export default function EditEventPage({ params }: Props) {
   return (
     <AdminPage>
-      <Suspense fallback={<AdminSkeleton />}>
+      <Suspense fallback={<AdminSkeleton current="events" shape="form" back />}>
         <Content params={params} />
       </Suspense>
     </AdminPage>
@@ -49,10 +48,7 @@ async function Content({ params }: Props) {
   return (
     <>
       <AdminTabs current="events" />
-      <Link href="/admin/events" className={buttonClass({ variant: "quiet", size: "sm", className: "-ml-3.5 mb-4" })}>
-        <ArrowLeft aria-hidden="true" strokeWidth={1.5} />
-        All events
-      </Link>
+      <AdminBackLink href="/admin/events">All events</AdminBackLink>
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h2 className={cn(H2, "[overflow-wrap:anywhere]")}>{event.title}</h2>
@@ -92,14 +88,12 @@ async function Content({ params }: Props) {
         }}
       />
 
-      <div className={cn(GRID_12, "mt-12 border-t border-rule pt-8")}>
-        <EventDelete
-          eventId={event.id}
-          title={event.title}
-          applicationCount={applications}
-          className="col-span-4 sm:col-span-8 lg:col-span-8 lg:col-start-5"
-        />
-      </div>
+      <EventDelete
+        eventId={event.id}
+        title={event.title}
+        applicationCount={applications}
+        className="mt-12 border-t border-rule pt-8"
+      />
     </>
   );
 }

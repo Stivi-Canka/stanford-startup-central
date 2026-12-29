@@ -1,5 +1,6 @@
+import { AsideCardSkeleton } from "@/components/dashboard/skeleton";
 import { StartupFolderSkeleton } from "@/components/paper/folder";
-import { Skeleton, SkeletonCard, SkeletonRow } from "@/components/paper/skeleton";
+import { Skeleton, SkeletonRow } from "@/components/paper/skeleton";
 import { cn } from "@/lib/utils";
 import { FOLDER_GRID } from "./states";
 
@@ -40,7 +41,7 @@ export function FeedSkeleton() {
 export function InvestorAsideSkeleton() {
   return (
     <div role="status" aria-label="Loading account summary">
-      <SkeletonCard showMedia lines={2} showFooter />
+      <AsideCardSkeleton rows={2} meter />
     </div>
   );
 }

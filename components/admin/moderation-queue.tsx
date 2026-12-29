@@ -4,7 +4,7 @@ import { EyeOff, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, useTransition } from "react";
 import { moderateReport, type ModerationDecision } from "@/app/actions/admin-moderation";
-import { AdminPagination, clampPage, TABLE, TABLE_SHELL, TD, TH, THEAD, TR } from "@/components/admin/admin-table";
+import { AdminPagination, clampPage, TABLE, TABLE_SHELL, TBODY, TD, TH, THEAD, TR, PHONE_ONLY } from "@/components/admin/admin-table";
 import { Button } from "@/components/paper/button";
 import { PaperDialog } from "@/components/paper/dialog";
 import { EmptyState } from "@/components/paper/empty";
@@ -185,11 +185,11 @@ function ReportRow({ report }: { report: ReportItem }) {
   const updateActions = update !== null && report.targetKind === "update";
 
   return (
-    <tr className={TR}>
-      <td className={TD}>
+    <tr role="row" className={TR}>
+      <td role="cell" className={TD}>
         <TargetCell report={report} />
       </td>
-      <td className={TD}>
+      <td role="cell" className={TD}>
         <div className="min-w-[160px] max-w-[320px] space-y-1">
           <p className="font-semibold text-ink">{reasonLabel(report.reason)}</p>
           {report.note && (
@@ -207,14 +207,15 @@ function ReportRow({ report }: { report: ReportItem }) {
           )}
         </div>
       </td>
-      <td className={cn(TD, "whitespace-nowrap")}>
+      <td role="cell" className={cn(TD, "whitespace-nowrap")}>
         <StatusTag tone={status.tone}>{status.label}</StatusTag>
       </td>
-      <td className={cn(TD, "whitespace-nowrap text-ink-2")}>
+      <td role="cell" className={cn(TD, "whitespace-nowrap text-ink-2")}>
+        <span className={cn(META, PHONE_ONLY)}>Reported </span>
         <RelativeTime date={report.createdAt} className={META} />
       </td>
-      <td className={cn(TD, "text-right")}>
-        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+      <td role="cell" className={cn(TD, "sm:text-right")}>
+        <div className="inline-flex flex-wrap items-center sm:justify-end gap-1.5">
           {report.status === "open" && (
             <Button variant="secondary" size="xs" disabled={pending} onClick={() => decide("dismiss")}>
               <X aria-hidden="true" strokeWidth={1.5} />
@@ -313,27 +314,27 @@ export function ModerationQueue({
   return (
     <>
       <div className={TABLE_SHELL}>
-        <table className={TABLE}>
-          <thead className={THEAD}>
-            <tr>
-              <th scope="col" className={TH}>
+        <table role="table" className={TABLE}>
+          <thead role="rowgroup" className={THEAD}>
+            <tr role="row">
+              <th role="columnheader" scope="col" className={TH}>
                 Target
               </th>
-              <th scope="col" className={TH}>
+              <th role="columnheader" scope="col" className={TH}>
                 Reason
               </th>
-              <th scope="col" className={TH}>
+              <th role="columnheader" scope="col" className={TH}>
                 Status
               </th>
-              <th scope="col" className={TH}>
+              <th role="columnheader" scope="col" className={TH}>
                 Reported
               </th>
-              <th scope="col" className={cn(TH, "text-right")}>
+              <th role="columnheader" scope="col" className={cn(TH, "sm:text-right")}>
                 Actions
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup" className={TBODY}>
             {pageRows.map((report) => (
               <ReportRow key={report.id} report={report} />
             ))}
