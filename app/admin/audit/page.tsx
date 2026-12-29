@@ -23,6 +23,8 @@ const PAGE_SIZE = 50;
  * match the action's first word ("moderate hide_startup", "view audit log").
  */
 const FILTERS = [
+  { key: "investor_applications", label: "Investors", match: { kind: "investor_applications" } },
+  { key: "accounts", label: "Accounts", match: { kind: "accounts" } },
   { key: "events", label: "Events", match: { kind: "events" } },
   { key: "event_applications", label: "Applications", match: { kind: "event_applications" } },
   { key: "event_application_reviews", label: "Reviews", match: { kind: "event_application_reviews" } },
@@ -39,7 +41,7 @@ type SearchParams = Promise<{ action?: string | string[]; page?: string | string
 export default function Page({ searchParams }: { searchParams: SearchParams }) {
   return (
     <AdminPage>
-      <Suspense fallback={<AdminSkeleton current="audit" title="Audit log" filters={9} />}>
+      <Suspense fallback={<AdminSkeleton current="audit" title="Audit log" filters={11} />}>
         <Content searchParams={searchParams} />
       </Suspense>
     </AdminPage>

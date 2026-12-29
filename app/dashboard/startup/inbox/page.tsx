@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { FounderTabGate } from "@/components/access/locked";
 import { DashboardContext } from "@/components/dashboard/context";
 import { FounderInboxHome } from "@/components/dashboard/founder/founder-home";
 import { FOUNDER_INBOX_PATH } from "@/components/dashboard/founder/states";
 import { FounderSkeleton } from "@/components/dashboard/skeleton";
 import { MastheadPage } from "@/components/masthead-page";
-import { hasProfileForRole, requireViewer } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Inbox",
@@ -18,15 +17,10 @@ export default function FounderInboxPage() {
   return (
     <MastheadPage title="Dashboard" context={<DashboardContext />}>
       <Suspense fallback={<FounderSkeleton tab="inbox" />}>
-        <FounderInbox />
+        <FounderTabGate tab="inbox" path={FOUNDER_INBOX_PATH}>
+          {(viewer) => <FounderInboxHome viewer={viewer} />}
+        </FounderTabGate>
       </Suspense>
     </MastheadPage>
   );
-}
-
-async function FounderInbox() {
-  const viewer = await requireViewer(FOUNDER_INBOX_PATH);
-  if (viewer.role !== "founder") redirect("/dashboard");
-  if (!(await hasProfileForRole(viewer.id, "founder"))) redirect("/onboarding");
-  return <FounderInboxHome viewer={viewer} />;
 }

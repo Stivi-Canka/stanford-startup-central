@@ -7,6 +7,7 @@ import { useRef, useState } from "react";
 import { signOut } from "@/app/actions/auth";
 import { VerifiedBadge } from "@/components/paper/marks";
 import { Menu, MenuContent, MenuGroup, MenuItem, MenuSeparator, MenuTrigger } from "@/components/paper/menu";
+import { MEMBER_LABEL, PENDING_INVESTOR_LABEL, ROLES_HREF } from "@/lib/access";
 import { roleLabel, type Role } from "@/lib/profiles";
 import { cn } from "@/lib/utils";
 import { useRoleSwitch } from "./role-switcher";
@@ -15,7 +16,8 @@ import { ICON_BUTTON } from "./styles";
 /**
  * The signed-in visitor's menu in the header: a 36px account button (in the
  * sky's tone) opening a paper menu with who's signed in (+ Stanford-verified
- * badge when verified), a 1-click Dashboard mode switcher for held roles,
+ * badge when verified), a 1-click Dashboard mode switcher for held roles (a
+ * waiting investor application shows as "Investor (pending)"),
  * Dashboard, Profile, Settings, Admin (admins only), and Sign out. Active links and modes are marked
  * with ink colour and semibold weight (no underline). Radix handles focus
  * (into the menu, Esc closes and returns focus to the button). Sign out submits
@@ -27,6 +29,7 @@ export function AccountMenu({
   email,
   activeRole,
   roles,
+  investorPending,
   stanfordVerified,
   isAdmin = false,
 }: {
@@ -34,6 +37,7 @@ export function AccountMenu({
   email: string | null;
   activeRole: Role | null;
   roles: Role[];
+  investorPending: boolean;
   stanfordVerified: boolean;
   /** On the admin allowlist (checked on the server): show the Admin item. */
   isAdmin?: boolean;
@@ -81,48 +85,56 @@ export function AccountMenu({
             )}
           </div>
 
-          {roles.length > 0 && (
-            <>
-              <MenuSeparator />
-              <MenuGroup aria-label="Dashboard mode">
-                <p className="px-2.5 pb-1 pt-1.5 font-mono text-xs leading-4 text-ink-3">Dashboard mode</p>
-                {roles.map((role) => {
-                  const isActive = currentRole === role;
-                  const isPending = switchingTo === role;
-                  return (
-                    <MenuItem
-                      key={role}
-                      disabled={switchingTo !== null}
-                      onSelect={(event) => {
-                        if (isActive) return;
-                        event.preventDefault();
-                        void switchTo(role, { onDone: () => setOpen(false) });
-                      }}
-                      className={cn(
-                        "justify-between",
-                        isActive ? "font-semibold text-ink [&>svg]:text-ink" : "text-ink-2 hover:text-ink",
-                      )}
-                    >
-                      <span>{roleLabel(role)}</span>
-                      {isPending ? (
-                        <Loader2 aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" strokeWidth={1.5} />
-                      ) : isActive ? (
-                        <Check aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
-                      ) : null}
-                    </MenuItem>
-                  );
-                })}
-                {roles.length < 3 && (
-                  <MenuItem asChild className="text-ink-3 hover:text-ink">
-                    <Link href="/dashboard/account#your-roles">
-                      <Plus aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
-                      Add a role
-                    </Link>
-                  </MenuItem>
-                )}
-              </MenuGroup>
-            </>
-          )}
+          <MenuSeparator />
+          <MenuGroup aria-label="Dashboard mode">
+            <p className="px-2.5 pb-1 pt-1.5 font-mono text-xs leading-4 text-ink-3">Dashboard mode</p>
+            {roles.length === 0 && (
+              // Nothing to switch between yet: say which dashboard this is.
+              <div className="flex items-center justify-between px-2.5 py-2 text-sm font-semibold leading-5 text-ink">
+                {MEMBER_LABEL}
+                <Check aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
+              </div>
+            )}
+            {roles.map((role) => {
+              const isActive = currentRole === role;
+              const isPending = switchingTo === role;
+              return (
+                <MenuItem
+                  key={role}
+                  disabled={switchingTo !== null}
+                  onSelect={(event) => {
+                    if (isActive) return;
+                    event.preventDefault();
+                    void switchTo(role, { onDone: () => setOpen(false) });
+                  }}
+                  className={cn(
+                    "justify-between",
+                    isActive ? "font-semibold text-ink [&>svg]:text-ink" : "text-ink-2 hover:text-ink",
+                  )}
+                >
+                  <span>{roleLabel(role)}</span>
+                  {isPending ? (
+                    <Loader2 aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" strokeWidth={1.5} />
+                  ) : isActive ? (
+                    <Check aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
+                  ) : null}
+                </MenuItem>
+              );
+            })}
+            {investorPending && (
+              <MenuItem asChild className="text-ink-3 hover:text-ink">
+                <Link href={ROLES_HREF}>{PENDING_INVESTOR_LABEL}</Link>
+              </MenuItem>
+            )}
+            {roles.length + (investorPending ? 1 : 0) < 3 && (
+              <MenuItem asChild className="text-ink-3 hover:text-ink">
+                <Link href={ROLES_HREF}>
+                  <Plus aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
+                  Add a role
+                </Link>
+              </MenuItem>
+            )}
+          </MenuGroup>
 
           <MenuSeparator />
           <MenuItem asChild className={isDashboard ? "font-semibold text-ink" : "text-ink-2 hover:text-ink"}>

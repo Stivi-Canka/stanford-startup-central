@@ -93,6 +93,13 @@ async function ErrorDetails({ searchParams }: { searchParams: SearchParams }) {
   // words on this page. /auth/confirm logs the underlying error.
   const raw = first(params.error) ?? "";
   const reason = REASON_SHAPE.test(raw) ? raw : "";
+  if (first(params.flow) === "google") {
+    return (
+      <AuthCard title="Google sign-in stopped" description="Try again, or use your email and password.">
+        <Actions actions={[SIGN_IN]} />
+      </AuthCard>
+    );
+  }
   const flow: Flow = first(params.flow) === "recovery" ? "recovery" : "signup";
   const known = reason && Object.hasOwn(REASONS, reason) ? REASONS[reason] : undefined;
 

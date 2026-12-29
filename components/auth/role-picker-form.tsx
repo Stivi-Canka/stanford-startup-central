@@ -11,9 +11,9 @@ import { cn } from "@/lib/utils";
 const INITIAL: AccountFormState = { status: "idle" };
 
 /**
- * Student, Founder, or Investor, then Continue (Server Action `setRole`, which
- * saves the role and redirects to `/onboarding` unless that role's profile is
- * already saved). Posts as a plain form before JavaScript loads; with it, a
+ * Student, Founder, Investor or "Just following", then Continue (Server Action
+ * `setRole`, which records the choice and goes on to that role's next step in
+ * `/onboarding`, or to the dashboard). Posts as a plain form before JavaScript loads; with it, a
  * failed save keeps the choice.
  */
 export function RolePickerForm() {

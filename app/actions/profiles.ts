@@ -392,7 +392,7 @@ async function handleStudentSave(formData: FormData, mode: "profile" | "onboardi
     viewer.id,
     displayName,
     mode === "onboarding" ? "student" : undefined,
-    viewer.roles,
+    viewer.chosenRoles,
   );
   if (profileErr) {
     console.error("saveStudentProfile: updating profiles failed:", profileErr.code, profileErr.message);
@@ -579,7 +579,7 @@ async function handleFounderSave(formData: FormData, mode: "profile" | "onboardi
     viewer.id,
     displayName,
     mode === "onboarding" ? "founder" : undefined,
-    viewer.roles,
+    viewer.chosenRoles,
   );
   if (profileErr) {
     console.error("saveFounderProfile: updating profiles failed:", profileErr.code, profileErr.message);
@@ -678,12 +678,14 @@ export async function saveFounderOnboarding(_prev: ProfileActionState, formData:
 // Investor profile & onboarding
 // ---------------------------------------------------------------------------
 
-async function handleInvestorSave(formData: FormData, mode: "profile" | "onboarding"): Promise<ProfileActionState> {
+/**
+ * Save the signed-in investor's profile on `/dashboard/profile`. The profile
+ * starts from their approved application (app/actions/investor.ts), and what
+ * the admins reviewed stays as reviewed.
+ */
+export async function saveInvestorProfile(_prev: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
   const viewer = await getViewer();
-  if (!viewer) {
-    if (mode === "onboarding") redirect(signInPath("/onboarding?role=investor"));
-    return SIGNED_OUT;
-  }
+  if (!viewer) return SIGNED_OUT;
 
   const errors: Record<string, string> = {};
   const displayName = validateOptionalDisplayName(formData, false, errors);
@@ -693,10 +695,7 @@ async function handleInvestorSave(formData: FormData, mode: "profile" | "onboard
     errors.investor_type = "Choose your investor type.";
   }
 
-  const includeAll = mode === "profile";
-
-  const hasFirmName = includeAll || formData.has("firm_name");
-  const firmName = hasFirmName ? readSingle(formData, "firm_name") : undefined;
+  const firmName = readSingle(formData, "firm_name");
   if (firmName) {
     if (codePointLength(firmName) > FIRM_NAME_MAX) {
       errors.firm_name = `Keep the firm name to ${FIRM_NAME_MAX} characters or fewer.`;
@@ -705,8 +704,7 @@ async function handleInvestorSave(formData: FormData, mode: "profile" | "onboard
     }
   }
 
-  const hasTitle = includeAll || formData.has("title");
-  const title = hasTitle ? readSingle(formData, "title") : undefined;
+  const title = readSingle(formData, "title");
   if (title) {
     if (codePointLength(title) > TITLE_MAX) {
       errors.title = `Keep your position to ${TITLE_MAX} characters or fewer.`;
@@ -715,41 +713,34 @@ async function handleInvestorSave(formData: FormData, mode: "profile" | "onboard
     }
   }
 
-  const hasAffiliation = includeAll || formData.has("stanford_affiliation");
-  const affiliation = hasAffiliation ? readSingle(formData, "stanford_affiliation") : undefined;
+  const affiliation = readSingle(formData, "stanford_affiliation");
   if (affiliation && !isInvestorAffiliation(affiliation)) {
     errors.stanford_affiliation = "Choose a Stanford affiliation from the list.";
   }
 
-  const hasStages = includeAll || formData.has("stage_focus") || formData.has("stage_focus_present");
-  const stageFocus = hasStages ? readStringArray(formData, "stage_focus") : undefined;
-  if (stageFocus && stageFocus.some((v) => !isInvestorStage(v))) {
+  const stageFocus = readStringArray(formData, "stage_focus");
+  if (stageFocus.some((v) => !isInvestorStage(v))) {
     errors.stage_focus = "Choose stages from the list.";
   }
 
-  const hasCheckSize = includeAll || formData.has("check_size");
-  const checkSize = hasCheckSize ? readSingle(formData, "check_size") : undefined;
+  const checkSize = readSingle(formData, "check_size");
   if (checkSize && !isInvestorCheckSize(checkSize)) {
     errors.check_size = "Choose a check size from the list.";
   }
 
-  const hasGeography = includeAll || formData.has("geography") || formData.has("geography_present");
-  const geography = hasGeography ? readStringArray(formData, "geography") : undefined;
-  if (geography && geography.some((v) => !isInvestorGeography(v))) {
+  const geography = readStringArray(formData, "geography");
+  if (geography.some((v) => !isInvestorGeography(v))) {
     errors.geography = "Choose geographies from the list.";
   }
 
-  const hasCurrentlyInvesting = includeAll || formData.has("currently_investing");
-  const currentlyInvesting = hasCurrentlyInvesting ? readBoolean(formData, "currently_investing", true) : undefined;
+  const currentlyInvesting = readBoolean(formData, "currently_investing", true);
 
-  const hasIndustries = includeAll || formData.has("industry_focus") || formData.has("industry_focus_present");
-  const industryFocus = hasIndustries ? readStringArray(formData, "industry_focus") : undefined;
-  if (industryFocus && industryFocus.some((v) => !isSector(v))) {
+  const industryFocus = readStringArray(formData, "industry_focus");
+  if (industryFocus.some((v) => !isSector(v))) {
     errors.industry_focus = "Choose industries from the list.";
   }
 
-  const hasFirmDescription = includeAll || formData.has("firm_description");
-  const firmDescription = hasFirmDescription ? readMultiLine(formData, "firm_description") : undefined;
+  const firmDescription = readMultiLine(formData, "firm_description");
   if (firmDescription) {
     if (codePointLength(firmDescription) > FIRM_DESCRIPTION_MAX) {
       errors.firm_description = `Keep the description to ${FIRM_DESCRIPTION_MAX.toLocaleString("en-US")} characters or fewer.`;
@@ -758,22 +749,15 @@ async function handleInvestorSave(formData: FormData, mode: "profile" | "onboard
     }
   }
 
-  const hasLinkedin = includeAll || formData.has("linkedin_url");
-  const linkedin = hasLinkedin ? validateOptionalLinkedIn(readSingle(formData, "linkedin_url"), "linkedin_url", errors) : undefined;
+  const linkedin = validateOptionalLinkedIn(readSingle(formData, "linkedin_url"), "linkedin_url", errors);
 
-  const hasFirmWebsite = includeAll || formData.has("firm_website");
-  const firmWebsite = hasFirmWebsite ? validateOptionalHttpsUrl(readSingle(formData, "firm_website"), "firm_website", errors) : undefined;
+  const firmWebsite = validateOptionalHttpsUrl(readSingle(formData, "firm_website"), "firm_website", errors);
 
   if (Object.keys(errors).length > 0) {
     return { status: "error", message: FIX_FIELDS, errors };
   }
 
-  const profileErr = await ensureProfileRow(
-    viewer.id,
-    displayName,
-    mode === "onboarding" ? "investor" : undefined,
-    viewer.roles,
-  );
+  const profileErr = await ensureProfileRow(viewer.id, displayName);
   if (profileErr) {
     console.error("saveInvestorProfile: updating profiles failed:", profileErr.code, profileErr.message);
     return { status: "error", message: "Couldn't save your profile. Please try again." };
@@ -793,23 +777,26 @@ async function handleInvestorSave(formData: FormData, mode: "profile" | "onboard
   if (existing) {
     const patch: TablesUpdate<"investor_profiles"> = {
       investor_type: investorType,
-      ...(hasFirmName ? { firm_name: firmName || null } : {}),
-      ...(hasTitle ? { title: title || null } : {}),
-      ...(hasAffiliation ? { stanford_affiliation: affiliation || null } : {}),
-      ...(hasStages ? { stage_focus: stageFocus } : {}),
-      ...(hasCheckSize ? { check_size: checkSize || null } : {}),
-      ...(hasGeography ? { geography } : {}),
-      ...(hasCurrentlyInvesting ? { currently_investing: Boolean(currentlyInvesting) } : {}),
-      ...(hasIndustries ? { industry_focus: industryFocus } : {}),
-      ...(hasFirmDescription ? { firm_description: firmDescription || null } : {}),
-      ...(hasLinkedin ? { linkedin_url: linkedin ?? null } : {}),
-      ...(hasFirmWebsite ? { firm_website: firmWebsite ?? null } : {}),
+      firm_name: firmName || null,
+      title: title || null,
+      stanford_affiliation: affiliation || null,
+      stage_focus: stageFocus,
+      check_size: checkSize || null,
+      geography,
+      currently_investing: currentlyInvesting,
+      industry_focus: industryFocus,
+      firm_description: firmDescription || null,
+      linkedin_url: linkedin,
+      firm_website: firmWebsite,
     };
     const { data: updated, error: updateError } = await supabase
       .from("investor_profiles")
       .update(patch)
       .eq("user_id", viewer.id)
       .select("user_id");
+    if (updateError?.hint === "reviewed_details") {
+      return { status: "error", message: "Your approved details changed. Refresh the page, then save again." };
+    }
     if (updateError || !updated || updated.length === 0) {
       console.error("saveInvestorProfile: update failed:", updateError?.code, updateError?.message);
       return { status: "error", message: "Couldn't save your profile. Please try again." };
@@ -821,14 +808,14 @@ async function handleInvestorSave(formData: FormData, mode: "profile" | "onboard
       firm_name: firmName || null,
       title: title || null,
       stanford_affiliation: affiliation || null,
-      stage_focus: stageFocus ?? [],
+      stage_focus: stageFocus,
       check_size: checkSize || null,
-      geography: geography ?? [],
-      currently_investing: currentlyInvesting ?? true,
-      industry_focus: industryFocus ?? [],
+      geography,
+      currently_investing: currentlyInvesting,
+      industry_focus: industryFocus,
       firm_description: firmDescription || null,
-      linkedin_url: linkedin ?? null,
-      firm_website: firmWebsite ?? null,
+      linkedin_url: linkedin,
+      firm_website: firmWebsite,
     };
     const { data: inserted, error: insertError } = await supabase
       .from("investor_profiles")
@@ -840,39 +827,23 @@ async function handleInvestorSave(formData: FormData, mode: "profile" | "onboard
     }
   }
 
-  if (mode === "onboarding" && isCompleting(formData)) {
-    revalidatePath("/", "layout");
-    redirect("/dashboard");
-  }
-
   revalidatePath("/", "layout");
-  if (mode === "onboarding") revalidatePath("/onboarding");
 
   const values: ProfileSavedValues = {
     ...(displayName !== undefined ? { display_name: displayName ?? "" } : {}),
     investor_type: investorType,
-    ...(hasFirmName ? { firm_name: firmName ?? "" } : {}),
-    ...(hasTitle ? { title: title ?? "" } : {}),
-    ...(hasAffiliation ? { stanford_affiliation: affiliation ?? "" } : {}),
-    ...(hasStages ? { stage_focus: stageFocus ?? [] } : {}),
-    ...(hasCheckSize ? { check_size: checkSize ?? "" } : {}),
-    ...(hasGeography ? { geography: geography ?? [] } : {}),
-    ...(hasCurrentlyInvesting ? { currently_investing: Boolean(currentlyInvesting) } : {}),
-    ...(hasIndustries ? { industry_focus: industryFocus ?? [] } : {}),
-    ...(hasFirmDescription ? { firm_description: firmDescription ?? "" } : {}),
-    ...(hasLinkedin ? { linkedin_url: linkedin ?? "" } : {}),
-    ...(hasFirmWebsite ? { firm_website: firmWebsite ?? "" } : {}),
+    firm_name: firmName,
+    title,
+    stanford_affiliation: affiliation,
+    stage_focus: stageFocus,
+    check_size: checkSize,
+    geography,
+    currently_investing: currentlyInvesting,
+    industry_focus: industryFocus,
+    firm_description: firmDescription,
+    linkedin_url: linkedin ?? "",
+    firm_website: firmWebsite ?? "",
   };
 
   return { status: "ok", message: "Saved", values };
-}
-
-/** Save the signed-in investor's profile on `/dashboard/profile`. */
-export async function saveInvestorProfile(_prev: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
-  return handleInvestorSave(formData, "profile");
-}
-
-/** Save an investor onboarding step (pass `complete="1"` on the final step to redirect to `/dashboard`). */
-export async function saveInvestorOnboarding(_prev: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
-  return handleInvestorSave(formData, "onboarding");
 }

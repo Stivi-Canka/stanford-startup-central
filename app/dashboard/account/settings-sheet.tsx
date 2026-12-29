@@ -1,23 +1,27 @@
+import type { UserIdentity } from "@supabase/supabase-js";
+import { Suspense } from "react";
 import { signOut } from "@/app/actions/auth";
+import { VerifyOptionsSkeleton } from "@/components/access/locked";
+import { VerifyOptions } from "@/components/access/verify-options";
 import { buttonClass } from "@/components/paper/button";
 import { VerifiedBadge } from "@/components/paper/marks";
 import { Skeleton, SkeletonField } from "@/components/paper/skeleton";
-import { GRID_12, H3, META, SMALL } from "@/components/paper/tokens";
+import { GRID_12, H3, SMALL } from "@/components/paper/tokens";
+import { roleStates } from "@/lib/access";
 import type { Viewer } from "@/lib/auth";
 import type { Role } from "@/lib/profiles";
 import { cn } from "@/lib/utils";
+import { ConnectedAccounts } from "./connected-accounts";
 import { DeleteAccount } from "./delete-account";
 import { NotificationPreferencesForm, type NotificationPreferences } from "./notification-preferences";
-import { SecondaryEmailSettings, type SecondaryEmail } from "./secondary-email";
+import { SecondaryEmailSettings, type SecondaryEmail } from "@/components/access/secondary-email";
 import { DisplayNameForm, PasswordForm } from "./settings-forms";
-import { YourRolesManager } from "./your-roles";
+import { TwoFactorSettings, type Authenticator } from "./two-factor-settings";
+import { YourRolesManager, type RolesManagerProps } from "./your-roles";
 
 // Settings page content (MastheadPage owns the <h1> "Settings"). No session
-// reads here: AccountPage streams the viewer in under <Suspense>. Sections:
-// your roles, display name, email (+ Stanford verification status), a
-// secondary Stanford email, password, notifications, sign out, then the danger
-// section (delete account, confirmed in a dialog by
-// typing the email).
+// reads here: AccountPage streams the viewer in under <Suspense>. The section
+// ids are linked from the dashboard, the menus and the auth pages.
 
 /** Align each section with the first-visit account picker. */
 const ROW = cn(GRID_12, "items-start border-t border-rule py-8 first:border-t-0 first:pt-0 last:pb-0 lg:py-10");
@@ -55,38 +59,39 @@ function SettingsSection({
 export function SettingsContent({
   viewer,
   savedRoles,
-  hasStartup = false,
-  preferences = null,
-  emailOn = false,
-  secondaryEmail = null,
-  deletionBlocked = false,
+  declined,
+  authenticators,
+  google,
+  preferences,
+  emailOn,
+  secondaryEmail,
+  deletionBlocked,
 }: {
-  viewer: Pick<Viewer, "email" | "role" | "roles" | "displayName" | "stanfordVerified" | "verificationMethod">;
+  viewer: Viewer;
   savedRoles: Record<Role, boolean>;
-  /** Whether the account owns a startup, so role removal and delete confirmation can explain what happens to it. */
-  hasStartup?: boolean;
+  declined: RolesManagerProps["declined"];
+  authenticators: Authenticator[];
+  /** Google accounts and whether to offer connecting one; null hides the section. */
+  google: { identities: UserIdentity[]; canConnect: boolean; onlySignIn: boolean; failure: string | null } | null;
   /** Saved notification preferences (null: never saved, so the defaults). */
-  preferences?: NotificationPreferences | null;
+  preferences: NotificationPreferences | null;
   /** Whether email can be sent: the flag is on (emailEnabled()) and the worker secret is registered (email_sending_ready()). */
-  emailOn?: boolean;
+  emailOn: boolean;
   /** The account's secondary Stanford email, if one was added. */
-  secondaryEmail?: SecondaryEmail | null;
+  secondaryEmail: SecondaryEmail | null;
   /** True when the account owns a startup with other members, so it must be transferred first. */
-  deletionBlocked?: boolean;
+  deletionBlocked: boolean;
 }) {
-  const signInVerified = viewer.verificationMethod === "stanford_email";
+  const hasStartup = viewer.team?.role === "owner";
   return (
     <div>
-      <SettingsSection
-        id="your-roles"
-        title="Your roles"
-        hint="Removing a role keeps its saved answers."
-      >
+      <SettingsSection id="your-roles" title="Your roles" hint="Removing a role keeps its saved answers.">
         <YourRolesManager
-          initialActiveRole={viewer.role}
-          initialRoles={viewer.roles}
+          activeRole={viewer.role}
+          states={roleStates(viewer)}
           savedRoles={savedRoles}
-          hasStartup={hasStartup}
+          onTeam={viewer.team !== null}
+          declined={declined}
         />
       </SettingsSection>
 
@@ -96,20 +101,40 @@ export function SettingsContent({
 
       <SettingsSection id="email" title="Email" hint="Primary sign-in address.">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-          <p className={cn(SMALL, "break-all text-ink")}>
-            {viewer.email ?? "No email address on this account."}
-          </p>
-          {signInVerified && <VerifiedBadge />}
+          <p className={cn(SMALL, "break-all text-ink")}>{viewer.email ?? "No email address on this account."}</p>
+          {viewer.verificationMethod === "stanford_email" && <VerifiedBadge />}
         </div>
-        {signInVerified && <p className={cn(META, "mt-1.5")}>Confirmed Stanford domain</p>}
       </SettingsSection>
 
-      <SettingsSection
-        id="secondary-email"
-        title="Stanford email"
-        hint="Adds the Stanford-verified badge."
-      >
-        <SecondaryEmailSettings current={secondaryEmail} emailOn={emailOn} signInVerified={signInVerified} />
+      {/* Only what's left to do, or to undo: an account verified by its sign-in email or by Google needs neither. */}
+      {secondaryEmail ? (
+        <SettingsSection id="secondary-email" title="Stanford email" hint="Opens Student and Founder.">
+          <SecondaryEmailSettings current={secondaryEmail} emailOn={emailOn} />
+        </SettingsSection>
+      ) : (
+        !viewer.stanfordVerified && (
+          <SettingsSection id="secondary-email" title="Stanford email" hint="Opens Student and Founder.">
+            <Suspense fallback={<VerifyOptionsSkeleton />}>
+              <VerifyOptions next="/dashboard/account#secondary-email" />
+            </Suspense>
+          </SettingsSection>
+        )
+      )}
+
+      {google && (
+        <SettingsSection id="connected-accounts" title="Connected accounts" hint="Other ways to sign in to this account.">
+          <ConnectedAccounts
+            google={google.identities}
+            canConnect={google.canConnect}
+            onlySignIn={google.onlySignIn}
+            verifies={viewer.verificationMethod === "stanford_google"}
+            failure={google.failure}
+          />
+        </SettingsSection>
+      )}
+
+      <SettingsSection id="two-factor" title="Two-factor" hint="A code from an authenticator app when you sign in.">
+        <TwoFactorSettings authenticators={authenticators} required={viewer.team !== null || viewer.isAdmin} />
       </SettingsSection>
 
       <SettingsSection id="password" title="Password" hint="Update your sign-in password.">
@@ -180,8 +205,8 @@ export function SettingsSkeleton() {
         <SettingsSection id="loading-email" title="Email" hint="Primary sign-in address.">
           <Skeleton className="my-1 h-3 w-56" />
         </SettingsSection>
-        <SettingsSection id="loading-stanford" title="Stanford email" hint="Adds the Stanford-verified badge.">
-          <SkeletonField className="mb-3 max-w-md" />
+        <SettingsSection id="loading-two-factor" title="Two-factor" hint="A code from an authenticator app when you sign in.">
+          <Skeleton className="mb-5 mt-1 h-3 w-72 max-w-full" />
           {button("w-44")}
         </SettingsSection>
         <SettingsSection id="loading-password" title="Password" hint="Update your sign-in password.">

@@ -7,7 +7,7 @@ import { recordAdminView, requireAdmin } from "@/lib/admin";
 import { EVENT_DEFAULT_HOURS } from "@/lib/events";
 import { createClient } from "@/lib/supabase/server";
 
-// /admin: live operations counts (open reports, upcoming events, new
+// /admin: live operations counts (investors to approve, open reports, upcoming events, new
 // applications, draft dossiers waiting), quick actions, and last 10 audit rows.
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
@@ -33,7 +33,8 @@ async function Content() {
   // The public rule (eventEndMs in lib/events.ts): upcoming until ends_at, or
   // EVENT_DEFAULT_HOURS after starts_at when there is no end time.
   const cutoffIso = new Date(nowMs - EVENT_DEFAULT_HOURS * 3_600_000).toISOString();
-  const [reports, events, applications, drafts, recentAudit] = await Promise.all([
+  const [investors, reports, events, applications, drafts, recentAudit] = await Promise.all([
+    supabase.rpc("admin_investor_queue", { include_decided: false }),
     // Admins can't read reports directly; the queue RPC is the only way (and is audited).
     supabase.rpc("admin_report_queue", { include_closed: false }),
     supabase
@@ -54,6 +55,7 @@ async function Content() {
       .limit(10),
   ]);
   for (const [what, r] of [
+    ["investor queue", investors],
     ["report queue", reports],
     ["upcoming events", events],
     ["applications", applications],
@@ -64,7 +66,8 @@ async function Content() {
   }
 
   const counts: OverviewCounts = {
-    // The queue returns at most 500 rows.
+    // Both queues return at most 500 rows.
+    investors: investors.error ? null : { value: investors.data?.length ?? 0, capped: (investors.data?.length ?? 0) >= 500 },
     reports: reports.error ? null : { value: reports.data?.length ?? 0, capped: (reports.data?.length ?? 0) >= 500 },
     events: events.error || events.count === null ? null : { value: events.count, capped: false },
     applications: applications.error || applications.count === null ? null : { value: applications.count, capped: false },

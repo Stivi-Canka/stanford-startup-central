@@ -145,6 +145,20 @@ export function VerifiedBadge({
   );
 }
 
+/** "Approved investor": an admin checked who they are and where they invest (docs/permissions.md). */
+export function ApprovedInvestorBadge({ className }: { className?: string }) {
+  return (
+    <StatusTag
+      tone="ink"
+      title="Reviewed by the Stanford Founders Club"
+      icon={<BadgeCheck aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink" strokeWidth={1.5} />}
+      className={className}
+    >
+      Approved investor
+    </StatusTag>
+  );
+}
+
 /** Mono "Hiring" status tag shown automatically on startups with open roles. */
 export function HiringBadge({ className }: { className?: string }) {
   return (

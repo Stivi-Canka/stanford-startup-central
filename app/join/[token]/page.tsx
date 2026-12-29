@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { CardStep } from "@/components/access/locked";
 import { CardPage } from "@/components/card-page";
 import { SkeletonCardBody } from "@/components/paper/skeleton";
 import { JoinForm } from "@/components/team/join-form";
@@ -28,6 +29,9 @@ export default function JoinPage({ params }: Props) {
 
 async function JoinContent({ params }: Props) {
   const { token } = await params;
-  await requireViewer(`/join/${encodeURIComponent(token)}`);
+  const path = `/join/${encodeURIComponent(token)}`;
+  const viewer = await requireViewer(path);
+  // Editors don't need a Stanford email, only two-factor.
+  if (!viewer.twoFactor) return <CardStep title="Join the team" block="two-factor" next={path} />;
   return <JoinForm token={token} />;
 }

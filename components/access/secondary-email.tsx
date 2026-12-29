@@ -8,38 +8,26 @@ import { VerifiedBadge } from "@/components/paper/marks";
 import { SMALL } from "@/components/paper/tokens";
 import { cn } from "@/lib/utils";
 
-// Settings' "Stanford email": add a stanford.edu address to earn the
-// Stanford-verified badge when you sign in with another email. Three states:
-// none (a form), pending (a link may be on its way, Resend, Remove) and verified
-// (badge, Remove). Plain forms posting to Server Actions, so they work before
-// JavaScript loads. Sending a link needs email to be switched on (the flag
-// and the registered worker secret). The pending state reads the same whether
-// or not the address is taken, so it never promises an email was sent.
+// Confirm a Stanford address by link, when the account signs in with another
+// email. Three states: none (a form), pending (a link may be on its way, Resend,
+// Remove) and verified (badge, Remove). Plain forms posting to Server Actions,
+// so they work before JavaScript loads. Sending a link needs email to be
+// switched on (the flag and the registered worker secret). The pending state
+// reads the same whether or not the address is taken, so it never promises an
+// email was sent. Which domains count is the database's setting, so a wrong
+// one is reported by the server.
 
 export type SecondaryEmail = { email: string; verified: boolean };
 
 const IDLE: SecondaryEmailState = { status: "idle" };
 
-/** Same shape as the server check (private.is_stanford_email). */
-const STANFORD_EMAIL = /^[^@\s]+@([a-z0-9-]+\.)*stanford\.edu$/;
-
-function addressProblem(raw: string): string | null {
-  const address = raw.trim().toLowerCase();
-  if (!address) return "Enter your Stanford email address.";
-  if (address.length > 320 || !STANFORD_EMAIL.test(address)) return "Use a stanford.edu address, like you@stanford.edu.";
-  return null;
-}
-
 export function SecondaryEmailSettings({
   current,
   emailOn,
-  signInVerified,
 }: {
   current: SecondaryEmail | null;
   /** Whether email is switched on for this site (links can be sent). */
   emailOn: boolean;
-  /** Whether the sign-in email already earns the badge. */
-  signInVerified: boolean;
 }) {
   const [requestState, requestAction, requesting] = useActionState(requestSecondaryEmail, IDLE);
   const [removeState, removeAction, removing] = useActionState(removeSecondaryEmail, IDLE);
@@ -76,10 +64,8 @@ export function SecondaryEmailSettings({
     event.preventDefault();
     if (requesting || !emailOn) return;
     const formData = new FormData(event.currentTarget);
-    const address = formData.get("address");
-    const problem = typeof address === "string" ? addressProblem(address) : "Enter your Stanford email address.";
-    if (problem) {
-      setFieldError(problem);
+    if (!inputRef.current?.validity.valid) {
+      setFieldError(value.trim() ? "Enter a valid email." : "Enter your Stanford email address.");
       setLast(null);
       inputRef.current?.focus();
       return;
@@ -116,17 +102,13 @@ export function SecondaryEmailSettings({
 
   return (
     <div>
-      {signInVerified && (
-        <p className={cn(SMALL, "mb-4 text-ink-2")}>Your sign-in email already gives you the badge.</p>
-      )}
-
       {current?.verified ? (
         <div>
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
             <p className={cn(SMALL, "break-all text-ink")}>{current.email}</p>
             <VerifiedBadge />
           </div>
-          {!signInVerified && <p className={cn(SMALL, "mt-1.5 text-ink-2")}>Removing it removes the badge.</p>}
+          <p className={cn(SMALL, "mt-1.5 text-ink-2")}>Removing it locks your Student and Founder tools.</p>
           <div className="mt-4">{removeForm}</div>
         </div>
       ) : current ? (
@@ -174,6 +156,7 @@ export function SecondaryEmailSettings({
                 spellCheck={false}
                 placeholder="you@stanford.edu"
                 maxLength={320}
+                required
                 disabled={!emailOn}
                 value={value}
                 onChange={(e) => {

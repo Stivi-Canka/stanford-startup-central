@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getViewer, hasProfileForRole } from "@/lib/auth";
+import { getViewer, hasProfileForRole, teamBlockMessage } from "@/lib/auth";
 import { invalidatePublicStartups } from "@/lib/public-data";
 import { createClient } from "@/lib/supabase/server";
 
@@ -23,6 +23,9 @@ export async function claimStartup(_prev: ClaimState, formData: FormData): Promi
   const viewer = await getViewer();
   if (!viewer) redirect(`/auth/login?next=${encodeURIComponent(`/claim/${token}`)}`);
 
+  const blocked = teamBlockMessage(viewer);
+  if (blocked) return { status: "error", message: blocked };
+
   const supabase = await createClient();
   const { data: startupId, error } = await supabase.rpc("claim_startup_draft", { claim_token: token });
   if (error || !startupId) {
@@ -41,5 +44,5 @@ export async function claimStartup(_prev: ClaimState, formData: FormData): Promi
   revalidatePath("/", "layout");
   // A new founder fills in their founder profile first.
   const onboarded = await hasProfileForRole(viewer.id, "founder");
-  redirect(onboarded ? "/dashboard" : "/onboarding");
+  redirect(onboarded ? "/dashboard" : "/onboarding?role=founder");
 }

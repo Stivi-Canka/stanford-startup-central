@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getMembership, getViewer } from "@/lib/auth";
+import { getMembership, getViewer, teamBlockMessage } from "@/lib/auth";
 import { kickEmailWorker } from "@/lib/email/worker";
 import { cleanIntroNote, isIntroInterest, type IntroKind } from "@/lib/intros";
 import { RESUME_BUCKET, RESUME_SIGNED_URL_TTL } from "@/lib/resumes";
@@ -52,12 +52,12 @@ export async function requestIntro(input: IntroRequestInput): Promise<IntroActio
   const viewer = await getViewer();
   if (!viewer) return { ok: false, error: SIGNED_OUT };
 
-  // Roles are only a preference; the database checks the matching profile row.
+  // The database checks approval and verification again.
   if (input.kind === "intro" && !viewer.roles.includes("investor")) {
-    return { ok: false, error: "Intro requests are for investor accounts. You can add the role in Settings." };
+    return { ok: false, error: "Intro requests are for approved investors. You can apply in Settings." };
   }
   if (input.kind === "interest" && !viewer.roles.includes("student")) {
-    return { ok: false, error: "Interest is for student accounts. You can add the role in Settings." };
+    return { ok: false, error: "This is for verified students. You can add the role in Settings." };
   }
   const interest = input.kind === "interest" ? input.interest : null;
   if (input.kind === "interest" && !isIntroInterest(interest)) {
@@ -95,6 +95,8 @@ export async function answerIntro(requestId: string, accept: boolean): Promise<I
   if (!isUuid(requestId) || typeof accept !== "boolean") return { ok: false, error: "That request couldn't be found." };
   const viewer = await getViewer();
   if (!viewer) return { ok: false, error: SIGNED_OUT };
+  const blocked = teamBlockMessage(viewer);
+  if (blocked) return { ok: false, error: blocked };
   const membership = await getMembership(viewer.id);
   if (!membership) return { ok: false, error: "Only the startup's team can answer requests." };
 
@@ -128,6 +130,8 @@ export async function blockRequester(requestId: string): Promise<IntroActionResu
   if (!isUuid(requestId)) return { ok: false, error: "That request couldn't be found." };
   const viewer = await getViewer();
   if (!viewer) return { ok: false, error: SIGNED_OUT };
+  const blocked = teamBlockMessage(viewer);
+  if (blocked) return { ok: false, error: blocked };
   const membership = await getMembership(viewer.id);
   if (!membership) return { ok: false, error: "Only the startup's team can block people." };
 

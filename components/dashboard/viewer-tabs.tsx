@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { sharedTabs, FEED_PATH, FOLLOWING_PATH } from "@/components/dashboard/investor/states";
+import { memberTabs, sharedTabs } from "@/components/dashboard/investor/states";
 import { Tabs } from "@/components/paper/tabs";
 import { getViewer } from "@/lib/auth";
 
-// Following and Feed are shared by the student and investor dashboards, whose
-// other tabs differ (students: Opportunities, Matches; investors: Discover).
+// Every account has Following and Feed; the other tabs depend on the mode
+// (students: Opportunities, Matches; investors: Discover; others: none).
 // The tab row reads the session, so it streams in; meanwhile the two shared
 // tabs show (they are first in both sets, so nothing moves).
 
@@ -18,15 +18,7 @@ async function RoleTabs({ current }: { current: "following" | "feed" }) {
 export function ViewerTabs({ current }: { current: "following" | "feed" }) {
   return (
     <Suspense
-      fallback={
-        <Tabs
-          label={LABEL}
-          tabs={[
-            { href: FOLLOWING_PATH, label: "Following", current: current === "following" },
-            { href: FEED_PATH, label: "Feed", current: current === "feed" },
-          ]}
-        />
-      }
+      fallback={<Tabs label={LABEL} tabs={memberTabs(current)} />}
     >
       <RoleTabs current={current} />
     </Suspense>

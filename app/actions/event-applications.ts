@@ -75,7 +75,7 @@ export async function applyToEvent(input: ApplyToEventInput): Promise<ApplyToEve
 
   const viewer = await getViewer();
   if (!viewer) return { ok: false, error: SIGNED_OUT };
-  // Roles are a preference, not authorization: the database checks the profile or team.
+  // The database checks verification, approval and the profile or team again.
   if (!viewer.roles.includes(asRole)) {
     return { ok: false, error: "Add that role to your account in Settings, then apply." };
   }

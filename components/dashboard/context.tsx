@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 //   - Founder  -> "Founder · <Startup name> · Listed" (or "Unlisted", or "Founder · No startup yet")
 //   - Student  -> "Student · <stanford_affiliation>" (fallback "Student")
 //   - Investor -> "Investor · <firm_name || investor_type>" (fallback "Investor")
+//   - Member   -> "Member" (or "Member · Investor pending" while an application waits)
 // When an account holds multiple roles and the line has fewer than 3 facts, appends
 // "· N roles" so the masthead stays concise (at most 2-3 facts; DESIGN.md §2.2 & §7).
 // Wrapped in <Suspense> so cookie-based Supabase reads (createClient() awaits
@@ -52,7 +53,9 @@ function ContextLine({
 async function ViewerContextText({ fallback }: { fallback?: string }) {
   const viewer = await getViewer();
   if (!viewer) return fallback ? <span>{fallback}</span> : null;
-  if (!viewer.role) return <span>{fallback}</span>;
+  if (!viewer.role) {
+    return <ContextLine role="Member" tail={viewer.investor.status === "pending" ? "Investor pending" : null} />;
+  }
 
   const multiRoleLabel = viewer.roles.length > 1 ? `${viewer.roles.length} roles` : null;
   const supabase = await createClient();

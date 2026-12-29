@@ -7,10 +7,12 @@ A student-led project of Stanford Founders Club. Not an official Stanford Univer
 ## What it does
 
 - **Catalogue and dossiers.** Anyone can browse listed startups (`/startups`) and open each one's dossier: pitch, details, founders, team, open roles and updates. Search engines can index listed startups.
-- **Accounts with several roles.** An account can be a student, a founder and an investor at once; the active role picks the dashboard. Each role has its own private profile, built for matching (skills, availability, focus, cofounder preferences). Roles are dashboard preferences, never authorization.
-- **Stanford-verified badge.** Earned by a confirmed stanford.edu sign-in email, or by verifying a secondary stanford.edu address with a one-time link (needs email switched on).
+- **Members, and three roles.** Every account can follow startups and read the feed. Students and founders verify a Stanford email; investors apply and an admin approves them. An account can hold several roles, each with its own private profile; the active one only picks the dashboard. The full model is in [`docs/permissions.md`](docs/permissions.md).
+- **Stanford verification.** Earned by a confirmed stanford.edu or alumni.stanford.edu sign-in email, a connected Google account on one of those domains, or a second address verified by a one-time link (needs email switched on). One mailbox verifies one account.
+- **Two-factor.** Startup teams and admins enter a code from an authenticator app at each sign-in before they can change anything.
+- **Google sign-in.** Shown once the Google provider is configured (see [Google sign-in](#google-sign-in)).
 - **Teams.** A startup has one owner and any number of editors, who join through one-time invite links. Every member edits the dossier, posts updates and manages roles; only the owner deletes the startup or manages the team, and the owner can hand the startup to an editor.
-- **Follows, feed and investor notes.** Students and investors follow startups and read their updates in a feed. Investors keep a private note and pipeline stage per startup. Founders never see who follows them, only how many.
+- **Follows, feed and investor notes.** Anyone with an account follows startups and reads their updates in a feed. Investors keep a private note and pipeline stage per startup. Founders never see who follows them, only how many.
 - **Intros and interest.** Investors request an intro and students say they're interested. The startup sees a profile card built by the database; emails are shared only after the team accepts, and a student's resume and LinkedIn only with consent.
 - **Open roles board.** Teams post roles (`/roles` and on dossiers); students apply with consented fields, and contact emails are shared once the team marks them contacted.
 - **Cofounder matching.** Stanford-verified students open to cofounding and verified founders looking for a cofounder get ranked suggestions; emails are shared only on a mutual yes.
@@ -24,7 +26,7 @@ A student-led project of Stanford Founders Club. Not an official Stanford Univer
 ## Stack
 
 - **Next.js 16** (App Router) with `cacheComponents` and `partialPrefetching` on (`next.config.ts`). React 19, TypeScript.
-- **Supabase**: Postgres with row level security, Auth (email and password) and Storage (startup logos, private student resumes), through `@supabase/ssr` and `@supabase/supabase-js`.
+- **Supabase**: Postgres with row level security, Auth (email and password, Google, authenticator apps) and Storage (startup logos, private student resumes), through `@supabase/ssr` and `@supabase/supabase-js`.
 - **Tailwind CSS v3** with `tailwindcss-animate`, and the site's own primitives in `components/paper/` (no shadcn/ui). Icons from `lucide-react` at stroke 1.5; fonts are Schibsted Grotesk, IBM Plex Mono and Doto through `next/font`.
 - **Resend** for email (only when switched on), called with `fetch` (no SDK).
 - Hosted on **Vercel**, with Vercel Cron for the email worker.
@@ -161,7 +163,7 @@ npm run lint      # eslint . (next/core-web-vitals + next/typescript)
 npx tsc --noEmit  # type-check
 ```
 
-There's no test framework. Check changes with the type-check, lint and a build. If a `cacheComponents` error appears only during `next build`, `next build --debug-prerender` names the failing component. Clock-read errors after `cookies()` show up only in `next dev` while signed in (see Conventions).
+The app has no test framework. Check changes with the type-check, lint and a build. If a `cacheComponents` error appears only during `next build`, `next build --debug-prerender` names the failing component. Clock-read errors after `cookies()` show up only in `next dev` while signed in (see Conventions).
 
 ## Project structure
 
@@ -178,7 +180,7 @@ app/
                          opportunities/, matches/), investor tabs (following/, feed/, discover/)
   join/[token]           accept a team invite
   claim/[token]          claim a draft dossier made by an admin
-  admin/                 admin-only: overview, events and applications (reviews, CSV export), drafts, moderation, audit log
+  admin/                 admin-only: overview, investor approvals, events and applications (reviews, CSV export), drafts, moderation, accounts, audit log
   email/                 email links: verify a secondary address, unsubscribe
   api/                   search (command palette), cron/ (email worker), email/unsubscribe (one-click POST)
   actions/               shared Server Actions (account, follows, notes, intros, applications, matching, roles, team,
@@ -196,9 +198,10 @@ components/
   dashboard/             student, founder and investor dashboard screens, profile forms
   intro/, roles/, opportunities/, matching/, recommendations/, team/, events/, admin/, claim/, email/
                          the screens for each feature
-  onboarding/            the per-role onboarding wizards
+  onboarding/            the student and founder wizards, the investor application, the verify step
   catalogue/             filters, search, folder grid, dossier overlay and loading states
-  auth/                  shared role selector, password field, validation and authentication cards
+  auth/                  shared role selector, password field, Google button, two-factor forms, authentication cards
+  access/                what a role is waiting on: verify options, banners, locked tabs
   skyline/               the landing hero's WebGL halftone scene, with a 2D and CSS fallback
   home/, nav/, about/    the landing page, the header and mobile menu, the About panel
 lib/
@@ -212,6 +215,7 @@ lib/
   sky-time.ts            day or night, by the time at Stanford
   layout.ts, page-form.ts  the grid and masthead heights; which scene form the current page uses
 supabase/migrations/     every schema change, as applied, named by the version the database recorded
+supabase/tests/          permission tests and feature suites, run against dev and rolled back (run.sh)
 supabase/dev/            bootstrap.sql: one-time setup for a new dev or personal Supabase project
 .github/                 CI (lint, type-check, build), CODEOWNERS, the pull request template
 vercel.json              the cron schedule for the email worker
@@ -219,6 +223,7 @@ proxy.ts                 session refresh and route protection (Next 16's middlew
 AGENTS.md                project rules and architecture for AI agents (and a good reference for people)
 CLAUDE.md                imports AGENTS.md for Claude Code
 DESIGN.md                the design rules
+docs/permissions.md      who can do what, and where it's enforced
 docs/roadmap.md          what's built, and ideas for later
 docs/team-setup.md       the owner's setup of GitHub, Supabase and Vercel for the team; shipping a migration live
 ```
@@ -237,10 +242,11 @@ All app tables are in `public`, with row level security on and explicit column g
 
 | Table | What it holds | Who can do what |
 | --- | --- | --- |
-| `profiles` | One row per account: `roles` (every role held), `role` (the active dashboard, or null until chosen) and an optional `display_name`. Created by a trigger from the sign-up metadata. | Each account reads and changes only its own row. Roles pick the dashboard; they're never used for authorization. |
+| `profiles` | One row per account: `roles` (every role chosen), `role` (the active dashboard, or null until chosen) and an optional `display_name`. Created by a trigger from the sign-up metadata. | Each account reads and changes only its own row. Roles pick the dashboard; they're never used for authorization ([`docs/permissions.md`](docs/permissions.md)). |
+| `investor_applications` | Applications to be an investor: firm, title, type, links, `status` (pending, approved, declined), the admin's reason and the attempt (at most two). | People send and read their own; admins read all and decide through `admin_decide_investor()`. |
 | `student_profiles`, `founder_profiles`, `investor_profiles` | One table per role, keyed by `user_id`. Required onboarding answers are `NOT NULL`, so a row means that role's onboarding is done. Matching fields: students' headline, skills, availability, work authorization, cofounding preferences and `visibility`; founders' `looking_for_cofounder`; investors' stage focus, check size and geography. | Private: each account reads and writes only its own rows. |
 | `discoverable_student_profiles` | A trigger-synced copy of students who chose to be visible to verified founders, without resume, work authorization or email. | The student and Stanford-verified founders read it. |
-| `user_verifications`, `startup_verifications` | Stanford verification per account (`stanford_email` or `secondary_stanford_email`), and a public `owner_verified` per startup. | Own row only; the per-startup flag follows the startup's visibility. |
+| `user_verifications`, `startup_verifications` | Stanford verification per account (`stanford_email`, `stanford_google` or `secondary_stanford_email`) with the mailbox behind it (unique), and a public `owner_verified` per startup. | Own row only; the per-startup flag follows the startup's visibility. |
 | `secondary_emails` | One secondary Stanford address per account and when it was verified. Tokens live in `private`. | Own row, read only; writes go through `request_secondary_email`, `verify_secondary_email` and `remove_secondary_email`. |
 | `startups` | The dossier (name, one-liner, description, links, stage, sectors, founders JSON, raising, logo, `listed`), `hiring` (kept by a trigger) and `moderation_hidden`. The `slug` is set by a trigger and never changes. | Anyone reads listed startups; team members also read their unlisted one and edit it. One startup per account; only the owner deletes it. |
 | `startup_members`, `startup_invites` | The team (one owner, editors; one team per account) and one-time invite links (hashed, 7 days, at most 10 open). | Members see their team; the owner removes editors and manages invites; editors can leave. |
@@ -270,15 +276,15 @@ The rules in `lib/startups.ts`, `lib/updates.ts`, `lib/logos.ts`, `lib/profiles.
 
 `get_advisors` (security) reports some findings on purpose. They're expected, and each one is guarded:
 
-- **`SECURITY DEFINER` functions callable by `authenticated`**: `accept_startup_invite`, `account_deletion_blocker`, `application_contacts`, `application_shared_resume`, `claim_startup_draft`, `cofounder_decide`, `cofounder_matches`, `cofounder_suggestions`, `delete_own_account`, `email_sending_ready`, `intro_contacts`, `intro_shared_resume`, `my_digest_preview`, `remove_secondary_email`, `request_secondary_email`, `startup_event_applications`, `startup_follower_count`, `startup_team`, `transfer_startup_ownership`. Each checks the caller itself (`auth.uid()`, team membership, request ownership or the mutual yes) and returns or changes only what that caller may see.
-- **Admin-only functions**: `admin_record`, `admin_event_applications`, `admin_report_queue`, `admin_moderate`. Each refuses anyone `private.is_admin()` doesn't list, and records itself in the audit log.
+- **`SECURITY DEFINER` functions callable by `authenticated`**: `accept_startup_invite`, `account_deletion_blocker`, `application_contacts`, `application_shared_resume`, `claim_startup_draft`, `cofounder_decide`, `cofounder_matches`, `cofounder_suggestions`, `delete_own_account`, `email_sending_ready`, `intro_contacts`, `intro_shared_resume`, `my_access` (what the caller holds), `my_digest_preview`, `remove_secondary_email`, `request_secondary_email`, `startup_event_applications`, `startup_follower_count`, `startup_team`, `transfer_startup_ownership`. Each checks the caller itself (`auth.uid()`, team membership, request ownership or the mutual yes) and returns or changes only what that caller may see.
+- **Admin-only functions**: `admin_record`, `admin_event_applications`, `admin_report_queue`, `admin_moderate`, `admin_investor_queue`, `admin_decide_investor`, `admin_find_account`, `admin_reset_two_factor`. Each refuses anyone who isn't an admin with a two-factor session (`private.is_admin_aal2()`), and records itself in the audit log.
 - **Also callable by `anon`**: `startup_team` (names, roles and verification for listed startups only; account ids only to the team); the email worker's `email_outbox_take`, `email_outbox_done`, `email_outbox_release`, `email_enqueue_digests` and `email_outbox_purge`, which refuse any call without the worker secret (compared by SHA-256 against `private.email_worker`); and `email_unsubscribe` and `verify_secondary_email`, which act only on a valid single-use token (stored hashed; verification links expire after 24 hours).
 - **INFO "RLS enabled, no policy"** on `private.email_outbox`, `private.email_unsubscribe_tokens`, `private.email_worker`, `private.secondary_email_tokens` and `private.secondary_email_attempts`: no client access by design. The `private` schema isn't exposed, all grants are revoked, and only the `SECURITY DEFINER` functions above touch these tables.
 - **Leaked password protection**: a dashboard setting (see [Supabase Auth settings for the owner](#supabase-auth-settings-for-the-owner)).
 
 ## Admins
 
-Admins run events, draft dossiers and moderation from `/admin`, and can read the audit log. Admin rights are never granted through the app: add an admin in the Supabase SQL editor, with the account's user id from `auth.users`:
+Admins approve investors, run events, draft dossiers and moderation, and reset lost authenticators from `/admin`, and can read the audit log. They set up two-factor the first time they open it. Admin rights are never granted through the app: add an admin in the Supabase SQL editor, with the account's user id from `auth.users`:
 
 ```sql
 -- Find the account.
@@ -394,7 +400,18 @@ Set these in the **live** project's Supabase dashboard under Authentication (the
 
 - **Site URL**: the production URL, for example `https://<your-domain>`.
 - **Redirect URLs**: every auth email link goes to `/auth/confirm` with a `next` parameter, so allow that route on each origin, for example `https://<your-domain>/**`, `http://localhost:3000/**`, and your Vercel preview pattern if you test sign-up on previews.
+- **Two-factor**: under Multi-Factor, keep TOTP (app authenticator) enrolment and verification on. Teams and admins can't work without it.
 - **Custom SMTP**: Supabase's built-in email service is meant for testing: it sends only a few emails an hour, and only to your Supabase team's addresses. Set up a custom SMTP provider before real people sign up; confirmation and password reset emails depend on it. (Resend offers SMTP too, so the same verified domain can serve both.)
 - **Minimum password length**: 8 characters, matching the sign-up and password forms.
 - **Leaked password protection**: turn it on so sign-up and password changes reject passwords found in known breaches (a Supabase Pro plan feature). The security advisor warns until it's on.
 - **Email templates** (optional): the default templates work. They only confirm in the browser that asked for the email; to make links work in any browser, point the templates at `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ .RedirectTo }}` (`type=recovery` for password reset). `app/auth/confirm/route.ts` accepts both.
+
+### Google sign-in
+
+The "Continue with Google" button stays hidden until the provider is configured, then appears within a few minutes. Do this once per Supabase project:
+
+1. In the Google Cloud console, open **Google Auth Platform** and set up the consent screen: audience **External**, and under **Data Access** only the scopes `openid`, `userinfo.email` and `userinfo.profile`.
+2. Under **Clients**, create an OAuth client of type **Web application**. Add the site's origin (and `http://localhost:3000` for dev) as an authorized JavaScript origin, and `https://<project ref>.supabase.co/auth/v1/callback` as an authorized redirect URI.
+3. In the Supabase dashboard, open **Authentication → Sign In / Providers → Google**, turn it on and paste the client ID and secret.
+4. In the same Auth settings, turn on **Allow manual linking**, so Settings → Connected accounts can connect Google to an existing account.
+5. In Google Auth Platform, publish the app so people outside the test list can sign in.

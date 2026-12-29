@@ -60,7 +60,7 @@ async function Opportunities() {
       </Notice>
     );
   }
-  if (!(await hasProfileForRole(viewer.id, "student"))) redirect("/onboarding");
+  if (!(await hasProfileForRole(viewer.id, "student"))) redirect("/onboarding?role=student");
   return (
     // SECTION_RHYTHM as a flex gap: the sections stream in, and a gap ignores
     // React's hidden <template> markers where space-y would count them.

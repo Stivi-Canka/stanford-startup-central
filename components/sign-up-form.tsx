@@ -6,7 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
 import { authErrorMessage, emailProblem } from "@/components/auth/auth-errors";
-import { authHref, confirmUrl, roleFromParam, safeNextPath } from "@/components/auth/landing";
+import { GoogleButton, OrDivider } from "@/components/auth/google-button";
+import { authHref, confirmUrl, DEFAULT_DESTINATION, roleFromParam, safeNextPath, type JoinChoice } from "@/components/auth/landing";
 import { PasswordInput } from "@/components/auth/password-input";
 import { PasswordStrength } from "@/components/auth/password-strength";
 import { PASSWORD_HINT, PASSWORD_MIN, passwordProblem } from "@/components/auth/passwords";
@@ -16,7 +17,6 @@ import { AUTH_LINK, authButtonClass } from "@/components/auth/styles";
 import { Button } from "@/components/paper/button";
 import { Field, Input } from "@/components/paper/field";
 import { TOUCH_LINK } from "@/components/paper/tokens";
-import type { Role } from "@/lib/profiles";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -24,23 +24,33 @@ import { cn } from "@/lib/utils";
  * The sign-up form with ?role= and ?next= from the URL. useSearchParams needs a
  * <Suspense> parent; app/auth/sign-up/page.tsx shows <SignUpForm /> as its fallback.
  */
-export function SignUpFormFromParams() {
+export function SignUpFormFromParams({ google }: { google: boolean }) {
   const params = useSearchParams();
-  return <SignUpForm initialRole={roleFromParam(params.get("role"))} next={params.get("next")} />;
+  return <SignUpForm initialRole={roleFromParam(params.get("role"))} next={params.get("next")} google={google} />;
 }
 
 /**
- * Account type (required: Student, Founder, or Investor; nothing preselected
- * unless ?role= says so), email, and password. The type goes in sign-up
- * metadata where the profiles trigger picks it up. With email confirmation on,
- * the confirmation link routes through /auth/confirm to ?next= or /onboarding.
+ * Google (when it's configured), or how they're joining (required; nothing
+ * preselected unless ?role= says so), email, and password. The role goes in
+ * sign-up metadata where the profiles trigger picks it up as a preference:
+ * what it unlocks is decided by verification and approval, never by this. With
+ * email confirmation on, the link routes through /auth/confirm to ?next=, or
+ * to onboarding for the chosen role.
  */
-export function SignUpForm({ initialRole = null, next = null }: { initialRole?: Role | null; next?: string | null }) {
+export function SignUpForm({
+  initialRole = null,
+  next = null,
+  google,
+}: {
+  initialRole?: JoinChoice | null;
+  next?: string | null;
+  google: boolean;
+}) {
   const router = useRouter();
   const errorId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const firstRoleRef = useRef<HTMLInputElement>(null);
-  const [role, setRole] = useState<Role | null>(initialRole);
+  const [role, setRole] = useState<JoinChoice | null>(initialRole);
   const [roleError, setRoleError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -49,12 +59,15 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
   const [formError, setFormError] = useState<{ message: string; retryable: boolean } | null>(null);
   const [pending, setPending] = useState(false);
 
+  // Someone just following along has nothing to set up.
+  const destination = safeNextPath(next) ?? (role === "member" ? DEFAULT_DESTINATION : "/onboarding");
+
   async function submitSignUp(form: HTMLFormElement) {
     if (pending) return;
     setFormError(null);
 
     if (!role) {
-      setRoleError("Choose a role.");
+      setRoleError("Choose one.");
       firstRoleRef.current?.focus();
       return;
     }
@@ -74,7 +87,6 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
     setEmailError(null);
     setPasswordError(null);
     setPending(true);
-    const destination = safeNextPath(next) ?? "/onboarding";
     const address = email.trim();
     try {
       const supabase = createClient();
@@ -82,8 +94,8 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
         email: address,
         password,
         options: {
-          // The profiles trigger stores this (student, founder, or investor).
-          data: { role },
+          // The profiles trigger stores a role as a preference; members have none.
+          data: role === "member" ? {} : { role },
           emailRedirectTo: confirmUrl(window.location.origin, destination),
         },
       });
@@ -136,6 +148,14 @@ export function SignUpForm({ initialRole = null, next = null }: { initialRole?: 
         </p>
       }
     >
+      {google && (
+        <>
+          <GoogleButton
+            next={role && role !== "member" && !safeNextPath(next) ? `/onboarding?role=${role}` : destination}
+          />
+          <OrDivider />
+        </>
+      )}
       <form ref={formRef} method="post" noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
         <RoleChoice
           legend="I'm joining as"

@@ -108,6 +108,12 @@ function describe(
       return role ? `${name} contacted you about ${role}` : `${name} contacted you about your application`;
     case "event_status":
       return describeEventStatus(eventApplication);
+    case "investor_approved":
+      return "You're an approved investor";
+    case "investor_declined":
+      return "Your investor application was declined";
+    case "two_factor_reset":
+      return "An admin reset your two-factor";
     default:
       return "Something new";
   }

@@ -22,6 +22,15 @@ const MESSAGES: Record<string, string> = {
   session_not_found: "Your session has ended. Sign in again.",
   session_expired: "Your session has ended. Sign in again.",
   request_timeout: "That took too long. Check your connection and try again.",
+  mfa_verification_failed: "That code didn't work. Enter the newest one.",
+  mfa_verification_rejected: "That code didn't work. Enter the newest one.",
+  mfa_challenge_expired: "That code didn't work. Enter the newest one.",
+  mfa_totp_enroll_not_enabled: "Two-factor isn't switched on for this site yet.",
+  too_many_enrolled_mfa_factors: "Remove an authenticator in Settings first.",
+  insufficient_aal: "Enter your two-factor code first, then try again.",
+  identity_already_exists: "That Google account already belongs to another account here.",
+  manual_linking_disabled: "Connecting Google isn't switched on for this site yet.",
+  single_identity_not_deletable: "It's your only way to sign in, so it stays.",
 };
 
 /** A friendly message for a Supabase Auth error, or `fallback` for anything unexpected. */

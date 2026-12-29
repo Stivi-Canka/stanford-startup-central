@@ -39,9 +39,17 @@ const TABLES: Record<string, { label: string; one: string }> = {
   event_application_reviews: { label: "Review", one: "a review" },
   startup_drafts: { label: "Draft dossier", one: "a draft dossier" },
   reports: { label: "Report", one: "a report" },
+  investor_applications: { label: "Investor", one: "an investor application" },
+  accounts: { label: "Account", one: "an account" },
 };
 const WRITES: Record<string, string> = { insert: "Added", update: "Changed", delete: "Deleted", claim: "Claimed" };
 const READS: Record<string, string> = { view: "Viewed", read: "Read", export: "Exported" };
+const PEOPLE: Record<string, string> = {
+  "approve investor": "Approved an investor",
+  "decline investor": "Declined an investor",
+  "look up account": "Looked up an account",
+  "reset two-factor": "Reset two-factor",
+};
 const DECISIONS: Record<string, string> = {
   dismiss: "Dismissed a report",
   hide_startup: "Hid a startup",
@@ -54,6 +62,7 @@ const DECISIONS: Record<string, string> = {
 function actionLabel(action: string): string {
   const [verb, ...rest] = action.split(" ");
   const object = rest.join(" ");
+  if (PEOPLE[action]) return PEOPLE[action];
   if (verb === "moderate") return DECISIONS[object] ?? action;
   if (WRITES[verb]) return `${WRITES[verb]} ${TABLES[object]?.one ?? object}`;
   return READS[verb] ? `${READS[verb]} ${object}` : action;

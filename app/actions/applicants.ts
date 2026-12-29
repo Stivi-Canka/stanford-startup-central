@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getMembership, getViewer } from "@/lib/auth";
+import { getMembership, getViewer, teamBlockMessage } from "@/lib/auth";
 import { kickEmailWorker } from "@/lib/email/worker";
 import { RESUME_BUCKET, RESUME_SIGNED_URL_TTL } from "@/lib/resumes";
 import { isApplicationStatus } from "@/lib/roles";
@@ -26,6 +26,8 @@ export async function setApplicationStatus(applicationId: string, status: string
   if (!isApplicationStatus(status)) return { ok: false, error: "Choose a status." };
   const viewer = await getViewer();
   if (!viewer) return { ok: false, error: SIGNED_OUT };
+  const blocked = teamBlockMessage(viewer);
+  if (blocked) return { ok: false, error: blocked };
   const membership = await getMembership(viewer.id);
   if (!membership) return { ok: false, error: "Only the startup's team can review applications." };
 
@@ -125,6 +127,8 @@ export async function blockApplicant(applicationId: string): Promise<ApplicantAc
   if (!isUuid(applicationId)) return { ok: false, error: NOT_FOUND };
   const viewer = await getViewer();
   if (!viewer) return { ok: false, error: SIGNED_OUT };
+  const blocked = teamBlockMessage(viewer);
+  if (blocked) return { ok: false, error: blocked };
   const membership = await getMembership(viewer.id);
   if (!membership) return { ok: false, error: "Only the startup's team can block people." };
 

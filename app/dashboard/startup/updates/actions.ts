@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/components/dashboard/founder/startup-model";
 import { readUpdateValues, validateUpdate, type UpdateFormState } from "@/components/dashboard/founder/update-model";
-import { getOwnStartupId, getViewer } from "@/lib/auth";
+import { getOwnStartupId, getViewer, teamBlockMessage } from "@/lib/auth";
 import { kickEmailWorker } from "@/lib/email/worker";
 import { invalidatePublicStartups } from "@/lib/public-data";
 import { isUuid } from "@/lib/startups";
@@ -46,6 +46,8 @@ export async function postUpdate(_prev: UpdateFormState, formData: FormData): Pr
   const values = readUpdateValues(formData);
   const viewer = await getViewer();
   if (!viewer) return { status: "error", message: SIGNED_OUT, values };
+  const blocked = teamBlockMessage(viewer);
+  if (blocked) return { status: "error", message: blocked, values };
 
   const errors = validateUpdate(values);
   if (Object.keys(errors).length > 0) return { status: "error", message: "Fix the highlighted fields.", errors, values };
@@ -76,6 +78,8 @@ export async function saveUpdate(_prev: UpdateFormState, formData: FormData): Pr
   if (!isUuid(id)) return { status: "error", message: NOT_FOUND, values };
   const viewer = await getViewer();
   if (!viewer) return { status: "error", message: SIGNED_OUT, values };
+  const blocked = teamBlockMessage(viewer);
+  if (blocked) return { status: "error", message: blocked, values };
 
   const errors = validateUpdate(values);
   if (Object.keys(errors).length > 0) return { status: "error", message: "Fix the highlighted fields.", errors, values };
@@ -105,6 +109,8 @@ export async function deleteUpdate(_prev: ActionState, formData: FormData): Prom
   if (!isUuid(id)) return { status: "error", message: NOT_FOUND };
   const viewer = await getViewer();
   if (!viewer) return { status: "error", message: SIGNED_OUT };
+  const blocked = teamBlockMessage(viewer);
+  if (blocked) return { status: "error", message: blocked };
 
   const supabase = await createClient();
   const startup = await ownStartupId(supabase, viewer.id);

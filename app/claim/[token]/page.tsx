@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { CardStep } from "@/components/access/locked";
 import { CardPage } from "@/components/card-page";
 import { ClaimForm } from "@/components/claim/claim-form";
 import { SkeletonCardBody } from "@/components/paper/skeleton";
-import { requireViewer } from "@/lib/auth";
+import { requireViewer, teamBlock } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Claim a startup listing",
@@ -29,6 +30,8 @@ export default function ClaimPage({ params }: Props) {
 
 async function ClaimContent({ params }: Props) {
   const { token } = await params;
-  await requireViewer(`/claim/${encodeURIComponent(token)}`);
+  const path = `/claim/${encodeURIComponent(token)}`;
+  const block = teamBlock(await requireViewer(path));
+  if (block) return <CardStep title="Claim your listing" block={block} next={path} />;
   return <ClaimForm token={token} />;
 }

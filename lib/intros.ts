@@ -64,6 +64,8 @@ export type RequesterSnapshot = {
   role: "investor" | "student";
   name: string | null;
   verified: boolean;
+  /** An admin had approved this investor when they asked. */
+  approved: boolean;
   investor?: {
     investor_type?: string;
     firm_name?: string;
@@ -116,6 +118,7 @@ export function parseSnapshot(raw: Json): RequesterSnapshot {
     role,
     name: str(o.name) ?? null,
     verified: o.verified === true,
+    approved: o.approved === true,
     investor: inv
       ? {
           investor_type: str(inv.investor_type),

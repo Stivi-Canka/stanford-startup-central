@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { switchActiveRole } from "@/app/actions/account";
 import { useToast } from "@/components/paper/toast";
 import { EASE, FOCUS, LINK, TOUCH } from "@/components/paper/tokens";
+import { MEMBER_LABEL, PENDING_INVESTOR_LABEL, ROLES_HREF } from "@/lib/access";
 import { roleLabel, type Role } from "@/lib/profiles";
 import { cn } from "@/lib/utils";
 import { MENU_CAPTION } from "./styles";
@@ -100,15 +101,27 @@ export function useRoleSwitch(activeRole: Role | null) {
 }
 
 /** Compact 1-tap dashboard mode switcher for the phone paper menu. */
-export function MobileRoleSwitcher({ activeRole, roles }: { activeRole: Role | null; roles: Role[] }) {
+export function MobileRoleSwitcher({
+  activeRole,
+  roles,
+  investorPending,
+}: {
+  activeRole: Role | null;
+  roles: Role[];
+  investorPending: boolean;
+}) {
   const { currentRole, switchingTo, switchTo } = useRoleSwitch(activeRole);
-
-  if (roles.length === 0) return null;
 
   return (
     <div>
       <p className={MENU_CAPTION}>Dashboard mode</p>
       <div role="group" aria-label="Dashboard mode" className="mt-3 flex flex-wrap items-center gap-2">
+        {roles.length === 0 && (
+          <span className="inline-flex h-10 items-center gap-1.5 rounded-control border border-ink bg-paper-board px-3 text-sm font-semibold text-ink [@media(pointer:coarse)]:h-11">
+            <Check aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+            {MEMBER_LABEL}
+          </span>
+        )}
         {roles.map((role) => {
           const isActive = currentRole === role;
           const isPending = switchingTo === role;
@@ -140,9 +153,22 @@ export function MobileRoleSwitcher({ activeRole, roles }: { activeRole: Role | n
             </button>
           );
         })}
-        {roles.length < 3 && (
+        {investorPending && (
           <Link
-            href="/dashboard/account#your-roles"
+            href={ROLES_HREF}
+            className={cn(
+              "inline-flex h-10 items-center rounded-control border border-dashed border-rule-strong px-3 text-sm text-ink-2 hover:text-ink",
+              TOUCH,
+              EASE,
+              FOCUS,
+            )}
+          >
+            {PENDING_INVESTOR_LABEL}
+          </Link>
+        )}
+        {roles.length + (investorPending ? 1 : 0) < 3 && (
+          <Link
+            href={ROLES_HREF}
             className={cn(
               LINK,
               "inline-flex min-h-10 items-center gap-1 px-1 text-sm text-ink-2 hover:text-ink [@media(pointer:coarse)]:min-h-11",

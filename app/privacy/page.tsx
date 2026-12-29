@@ -107,7 +107,9 @@ export default function PrivacyPage() {
             <ul className={LIST}>
               <Item term="Your account.">
                 Your email address and password, handled by Supabase Auth. The password is stored only as a hash, so no
-                one can read it.
+                one can read it. If you sign in with Google or connect it, we receive your Google email address, name and
+                picture link, and nothing else from Google. If you turn on two-factor, we store the key your
+                authenticator app uses.
               </Item>
               <Item term="Your roles and profiles.">
                 The roles you hold (student, founder, investor), which one your dashboard shows, an optional display name,
@@ -134,10 +136,15 @@ export default function PrivacyPage() {
                 </span>
               </Item>
               <Item term="Stanford verification.">
-                Whether your account is Stanford-verified, and how: a confirmed stanford.edu sign-in email, or a secondary
-                stanford.edu address you verified with a one-time link (valid for 24 hours). If you add a secondary address,
+                Whether your account is Stanford-verified, and how: a confirmed stanford.edu or alumni.stanford.edu sign-in
+                email, a connected Google account on one of those domains, or a secondary address you verified with a
+                one-time link (valid for 24 hours). Each address verifies one account. If you add a secondary address,
                 we store it on your account with the time you verified it. Only you can see it; other people see only the
                 verified badge.
+              </Item>
+              <Item term="Investor applications.">
+                Your firm, title, investor type, LinkedIn and website, the decision, and any reason the admin gave. You and
+                the admins can see them. Founders see that you&apos;re an approved investor when you request an intro.
               </Item>
               <Item term="Student resumes.">
                 If you upload a resume as a student, we store the PDF file (up to 5 MB) in a private storage bucket along
@@ -170,7 +177,7 @@ export default function PrivacyPage() {
           <Section id="why">
             <p>
               To sign you in, guide onboarding, and show the right dashboard for each of your roles; to publish the startups
-              that founders choose to list; to let students and investors follow startups, read their updates, and reach out
+              that founders choose to list; to let people follow startups, read their updates, and reach out
               to them; to suggest roles, startups and cofounders that fit your profile; to run Stanford Founders Club events;
               to keep the site safe through reports and moderation; and to store your profile and resume for your own use.
               Supabase Auth also uses your email address to send sign-up confirmation and password reset emails.
@@ -320,11 +327,12 @@ export default function PrivacyPage() {
               </Item>
               <Item term="Admins.">
                 A small group of Stanford Founders Club organizers, added by the site owner. Besides events and moderation,
-                admins can create draft dossiers for startups with a one-time link the founders use to claim them.
+                admins approve investors, look up an account by its email to reset lost two-factor, and create draft
+                dossiers for startups with a one-time link the founders use to claim them.
               </Item>
               <Item term="The audit log.">
                 Admin actions are recorded: changes to events, applications, reviews and drafts, moderation decisions,
-                exports and views of the report queue. Each entry keeps the admin&apos;s account id, the action, what it
+                investor approvals, account lookups, two-factor resets, exports and views of the report queue. Each entry keeps the admin&apos;s account id, the action, what it
                 applied to and which fields changed (not their content). Entries stay even after the admin&apos;s account
                 is deleted, so actions stay accountable.
               </Item>

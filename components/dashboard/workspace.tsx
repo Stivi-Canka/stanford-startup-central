@@ -97,12 +97,12 @@ export function DashboardProfileCard({
   // titled by the account type, with the email underneath.
   const activeRole = roleOverride !== undefined ? roleOverride : viewer.role;
   const name = viewer.displayName?.trim() || null;
-  const role = activeRole ? roleLabel(activeRole) : null;
-  const displayName = name ?? role ?? "Your account";
+  const role = activeRole ? roleLabel(activeRole) : "Member";
+  const displayName = name ?? role;
   const subtitle = viewer.email ?? undefined;
   // Without a name the title already says the account type, so the label above it goes.
-  const accountType = name ? (role ?? "Account") : role ? "" : "Account";
-  const initials = name ? undefined : (role?.[0] ?? "A");
+  const accountType = name ? role : "";
+  const initials = name ? undefined : role[0];
   const footerLinks: readonly ProfileCardLink[] = links ?? [{ href: "/dashboard/account", label: "Settings" }];
 
   const combinedBadge =

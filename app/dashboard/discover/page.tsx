@@ -11,7 +11,7 @@ import { MastheadPage } from "@/components/masthead-page";
 import { InvestorRecommendations } from "@/components/recommendations/investor-recommendations";
 import { MyIntrosSection } from "@/components/recommendations/my-intros-section";
 import { DiscoverSkeleton } from "@/components/recommendations/skeletons";
-import { getViewer, hasProfileForRole, requireViewer } from "@/lib/auth";
+import { getViewer, requireViewer } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Discover",
@@ -45,7 +45,6 @@ export default function DiscoverPage() {
 async function Discover() {
   const viewer = await requireViewer(DISCOVER_PATH);
   if (viewer.role !== "investor") redirect("/dashboard");
-  if (!(await hasProfileForRole(viewer.id, "investor"))) redirect("/onboarding");
   return (
     // SECTION_RHYTHM as a flex gap: the sections stream in, and a gap ignores
     // React's hidden <template> markers where space-y would count them.
