@@ -536,6 +536,70 @@ export type Database = {
           },
         ]
       }
+      investor_applications: {
+        Row: {
+          attempt: number
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          firm_name: string | null
+          id: string
+          investor_type: string | null
+          linkedin_url: string | null
+          reason: string | null
+          status: string
+          title: string | null
+          user_id: string
+          website: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempt?: number
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          firm_name?: string | null
+          id?: string
+          investor_type?: string | null
+          linkedin_url?: string | null
+          reason?: string | null
+          status?: string
+          title?: string | null
+          user_id: string
+          website?: string | null
+        }
+        Update: {
+          attempt?: number
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          firm_name?: string | null
+          id?: string
+          investor_type?: string | null
+          linkedin_url?: string | null
+          reason?: string | null
+          status?: string
+          title?: string | null
+          user_id?: string
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "investor_applications_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "investor_applications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       investor_profiles: {
         Row: {
           check_size: string | null
@@ -1518,17 +1582,20 @@ export type Database = {
       }
       user_verifications: {
         Row: {
+          mailbox: string
           method: string
           user_id: string
           verified_at: string
         }
         ComputedFields: never
         Insert: {
+          mailbox: string
           method: string
           user_id: string
           verified_at?: string
         }
         Update: {
+          mailbox?: string
           method?: string
           user_id?: string
           verified_at?: string
@@ -1571,6 +1638,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      admin_decide_investor: {
+        Args: {
+          decision: string
+          decline_reason?: string
+          target_application_id: string
+        }
+        Returns: undefined
+      }
       admin_event_applications: {
         Args: { target_event_id: string }
         Returns: {
@@ -1584,6 +1659,42 @@ export type Database = {
           email: string
           review_count: number
           status: string
+        }[]
+      }
+      admin_find_account: {
+        Args: { address: string }
+        Returns: {
+          authenticators: number
+          display_name: string
+          email: string
+          investor_status: string
+          is_admin: boolean
+          joined_at: string
+          last_sign_in_at: string
+          stanford_verified: boolean
+          startup_name: string
+          startup_role: string
+          user_id: string
+        }[]
+      }
+      admin_investor_queue: {
+        Args: { include_decided?: boolean }
+        Returns: {
+          applicant_id: string
+          application_id: string
+          attempt: number
+          created_at: string
+          decided_at: string
+          display_name: string
+          email: string
+          firm_name: string
+          investor_type: string
+          linkedin_url: string
+          reason: string
+          stanford_verified: boolean
+          status: string
+          title: string
+          website: string
         }[]
       }
       admin_moderate: {
@@ -1622,6 +1733,10 @@ export type Database = {
           update_id: string
           update_title: string
         }[]
+      }
+      admin_reset_two_factor: {
+        Args: { confirmed_by: string; target_user_id: string }
+        Returns: number
       }
       application_contacts: {
         Args: { target_application_id: string }
@@ -1691,6 +1806,10 @@ export type Database = {
         Args: { worker_secret: string }
         Returns: undefined
       }
+      email_outbox_release: {
+        Args: { outbox_ids: number[]; worker_secret: string }
+        Returns: undefined
+      }
       email_outbox_take: {
         Args: { max_rows?: number; worker_secret: string }
         Returns: {
@@ -1700,11 +1819,10 @@ export type Database = {
           to_email: string
         }[]
       }
-      email_outbox_release: {
-        Args: { outbox_ids: number[]; worker_secret: string }
-        Returns: undefined
+      email_sending_ready: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
-      email_sending_ready: { Args: Record<PropertyKey, never>; Returns: boolean }
       email_unsubscribe: {
         Args: { unsubscribe_token: string }
         Returns: string
@@ -1721,6 +1839,24 @@ export type Database = {
         Returns: {
           resume_name: string
           resume_path: string
+        }[]
+      }
+      my_access: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          authenticators: number
+          display_name: string
+          investor_attempt: number
+          investor_decided_at: string
+          investor_reason: string
+          investor_status: string
+          is_admin: boolean
+          role: string
+          roles: string[]
+          startup_id: string
+          startup_role: string
+          two_factor: boolean
+          verification_method: string
         }[]
       }
       my_digest_preview: { Args: Record<PropertyKey, never>; Returns: Json }
