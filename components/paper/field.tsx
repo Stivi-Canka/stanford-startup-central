@@ -75,7 +75,9 @@ export type ControlProps = {
 
 /**
  * A labelled field. Renders the label, the control (from `children`, given the
- * ids to wire), then the hint, error or success note and the counter on one line.
+ * ids to wire), then the hint, error or success note. The counter takes the
+ * tag's place beside the label once there's something to count, so an empty
+ * field says nothing about limits and typing never moves the form.
  */
 export function Field({
   id,
@@ -98,7 +100,7 @@ export function Field({
   error?: string | null;
   /** Confirmed/valid message shown in `ok` tone when there is no error. */
   success?: string | null;
-  /** With `max`: shows "count / max", red past the limit. */
+  /** With `max`: shows "count / max" beside the label once count is above 0, red past the limit. */
   count?: number;
   max?: number;
   /** Unit announced for the counter. Default: "characters". */
@@ -109,7 +111,8 @@ export function Field({
   const errorId = `${id}-error`;
   const successId = !error && success ? `${id}-success` : null;
   const hintId = hint && !error ? `${id}-hint` : null;
-  const countId = max !== undefined ? `${id}-count` : null;
+  const counted = count !== undefined && max !== undefined && count > 0;
+  const countId = counted ? `${id}-count` : null;
   const describedBy = [error ? errorId : null, successId, hintId, countId].filter(Boolean).join(" ") || undefined;
   return (
     <div className={className}>
@@ -117,7 +120,11 @@ export function Field({
         <label htmlFor={id} className={cn(LABEL, "block")}>
           {label}
         </label>
-        {tag && <span className={META}>{tag}</span>}
+        {counted ? (
+          <CharCount id={`${id}-count`} count={count} max={max} unit={countUnit} />
+        ) : (
+          tag && <span className={META}>{tag}</span>
+        )}
       </div>
       {children({
         id,
@@ -125,26 +132,21 @@ export function Field({
         "aria-invalid": error ? true : undefined,
         "data-state": !error && success ? "success" : undefined,
       })}
-      <div className={cn("flex items-start justify-between gap-4", (hint || error || success || countId) && "mt-1.5")}>
-        <div className="min-w-0">
-          {/* The live region is always there, so a new error inside it is announced. */}
-          <p id={errorId} aria-live="polite" className={cn("text-sm leading-5 text-danger", !error && "hidden")}>
-            {error}
+      <div className={cn((hint || error || success) && "mt-1.5")}>
+        {/* The live region is always there, so a new error inside it is announced. */}
+        <p id={errorId} aria-live="polite" className={cn("text-sm leading-5 text-danger", !error && "hidden")}>
+          {error}
+        </p>
+        {successId && (
+          <p id={successId} aria-live="polite" className="flex items-center gap-1.5 text-sm leading-5 text-ok">
+            <Check aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+            <span>{success}</span>
           </p>
-          {successId && (
-            <p id={successId} aria-live="polite" className="flex items-center gap-1.5 text-sm leading-5 text-ok">
-              <Check aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-              <span>{success}</span>
-            </p>
-          )}
-          {hintId && (
-            <p id={hintId} className={META}>
-              {hint}
-            </p>
-          )}
-        </div>
-        {countId && count !== undefined && max !== undefined && (
-          <CharCount id={countId} count={count} max={max} unit={countUnit} />
+        )}
+        {hintId && (
+          <p id={hintId} className={META}>
+            {hint}
+          </p>
         )}
       </div>
     </div>
@@ -157,7 +159,7 @@ export function countWords(text: string): number {
   return trimmed ? trimmed.split(/\s+/).length : 0;
 }
 
-/** "42 / 140" (or "120 / 200 words") in mono; red past the limit. Referenced by aria-describedby, not a live region. */
+/** "42 / 140" (or "120 / 200 words") in mono; red past the limit. Show it only above 0. Referenced by aria-describedby, not a live region. */
 export function CharCount({
   id,
   count,
