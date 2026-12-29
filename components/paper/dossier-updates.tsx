@@ -8,7 +8,6 @@ import { wasEdited } from "@/lib/updates";
 import { cn } from "@/lib/utils";
 import type { DossierUpdate } from "./dossier";
 import styles from "./dossier.module.css";
-import { DotPatch } from "./empty";
 import { PrintableDate } from "./relative-time";
 import { FOCUS, META } from "./tokens";
 
@@ -70,17 +69,11 @@ export function DossierUpdates({
         )}
       </div>
       {updates.length === 0 ? (
-        <div className={styles.emptyUpdates}>
-          <div aria-hidden="true" className={cn(styles.emptyDots, "print:hidden")}>
-            <DotPatch className="text-rule-strong" />
-          </div>
-          <p className={styles.emptyTitle}>No updates yet</p>
-          <p className={cn(styles.emptyNote, "print:hidden")}>
-            {canFollow
-              ? `Follow ${name} to see updates in your feed.`
-              : "Published updates appear here."}
-          </p>
-        </div>
+        // One line, never an empty panel: the page above it already has something to read.
+        <p className={styles.emptyNote}>
+          None yet.
+          {canFollow && <span className="print:hidden"> Follow {name} to see the first one in your feed.</span>}
+        </p>
       ) : (
         <ol ref={feed} className={styles.timeline}>
           {ordered.map((update) => (

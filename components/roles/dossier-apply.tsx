@@ -100,6 +100,7 @@ async function ApplyControl({ startup, role }: { startup: ApplyStartup; role: Ap
       hasResume={context.hasResume}
       workAuthorization={context.workAuthorization}
       hasLinkedin={context.hasLinkedin}
+      profileHref={viewer.roles.length > 1 ? "/dashboard/profile?role=student" : "/dashboard/profile"}
     />
   );
 }

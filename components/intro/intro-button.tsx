@@ -9,7 +9,8 @@ import { ChoiceList } from "@/components/paper/choice-list";
 import { PaperDialog } from "@/components/paper/dialog";
 import { Field, Textarea } from "@/components/paper/field";
 import { useToast } from "@/components/paper/toast";
-import { FOCUS, H3, LABEL, META, SMALL } from "@/components/paper/tokens";
+import { H3, META, SMALL } from "@/components/paper/tokens";
+import { ShareFields } from "@/components/share-fields";
 import { INTEREST_OPTIONS, INTRO_NOTE_MAX, introStatusLabel, type IntroInterest, type IntroKind } from "@/lib/intros";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +23,8 @@ export type IntroButtonProps = {
   /** Students: whether there's a resume / LinkedIn on their profile to share. */
   hasResume?: boolean;
   hasLinkedin?: boolean;
+  /** The student profile editor, for whatever isn't there yet. */
+  profileHref?: string;
 };
 
 /**
@@ -31,7 +34,15 @@ export type IntroButtonProps = {
  * LinkedIn. Nothing about either side's contact details is shared until the
  * startup accepts.
  */
-export function IntroButton({ startupId, startupName, kind, existing, hasResume = false, hasLinkedin = false }: IntroButtonProps) {
+export function IntroButton({
+  startupId,
+  startupName,
+  kind,
+  existing,
+  hasResume = false,
+  hasLinkedin = false,
+  profileHref = "/dashboard/profile",
+}: IntroButtonProps) {
   const { toast } = useToast();
   const [sent, setSent] = useState<{ status: string } | null>(existing);
   const [open, setOpen] = useState(false);
@@ -78,7 +89,6 @@ export function IntroButton({ startupId, startupName, kind, existing, hasResume 
     });
   };
 
-  const checkbox = "size-4 shrink-0 accent-[var(--ink)]";
 
   // A reopened form starts without the last attempt's errors.
   const close = () => {
@@ -134,35 +144,13 @@ export function IntroButton({ startupId, startupName, kind, existing, hasResume 
           </Field>
 
           {student && (
-            <fieldset className="space-y-3">
-              <legend className={cn(LABEL, "mb-2")}>Share with the team</legend>
-              <label className={cn("flex items-start gap-3 text-sm leading-5", !hasResume && "text-ink-3")}>
-                <input
-                  type="checkbox"
-                  className={cn(checkbox, FOCUS, "mt-0.5")}
-                  checked={shareResume}
-                  disabled={!hasResume}
-                  onChange={(e) => setShareResume(e.target.checked)}
-                />
-                <span>
-                  Resume
-                  {!hasResume && <span className={cn(SMALL, "block text-ink-3")}>Add a resume in your profile first.</span>}
-                </span>
-              </label>
-              <label className={cn("flex items-start gap-3 text-sm leading-5", !hasLinkedin && "text-ink-3")}>
-                <input
-                  type="checkbox"
-                  className={cn(checkbox, FOCUS, "mt-0.5")}
-                  checked={shareLinkedin}
-                  disabled={!hasLinkedin}
-                  onChange={(e) => setShareLinkedin(e.target.checked)}
-                />
-                <span>
-                  LinkedIn
-                  {!hasLinkedin && <span className={cn(SMALL, "block text-ink-3")}>Add LinkedIn in your profile first.</span>}
-                </span>
-              </label>
-            </fieldset>
+            <ShareFields
+              items={[
+                { has: hasResume, label: "Resume", name: "resume", anchor: "resume", checked: shareResume, set: setShareResume },
+                { has: hasLinkedin, label: "LinkedIn", name: "LinkedIn", anchor: "linkedin", checked: shareLinkedin, set: setShareLinkedin },
+              ]}
+              profileHref={profileHref}
+            />
           )}
 
           <p aria-live="polite" className={error ? "text-sm leading-5 text-danger" : "sr-only"}>

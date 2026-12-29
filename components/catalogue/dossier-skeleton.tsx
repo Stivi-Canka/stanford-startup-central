@@ -24,7 +24,7 @@ export function DossierSkeleton({ className }: { className?: string }) {
               <Skeleton radius="control" className="size-9 [@media(pointer:coarse)]:size-11" />
             </div>
           </div>
-          {/* The record rows: stage, founded, team size, website. */}
+          {/* The record rows: stage, founded, team size, seeking. */}
           <SkeletonText lines={4} className="mt-6 border-t border-rule pt-5" />
           <div className={styles.founders}>
             <Skeleton className="mb-4 h-4 w-24" />

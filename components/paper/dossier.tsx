@@ -137,9 +137,9 @@ function RecordRow({
 }
 
 /**
- * An external link in a record row: the host and an up-right
- * arrow, opening in a new tab. It keeps the row's 24px line; a pseudo-element
- * extends the hit area to 44px on touch without moving the rows around it.
+ * An external link under About: its label and host, and an up-right arrow,
+ * opening in a new tab. A pseudo-element extends the hit area to 44px on touch
+ * without moving the text around it.
  */
 function WebsiteLink({ href }: { href: string }) {
   return (
@@ -328,7 +328,50 @@ export function Dossier({
   const Heading = headingLevel;
   const Section = Heading === "h1" ? "h2" : "h3";
   const mark = { id: startup.id, name, logoPath: startup.logo_path, src: logoSrc, decorative: true };
+  const roles = startup.roles ?? [];
+  const team = startup.team ?? [];
+  const links = [
+    ...(website ? [{ label: "Website", href: website }] : []),
+    ...(demo ? [{ label: "Demo", href: demo }] : []),
+  ];
+  const hasRecord =
+    isStage(startup.stage) ||
+    startup.founded_year != null ||
+    startup.team_size != null ||
+    lookingFor.length > 0 ||
+    startup.raising === false;
+  const hasTeam = Boolean(startup.ownerVerified) || unifyTeam(startup.founders, team).length > 0;
+  // A new listing with nothing to read yet: the record and team fill the
+  // reading page, so neither page of the folder is left blank.
+  const bare = !description && links.length === 0 && roles.length === 0 && updates.length === 0;
   const differentDay = startup.updated_at && formatAbsoluteDate(startup.updated_at) !== formatAbsoluteDate(startup.created_at);
+
+  const facts = (hasRecord || hasTeam) && (
+    <>
+      {hasRecord && (
+        <dl className={styles.metadata}>
+          {isStage(startup.stage) && (
+            <RecordRow label="Stage">
+              <StageTrack stage={startup.stage} size="lg" className="[&>span:first-child>span]:w-3" />
+            </RecordRow>
+          )}
+          {startup.founded_year != null && (
+            <RecordRow label="Founded">
+              <span className={TABULAR}>{startup.founded_year}</span>
+            </RecordRow>
+          )}
+          {startup.team_size != null && (
+            <RecordRow label="Team size">
+              <span className={TABULAR}>{people(startup.team_size)}</span>
+            </RecordRow>
+          )}
+          {lookingFor.length > 0 && <RecordRow label="Seeking">{lookingFor.join(", ")}</RecordRow>}
+          {startup.raising === false && <RecordRow label="Raising">Not raising</RecordRow>}
+        </dl>
+      )}
+      <TeamSection founders={startup.founders} team={team} ownerVerified={startup.ownerVerified} heading={Section} />
+    </>
+  );
 
   return (
     <article
@@ -380,7 +423,7 @@ export function Dossier({
           </Heading>
           {startup.one_liner && <p className={styles.pitch}>{startup.one_liner}</p>}
 
-          {/* Follow, the intro control, then the icon pair at the right. Website and demo are record rows, so a control streaming in never wraps the row. */}
+          {/* Follow, the intro control, then the icon pair at the right. Website and demo sit under About, so a control streaming in never wraps the row. */}
           <div className={styles.actions}>
             {follow}
             {intro}
@@ -392,59 +435,38 @@ export function Dossier({
             </div>
           </div>
 
-          <dl className={styles.metadata}>
-            {isStage(startup.stage) && (
-              <RecordRow label="Stage">
-                <StageTrack stage={startup.stage} size="lg" className="[&>span:first-child>span]:w-3" />
-              </RecordRow>
-            )}
-            {startup.founded_year != null && (
-              <RecordRow label="Founded">
-                <span className={TABULAR}>{startup.founded_year}</span>
-              </RecordRow>
-            )}
-            {startup.team_size != null && (
-              <RecordRow label="Team size">
-                <span className={TABULAR}>{people(startup.team_size)}</span>
-              </RecordRow>
-            )}
-            {lookingFor.length > 0 && <RecordRow label="Seeking">{lookingFor.join(", ")}</RecordRow>}
-            {startup.raising === false && <RecordRow label="Raising">Not raising</RecordRow>}
-            {website && (
-              <RecordRow label="Website">
-                <WebsiteLink href={website} />
-              </RecordRow>
-            )}
-            {demo && (
-              <RecordRow label="Demo">
-                <WebsiteLink href={demo} />
-              </RecordRow>
-            )}
-          </dl>
-          <TeamSection
-            founders={startup.founders}
-            team={startup.team ?? []}
-            ownerVerified={startup.ownerVerified}
-            heading={Section}
-          />
-          <DossierRoles
-            roles={startup.roles ?? []}
-            heading={Section}
-            className={styles.founders}
-            titleClassName={styles.sectionTitle}
-            action={startup.listed ? applyFor : undefined}
-          />
+          {!bare && facts}
           {notes}
           <div aria-hidden="true" className={styles.quad} />
         </div>
 
         <div className={styles.story}>
-          {description && (
+          {bare && facts}
+          {(description || links.length > 0) && (
             <section className={styles.about}>
-              <Section className={styles.sectionTitle}>About</Section>
-              <p className={styles.prose}>{description}</p>
+              <Section className={styles.sectionTitle}>{description ? "About" : "Links"}</Section>
+              {description && <p className={styles.prose}>{description}</p>}
+              {links.length > 0 && (
+                <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
+                  {links.map((link) => (
+                    <div key={link.label} className="min-w-0">
+                      <dt className={META}>{link.label}</dt>
+                      <dd className={cn(RECORD_VALUE, "mt-1 min-w-0")}>
+                        <WebsiteLink href={link.href} />
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
             </section>
           )}
+          <DossierRoles
+            roles={roles}
+            heading={Section}
+            headClassName={styles.feedHead}
+            titleClassName={styles.sectionTitle}
+            action={startup.listed ? applyFor : undefined}
+          />
           <DossierUpdates
             key={startup.id}
             name={name}

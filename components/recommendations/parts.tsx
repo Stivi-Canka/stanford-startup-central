@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Fragment } from "react";
 import { FOLDER_GRID, FOLDER_ITEM, FOLDER_ROWS } from "@/components/dashboard/investor/states";
+import { Facts } from "@/components/paper/facts";
 import { StartupFolder } from "@/components/paper/folder";
 import { StartupMark } from "@/components/paper/mark";
 import { FOCUS_WITHIN, LABEL, SMALL, TABULAR } from "@/components/paper/tokens";
@@ -45,20 +45,7 @@ export function RoleRows({ roles }: { roles: RecommendedRole[] }) {
                 </Link>
               </p>
               <p className="mt-0.5 text-sm leading-5 text-ink-2 [overflow-wrap:anywhere]">{startupName}</p>
-              {/* Lines break only between facts, never after a dot. */}
-              {facts.length > 0 && (
-                <p className={cn(LABEL, "mt-1.5 text-ink-3")}>
-                  {facts.map((fact, i) => (
-                    <Fragment key={`${i}-${fact}`}>
-                      {i > 0 && " "}
-                      <span className="whitespace-nowrap">
-                        {i > 0 && "· "}
-                        {fact}
-                      </span>
-                    </Fragment>
-                  ))}
-                </p>
-              )}
+              <Facts items={facts} className={cn(LABEL, "mt-1.5 text-ink-3")} />
               {pay.length > 0 && <p className={cn(LABEL, TABULAR, "mt-1 text-ink-2")}>{pay.join(" · ")}</p>}
               {role.reason && <p className={cn(REASON, "mt-2")}>{role.reason}</p>}
             </div>

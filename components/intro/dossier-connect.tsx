@@ -80,6 +80,7 @@ async function IntroControl({ startup }: { startup: DossierTarget }) {
       existing={existing.data ? { status: existing.data.status } : null}
       hasResume={Boolean(student.data?.resume_path)}
       hasLinkedin={Boolean(student.data?.linkedin_url)}
+      profileHref={viewer.roles.length > 1 ? "/dashboard/profile?role=student" : "/dashboard/profile"}
     />
   );
 }
