@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { FOUNDER_ROLES_PATH } from "@/components/dashboard/founder/states";
-import { getMembership, getViewer } from "@/lib/auth";
+import { getMembership, getViewer, teamBlockMessage } from "@/lib/auth";
 import { cleanSingleLine, hasControlCharacters } from "@/lib/profiles";
 import { invalidatePublicStartups } from "@/lib/public-data";
 import {
@@ -85,6 +85,8 @@ function roleError(error: { code?: string; hint?: string | null; message?: strin
 async function teamStartup(): Promise<{ supabase: Supabase; startupId: string; slug: string } | { error: string }> {
   const viewer = await getViewer();
   if (!viewer) return { error: SIGNED_OUT };
+  const blocked = teamBlockMessage(viewer);
+  if (blocked) return { error: blocked };
   const membership = await getMembership(viewer.id);
   if (!membership) return { error: NO_TEAM };
   const supabase = await createClient();

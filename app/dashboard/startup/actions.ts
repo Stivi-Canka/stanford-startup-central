@@ -10,7 +10,7 @@ import {
   type ActionState,
   type StartupFormState,
 } from "@/components/dashboard/founder/startup-model";
-import { getMembership, getViewer } from "@/lib/auth";
+import { getMembership, getViewer, teamBlockMessage, TWO_FACTOR_NEEDED } from "@/lib/auth";
 import { LOGO_BUCKET } from "@/lib/logos";
 import { invalidatePublicStartups } from "@/lib/public-data";
 import type { TablesInsert } from "@/lib/supabase/database.types";
@@ -27,6 +27,9 @@ const ALREADY_HAVE_ONE = "This account already has a startup, and each account c
 const NO_STARTUP = "There's no startup on your team yet. Create one from your dashboard.";
 const FIELD_ERRORS = "Fix the highlighted fields.";
 const MODERATION_HIDDEN = "Moderators hid this startup. Contact the Stanford Founders Club to restore it.";
+
+/** Only a verified owner's startup can be public (startups_listed_needs_verified_owner). */
+const OWNER_UNVERIFIED = "The owner needs a verified Stanford email before it can be listed.";
 
 // The catalogue, the dossiers and their share images read startups through
 // the public cache (expired by tag, so the founder sees the change at once);
@@ -46,6 +49,8 @@ export async function createStartup(_prev: StartupFormState, formData: FormData)
   const listed = visibility !== "unlisted";
   const viewer = await getViewer();
   if (!viewer) return { status: "error", message: SIGNED_OUT, values };
+  const blocked = teamBlockMessage(viewer);
+  if (blocked) return { status: "error", message: blocked, values };
 
   const result = validateStartup(values, maxFoundedYear(new Date()));
   if (!result.ok) {
@@ -68,6 +73,7 @@ export async function createStartup(_prev: StartupFormState, formData: FormData)
     if (error?.code === "23505" && error.message.includes("startups_one_per_owner")) {
       return { status: "error", message: ALREADY_HAVE_ONE, values };
     }
+    if (error?.hint === "owner_unverified") return { status: "error", message: OWNER_UNVERIFIED, values };
     console.error("createStartup insert failed:", error?.code, error?.message);
     return { status: "error", message: "Couldn't create your startup. Please try again.", values };
   }
@@ -81,6 +87,8 @@ export async function updateStartup(_prev: StartupFormState, formData: FormData)
   const values = readStartupValues(formData);
   const viewer = await getViewer();
   if (!viewer) return { status: "error", message: SIGNED_OUT, values };
+  const blocked = teamBlockMessage(viewer);
+  if (blocked) return { status: "error", message: blocked, values };
 
   const result = validateStartup(values, maxFoundedYear(new Date()));
   if (!result.ok) {
@@ -114,6 +122,8 @@ export async function setVisibility(_prev: ActionState, formData: FormData): Pro
   if (choice !== "listed" && choice !== "unlisted") return { status: "error", message: "Choose Listed or Unlisted." };
   const viewer = await getViewer();
   if (!viewer) return { status: "error", message: SIGNED_OUT };
+  const blocked = teamBlockMessage(viewer);
+  if (blocked) return { status: "error", message: blocked };
 
   const listed = choice === "listed";
   const membership = await getMembership(viewer.id);
@@ -126,6 +136,7 @@ export async function setVisibility(_prev: ActionState, formData: FormData): Pro
     .select("id, slug");
   if (error) {
     // A startup hidden by moderators stays unlisted (startups_keep_moderated_unlisted).
+    if (error.hint === "owner_unverified") return { status: "error", message: OWNER_UNVERIFIED };
     if (error.hint === "moderation_hidden") return { status: "error", message: MODERATION_HIDDEN };
     console.error("setVisibility failed:", error.code, error.message);
     return { status: "error", message: "Couldn't save the visibility. Please try again." };
@@ -148,6 +159,8 @@ export async function deleteStartup(_prev: ActionState, formData: FormData): Pro
   const typed = formData.get("confirm_name");
   const viewer = await getViewer();
   if (!viewer) return { status: "error", message: SIGNED_OUT };
+  // Taking your own data down needs two-factor, not verification.
+  if (!viewer.twoFactor) return { status: "error", message: TWO_FACTOR_NEEDED };
 
   const supabase = await createClient();
   const { data: startup, error: loadError } = await supabase

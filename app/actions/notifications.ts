@@ -53,6 +53,8 @@ function modeFor(kind: string, roles: Role[]): Role | null | "missing" {
   switch (kind) {
     case "application_status":
       return roles.includes("student") ? "student" : "missing";
+    case "investor_approved":
+      return roles.includes("investor") ? "investor" : null;
     case "cofounder_match":
       // Matching prefers the student side when an account holds both (private.cofounder_side).
       if (roles.includes("student")) return "student";
@@ -80,6 +82,12 @@ function notificationTarget(kind: string, slug: string | null, mode: Role | null
       return "/dashboard/intros";
     case "startup_updates":
       return slug && /^[a-z0-9-]{1,100}$/.test(slug) ? `/startups/${slug}` : "/dashboard/feed";
+    case "investor_approved":
+      return mode === "investor" ? "/dashboard/discover" : "/dashboard/account#your-roles";
+    case "investor_declined":
+      return "/dashboard/account#your-roles";
+    case "two_factor_reset":
+      return "/dashboard/account#two-factor";
     case "event_status":
       return eventId && isUuid(eventId) ? `/events/${eventId.toLowerCase()}` : NOTIFICATIONS_PATH;
     default:

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/components/dashboard/founder/startup-model";
-import { getOwnStartupId, getViewer } from "@/lib/auth";
+import { getOwnStartupId, getViewer, teamBlockMessage } from "@/lib/auth";
 import { LOGO_BUCKET, LOGO_MAX_BYTES, newLogoPath, sniffLogoType } from "@/lib/logos";
 import { invalidatePublicStartups } from "@/lib/public-data";
 import { createClient } from "@/lib/supabase/server";
@@ -32,6 +32,8 @@ export async function uploadLogo(_prev: ActionState, formData: FormData): Promis
 
   const viewer = await getViewer();
   if (!viewer) return { status: "error", message: SIGNED_OUT };
+  const blocked = teamBlockMessage(viewer);
+  if (blocked) return { status: "error", message: blocked };
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   const type = sniffLogoType(bytes);
@@ -92,6 +94,8 @@ export async function removeLogo(_prev: ActionState, formData: FormData): Promis
   void formData;
   const viewer = await getViewer();
   if (!viewer) return { status: "error", message: SIGNED_OUT };
+  const blocked = teamBlockMessage(viewer);
+  if (blocked) return { status: "error", message: blocked };
 
   const supabase = await createClient();
   const teamStartupId = await getOwnStartupId(viewer.id);

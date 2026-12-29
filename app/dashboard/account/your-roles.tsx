@@ -2,246 +2,173 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useState, useTransition } from "react";
 import { addAccountRole, removeAccountRole, switchActiveRole } from "@/app/actions/account";
 import { Button, buttonClass } from "@/components/paper/button";
 import { StatusTag } from "@/components/paper/marks";
-import { useToast } from "@/components/paper/toast";
-import { META, SMALL } from "@/components/paper/tokens";
+import { SMALL } from "@/components/paper/tokens";
+import type { Reapply, RoleState } from "@/lib/access";
+import { formatAbsoluteDate } from "@/lib/dates";
 import { ROLES, roleLabel, type Role } from "@/lib/profiles";
 import { cn } from "@/lib/utils";
 
-// Multi-role management in Settings (DESIGN.md §6.8): displays Student, Founder
-// and Investor as individual paper-board cards. Users can hold multiple roles at
-// once, switch active dashboard mode, add a role (running onboarding if no saved
-// profile exists yet), or remove a role (hiding its profile without deleting
-// saved answers).
+// Roles in Settings (DESIGN.md §6.8): Student, Founder and Investor as cards,
+// each saying where it stands and offering its one next step: add it, verify a
+// Stanford email, apply (investors), switch to it, or remove it. Removing hides
+// a role's profile without deleting its answers.
 
 type RoleAction = "switch" | "add" | "remove";
+const ACTIONS = { switch: switchActiveRole, add: addAccountRole, remove: removeAccountRole };
+const FAILED: Record<RoleAction, string> = {
+  switch: "Couldn't switch mode. Please try again.",
+  add: "Couldn't add that role. Please try again.",
+  remove: "Couldn't remove that role. Please try again.",
+};
 
-export function YourRolesManager({
-  initialActiveRole,
-  initialRoles,
-  savedRoles,
-  hasStartup,
-}: {
-  initialActiveRole: Role | null;
-  initialRoles: Role[];
+export type RolesManagerProps = {
+  activeRole: Role | null;
+  states: Record<Role, RoleState>;
+  /** Roles whose profile has been filled in. */
   savedRoles: Record<Role, boolean>;
-  hasStartup: boolean;
-}) {
+  /** On a startup's team, which keeps the Founder role. */
+  onTeam: boolean;
+  /** Why the investor application was declined, and when they may apply again. */
+  declined: { reason: string | null; reapply: Reapply } | null;
+};
+
+export function YourRolesManager({ activeRole, states, savedRoles, onTeam, declined }: RolesManagerProps) {
   const router = useRouter();
-  const { toast } = useToast();
+  const [busy, startAction] = useTransition();
+  const [running, setRunning] = useState<{ role: Role; action: RoleAction } | null>(null);
+  const [outcome, setOutcome] = useState<{ ok: boolean; message: string } | null>(null);
 
-  const [activeRole, setActiveRole] = useState<Role | null>(initialActiveRole);
-  const [activeRoles, setActiveRoles] = useState<Role[]>(initialRoles);
-  const [pending, setPending] = useState<{ role: Role; action: RoleAction } | null>(null);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [errorState, setErrorState] = useState<{ message: string; role: Role; action: RoleAction } | null>(null);
-  const busyRef = useRef(false);
-
-  const initialRolesKey = initialRoles.join(",");
-  useEffect(() => {
-    setActiveRole(initialActiveRole);
-    setActiveRoles(initialRoles);
-    // Sync when server props refresh after mutations.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialActiveRole, initialRolesKey]);
-
-  async function runAction(role: Role, action: RoleAction) {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setPending({ role, action });
-    setErrorState(null);
-    setStatusMessage(null);
-
-    const label = roleLabel(role);
-
-    try {
-      if (action === "switch") {
-        const res = await switchActiveRole(role);
-        if (res.status === "ok") {
-          setActiveRole(res.activeRole ?? role);
-          if (res.roles) setActiveRoles(res.roles);
-          // The status line under the cards answers in place, so no toast.
-          setStatusMessage(res.message);
-          router.refresh();
+  function run(role: Role, action: RoleAction) {
+    if (busy) return;
+    setRunning({ role, action });
+    setOutcome(null);
+    startAction(async () => {
+      try {
+        // The action refreshes this page's data, so the cards follow it.
+        const result = await ACTIONS[action](role);
+        if (result.status === "ok" && action === "add" && result.needsOnboarding) {
+          router.push(`/onboarding?role=${role}`);
           return;
         }
-        setErrorState({ message: res.message, role, action });
-        toast({ message: res.message, tone: "danger" });
-        return;
+        setOutcome({ ok: result.status === "ok", message: result.message });
+      } catch {
+        setOutcome({ ok: false, message: FAILED[action] });
       }
+    });
+  }
 
-      if (action === "add") {
-        const res = await addAccountRole(role);
-        if (res.status === "ok") {
-          if (res.activeRole !== undefined) setActiveRole(res.activeRole);
-          if (res.roles) setActiveRoles(res.roles);
-          if (res.needsOnboarding) {
-            // This one leaves the page, so it's the only success that toasts.
-            toast({ message: res.message, tone: "ok" });
-            router.push(`/onboarding?role=${role}`);
-            return;
-          }
-          setStatusMessage(res.message);
-          router.refresh();
-          return;
-        }
-        setErrorState({ message: res.message, role, action });
-        toast({ message: res.message, tone: "danger" });
-        return;
-      }
+  const button = (role: Role, action: RoleAction, label: string, loadingLabel: string) => {
+    const mine = busy && running?.role === role && running.action === action;
+    return (
+      <Button
+        variant={action === "remove" ? "quiet" : "secondary"}
+        size="sm"
+        loading={mine}
+        loadingLabel={loadingLabel}
+        disabled={busy && !mine}
+        onClick={() => run(role, action)}
+      >
+        {label}
+        {action === "remove" && <span className="sr-only"> {roleLabel(role)} role</span>}
+      </Button>
+    );
+  };
 
-      const res = await removeAccountRole(role);
-      if (res.status === "ok") {
-        if (res.activeRole !== undefined) setActiveRole(res.activeRole);
-        if (res.roles) setActiveRoles(res.roles);
-        setStatusMessage(res.message);
-        router.refresh();
-        return;
+  const link = (href: string, label: string, role: Role, primary = false) => (
+    <Link href={href} className={buttonClass({ variant: primary ? "primary" : "secondary", size: "sm" })}>
+      {label}
+      <span className="sr-only"> ({roleLabel(role)})</span>
+    </Link>
+  );
+
+  function actionsFor(role: Role) {
+    const onboarding = `/onboarding?role=${role}`;
+    switch (states[role]) {
+      case "held":
+        return (
+          <>
+            {activeRole !== role && button(role, "switch", `Switch to ${roleLabel(role)}`, "Switching…")}
+            {savedRoles[role] || role === "investor"
+              ? link(`/dashboard/profile?role=${role}`, "Edit profile", role)
+              : link(onboarding, "Finish profile", role, activeRole === role)}
+            {!(role === "founder" && onTeam) && button(role, "remove", "Remove", "Removing…")}
+          </>
+        );
+      case "verify":
+        return (
+          <>
+            {link(onboarding, "Verify", role, true)}
+            {button(role, "remove", "Remove", "Removing…")}
+          </>
+        );
+      case "pending":
+        return null;
+      case "declined":
+        return declined?.reapply.can ? link(onboarding, "Apply again", role) : null;
+      default:
+        return role === "investor"
+          ? link(onboarding, "Apply", role)
+          : button(role, "add", `Add ${roleLabel(role)}`, "Adding…");
+    }
+  }
+
+  function noteFor(role: Role): string | null {
+    switch (states[role]) {
+      case "held":
+        return role === "founder" && onTeam ? "Your place on a startup's team keeps this role." : null;
+      case "verify":
+        return "Opens once you verify your Stanford email.";
+      case "pending":
+        return "An admin is reviewing your application.";
+      case "declined": {
+        const again = declined?.reapply;
+        const when = again && !again.can && again.from ? `You can apply again on ${formatAbsoluteDate(again.from)}.` : null;
+        return [declined?.reason, when].filter(Boolean).join(" ") || null;
       }
-      setErrorState({ message: res.message, role, action });
-      toast({ message: res.message, tone: "danger" });
-    } catch {
-      const fallback =
-        action === "switch"
-          ? `Couldn't switch to ${label} mode. Please try again.`
-          : action === "add"
-            ? `Couldn't add the ${label} role. Please try again.`
-            : `Couldn't remove the ${label} role. Please try again.`;
-      setErrorState({ message: fallback, role, action });
-      toast({ message: fallback, tone: "danger" });
-    } finally {
-      busyRef.current = false;
-      setPending(null);
+      default:
+        return role !== "investor" && savedRoles[role] ? "Your saved profile comes back with it." : null;
     }
   }
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        {ROLES.map((item) => {
-          const role = item.value;
-          const held = activeRoles.includes(role);
-          const isActive = held && activeRole === role;
-          const hasSavedProfile = savedRoles[role];
-          const isBusy = pending !== null;
-          const isThisPending = pending?.role === role;
-
+    <div>
+      <ul className="space-y-2">
+        {ROLES.map(({ value: role, label, description }) => {
+          const state = states[role];
+          const note = noteFor(role);
           return (
             // One light card per role: name and line on the left, its actions at
             // the right while they fit, else on their own line below.
-            <div
+            <li
               key={role}
               className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-paper border border-rule bg-paper-board px-4 py-3.5 text-ink"
             >
               <div className="min-w-0 flex-1 basis-56">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className={cn(SMALL, "font-semibold text-ink")}>{item.label}</h3>
-                  {isActive && <StatusTag tone="ok">Active</StatusTag>}
-                  {held && !hasSavedProfile && <StatusTag tone="muted">Needs onboarding</StatusTag>}
+                  <h3 className={cn(SMALL, "font-semibold text-ink")}>{label}</h3>
+                  {state === "held" && activeRole === role && <StatusTag tone="ok">Active</StatusTag>}
+                  {state === "verify" && <StatusTag tone="muted">Locked</StatusTag>}
+                  {state === "pending" && <StatusTag tone="muted">Pending</StatusTag>}
+                  {state === "declined" && <StatusTag tone="muted">Declined</StatusTag>}
                 </div>
-                <p className={cn(SMALL, "mt-0.5 text-ink-2")}>{item.description}</p>
-                {!held && hasSavedProfile && (
-                  <p className={cn(META, "mt-1.5")}>Saved profile ready to restore</p>
-                )}
-                {role === "founder" && hasStartup && (
-                  <p className={cn(SMALL, "mt-1 text-ink-3")}>Removing this role keeps your startup listed.</p>
-                )}
+                <p className={cn(SMALL, "mt-0.5 text-ink-2")}>{description}</p>
+                {note && <p className={cn(SMALL, "mt-1 break-words text-ink-3")}>{note}</p>}
               </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                {held ? (
-                  <>
-                    {!isActive && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        loading={isThisPending && pending.action === "switch"}
-                        loadingLabel="Switching…"
-                        disabled={isBusy && !isThisPending}
-                        onClick={() => void runAction(role, "switch")}
-                      >
-                        Switch to {item.label}
-                      </Button>
-                    )}
-
-                    {hasSavedProfile ? (
-                      <Link
-                        href={`/dashboard/profile?role=${role}`}
-                        className={buttonClass({ variant: "secondary", size: "sm" })}
-                      >
-                        Edit profile
-                        <span className="sr-only"> ({item.label})</span>
-                      </Link>
-                    ) : (
-                      <Link
-                        href={`/onboarding?role=${role}`}
-                        className={buttonClass({ variant: isActive ? "primary" : "secondary", size: "sm" })}
-                      >
-                        Complete onboarding
-                        <span className="sr-only"> ({item.label})</span>
-                      </Link>
-                    )}
-
-                    <Button
-                      variant="quiet"
-                      size="sm"
-                      loading={isThisPending && pending.action === "remove"}
-                      loadingLabel="Removing…"
-                      disabled={isBusy && !isThisPending}
-                      onClick={() => void runAction(role, "remove")}
-                    >
-                      Remove
-                      <span className="sr-only"> {item.label} role</span>
-                    </Button>
-                  </>
-                ) : (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    loading={isThisPending && pending.action === "add"}
-                    loadingLabel="Adding…"
-                    disabled={isBusy && !isThisPending}
-                    onClick={() => void runAction(role, "add")}
-                  >
-                    Add {item.label}
-                  </Button>
-                )}
-              </div>
-            </div>
+              <div className="flex flex-wrap items-center gap-2">{actionsFor(role)}</div>
+            </li>
           );
         })}
-      </div>
-
-      {activeRoles.length === 0 && (
-        <p className={cn(SMALL, "text-ink-2")}>Add a role to open its dashboard.</p>
-      )}
-
-      {errorState && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-paper border border-danger/50 bg-paper-sheet px-3.5 py-2.5 text-sm text-danger"
-        >
-          <span className="min-w-0 flex-1">{errorState.message}</span>
-          <Button
-            variant="quiet"
-            size="xs"
-            disabled={pending !== null}
-            onClick={() => void runAction(errorState.role, errorState.action)}
-            className="text-danger hover:bg-danger/[0.06] hover:text-danger"
-          >
-            Retry
-          </Button>
-        </div>
-      )}
-
-      {!errorState && statusMessage && (
-        <p role="status" aria-live="polite" className="text-sm leading-5 text-ok">
-          {statusMessage}
-        </p>
-      )}
+      </ul>
+      <p
+        aria-live="polite"
+        className={outcome ? cn("mt-3 text-sm leading-5", outcome.ok ? "text-ok" : "text-danger") : "sr-only"}
+      >
+        {outcome?.message}
+      </p>
     </div>
   );
 }

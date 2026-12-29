@@ -3,7 +3,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/actions/auth";
 import { VerifiedBadge } from "@/components/paper/marks";
-import { isAdmin } from "@/lib/admin";
 import { getOwnStartupId, getViewer, type Viewer } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./account-menu";
@@ -25,8 +24,6 @@ function nameOf(viewer: Viewer) {
 async function AccountActions() {
   const viewer = await getViewer();
   if (!viewer) return <SignInLink className={cn(HEADER_BUTTON, "min-w-28")} />;
-  // Admins (lib/admin.ts) also get an Admin item; nobody else learns /admin exists.
-  const admin = await isAdmin(viewer.id);
   return (
     <>
       <NavLink
@@ -43,8 +40,10 @@ async function AccountActions() {
         email={viewer.email}
         activeRole={viewer.role}
         roles={viewer.roles}
+        investorPending={viewer.investor.status === "pending"}
         stanfordVerified={viewer.stanfordVerified}
-        isAdmin={admin}
+        // Nobody else learns /admin exists.
+        isAdmin={viewer.isAdmin}
       />
     </>
   );
@@ -83,7 +82,7 @@ async function MenuSignedIn() {
   const viewer = await getViewer();
   if (!viewer) return <MenuSignedOut />;
   const row = MENU_ROW;
-  const [unread, admin] = await Promise.all([unreadNotificationCount(), isAdmin(viewer.id)]);
+  const unread = await unreadNotificationCount();
   return (
     <>
       <li>
@@ -91,11 +90,13 @@ async function MenuSignedIn() {
           Dashboard
         </NavLink>
       </li>
-      {viewer.roles.length > 0 && (
-        <li className="mt-6">
-          <MobileRoleSwitcher activeRole={viewer.role} roles={viewer.roles} />
-        </li>
-      )}
+      <li className="mt-6">
+        <MobileRoleSwitcher
+          activeRole={viewer.role}
+          roles={viewer.roles}
+          investorPending={viewer.investor.status === "pending"}
+        />
+      </li>
       <li className="mt-6">
         <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
           <p className={MENU_CAPTION}>Signed in as {nameOf(viewer)}</p>
@@ -126,7 +127,7 @@ async function MenuSignedIn() {
               Settings
             </NavLink>
           </li>
-          {admin && (
+          {viewer.isAdmin && (
             <li>
               <NavLink href="/admin" section="admin" className={row.base} currentClassName={row.current}>
                 <ShieldCheck aria-hidden="true" strokeWidth={1.5} />

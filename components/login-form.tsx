@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
 import { authErrorMessage, emailProblem } from "@/components/auth/auth-errors";
+import { GoogleButton, OrDivider } from "@/components/auth/google-button";
 import { authHref, destinationAfterAuth } from "@/components/auth/landing";
 import { PasswordInput } from "@/components/auth/password-input";
 import { rememberSignUp } from "@/components/auth/pending-sign-up";
@@ -20,17 +21,17 @@ import { cn } from "@/lib/utils";
  * The sign-in form with ?next= from the URL. useSearchParams needs a
  * <Suspense> parent; app/auth/login/page.tsx shows <LoginForm /> as its fallback.
  */
-export function LoginFormFromParams() {
+export function LoginFormFromParams({ google }: { google: boolean }) {
   const params = useSearchParams();
-  return <LoginForm next={params.get("next")} />;
+  return <LoginForm next={params.get("next")} google={google} />;
 }
 
 /**
- * Email and password. Afterwards: ?next= when it's a path on this site, else
- * /dashboard, which shows the founder or investor home (or asks for an
- * account type first).
+ * Google (when it's configured), or email and password. Afterwards: ?next= when
+ * it's a path on this site, else /dashboard. Someone with an authenticator
+ * enters a code in between.
  */
-export function LoginForm({ next = null }: { next?: string | null }) {
+export function LoginForm({ next = null, google }: { next?: string | null; google: boolean }) {
   const router = useRouter();
   const errorId = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -62,7 +63,7 @@ export function LoginForm({ next = null }: { next?: string | null }) {
 
     try {
       const supabase = createClient();
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error) {
         const unconfirmed = error.code === "email_not_confirmed";
         const retryable =
@@ -78,8 +79,9 @@ export function LoginForm({ next = null }: { next?: string | null }) {
         setPending(false);
         return;
       }
-      // Stay "Signing in..." while the dashboard loads.
-      router.replace(destination);
+      // Stay "Signing in..." while the next page loads.
+      const needsCode = data.user.factors?.some((factor) => factor.status === "verified");
+      router.replace(needsCode ? `/auth/two-factor?next=${encodeURIComponent(destination)}` : destination);
       router.refresh();
     } catch (err: unknown) {
       setError({
@@ -116,6 +118,12 @@ export function LoginForm({ next = null }: { next?: string | null }) {
         </p>
       }
     >
+      {google && (
+        <>
+          <GoogleButton next={destination} />
+          <OrDivider />
+        </>
+      )}
       {/* method="post" noValidate: if it's submitted before the page's script runs, nothing lands in the URL. */}
       <form ref={formRef} method="post" noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
         <div>

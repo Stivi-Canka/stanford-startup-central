@@ -4,8 +4,9 @@
 // supabase/migrations/20261212155441_v2_role_profile_tables.sql and
 // 20261214210714_v4_m3_profiles_roles_verification.sql.
 //
-// Roles decide which dashboards and profile editors someone sees. They are
-// never used for authorization: every write checks session ownership (auth.uid()).
+// profiles.role and profiles.roles are preferences: what someone asked for and
+// which dashboard is open. What they hold is decided by verification, approval
+// and team membership (lib/auth.ts, docs/permissions.md).
 
 import type { Tables } from "@/lib/supabase/database.types";
 import {
@@ -46,7 +47,7 @@ export type DiscoverableStudentProfile = Tables<"discoverable_student_profiles">
 export const ROLES = [
   { value: "student", label: "Student", description: "Find roles, startups and cofounders." },
   { value: "founder", label: "Founder", description: "List your startup and post updates." },
-  { value: "investor", label: "Investor", description: "Follow startups and request intros." },
+  { value: "investor", label: "Investor", description: "Request intros and keep private notes." },
 ] as const;
 export type Role = (typeof ROLES)[number]["value"];
 
@@ -70,12 +71,6 @@ export function normalizeRoles(value: unknown, fallbackRole?: Role | null): Role
 }
 
 export const roleLabel = (value: Role) => ROLES.find((r) => r.value === value)?.label ?? value;
-
-/** True when an email address is on stanford.edu or any subdomain (including alumni.stanford.edu). */
-export function isStanfordEmail(email: string | null | undefined): boolean {
-  if (!email) return false;
-  return /^[^@\s]+@([a-z0-9-]+\.)*stanford\.edu$/i.test(email.trim());
-}
 
 // Shared field length limits (mirrored in SQL CHECK constraints).
 export const DISPLAY_NAME_MAX = 80;

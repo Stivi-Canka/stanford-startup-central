@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import { answerIntro, blockRequester, getSharedResumeUrl } from "@/app/actions/intros";
 import { buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
-import { StatusTag, VerifiedBadge } from "@/components/paper/marks";
+import { ApprovedInvestorBadge, StatusTag, VerifiedBadge } from "@/components/paper/marks";
 import { Monogram } from "@/components/paper/monogram";
 import { RelativeTime } from "@/components/paper/relative-time";
 import { useToast } from "@/components/paper/toast";
@@ -138,7 +138,7 @@ function RequestCard({ request }: { request: InboxRequest }) {
           <p className="flex flex-wrap items-center gap-2 font-semibold leading-5">
             {name}
             {r.verified && <VerifiedBadge compact />}
-            <span className={META}>{r.role === "investor" ? "Investor" : "Student"}</span>
+            {r.approved ? <ApprovedInvestorBadge /> : <span className={META}>{r.role === "investor" ? "Investor" : "Student"}</span>}
           </p>
           <p className={cn(META, "mt-1 flex flex-wrap gap-x-2")}>
             <span>{what}</span>

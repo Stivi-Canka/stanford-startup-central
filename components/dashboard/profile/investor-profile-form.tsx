@@ -10,7 +10,7 @@ import { SaveRow } from "@/components/paper/save-row";
 import { Select } from "@/components/paper/select";
 import { useToast } from "@/components/paper/toast";
 import { Switch } from "@/components/paper/toggle";
-import { H2, SMALL } from "@/components/paper/tokens";
+import { H2, LABEL, SMALL } from "@/components/paper/tokens";
 import { PROFILE_FORM, PROFILE_SAVE_ROW, PROFILE_SAVE_ROW_DIRTY, SWITCH_ROW } from "./shared";
 import { useHashFocus } from "@/components/paper/use-hash-focus";
 import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
@@ -33,6 +33,7 @@ import {
   isInvestorCheckSize,
   isInvestorType,
   isLinkedInUrl,
+  investorTypeLabel,
   linkedInUrlProblem,
   normalizeHttpsUrl,
   normalizeLinkedInUrl,
@@ -77,12 +78,37 @@ function snapshot(v: InvestorSnapshot): string {
   ]);
 }
 
+/** What the admins approved, as founders see it. */
+function ReviewedDetails({ rows }: { rows: readonly (readonly [string, string | null])[] }) {
+  return (
+    <section aria-labelledby="investor-reviewed-heading" className="border-t border-rule pt-8">
+      <h2 id="investor-reviewed-heading" className={H2}>
+        Approved details
+      </h2>
+      <p className={cn(SMALL, "mt-2 text-pretty text-ink-2")}>Founders see these. Ask an admin to change them.</p>
+      <dl className="mt-4">
+        {rows.map(([label, value]) =>
+          value ? (
+            <div key={label} className="grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 border-b border-rule py-2.5 last:border-b-0">
+              <dt className={LABEL}>{label}</dt>
+              <dd className={cn(SMALL, "break-words text-ink")}>{value}</dd>
+            </div>
+          ) : null,
+        )}
+      </dl>
+    </section>
+  );
+}
+
 export function InvestorProfileForm({
   initialDisplayName,
   profile,
+  reviewed,
 }: {
   initialDisplayName: string | null;
-  profile: InvestorProfile;
+  profile: InvestorProfile | null;
+  /** The details an admin approved are shown, not edited (investor_profiles_keep_reviewed). */
+  reviewed: boolean;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -93,18 +119,18 @@ export function InvestorProfileForm({
 
   const [baseline, setBaseline] = useState<InvestorSnapshot>(() => ({
     displayName: initialDisplayName ?? "",
-    investorType: profile.investor_type,
-    firmName: profile.firm_name ?? "",
-    title: profile.title ?? "",
-    affiliation: profile.stanford_affiliation ?? "",
-    currentlyInvesting: profile.currently_investing ?? true,
-    stageFocus: profile.stage_focus ?? [],
-    checkSize: profile.check_size ?? "",
-    geography: profile.geography ?? [],
-    industryFocus: profile.industry_focus ?? [],
-    firmDescription: profile.firm_description ?? "",
-    linkedinUrl: profile.linkedin_url ?? "",
-    firmWebsite: profile.firm_website ?? "",
+    investorType: profile?.investor_type ?? "",
+    firmName: profile?.firm_name ?? "",
+    title: profile?.title ?? "",
+    affiliation: profile?.stanford_affiliation ?? "",
+    currentlyInvesting: profile?.currently_investing ?? true,
+    stageFocus: profile?.stage_focus ?? [],
+    checkSize: profile?.check_size ?? "",
+    geography: profile?.geography ?? [],
+    industryFocus: profile?.industry_focus ?? [],
+    firmDescription: profile?.firm_description ?? "",
+    linkedinUrl: profile?.linkedin_url ?? "",
+    firmWebsite: profile?.firm_website ?? "",
   }));
 
   const [displayName, setDisplayName] = useState(baseline.displayName);
@@ -353,6 +379,16 @@ export function InvestorProfileForm({
       <input type="hidden" name="stage_focus_present" value="1" />
       <input type="hidden" name="geography_present" value="1" />
       <input type="hidden" name="industry_focus_present" value="1" />
+      {reviewed && (
+        // Sent unchanged with the rest when the form posts before JavaScript loads.
+        <>
+          <input type="hidden" name="investor_type" value={investorType} />
+          <input type="hidden" name="firm_name" value={firmName} />
+          <input type="hidden" name="title" value={title} />
+          <input type="hidden" name="linkedin_url" value={linkedinUrl} />
+          <input type="hidden" name="firm_website" value={firmWebsite} />
+        </>
+      )}
 
       <section aria-labelledby="investor-basics-heading" className="space-y-5">
         <div>
@@ -389,27 +425,29 @@ export function InvestorProfileForm({
         </Field>
 
         <div className="grid gap-5 sm:grid-cols-2">
-          <div id="investor-type" className="scroll-mt-8">
-            <Select
-              id="investor-type-select"
-              name="investor_type"
-              label="Investor type"
-              tag="Required"
-              options={INVESTOR_TYPES}
-              placeholder="Select investor type"
-              value={investorType}
-              onChange={(e) => {
-                setInvestorType(e.target.value);
-                clearFeedback("investor_type");
-              }}
-              onBlur={() => {
-                const err = validateField("investor_type");
-                if (err) setFieldErrors((prev) => ({ ...prev, investor_type: err }));
-              }}
-              error={fieldErrors.investor_type}
-              required
-            />
-          </div>
+          {!reviewed && (
+            <div id="investor-type" className="scroll-mt-8">
+              <Select
+                id="investor-type-select"
+                name="investor_type"
+                label="Investor type"
+                tag="Required"
+                options={INVESTOR_TYPES}
+                placeholder="Select investor type"
+                value={investorType}
+                onChange={(e) => {
+                  setInvestorType(e.target.value);
+                  clearFeedback("investor_type");
+                }}
+                onBlur={() => {
+                  const err = validateField("investor_type");
+                  if (err) setFieldErrors((prev) => ({ ...prev, investor_type: err }));
+                }}
+                error={fieldErrors.investor_type}
+                required
+              />
+            </div>
+          )}
 
           <Select
             id="investor-affiliation"
@@ -427,59 +465,61 @@ export function InvestorProfileForm({
           />
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div id="investor-firm-name" className="scroll-mt-8">
+        {!reviewed && (
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div id="investor-firm-name" className="scroll-mt-8">
+              <Field
+                id="investor-firm-name-input"
+                label="Firm or organization"
+                count={charLength(firmName)}
+                max={FIRM_NAME_MAX}
+                error={fieldErrors.firm_name}
+              >
+                {(control) => (
+                  <Input
+                    {...control}
+                    name="firm_name"
+                    value={firmName}
+                    onChange={(e) => {
+                      setFirmName(e.target.value);
+                      clearFeedback("firm_name");
+                    }}
+                    onBlur={() => {
+                      const err = validateField("firm_name");
+                      if (err) setFieldErrors((prev) => ({ ...prev, firm_name: err }));
+                    }}
+                    placeholder="Sequoia, Independent…"
+                  />
+                )}
+              </Field>
+            </div>
+
             <Field
-              id="investor-firm-name-input"
-              label="Firm or organization"
-              count={charLength(firmName)}
-              max={FIRM_NAME_MAX}
-              error={fieldErrors.firm_name}
+              id="investor-title"
+              label="Position or title"
+              count={charLength(title)}
+              max={TITLE_MAX}
+              error={fieldErrors.title}
             >
               {(control) => (
                 <Input
                   {...control}
-                  name="firm_name"
-                  value={firmName}
+                  name="title"
+                  value={title}
                   onChange={(e) => {
-                    setFirmName(e.target.value);
-                    clearFeedback("firm_name");
+                    setTitle(e.target.value);
+                    clearFeedback("title");
                   }}
                   onBlur={() => {
-                    const err = validateField("firm_name");
-                    if (err) setFieldErrors((prev) => ({ ...prev, firm_name: err }));
+                    const err = validateField("title");
+                    if (err) setFieldErrors((prev) => ({ ...prev, title: err }));
                   }}
-                  placeholder="Sequoia, Independent…"
+                  placeholder="Partner, Principal, Angel…"
                 />
               )}
             </Field>
           </div>
-
-          <Field
-            id="investor-title"
-            label="Position or title"
-            count={charLength(title)}
-            max={TITLE_MAX}
-            error={fieldErrors.title}
-          >
-            {(control) => (
-              <Input
-                {...control}
-                name="title"
-                value={title}
-                onChange={(e) => {
-                  setTitle(e.target.value);
-                  clearFeedback("title");
-                }}
-                onBlur={() => {
-                  const err = validateField("title");
-                  if (err) setFieldErrors((prev) => ({ ...prev, title: err }));
-                }}
-                placeholder="Partner, Principal, Angel…"
-              />
-            )}
-          </Field>
-        </div>
+        )}
 
         <div className={SWITCH_ROW}>
           <label htmlFor="investor-currently-investing" className={cn(SMALL, "min-w-0 flex-1 font-semibold text-ink")}>
@@ -593,73 +633,85 @@ export function InvestorProfileForm({
         </div>
       </section>
 
-      <section aria-labelledby="investor-links-heading" className="space-y-5 border-t border-rule pt-8">
-        <h2 id="investor-links-heading" className={H2}>
-          Links
-        </h2>
+      {reviewed ? (
+        <ReviewedDetails
+          rows={[
+            ["Type", investorTypeLabel(investorType)],
+            ["Firm", firmName],
+            ["Title", title],
+            ["LinkedIn", linkedinUrl],
+            ["Website", firmWebsite],
+          ]}
+        />
+      ) : (
+        <section aria-labelledby="investor-links-heading" className="space-y-5 border-t border-rule pt-8">
+          <h2 id="investor-links-heading" className={H2}>
+            Links
+          </h2>
 
-        <div id="investor-linkedin" className="scroll-mt-8">
+          <div id="investor-linkedin" className="scroll-mt-8">
+            <Field
+              id="investor-linkedin-input"
+              label="LinkedIn"
+              error={fieldErrors.linkedin_url}
+            >
+              {(control) => (
+                <Input
+                  {...control}
+                  name="linkedin_url"
+                  type="url"
+                  inputMode="url"
+                  spellCheck={false}
+                  value={linkedinUrl}
+                  onChange={(e) => {
+                    setLinkedinUrl(e.target.value);
+                    clearFeedback("linkedin_url");
+                  }}
+                  onBlur={() => {
+                    const normalized = normalizeLinkedInUrl(linkedinUrl);
+                    if (normalized !== linkedinUrl && (normalized === "" || isLinkedInUrl(normalized))) {
+                      setLinkedinUrl(normalized);
+                    }
+                    const err = validateField("linkedin_url", normalized);
+                    if (err) setFieldErrors((prev) => ({ ...prev, linkedin_url: err }));
+                  }}
+                  placeholder="linkedin.com/in/your-handle"
+                />
+              )}
+            </Field>
+          </div>
+
           <Field
-            id="investor-linkedin-input"
-            label="LinkedIn"
-            error={fieldErrors.linkedin_url}
+            id="investor-firm-website"
+            label="Firm website"
+            error={fieldErrors.firm_website}
           >
             {(control) => (
               <Input
                 {...control}
-                name="linkedin_url"
+                name="firm_website"
                 type="url"
                 inputMode="url"
                 spellCheck={false}
-                value={linkedinUrl}
+                value={firmWebsite}
                 onChange={(e) => {
-                  setLinkedinUrl(e.target.value);
-                  clearFeedback("linkedin_url");
+                  setFirmWebsite(e.target.value);
+                  clearFeedback("firm_website");
                 }}
                 onBlur={() => {
-                  const normalized = normalizeLinkedInUrl(linkedinUrl);
-                  if (normalized !== linkedinUrl && (normalized === "" || isLinkedInUrl(normalized))) {
-                    setLinkedinUrl(normalized);
+                  const normalized = normalizeHttpsUrl(firmWebsite);
+                  if (normalized !== firmWebsite && (normalized === "" || isHttpsUrl(normalized))) {
+                    setFirmWebsite(normalized);
                   }
-                  const err = validateField("linkedin_url", normalized);
-                  if (err) setFieldErrors((prev) => ({ ...prev, linkedin_url: err }));
+                  const err = validateField("firm_website", normalized);
+                  if (err) setFieldErrors((prev) => ({ ...prev, firm_website: err }));
                 }}
-                placeholder="linkedin.com/in/your-handle"
+                placeholder="firm.com"
               />
             )}
           </Field>
-        </div>
-
-        <Field
-          id="investor-firm-website"
-          label="Firm website"
-          error={fieldErrors.firm_website}
-        >
-          {(control) => (
-            <Input
-              {...control}
-              name="firm_website"
-              type="url"
-              inputMode="url"
-              spellCheck={false}
-              value={firmWebsite}
-              onChange={(e) => {
-                setFirmWebsite(e.target.value);
-                clearFeedback("firm_website");
-              }}
-              onBlur={() => {
-                const normalized = normalizeHttpsUrl(firmWebsite);
-                if (normalized !== firmWebsite && (normalized === "" || isHttpsUrl(normalized))) {
-                  setFirmWebsite(normalized);
-                }
-                const err = validateField("firm_website", normalized);
-                if (err) setFieldErrors((prev) => ({ ...prev, firm_website: err }));
-              }}
-              placeholder="firm.com"
-            />
-          )}
-        </Field>
-      </section>
+        </section>
+      )}
 
       <SaveRow
         label="Save profile"

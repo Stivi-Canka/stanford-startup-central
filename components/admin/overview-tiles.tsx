@@ -1,4 +1,4 @@
-import { CalendarDays, ClipboardList, FilePen, Flag, Plus } from "lucide-react";
+import { BadgeCheck, CalendarDays, ClipboardList, FilePen, Flag, Plus } from "lucide-react";
 import Link from "next/link";
 import { ADMIN_PATHS } from "@/components/admin/admin-shell";
 import { AuditLog, type AuditRow } from "@/components/admin/audit-log";
@@ -7,12 +7,13 @@ import { EmptyState } from "@/components/paper/empty";
 import { BIG_NUMBER, FOCUS, H2, H3, SMALL, TABULAR } from "@/components/paper/tokens";
 import { cn } from "@/lib/utils";
 
-// Admin overview: four real-count Schibsted Grotesk stat tiles, direct quick
+// Admin overview: five real-count Schibsted Grotesk stat tiles, direct quick
 // actions, and a compact table of the 10 most recent audit log entries.
 
 type Count = { value: number; capped: boolean } | null;
 
 export type OverviewCounts = {
+  investors: Count;
   reports: Count;
   events: Count;
   applications: Count;
@@ -33,7 +34,7 @@ function CountCell({ cell }: { cell: Cell }) {
   const Icon = cell.icon;
   const n = cell.count?.value ?? 0;
   return (
-    <li className="border-b border-r border-rule-strong">
+    <li className="border-b border-r border-rule-strong max-lg:first:col-span-2">
       <Link
         href={cell.href}
         className={cn(
@@ -71,6 +72,13 @@ export function OverviewTiles({
   adminId: string;
 }) {
   const cells: Cell[] = [
+    {
+      href: ADMIN_PATHS.approvals,
+      icon: BadgeCheck,
+      label: "Investors to approve",
+      count: counts.investors,
+      note: (n) => (n === 0 ? "None waiting" : "Awaiting a decision"),
+    },
     {
       href: ADMIN_PATHS.moderation,
       icon: Flag,
@@ -119,7 +127,7 @@ export function OverviewTiles({
 
       <section aria-label="Operations summary">
         <div className="overflow-hidden rounded-paper border border-rule-strong bg-paper-board">
-          <ul className="-mb-px -mr-px grid grid-cols-2 lg:grid-cols-4">
+          <ul className="-mb-px -mr-px grid grid-cols-2 lg:grid-cols-5">
             {cells.map((cell) => (
               <CountCell key={cell.label} cell={cell} />
             ))}

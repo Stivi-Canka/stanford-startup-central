@@ -58,9 +58,15 @@ export function investorTabs(current: InvestorTab, followingCount?: number): Tab
   ];
 }
 
-/** Tabs for a student or investor viewer on a tab both share (Following, Feed). */
+/** Member dashboard tabs: Following and Feed. */
+export function memberTabs(current: "following" | "feed"): Tab[] {
+  return [followingTab(current === "following"), { href: FEED_PATH, label: "Feed", current: current === "feed" }];
+}
+
+/** Tabs for the viewer's mode on the two pages every account has (Following, Feed). */
 export function sharedTabs(role: string | null, current: "following" | "feed"): Tab[] {
-  return role === "student" ? studentTabs(current) : investorTabs(current);
+  if (role === "student") return studentTabs(current);
+  return role === "investor" ? investorTabs(current) : memberTabs(current);
 }
 
 /** Tab navigation header (no duplicate h1; MastheadPage owns the page <h1>). */

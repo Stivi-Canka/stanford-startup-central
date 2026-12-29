@@ -69,7 +69,7 @@ export function profileHref(viewer: Pick<Viewer, "roles">, role: CofounderSide, 
 
 const NOT_VERIFIED: MissingSetting = {
   id: "verified",
-  text: "Verified stanford.edu email",
+  text: "Verified Stanford email",
   href: "/dashboard/account#secondary-email",
   linkLabel: "Verify email",
 };
@@ -91,7 +91,7 @@ export async function cofounderEligibility(viewer: Viewer, side: CofounderSide):
     if (!profile || !viewer.roles.includes("student")) {
       return {
         eligible: false,
-        missing: [{ id: "profile", text: "Finished student profile", href: "/onboarding", linkLabel: "Finish profile" }],
+        missing: [{ id: "profile", text: "Finished student profile", href: "/onboarding?role=student", linkLabel: "Finish profile" }],
       };
     }
     if (profile.visibility !== "verified_founders") {
@@ -126,7 +126,7 @@ export async function cofounderEligibility(viewer: Viewer, side: CofounderSide):
     if (!profile || !viewer.roles.includes("founder")) {
       return {
         eligible: false,
-        missing: [{ id: "profile", text: "Finished founder profile", href: "/onboarding", linkLabel: "Finish profile" }],
+        missing: [{ id: "profile", text: "Finished founder profile", href: "/onboarding?role=founder", linkLabel: "Finish profile" }],
       };
     }
     if (!profile.looking_for_cofounder) {

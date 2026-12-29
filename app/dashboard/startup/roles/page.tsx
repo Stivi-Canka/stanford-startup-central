@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { FounderTabGate } from "@/components/access/locked";
 import { DashboardContext } from "@/components/dashboard/context";
 import { FounderRolesHome } from "@/components/dashboard/founder/roles-home";
 import { FOUNDER_ROLES_PATH } from "@/components/dashboard/founder/states";
 import { FounderSkeleton } from "@/components/dashboard/skeleton";
 import { MastheadPage } from "@/components/masthead-page";
-import { hasProfileForRole, requireViewer } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Roles",
@@ -18,15 +17,10 @@ export default function FounderRolesPage() {
   return (
     <MastheadPage title="Dashboard" context={<DashboardContext />}>
       <Suspense fallback={<FounderSkeleton tab="roles" />}>
-        <FounderRoles />
+        <FounderTabGate tab="roles" path={FOUNDER_ROLES_PATH}>
+          {(viewer) => <FounderRolesHome viewer={viewer} />}
+        </FounderTabGate>
       </Suspense>
     </MastheadPage>
   );
-}
-
-async function FounderRoles() {
-  const viewer = await requireViewer(FOUNDER_ROLES_PATH);
-  if (viewer.role !== "founder") redirect("/dashboard");
-  if (!(await hasProfileForRole(viewer.id, "founder"))) redirect("/onboarding");
-  return <FounderRolesHome viewer={viewer} />;
 }

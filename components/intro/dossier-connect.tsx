@@ -1,10 +1,14 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { IntroButton } from "@/components/intro/intro-button";
 import { NotesPanel } from "@/components/intro/notes-panel";
+import { buttonClass } from "@/components/paper/button";
+import { SMALL } from "@/components/paper/tokens";
 import { ReportButton } from "@/components/report-button";
-import { getMembership, getViewer, type Viewer } from "@/lib/auth";
+import { getMembership, getViewer, rolesToVerify, type Viewer } from "@/lib/auth";
 import type { IntroKind } from "@/lib/intros";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 
 // The signed-in parts of a dossier beyond Follow: "Request intro" or "I'm
 // interested", Report, and an investor's private notes. Each reads the
@@ -21,6 +25,28 @@ function introKindFor(viewer: Viewer): IntroKind | null {
   return null;
 }
 
+/** A role they chose that isn't open yet: the step that opens it, in place of the request. */
+function WaitingToConnect({ viewer }: { viewer: Viewer }) {
+  if (rolesToVerify(viewer).includes("student")) {
+    return (
+      <Link href="/onboarding?role=student" className={buttonClass({ variant: "secondary", size: "sm" })}>
+        Verify to connect
+      </Link>
+    );
+  }
+  if (viewer.investor.status === "pending") {
+    return <p className={cn(SMALL, "text-ink-3")}>Intros open once you&apos;re approved.</p>;
+  }
+  if (viewer.investor.status === "none" && viewer.chosenRoles.includes("investor")) {
+    return (
+      <Link href="/onboarding?role=investor" className={buttonClass({ variant: "secondary", size: "sm" })}>
+        Apply to request intros
+      </Link>
+    );
+  }
+  return null;
+}
+
 async function onTeam(viewer: Viewer, startupId: string) {
   return (await getMembership(viewer.id))?.startupId === startupId;
 }
@@ -28,8 +54,9 @@ async function onTeam(viewer: Viewer, startupId: string) {
 async function IntroControl({ startup }: { startup: DossierTarget }) {
   const viewer = await getViewer();
   if (!viewer) return null;
+  if (await onTeam(viewer, startup.id)) return null;
   const kind = introKindFor(viewer);
-  if (!kind || (await onTeam(viewer, startup.id))) return null;
+  if (!kind) return <WaitingToConnect viewer={viewer} />;
 
   const supabase = await createClient();
   const [existing, student] = await Promise.all([

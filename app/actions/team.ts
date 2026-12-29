@@ -3,7 +3,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getMembership, getViewer, hasProfileForRole } from "@/lib/auth";
+import { getMembership, getViewer, hasProfileForRole, teamBlockMessage, TWO_FACTOR_NEEDED } from "@/lib/auth";
 import { kickEmailWorker } from "@/lib/email/worker";
 import { invalidatePublicStartups } from "@/lib/public-data";
 import { siteUrl } from "@/lib/site";
@@ -32,6 +32,8 @@ async function slugOf(startupId: string): Promise<string | null> {
 export async function createInvite(): Promise<InviteResult> {
   const viewer = await getViewer();
   if (!viewer) return { ok: false, error: SIGNED_OUT };
+  const blocked = teamBlockMessage(viewer);
+  if (blocked) return { ok: false, error: blocked };
   const membership = await getMembership(viewer.id);
   if (membership?.role !== "owner") return { ok: false, error: "Only the startup's owner can invite teammates." };
 
@@ -57,6 +59,8 @@ export async function revokeInvite(inviteId: string): Promise<TeamResult> {
   if (!isUuid(inviteId)) return { ok: false, error: "That invite couldn't be found." };
   const viewer = await getViewer();
   if (!viewer) return { ok: false, error: SIGNED_OUT };
+  const blocked = teamBlockMessage(viewer);
+  if (blocked) return { ok: false, error: blocked };
   const membership = await getMembership(viewer.id);
   if (membership?.role !== "owner") return { ok: false, error: "Only the startup's owner can revoke invites." };
   const supabase = await createClient();
@@ -82,6 +86,8 @@ export async function removeMember(userId: string): Promise<TeamResult> {
   if (!isUuid(userId)) return { ok: false, error: "That teammate couldn't be found." };
   const viewer = await getViewer();
   if (!viewer) return { ok: false, error: SIGNED_OUT };
+  const blocked = teamBlockMessage(viewer);
+  if (blocked) return { ok: false, error: blocked };
   const membership = await getMembership(viewer.id);
   if (membership?.role !== "owner") return { ok: false, error: "Only the startup's owner can remove teammates." };
   if (userId === viewer.id) return { ok: false, error: "The owner can't be removed." };
@@ -107,6 +113,8 @@ export async function removeMember(userId: string): Promise<TeamResult> {
 export async function leaveTeam(): Promise<TeamResult> {
   const viewer = await getViewer();
   if (!viewer) return { ok: false, error: SIGNED_OUT };
+  const blocked = teamBlockMessage(viewer);
+  if (blocked) return { ok: false, error: blocked };
   const membership = await getMembership(viewer.id);
   if (!membership) return { ok: false, error: "You're not on a team." };
   if (membership.role === "owner") return { ok: false, error: "Owners can't leave their startup. Make a teammate the owner first, or delete the startup." };
@@ -138,6 +146,8 @@ export async function joinTeam(_prev: JoinState, formData: FormData): Promise<Jo
   const viewer = await getViewer();
   if (!viewer) redirect(`/auth/login?next=${encodeURIComponent(`/join/${token}`)}`);
 
+  if (!viewer.twoFactor) return { status: "error", message: TWO_FACTOR_NEEDED };
+
   const supabase = await createClient();
   const { data: startupId, error } = await supabase.rpc("accept_startup_invite", { invite_token: token });
   if (error || !startupId) {
@@ -152,5 +162,5 @@ export async function joinTeam(_prev: JoinState, formData: FormData): Promise<Jo
   revalidatePath("/", "layout");
   // A new founder fills in their founder profile first.
   const onboarded = await hasProfileForRole(viewer.id, "founder");
-  redirect(onboarded ? "/dashboard" : "/onboarding");
+  redirect(onboarded ? "/dashboard" : "/onboarding?role=founder");
 }

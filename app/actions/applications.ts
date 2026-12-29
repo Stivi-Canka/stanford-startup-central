@@ -63,9 +63,9 @@ export async function applyToRole(input: ApplyInput): Promise<ApplyResult> {
   if (!input || !isUuid(input.roleId)) return { ok: false, error: "That role couldn't be found." };
   const viewer = await getViewer();
   if (!viewer) return { ok: false, error: SIGNED_OUT };
-  // Roles are only a preference; the database checks for the student profile row.
+  // The database checks verification and the student profile again.
   if (!viewer.roles.includes("student")) {
-    return { ok: false, error: "Applying is for student accounts. You can add the role in Settings." };
+    return { ok: false, error: "Applying is for verified students. You can add the role in Settings." };
   }
   const note = cleanNote(input.note);
   if (!note.ok) return { ok: false, error: note.error };

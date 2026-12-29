@@ -9,13 +9,13 @@ import { useToast } from "@/components/paper/toast";
 import { cn } from "@/lib/utils";
 
 /** Who is looking, as far as following goes. */
-export type FollowViewer = "signed-out" | "investor" | "founder" | "no-role";
+export type FollowViewer = "signed-out" | "member";
 
 export type FollowButtonProps = {
   startupId: string;
   startupName: string;
   viewer: FollowViewer;
-  /** Whether the viewer follows it now (investors/students only; false otherwise). */
+  /** Whether the viewer follows it now. */
   initialFollowing: boolean;
   /** Where to come back to after signing in, e.g. "/startups/acme". */
   returnTo: string;
@@ -25,11 +25,10 @@ export type FollowButtonProps = {
 };
 
 /**
- * Follow / Following for a startup. Students and investors toggle it in place
+ * Follow / Following for a startup, for any signed-in account: toggled in place
  * (optimistic, confirmed via toast, and reverted with a Retry toast if the
  * server refuses). Signed-out visitors get a "Follow" link to sign in and come
- * back. Accounts without a type are sent to the dashboard to pick one. Founders
- * don't follow, so nothing renders.
+ * back.
  */
 export function FollowButton({
   startupId,
@@ -55,17 +54,15 @@ export function FollowButton({
   const pendingRef = useRef(false);
   const messageId = useId();
 
-  if (viewer === "founder") return null;
-
-  if (viewer === "signed-out" || viewer === "no-role") {
-    const href = viewer === "signed-out" ? `/auth/login?next=${encodeURIComponent(returnTo)}` : "/dashboard";
+  if (viewer === "signed-out") {
     return (
-      <Link href={href} className={buttonClass({ variant: "primary", size: "sm", className })}>
+      <Link
+        href={`/auth/login?next=${encodeURIComponent(returnTo)}`}
+        className={buttonClass({ variant: "primary", size: "sm", className })}
+      >
         <Plus aria-hidden="true" strokeWidth={1.5} />
         Follow
-        <span className="sr-only">
-          {viewer === "signed-out" ? ` ${startupName}: sign in first` : ` ${startupName}: choose an account type first`}
-        </span>
+        <span className="sr-only"> {startupName}: sign in first</span>
       </Link>
     );
   }

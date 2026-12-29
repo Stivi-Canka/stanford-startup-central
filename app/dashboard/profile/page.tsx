@@ -69,12 +69,13 @@ export default function ProfilePage({ searchParams }: Props) {
 
 async function ProfileForViewer({ searchParams }: Props) {
   const [viewer, params] = await Promise.all([requireViewer("/dashboard/profile"), searchParams]);
-  if (!viewer.role && viewer.roles.length === 0) redirect("/dashboard");
+  // A plain member has no role profile to edit; the name is in Settings.
+  if (!viewer.role) redirect("/dashboard/account");
 
   const rawRole = Array.isArray(params.role) ? params.role[0] : params.role;
   const requestedRole = normalizeRole(rawRole);
   const targetRole: Role =
-    requestedRole && viewer.roles.includes(requestedRole) ? requestedRole : (viewer.role ?? viewer.roles[0]);
+    requestedRole && viewer.roles.includes(requestedRole) ? requestedRole : viewer.role;
 
   const multiRole = viewer.roles.length > 1;
   const profileTabs: Tab[] | undefined = multiRole
@@ -206,13 +207,12 @@ async function ProfileForViewer({ searchParams }: Props) {
     );
   }
 
+  // Approval creates this row, so only an admin who never applied lacks one.
   const profile = profiles.investor;
-  if (!profile) redirect("/onboarding?role=investor");
-
   const completeness = investorCompleteness(profile);
-  const investorType = investorTypeLabel(profile.investor_type);
-  const firm = profile.firm_name?.trim() || null;
-  const checkSize = investorCheckSizeLabel(profile.check_size);
+  const investorType = investorTypeLabel(profile?.investor_type);
+  const firm = profile?.firm_name?.trim() || null;
+  const checkSize = investorCheckSizeLabel(profile?.check_size);
   // In investor mode the masthead line shows the firm, or the type when there's
   // no firm, so the card leaves out whichever it already says.
   const inInvestorMode = viewer.role === "investor";
@@ -224,7 +224,14 @@ async function ProfileForViewer({ searchParams }: Props) {
       tabs={profileTabs}
       tabsLabel="Role profiles"
       framedMain
-      main={<InvestorProfileForm key="investor" initialDisplayName={viewer.displayName} profile={profile} />}
+      main={
+        <InvestorProfileForm
+          key="investor"
+          initialDisplayName={viewer.displayName}
+          profile={profile}
+          reviewed={!viewer.isAdmin}
+        />
+      }
       aside={
         <DashboardProfileCard
           viewer={viewer}
@@ -234,7 +241,7 @@ async function ProfileForViewer({ searchParams }: Props) {
             ...(showType ? [{ label: "Type", value: investorType }] : []),
             ...(showFirm ? [{ label: "Firm", value: firm }] : []),
             ...(checkSize ? [{ label: "Check size", value: checkSize }] : []),
-            { label: "Investing", value: profile.currently_investing ? "Actively investing" : "Paused" },
+            { label: "Investing", value: (profile?.currently_investing ?? true) ? "Actively investing" : "Paused" },
           ]}
           meter={
             <Meter

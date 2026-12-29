@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getMembership, getViewer } from "@/lib/auth";
+import { getMembership, getViewer, teamBlockMessage } from "@/lib/auth";
 import { invalidatePublicStartups } from "@/lib/public-data";
 import { isUuid } from "@/lib/startups";
 import { createClient } from "@/lib/supabase/server";
@@ -24,6 +24,8 @@ export async function transferStartupOwnership(newOwnerId: string): Promise<Tran
   if (!isUuid(newOwnerId)) return { ok: false, error: "That teammate couldn't be found." };
   const viewer = await getViewer();
   if (!viewer) return { ok: false, error: SIGNED_OUT };
+  const blocked = teamBlockMessage(viewer);
+  if (blocked) return { ok: false, error: blocked };
   if (newOwnerId === viewer.id) return { ok: false, error: "You already own this startup." };
   const membership = await getMembership(viewer.id);
   if (membership?.role !== "owner") return { ok: false, error: NOT_OWNER };
@@ -33,6 +35,7 @@ export async function transferStartupOwnership(newOwnerId: string): Promise<Tran
   if (error) {
     console.error("transfer_startup_ownership failed:", error.code, error.message);
     if (error.hint === "not_owner") return { ok: false, error: NOT_OWNER };
+    if (error.hint === "owner_unverified") return { ok: false, error: "They need a verified Stanford email first." };
     if (error.hint === "not_editor") return { ok: false, error: NOT_EDITOR };
     return { ok: false, error: "Couldn't hand over the startup. Nothing was changed. Please try again." };
   }

@@ -3,7 +3,7 @@ import { cache, Suspense } from "react";
 import { OPPORTUNITIES_PATH } from "@/components/dashboard/investor/states";
 import { buttonClass } from "@/components/paper/button";
 import { ApplyButton } from "@/components/roles/apply-button";
-import { getMembership, getViewer, signInPath } from "@/lib/auth";
+import { getMembership, getViewer, rolesToVerify, signInPath } from "@/lib/auth";
 import { workAuthorizationLabel } from "@/lib/profiles";
 import { roleAnchor } from "@/lib/roles";
 import { startupHref } from "@/lib/startups";
@@ -13,6 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 // - signed out: an "Apply" link to sign in, then back to the role;
 // - holding the student role and not on the startup's team: ApplyButton
 //   ("Applied" with its status once they have);
+// - a student who hasn't verified their Stanford email: a link to do it;
 // - everyone else (founders, investors without the student role): nothing.
 // Reads the session, so each control streams inside its own <Suspense>, with
 // the signed-out link meanwhile. The viewer's applications to this startup and
@@ -74,8 +75,18 @@ const loadApplyContext = cache(async (viewerId: string, startupId: string): Prom
 async function ApplyControl({ startup, role }: { startup: ApplyStartup; role: ApplyRole }) {
   const viewer = await getViewer();
   if (!viewer) return <SignInToApply startup={startup} role={role} />;
-  // Roles are a preference; the database checks for a student profile row.
-  if (!viewer.roles.includes("student")) return null;
+  if (!viewer.roles.includes("student")) {
+    if (!rolesToVerify(viewer).includes("student")) return null;
+    return (
+      <Link href="/onboarding?role=student" className={buttonClass({ variant: "secondary", size: "sm" })}>
+        Verify to apply
+        <span className="sr-only">
+          {" "}
+          to {role.title} at {startup.name}
+        </span>
+      </Link>
+    );
+  }
   const context = await loadApplyContext(viewer.id, startup.id);
   if (context.onTeam) return null;
   const status = context.applied.get(role.id);

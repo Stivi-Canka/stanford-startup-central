@@ -8,9 +8,12 @@ import { isRole, type Role } from "@/lib/profiles";
 /** Where people land when no ?next= says otherwise. */
 export const DEFAULT_DESTINATION = "/dashboard";
 
-/** The account type named by ?role=, or null (nothing preselected). The legacy "general" counts as none. */
-export function roleFromParam(value: string | null | undefined): Role | null {
-  return isRole(value) ? value : null;
+/** What someone picks when they join: a role, or "member" for just following along. */
+export type JoinChoice = Role | "member";
+
+/** The choice named by ?role=, or null (nothing preselected). */
+export function roleFromParam(value: string | null | undefined): JoinChoice | null {
+  return value === "member" || isRole(value) ? value : null;
 }
 
 /**
@@ -33,7 +36,7 @@ export function destinationAfterAuth(next: string | null | undefined): string {
  * A link between the auth pages that keeps a safe ?next= and, for sign-up, the
  * preselected account type.
  */
-export function authHref(path: string, { role, next }: { role?: Role | null; next?: string | null } = {}): string {
+export function authHref(path: string, { role, next }: { role?: JoinChoice | null; next?: string | null } = {}): string {
   const params = new URLSearchParams();
   if (role) params.set("role", role);
   const safe = safeNextPath(next);

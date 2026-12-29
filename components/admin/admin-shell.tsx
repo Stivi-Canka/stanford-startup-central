@@ -12,21 +12,25 @@ import { cn } from "@/lib/utils";
 // page's <Suspense>, so nothing about the admin area reaches anyone else (the
 // proxy already 404s non-admins before the page renders).
 
-export type AdminSection = "overview" | "events" | "drafts" | "moderation" | "audit";
+export type AdminSection = "overview" | "approvals" | "events" | "drafts" | "moderation" | "accounts" | "audit";
 
 export const ADMIN_PATHS: Record<AdminSection, string> = {
   overview: "/admin",
+  approvals: "/admin/approvals",
   events: "/admin/events",
   drafts: "/admin/drafts",
   moderation: "/admin/moderation",
+  accounts: "/admin/accounts",
   audit: "/admin/audit",
 };
 
 const LABELS: Record<AdminSection, string> = {
   overview: "Overview",
+  approvals: "Approvals",
   events: "Events",
   drafts: "Draft dossiers",
   moderation: "Moderation",
+  accounts: "Accounts",
   audit: "Audit log",
 };
 
@@ -98,7 +102,7 @@ function TablePlaceholder({ rows }: { rows: number }) {
 
 /**
  * Loading state for an admin page body, in the page's own shape: the real tabs,
- * then the overview's tiles, a list's table, or a form. The proxy has already
+ * then the overview's tiles, a list's table, a form, or one search field. The proxy has already
  * turned away anyone who isn't an admin, so the tabs give nothing away.
  */
 export function AdminSkeleton({
@@ -109,7 +113,7 @@ export function AdminSkeleton({
   filters = 0,
 }: {
   current: AdminSection;
-  shape?: "overview" | "table" | "form";
+  shape?: "overview" | "table" | "form" | "lookup";
   /** The section's heading when it's the same for everyone; left out on one event's pages. */
   title?: string;
   /** Room for the back link above the heading. */
@@ -136,9 +140,9 @@ export function AdminSkeleton({
           )}
           {shape === "overview" && (
             <>
-              <div className="mb-10 grid grid-cols-2 overflow-hidden rounded-paper border border-rule-strong bg-paper-board sm:mb-12 lg:grid-cols-4">
-                {[0, 1, 2, 3].map((i) => (
-                  <div key={i} className="flex h-[148px] flex-col justify-between border-rule-strong p-4 max-lg:even:border-l max-lg:[&:nth-child(n+3)]:border-t sm:p-5 lg:[&:not(:first-child)]:border-l">
+              <div className="mb-10 grid grid-cols-2 overflow-hidden rounded-paper border border-rule-strong bg-paper-board sm:mb-12 lg:grid-cols-5">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <div key={i} className="flex h-[148px] flex-col justify-between border-rule-strong p-4 max-lg:first:col-span-2 max-lg:odd:border-l max-lg:first:border-l-0 max-lg:[&:not(:first-child)]:border-t sm:p-5 lg:[&:not(:first-child)]:border-l">
                     <Skeleton className="h-3.5 w-24" />
                     <Skeleton tone="strong" className="h-7 w-8" />
                     <Skeleton className="h-3 w-28 max-w-full" />
@@ -150,6 +154,7 @@ export function AdminSkeleton({
             </>
           )}
           {shape === "table" && <TablePlaceholder rows={4} />}
+          {shape === "lookup" && <SkeletonField className="max-w-2xl" />}
           {shape === "form" && (
             <div className="grid gap-x-8 gap-y-5 lg:grid-cols-12">
               <Skeleton tone="strong" className="h-4 w-24 lg:col-span-4" />

@@ -34,7 +34,7 @@ select pg_temp.person('g', 'g@t.example.com');
 select pg_temp.google('g', 'kim@stanford.edu', 'false');
 select pg_temp.pass('an unverified Google email doesn''t', pg_temp.box('g') is null);
 delete from auth.identities where user_id = pg_temp.id('g');
-select pg_temp.google('g', 'kim@gmail.com');
+select pg_temp.google('g', 'kim@example.com');
 select pg_temp.pass('another Google domain doesn''t', pg_temp.box('g') is null);
 delete from auth.identities where user_id = pg_temp.id('g');
 select pg_temp.google('g', 'Kim@Stanford.edu');

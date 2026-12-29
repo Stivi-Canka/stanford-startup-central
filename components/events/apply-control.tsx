@@ -3,7 +3,7 @@ import { buttonClass } from "@/components/paper/button";
 import { StatusTag } from "@/components/paper/marks";
 import { Skeleton } from "@/components/paper/skeleton";
 import { LINK, SMALL } from "@/components/paper/tokens";
-import { getMembership, getOwnProfiles, getViewer, signInPath, type Viewer } from "@/lib/auth";
+import { getMembership, getOwnProfiles, getViewer, rolesToVerify, signInPath, type Viewer } from "@/lib/auth";
 import { applicationsOpen, eventEndMs, EVENT_ROLES, parseQuestions, type EventRole } from "@/lib/events";
 import type { PublicEvent } from "@/lib/events-data";
 import { roleLabel } from "@/lib/profiles";
@@ -61,6 +61,10 @@ async function roleOptions(viewer: Viewer, roles: EventRole[]): Promise<ApplyRol
       const membership = await getMembership(viewer.id);
       if (!membership) {
         options.push({ role, label, available: false, reason: "List your startup first to apply as a founder.", hasLinkedin: false });
+        continue;
+      }
+      if (membership.role === "owner" && !viewer.stanfordVerified) {
+        options.push({ role, label, available: false, reason: "Verify your Stanford email to apply as a founder.", hasLinkedin: false });
         continue;
       }
       if (!profiles.founder) {
@@ -163,6 +167,27 @@ export async function ApplyControl({ event }: { event: PublicEvent }) {
   }
 
   if (eligible.length === 0) {
+    // Roles they chose that the event accepts, waiting on one step.
+    const accepts = (role: EventRole) => event.eligible_roles.includes(role);
+    if (rolesToVerify(viewer).some(accepts)) {
+      return (
+        <Message>
+          <p>Verify your Stanford email to apply.</p>
+          <p>
+            <Link href={`/onboarding?role=${rolesToVerify(viewer).find(accepts)}`} className={buttonClass()}>
+              Verify
+            </Link>
+          </p>
+        </Message>
+      );
+    }
+    if (accepts("investor") && viewer.investor.status === "pending") {
+      return (
+        <Message>
+          <p>You can apply once you&apos;re an approved investor.</p>
+        </Message>
+      );
+    }
     return (
       <Message>
         <p>
