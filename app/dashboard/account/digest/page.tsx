@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { MastheadPage } from "@/components/masthead-page";
+import { buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
 import { Skeleton, SkeletonRow } from "@/components/paper/skeleton";
 import { H3, LINK, META, SMALL, TOUCH_LINK } from "@/components/paper/tokens";
@@ -92,7 +93,15 @@ async function DigestPreview() {
       <p className={cn(SMALL, "mb-8 text-ink-2")}>{status}</p>
 
       {updates.length === 0 && startups.length === 0 ? (
-        <EmptyState title="No digest items" message="Nothing new appeared in the past seven days." />
+        <EmptyState
+          title="Nothing this week"
+          message="Follow more startups to fill your digest."
+          action={
+            <Link href="/startups" className={buttonClass()}>
+              Browse startups
+            </Link>
+          }
+        />
       ) : (
         <div className="flex flex-col gap-10">
           {updates.length > 0 && (

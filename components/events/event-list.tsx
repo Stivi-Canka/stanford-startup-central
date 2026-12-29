@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { io } from "next/cache";
 import { buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
@@ -83,7 +84,14 @@ export async function EventList() {
           <h2 id="events-upcoming" className={cn(H2, "mb-4 sm:mb-6")}>
             Upcoming
           </h2>
-          <EmptyState message="New events appear here when announced." />
+          <EmptyState
+            message="New events appear here when announced."
+            action={
+              <Link href="/startups" className={buttonClass({ variant: "secondary" })}>
+                Browse startups
+              </Link>
+            }
+          />
         </section>
       )}
       {past.length > 0 && <Section id="events-past" title="Past" events={past} nowMs={nowMs} past />}

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AdminLoadError } from "@/components/admin/load-error";
 import { ADMIN_PATHS, AdminPage, AdminSkeleton, AdminTabs } from "@/components/admin/admin-shell";
 import { parsePage } from "@/components/admin/admin-table";
 import { FilterLinks } from "@/components/admin/audit-filters";
 import { InvestorQueue, type InvestorApplicationItem } from "@/components/admin/investor-queue";
-import { EmptyState } from "@/components/paper/empty";
 import { H2, META, TABULAR } from "@/components/paper/tokens";
 import { requireAdmin } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -74,7 +74,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
         ]}
       />
       {error ? (
-        <EmptyState art="none" title="Applications unavailable" message="Reload the page to try again." />
+        <AdminLoadError title="Couldn't load applications" />
       ) : (
         <InvestorQueue items={items} includeDecided={includeDecided} page={parsePage(params.page)} />
       )}

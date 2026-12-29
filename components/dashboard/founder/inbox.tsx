@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { answerIntro, blockRequester, getSharedResumeUrl } from "@/app/actions/intros";
 import { buttonClass } from "@/components/paper/button";
-import { EmptyState } from "@/components/paper/empty";
 import { ApprovedInvestorBadge, StatusTag, VerifiedBadge } from "@/components/paper/marks";
 import { Monogram } from "@/components/paper/monogram";
 import { RelativeTime } from "@/components/paper/relative-time";
@@ -247,33 +246,28 @@ function RequestCard({ request }: { request: InboxRequest }) {
 export function InboxPanel({ requests }: { requests: InboxRequest[] }) {
   if (requests.length === 0) {
     return (
-      // Title-less: the section's own heading already names it.
-      <EmptyState message="Investor intros and student interest land here." />
+      <p className={cn(SMALL, "mt-2 text-ink-2")}>None yet. Investors and interested students land here.</p>
     );
   }
   const open = requests.filter((r) => r.status === "pending");
   const answered = requests.filter((r) => r.status !== "pending");
   return (
-    <div className="space-y-10">
-      <section aria-labelledby="inbox-open-title">
-        {/* A mono label, so only Applications and Intro requests read as headings. */}
-        <h3 id="inbox-open-title" className={cn(LABEL, "flex gap-2")}>
-          Pending <span className={cn(TABULAR, "text-ink-3")}>{open.length}</span>
-        </h3>
-        {open.length === 0 ? (
-          <p className={cn(SMALL, "mt-3 text-ink-2")}>No pending requests.</p>
-        ) : (
-          <>
-            {/* Accepting reveals the founder's own email to the requester: say so before they click. */}
-            <p className={cn(SMALL, "mt-2 text-ink-2")}>Accepting shares your email.</p>
-            <ul className="mt-4 space-y-4">
-              {open.map((r) => (
-                <RequestCard key={r.id} request={r} />
-              ))}
-            </ul>
-          </>
-        )}
-      </section>
+    <div className="mt-6 space-y-10">
+      {open.length > 0 && (
+        <section aria-labelledby="inbox-open-title">
+          {/* A mono label, so only Applications and Intro requests read as headings. */}
+          <h3 id="inbox-open-title" className={cn(LABEL, "flex gap-2")}>
+            Pending <span className={cn(TABULAR, "text-ink-3")}>{open.length}</span>
+          </h3>
+          {/* Accepting reveals the founder's own email to the requester: say so before they click. */}
+          <p className={cn(SMALL, "mt-2 text-ink-2")}>Accepting shares your email.</p>
+          <ul className="mt-4 space-y-4">
+            {open.map((r) => (
+              <RequestCard key={r.id} request={r} />
+            ))}
+          </ul>
+        </section>
+      )}
       {answered.length > 0 && (
         <section aria-labelledby="inbox-answered-title">
           <h3 id="inbox-answered-title" className={cn(LABEL, "flex gap-2")}>

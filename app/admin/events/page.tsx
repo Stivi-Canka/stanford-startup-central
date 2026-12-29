@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { Suspense } from "react";
+import { AdminLoadError } from "@/components/admin/load-error";
 import { AdminPage, AdminSkeleton, AdminTabs } from "@/components/admin/admin-shell";
 import { AdminPagination, clampPage, parsePage, TABLE, TABLE_SHELL, TBODY, PHONE_ONLY, TD, TH, THEAD, TR } from "@/components/admin/admin-table";
 import { formatEventRange } from "@/components/events/format";
@@ -81,21 +82,25 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
             </p>
           )}
         </div>
-        <Link href="/admin/events/new" className={buttonClass({ size: "sm" })}>
-          <Plus aria-hidden="true" strokeWidth={1.5} />
-          New event
-        </Link>
+        {/* With no events yet, the empty state below carries this action. */}
+        {events.length > 0 && (
+          <Link href="/admin/events/new" className={buttonClass({ size: "sm" })}>
+            <Plus aria-hidden="true" strokeWidth={1.5} />
+            New event
+          </Link>
+        )}
       </div>
 
       {error ? (
-        <EmptyState art="none" title="Events unavailable" message="Reload the page to try again." />
+        <AdminLoadError title="Couldn't load events" />
       ) : events.length === 0 ? (
         <EmptyState
           art="none"
           title="No events yet"
           message="Events stay drafts until published."
           action={
-            <Link href="/admin/events/new" className={buttonClass({ variant: "secondary", size: "sm" })}>
+            <Link href="/admin/events/new" className={buttonClass({ size: "sm" })}>
+              <Plus aria-hidden="true" strokeWidth={1.5} />
               New event
             </Link>
           }

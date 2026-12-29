@@ -24,6 +24,7 @@ import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning
 import { charLength } from "@/lib/startups";
 import { UPDATE_BODY_MAX, UPDATE_TITLE_MAX, wasEdited } from "@/lib/updates";
 import { cn } from "@/lib/utils";
+import { FOUNDER_UPDATES_PATH } from "./states";
 
 // Founder's Updates tab (DESIGN.md): composer on board stock, then the
 // founder's updates newest first, each with inline Edit and Delete confirm.
@@ -92,12 +93,17 @@ export function UpdatesSection({
       {enabled &&
         (failed ? (
           <div role="alert" className="mt-8 border-t border-rule pt-8">
-            <EmptyState message="Couldn't load your updates. Reload the page to try again." />
+            <EmptyState
+              message="Couldn't load your updates."
+              action={
+                <a href={FOUNDER_UPDATES_PATH} className={buttonClass({ variant: "secondary" })}>
+                  Try again
+                </a>
+              }
+            />
           </div>
         ) : updates.length === 0 ? (
-          <div className="mt-8 border-t border-rule pt-8">
-            <EmptyState message="No updates yet; post your first update above." />
-          </div>
+          <p className="mt-6 text-sm leading-5 text-ink-2">Your first update shows on your dossier and in followers&apos; feeds.</p>
         ) : (
           <UpdatesList updates={updates} total={total} headingRef={headingRef} />
         ))}

@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { TABLE, TABLE_SHELL, TBODY, TD, TH, THEAD, TR } from "@/components/admin/admin-table";
+import { buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
 import { StatusTag } from "@/components/paper/marks";
 import { META, TABULAR } from "@/components/paper/tokens";
@@ -105,7 +107,14 @@ export function AuditLog({
       <EmptyState
         art="none"
         title={filtered ? "No matching entries" : "No activity recorded"}
-        message={filtered ? "Try another filter or view all entries." : "Admin changes and data reads appear here."}
+        message={filtered ? "No entries match this filter." : "Admin changes and data reads appear here."}
+        action={
+          filtered && (
+            <Link href="/admin/audit" className={buttonClass({ variant: "secondary", size: "sm" })}>
+              View all entries
+            </Link>
+          )
+        }
       />
     );
   }

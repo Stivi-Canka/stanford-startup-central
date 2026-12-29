@@ -116,6 +116,11 @@ export function EventApplicationsTable({
         art="none"
         title="No applications yet"
         message="Applications appear here once they open."
+        action={
+          <Link href={`/admin/events/${eventId}`} className={buttonClass({ variant: "secondary", size: "sm" })}>
+            Edit event
+          </Link>
+        }
       />
     );
   }

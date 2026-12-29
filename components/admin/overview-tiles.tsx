@@ -1,9 +1,9 @@
 import { BadgeCheck, CalendarDays, ClipboardList, FilePen, Flag, Plus } from "lucide-react";
 import Link from "next/link";
+import { AdminLoadError } from "@/components/admin/load-error";
 import { ADMIN_PATHS } from "@/components/admin/admin-shell";
 import { AuditLog, type AuditRow } from "@/components/admin/audit-log";
 import { buttonClass } from "@/components/paper/button";
-import { EmptyState } from "@/components/paper/empty";
 import { BIG_NUMBER, FOCUS, H2, H3, SMALL, TABULAR } from "@/components/paper/tokens";
 import { cn } from "@/lib/utils";
 
@@ -145,7 +145,7 @@ export function OverviewTiles({
           </Link>
         </div>
         {recentError ? (
-          <EmptyState art="none" title="Activity unavailable" message="Reload the page to try again." />
+          <AdminLoadError title="Couldn't load recent activity" />
         ) : (
           <AuditLog rows={recentActivity} adminId={adminId} filtered={false} compact />
         )}

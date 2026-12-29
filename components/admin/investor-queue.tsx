@@ -1,10 +1,11 @@
 "use client";
 
 import { Check, X } from "lucide-react";
+import Link from "next/link";
 import { useId, useState, useTransition } from "react";
 import { decideInvestor } from "@/app/actions/admin-accounts";
 import { AdminPagination, clampPage, PHONE_ONLY, TABLE, TABLE_SHELL, TBODY, TD, TH, THEAD, TR } from "@/components/admin/admin-table";
-import { Button } from "@/components/paper/button";
+import { Button, buttonClass } from "@/components/paper/button";
 import { PaperDialog } from "@/components/paper/dialog";
 import { EmptyState } from "@/components/paper/empty";
 import { Field, Textarea } from "@/components/paper/field";
@@ -208,6 +209,11 @@ export function InvestorQueue({
         art="none"
         title={includeDecided ? "No applications yet" : "No one waiting"}
         message={includeDecided ? "Investor applications appear here." : "New investor applications appear here."}
+        action={
+          <Link href={includeDecided ? "/admin" : "/admin/approvals?all=1"} className={buttonClass({ variant: "secondary", size: "sm" })}>
+            {includeDecided ? "Back to overview" : "See all applications"}
+          </Link>
+        }
       />
     );
   }

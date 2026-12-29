@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useId, useState, useTransition } from "react";
 import { moderateReport, type ModerationDecision } from "@/app/actions/admin-moderation";
 import { AdminPagination, clampPage, TABLE, TABLE_SHELL, TBODY, TD, TH, THEAD, TR, PHONE_ONLY } from "@/components/admin/admin-table";
-import { Button } from "@/components/paper/button";
+import { Button, buttonClass } from "@/components/paper/button";
 import { PaperDialog } from "@/components/paper/dialog";
 import { EmptyState } from "@/components/paper/empty";
 import { StatusTag, type StatusTagTone } from "@/components/paper/marks";
@@ -307,6 +307,11 @@ export function ModerationQueue({
         art="none"
         title={includeClosed ? "No reports yet" : "No open reports"}
         message={includeClosed ? "Member reports appear here." : "No reports are waiting for review."}
+        action={
+          <Link href={includeClosed ? "/admin" : "/admin/moderation?all=1"} className={buttonClass({ variant: "secondary", size: "sm" })}>
+            {includeClosed ? "Back to overview" : "See all reports"}
+          </Link>
+        }
       />
     );
   }
