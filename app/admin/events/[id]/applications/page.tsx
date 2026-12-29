@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import { Suspense } from "react";
-import { AdminPage, AdminSkeleton, AdminTabs } from "@/components/admin/admin-shell";
+import { AdminBackLink, AdminPage, AdminSkeleton, AdminTabs } from "@/components/admin/admin-shell";
 import { parsePage } from "@/components/admin/admin-table";
 import {
   EventApplicationsTable,
@@ -36,7 +35,7 @@ type Props = {
 export default function EventApplicationsPage({ params, searchParams }: Props) {
   return (
     <AdminPage>
-      <Suspense fallback={<AdminSkeleton />}>
+      <Suspense fallback={<AdminSkeleton current="events" back />}>
         <Content params={params} searchParams={searchParams} />
       </Suspense>
     </AdminPage>
@@ -104,13 +103,7 @@ async function Content({ params, searchParams }: Props) {
   return (
     <>
       <AdminTabs current="events" />
-      <Link
-        href={`/admin/events/${event.id}`}
-        className={buttonClass({ variant: "quiet", size: "sm", className: "-ml-3.5 mb-4" })}
-      >
-        <ArrowLeft aria-hidden="true" strokeWidth={1.5} />
-        Edit event
-      </Link>
+      <AdminBackLink href={`/admin/events/${event.id}`}>Edit event</AdminBackLink>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <p className={cn(LABEL, "mb-1 text-ink-2")}>Applications</p>

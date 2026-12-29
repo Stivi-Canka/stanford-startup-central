@@ -37,13 +37,13 @@ function CountCell({ cell }: { cell: Cell }) {
       <Link
         href={cell.href}
         className={cn(
-          "group flex min-h-[148px] flex-col gap-3 p-5 transition-colors duration-120 ease-out hover:bg-paper-sheet active:bg-paper-wash",
+          "group flex min-h-[148px] flex-col gap-3 p-4 transition-colors sm:p-5 duration-120 ease-out hover:bg-paper-sheet active:bg-paper-wash",
           FOCUS,
           "focus-visible:-outline-offset-4",
         )}
       >
         <span className="flex items-center gap-2 text-sm font-semibold leading-5 text-ink decoration-1 underline-offset-[3px] group-hover:underline">
-          <Icon aria-hidden className="size-4 shrink-0 text-ink-2" strokeWidth={1.5} />
+          <Icon aria-hidden className="size-4 shrink-0 text-ink-2 max-sm:hidden" strokeWidth={1.5} />
           {cell.label}
         </span>
         {cell.count !== null ? (
@@ -119,7 +119,7 @@ export function OverviewTiles({
 
       <section aria-label="Operations summary">
         <div className="overflow-hidden rounded-paper border border-rule-strong bg-paper-board">
-          <ul className="-mb-px -mr-px grid sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="-mb-px -mr-px grid grid-cols-2 lg:grid-cols-4">
             {cells.map((cell) => (
               <CountCell key={cell.label} cell={cell} />
             ))}

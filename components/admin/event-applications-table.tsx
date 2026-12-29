@@ -4,7 +4,7 @@ import { ArrowUpRight, Check, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { Fragment, useId, useRef, useState, useTransition } from "react";
 import { saveReview, setEventApplicationStatus, type OtherReview } from "@/app/actions/admin-events";
-import { AdminPagination, clampPage, TABLE, TABLE_SHELL, TD, TH, THEAD, TR } from "@/components/admin/admin-table";
+import { AdminPagination, clampPage, TABLE, TABLE_SHELL, TBODY, TD, TH, THEAD, TR, TR_WIDE, PHONE_ONLY } from "@/components/admin/admin-table";
 import {
   appliedAsLabel,
   snapshotRows,
@@ -169,27 +169,27 @@ export function EventApplicationsTable({
       ) : (
         <>
           <div className={TABLE_SHELL}>
-            <table className={TABLE}>
-              <thead className={THEAD}>
-                <tr>
-                  <th scope="col" className={TH}>
+            <table role="table" className={TABLE}>
+              <thead role="rowgroup" className={THEAD}>
+                <tr role="row">
+                  <th role="columnheader" scope="col" className={TH}>
                     Applicant
                   </th>
-                  <th scope="col" className={TH}>
+                  <th role="columnheader" scope="col" className={TH}>
                     Status
                   </th>
-                  <th scope="col" className={TH}>
+                  <th role="columnheader" scope="col" className={TH}>
                     Score
                   </th>
-                  <th scope="col" className={TH}>
+                  <th role="columnheader" scope="col" className={TH}>
                     Applied
                   </th>
-                  <th scope="col" className={cn(TH, "text-right")}>
+                  <th role="columnheader" scope="col" className={cn(TH, "sm:text-right")}>
                     Review
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup" className={TBODY}>
                 {pageRows.map((a) => (
                   <ApplicationRow
                     key={a.id}
@@ -257,8 +257,8 @@ function ApplicationRow({
 
   return (
     <Fragment>
-      <tr className={TR}>
-        <td className={TD}>
+      <tr role="row" className={TR}>
+        <td role="cell" className={TD}>
           <div className="min-w-[200px] space-y-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-semibold text-ink [overflow-wrap:anywhere]">{name}</span>
@@ -283,10 +283,10 @@ function ApplicationRow({
             </p>
           </div>
         </td>
-        <td className={cn(TD, "whitespace-nowrap")}>
+        <td role="cell" className={cn(TD, "whitespace-nowrap")}>
           <StatusTag tone={STATUS_TONE[status]}>{eventApplicationStatusLabel(status)}</StatusTag>
         </td>
-        <td className={cn(TD, TABULAR, "whitespace-nowrap")}>
+        <td role="cell" className={cn(TD, TABULAR, "whitespace-nowrap")}>
           {summary.average != null ? (
             <div>
               <span className="text-base font-semibold leading-5 text-ink">
@@ -301,10 +301,11 @@ function ApplicationRow({
             <span className="text-ink-3">No score</span>
           )}
         </td>
-        <td className={cn(TD, "whitespace-nowrap text-ink-2")}>
+        <td role="cell" className={cn(TD, "whitespace-nowrap text-ink-2")}>
+          <span className={cn(META, PHONE_ONLY)}>Applied </span>
           <RelativeTime date={a.createdAt} className={META} />
         </td>
-        <td className={cn(TD, "whitespace-nowrap text-right")}>
+        <td role="cell" className={cn(TD, "whitespace-nowrap sm:text-right")}>
           <Button
             variant="secondary"
             size="xs"
@@ -326,8 +327,8 @@ function ApplicationRow({
       {/* Always mounted (hidden when collapsed) so a saved review, an unsaved
           edit or a staged status survives Hide/Review: ReviewEditor's state
           starts from the page-load value and saveReview doesn't revalidate. */}
-      <tr id={drawerId} hidden={!expanded} className="border-b border-rule bg-paper-board/40 last:border-b-0">
-          <td colSpan={5} className="p-0">
+      <tr role="row" id={drawerId} hidden={!expanded} className={TR_WIDE}>
+          <td role="cell" colSpan={5} className="p-0 max-sm:block">
             {/* Replays each time the row is un-hidden: the inline 150ms reveal. */}
             <div className="divide-y divide-rule duration-150 ease-out animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none">
               <div className="grid gap-6 p-4 sm:p-5 lg:grid-cols-[minmax(0,320px)_1fr]">
@@ -680,7 +681,11 @@ function ReviewEditor({
           <label htmlFor={`${uid}-note`} className={LABEL}>
             Your note<span className="sr-only"> on {name}</span>
           </label>
-          <span className={META}>Admins only</span>
+          {noteLength > 0 ? (
+            <CharCount id={`${uid}-note-count`} count={noteLength} max={REVIEW_NOTE_MAX} />
+          ) : (
+            <span className={META}>Admins only</span>
+          )}
         </div>
         <Textarea
           id={`${uid}-note`}
@@ -689,13 +694,10 @@ function ReviewEditor({
             setNote(e.target.value);
             edited();
           }}
-          aria-describedby={`${uid}-note-count`}
+          aria-describedby={noteLength > 0 ? `${uid}-note-count` : undefined}
           aria-invalid={noteLength > REVIEW_NOTE_MAX ? true : undefined}
           className="min-h-24"
         />
-        <div className="mt-1.5 flex justify-end">
-          <CharCount id={`${uid}-note-count`} count={noteLength} max={REVIEW_NOTE_MAX} />
-        </div>
       </div>
       {dirty && score === null && !note.trim() && (baseline.score !== null || baseline.note) && (
         <p className={META}>Saving empty removes your review.</p>

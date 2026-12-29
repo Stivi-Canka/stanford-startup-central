@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { Suspense } from "react";
 import { AdminPage, AdminSkeleton, AdminTabs } from "@/components/admin/admin-shell";
-import { AdminPagination, clampPage, parsePage, TABLE, TABLE_SHELL, TD, TH, THEAD, TR } from "@/components/admin/admin-table";
+import { AdminPagination, clampPage, parsePage, TABLE, TABLE_SHELL, TBODY, PHONE_ONLY, TD, TH, THEAD, TR } from "@/components/admin/admin-table";
 import { formatEventRange } from "@/components/events/format";
 import { buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
@@ -26,7 +26,7 @@ type SearchParams = Promise<{ page?: string | string[] }>;
 export default function AdminEventsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <AdminPage>
-      <Suspense fallback={<AdminSkeleton />}>
+      <Suspense fallback={<AdminSkeleton current="events" title="Events" />}>
         <Content searchParams={searchParams} />
       </Suspense>
     </AdminPage>
@@ -103,33 +103,33 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
       ) : (
         <>
           <div className={TABLE_SHELL}>
-            <table className={TABLE}>
-              <thead className={THEAD}>
-                <tr>
-                  <th scope="col" className={TH}>
+            <table role="table" className={TABLE}>
+              <thead role="rowgroup" className={THEAD}>
+                <tr role="row">
+                  <th role="columnheader" scope="col" className={TH}>
                     Event
                   </th>
-                  <th scope="col" className={TH}>
+                  <th role="columnheader" scope="col" className={TH}>
                     Schedule
                   </th>
-                  <th scope="col" className={TH}>
+                  <th role="columnheader" scope="col" className={TH}>
                     Status
                   </th>
-                  <th scope="col" className={TH}>
+                  <th role="columnheader" scope="col" className={TH}>
                     Applications
                   </th>
-                  <th scope="col" className={cn(TH, "text-right")}>
+                  <th role="columnheader" scope="col" className={cn(TH, "sm:text-right")}>
                     Actions
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup" className={TBODY}>
                 {pageEvents.map((e, i) => {
                   const open = applicationsOpen(e, now);
                   const count = counts[i];
                   return (
-                    <tr key={e.id} className={TR}>
-                      <td className={TD}>
+                    <tr role="row" key={e.id} className={TR}>
+                      <td role="cell" className={TD}>
                         <div className="min-w-[180px] space-y-1">
                           <Link
                             href={`/admin/events/${e.id}`}
@@ -143,8 +143,8 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
                           </div>
                         </div>
                       </td>
-                      <td className={cn(TD, "min-w-44 text-ink-2")}>{formatEventRange(e.starts_at, e.ends_at)}</td>
-                      <td className={TD}>
+                      <td role="cell" className={cn(TD, "min-w-44 text-ink-2")}>{formatEventRange(e.starts_at, e.ends_at)}</td>
+                      <td role="cell" className={TD}>
                         <div className="flex flex-wrap gap-1.5">
                           <StatusTag tone={e.published ? "ok" : "muted"}>
                             {e.published ? "Published" : "Draft"}
@@ -157,14 +157,15 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
                           )}
                         </div>
                       </td>
-                      <td className={cn(TD, TABULAR, "whitespace-nowrap")}>
+                      <td role="cell" className={cn(TD, TABULAR, "whitespace-nowrap")}>
                         <span className="font-semibold text-ink">{count.toLocaleString("en-US")}</span>
                         {e.capacity != null && (
                           <span className={cn(SMALL, "text-ink-3")}> / {e.capacity.toLocaleString("en-US")}</span>
                         )}
+                        <span className={cn("text-ink-2", PHONE_ONLY)}> {count === 1 && e.capacity == null ? "application" : "applications"}</span>
                       </td>
-                      <td className={cn(TD, "whitespace-nowrap text-right")}>
-                        <div className="inline-flex items-center justify-end gap-2">
+                      <td role="cell" className={cn(TD, "whitespace-nowrap sm:text-right")}>
+                        <div className="inline-flex items-center sm:justify-end gap-2">
                           <Link
                             href={`/admin/events/${e.id}`}
                             className={buttonClass({ variant: "secondary", size: "xs" })}

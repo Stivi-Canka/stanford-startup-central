@@ -1,10 +1,10 @@
 "use client";
 
-import { Archive, ArchiveRestore, Check, Copy, Link2, Link2Off, Pencil, Trash2 } from "lucide-react";
+import { Check, Copy, Link2 } from "lucide-react";
 import Link from "next/link";
 import { Fragment, useId, useState, useTransition } from "react";
 import { deleteDraft, makeClaimLink, revokeClaimLink, setDraftArchived } from "@/app/actions/admin-drafts";
-import { TD, TR } from "@/components/admin/admin-table";
+import { TD, TR, TR_WIDE } from "@/components/admin/admin-table";
 import { ConfirmDialog } from "@/components/dashboard/founder/confirm-dialog";
 import { Button, buttonClass } from "@/components/paper/button";
 import { INPUT } from "@/components/paper/field";
@@ -129,8 +129,8 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
 
   if (editing) {
     return (
-      <tr className="border-b border-rule bg-paper-board/40 last:border-b-0">
-        <td colSpan={3} className="p-4 sm:p-5">
+      <tr role="row" className={TR_WIDE}>
+        <td role="cell" colSpan={3} className="p-4 max-sm:block sm:p-5">
           <p className={cn(META, "mb-4 min-w-0 [overflow-wrap:anywhere]")}>Editing {draft.name}</p>
           <DraftForm draft={draft} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} />
         </td>
@@ -140,8 +140,8 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
 
   return (
     <Fragment>
-      <tr className={TR}>
-        <td className={TD}>
+      <tr role="row" className={TR}>
+        <td role="cell" className={TD}>
           <div className="min-w-[200px] space-y-1">
             <p className="font-semibold text-ink [overflow-wrap:anywhere]">{draft.name}</p>
             <p className="text-ink-2 [overflow-wrap:anywhere]">{draft.one_liner}</p>
@@ -162,11 +162,11 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
             )}
           </div>
         </td>
-        <td className={cn(TD, "whitespace-nowrap")}>
+        <td role="cell" className={cn(TD, "whitespace-nowrap")}>
           <StateCell state={state} />
         </td>
-        <td className={cn(TD, "text-right")}>
-          <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+        <td role="cell" className={cn(TD, "sm:text-right")}>
+          <div className="inline-flex flex-wrap items-center gap-1.5 max-sm:gap-x-0.5 sm:flex-nowrap sm:justify-end">
             {open && canLink && (
               <Button variant="secondary" size="xs" onClick={makeLink} disabled={pending}>
                 <Link2 aria-hidden="true" strokeWidth={1.5} />
@@ -181,7 +181,6 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
                 disabled={pending}
                 onClick={() => run(() => revokeClaimLink(draft.id), "Claim link revoked", () => setLink(null))}
               >
-                <Link2Off aria-hidden="true" strokeWidth={1.5} />
                 Revoke<span className="sr-only"> link for {draft.name}</span>
               </Button>
             )}
@@ -195,7 +194,6 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
                   setEditing(true);
                 }}
               >
-                <Pencil aria-hidden="true" strokeWidth={1.5} />
                 Edit<span className="sr-only"> {draft.name}</span>
               </Button>
             )}
@@ -207,7 +205,6 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
                   disabled={pending}
                   onClick={() => run(() => setDraftArchived(draft.id, false), "Draft restored")}
                 >
-                  <ArchiveRestore aria-hidden="true" strokeWidth={1.5} />
                   Restore<span className="sr-only"> {draft.name}</span>
                 </Button>
               ) : (
@@ -217,7 +214,6 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
                   disabled={pending}
                   onClick={() => run(() => setDraftArchived(draft.id, true), "Draft archived", () => setLink(null))}
                 >
-                  <Archive aria-hidden="true" strokeWidth={1.5} />
                   Archive<span className="sr-only"> {draft.name}</span>
                 </Button>
               ))}
@@ -229,7 +225,6 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
                 onClick={() => setConfirmingDelete(true)}
                 className="text-danger hover:text-danger"
               >
-                <Trash2 aria-hidden="true" strokeWidth={1.5} />
                 Delete<span className="sr-only"> {draft.name}</span>
               </Button>
             )}
@@ -252,8 +247,8 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
       </tr>
 
       {link && (
-        <tr className="border-b border-rule bg-paper-board/40 last:border-b-0">
-          <td colSpan={3} className="px-4 py-3">
+        <tr role="row" className={TR_WIDE}>
+          <td role="cell" colSpan={3} className="px-4 py-3 max-sm:block">
             <label htmlFor={linkId} className={cn(SMALL, "block text-ink-2")}>
               Shown once. Expires {formatAbsoluteDate(link.expiresAt)}.
             </label>

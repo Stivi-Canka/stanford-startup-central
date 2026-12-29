@@ -1,4 +1,4 @@
-import { AdminPagination, clampPage, TABLE, TABLE_SHELL, TH, THEAD } from "@/components/admin/admin-table";
+import { AdminPagination, clampPage, TABLE, TABLE_SHELL, TBODY, TH, THEAD } from "@/components/admin/admin-table";
 import { EmptyState } from "@/components/paper/empty";
 import { GRID_12, H2, META, SMALL, TABULAR } from "@/components/paper/tokens";
 import { CLAIM_LINK_DAYS } from "@/lib/events";
@@ -69,21 +69,21 @@ export function DraftsPanel({
         ) : (
           <>
             <div className={TABLE_SHELL}>
-              <table className={TABLE}>
-                <thead className={THEAD}>
-                  <tr>
-                    <th scope="col" className={TH}>
+              <table role="table" className={TABLE}>
+                <thead role="rowgroup" className={THEAD}>
+                  <tr role="row">
+                    <th role="columnheader" scope="col" className={TH}>
                       Startup
                     </th>
-                    <th scope="col" className={TH}>
+                    <th role="columnheader" scope="col" className={TH}>
                       Status
                     </th>
-                    <th scope="col" className={cn(TH, "text-right")}>
+                    <th role="columnheader" scope="col" className={cn(TH, "sm:text-right")}>
                       Actions
                     </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup" className={TBODY}>
                   {pageDrafts.map((draft) => (
                     <DraftRow key={draft.id} draft={draft} />
                   ))}
