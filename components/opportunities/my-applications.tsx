@@ -1,8 +1,9 @@
 import { Check, Mail } from "lucide-react";
 import Link from "next/link";
+import { LoadFailed } from "@/components/paper/load-failed";
 import { StatusTag } from "@/components/paper/marks";
 import { RelativeTime } from "@/components/paper/relative-time";
-import { H3, LINK, META, SMALL } from "@/components/paper/tokens";
+import { H3, LINK, META } from "@/components/paper/tokens";
 import { applicantStatusLabel } from "@/lib/roles";
 import { startupHref } from "@/lib/startups";
 import { cn } from "@/lib/utils";
@@ -19,7 +20,7 @@ function ApplicationRow({ application }: { application: MyApplication }) {
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="font-semibold leading-5 [overflow-wrap:anywhere]">{a.roleTitle}</p>
-          <p className="mt-0.5 text-sm leading-5 text-ink-2">
+          <p className="mt-0.5 text-sm leading-5 text-ink-2 [overflow-wrap:anywhere]">
             {a.slug ? (
               <Link href={startupHref(a.slug)} className={cn(LINK, "font-medium")}>
                 {a.startupName}
@@ -45,7 +46,7 @@ function ApplicationRow({ application }: { application: MyApplication }) {
             <>
               Contact
               <a href={`mailto:${a.contact}`} className={cn(LINK, "inline-flex items-center gap-1 [overflow-wrap:anywhere]")}>
-                <Mail aria-hidden="true" className="size-4" strokeWidth={1.5} />
+                <Mail aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.5} />
                 {a.contact}
               </a>
             </>
@@ -72,9 +73,7 @@ export async function MyApplications({ viewerId }: { viewerId: string }) {
         <h2 id="my-applications-title" className={H3}>
           Your applications
         </h2>
-        <p role="alert" className={cn(SMALL, "mt-2 text-ink-2")}>
-          Couldn&apos;t load your applications. Reload to try again.
-        </p>
+        <LoadFailed className="mt-2">Couldn&apos;t load your applications.</LoadFailed>
       </section>
     );
   }

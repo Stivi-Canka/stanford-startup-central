@@ -9,6 +9,7 @@ import { aboutSignRect, cellCssFor, type SignAvoid, type SignRect } from "@/comp
 import type { SceneMode } from "@/components/skyline/scene-mode";
 import { Skyline } from "@/components/skyline/skyline";
 import { cappedDpr } from "@/components/skyline/still";
+import { doto } from "@/lib/fonts-home";
 import { PageForm } from "@/lib/page-form";
 import { SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -133,7 +134,7 @@ export function Hero({
               )}
             >
               <div ref={textRef} className="w-fit max-w-full [text-shadow:0_1px_12px_rgb(4_6_11/0.75)] [&_a]:[text-shadow:none]">
-                <h1 className={HERO_WORDMARK}>
+                <h1 translate="no" className={cn(doto.variable, HERO_WORDMARK)}>
                   {SITE_NAME}
                 </h1>
                 <p className="mt-3 max-w-xl text-lg leading-7 text-paper-board/90 [text-wrap:pretty] sm:mt-4">{SITE_TAGLINE}</p>
@@ -144,22 +145,23 @@ export function Hero({
                   {addStartup}
                 </div>
                 {/* The student-led attribution lives once, in the footer's disclaimer.
-                    Where the framing has no sign, an About button. Hidden (but in place) until the hero is measured. */}
+                    Where the framing has no sign, an About link. */}
                 {sign === undefined || sign === null ? (
                   <div className="mt-3 flex items-center sm:mt-4">
-                    <button
-                      type="button"
+                    <a
+                      href={`#${ABOUT_SECTION_ID}`}
                       aria-label={aboutLabel}
-                      onClick={() => scrollToAbout()}
+                      onClick={(event) => {
+                        if (scrollToAbout()) event.preventDefault();
+                      }}
                       className={cn(
-                        "-ml-2 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-control px-2 text-sm font-medium text-paper-board underline-offset-4 transition-colors duration-120 ease-out hover:text-paper-board hover:underline hover:decoration-[#e8c062]",
+                        "-ml-2 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-control px-2 text-sm font-medium text-paper-board underline-offset-4 ![text-shadow:0_1px_12px_rgb(4_6_11/0.75)] transition-colors duration-120 ease-out hover:text-paper-board hover:underline hover:decoration-[#e8c062]",
                         FOCUS_SCENE,
-                        sign === undefined && "invisible",
                       )}
                     >
                       <SignMark variant="panel" className="h-4 w-[11px]" />
                       About
-                    </button>
+                    </a>
                   </div>
                 ) : null}
               </div>

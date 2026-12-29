@@ -3,7 +3,7 @@
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
 import { authErrorMessage, emailProblem } from "@/components/auth/auth-errors";
 import { GoogleButton, OrDivider } from "@/components/auth/google-button";
@@ -16,8 +16,10 @@ import { RoleChoice } from "@/components/auth/role-choice";
 import { AUTH_LINK, authButtonClass } from "@/components/auth/styles";
 import { Button } from "@/components/paper/button";
 import { Field, Input } from "@/components/paper/field";
+import { focusSubmit } from "@/components/paper/form";
+import { useOnHide } from "@/components/paper/use-on-hide";
 import { TOUCH_LINK } from "@/components/paper/tokens";
-import { createClient } from "@/lib/supabase/client";
+import { loadClient, warmClient } from "@/lib/supabase/lazy";
 import { cn } from "@/lib/utils";
 
 /**
@@ -47,7 +49,6 @@ export function SignUpForm({
   google: boolean;
 }) {
   const router = useRouter();
-  const errorId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const firstRoleRef = useRef<HTMLInputElement>(null);
   const [role, setRole] = useState<JoinChoice | null>(initialRole);
@@ -58,6 +59,10 @@ export function SignUpForm({
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [formError, setFormError] = useState<{ message: string; retryable: boolean } | null>(null);
   const [pending, setPending] = useState(false);
+  useOnHide(() => {
+    setPending(false);
+    setPassword("");
+  });
 
   // Someone just following along has nothing to set up.
   const destination = safeNextPath(next) ?? (role === "member" ? DEFAULT_DESTINATION : "/onboarding");
@@ -89,7 +94,7 @@ export function SignUpForm({
     setPending(true);
     const address = email.trim();
     try {
-      const supabase = createClient();
+      const supabase = await loadClient();
       const { data, error } = await supabase.auth.signUp({
         email: address,
         password,
@@ -156,7 +161,7 @@ export function SignUpForm({
           <OrDivider />
         </>
       )}
-      <form ref={formRef} method="post" noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <form ref={formRef} method="post" noValidate onFocus={warmClient} onSubmit={handleSubmit} className="flex flex-col gap-5">
         <RoleChoice
           legend="I'm joining as"
           value={role}
@@ -220,14 +225,17 @@ export function SignUpForm({
           <PasswordStrength password={password} className="mt-2" />
         </div>
         {formError && (
-          <div id={errorId} role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <p className="text-sm leading-5 text-danger">{formError.message}</p>
             {formError.retryable && !pending && (
               <Button
                 type="button"
                 variant="secondary"
                 size="xs"
-                onClick={() => formRef.current && void submitSignUp(formRef.current)}
+                onClick={() => {
+                  focusSubmit(formRef.current);
+                  if (formRef.current) void submitSignUp(formRef.current);
+                }}
               >
                 Retry
               </Button>

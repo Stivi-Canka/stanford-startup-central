@@ -53,7 +53,7 @@ async function Discover() {
         <InvestorRecommendations viewer={viewer} />
       </Suspense>
       <Suspense fallback={null}>
-        <MyIntrosSection viewerId={viewer.id} title="Your intro requests" retryHref={DISCOVER_PATH} />
+        <MyIntrosSection viewerId={viewer.id} title="Your intro requests" />
       </Suspense>
       <Suspense fallback={null}>
         <MyEventApplications viewerId={viewer.id} />

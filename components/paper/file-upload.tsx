@@ -1,8 +1,8 @@
 "use client";
 
-import { Check, File as FileIcon, FileText, FileUp, Image as ImageIcon, ImageUp, Loader2, Trash2, Upload } from "lucide-react";
+import { Check, FileText, FileUp, Image as ImageIcon, ImageUp, Loader2, Trash2 } from "lucide-react";
 import Image from "next/image";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { LABEL, META } from "./tokens";
@@ -12,7 +12,7 @@ import { LABEL, META } from "./tokens";
 // client-side MIME/size checks, file preview (image thumbnail or paper file
 // tile), uploading, error, success, replace and remove states.
 
-export type FileUploadKind = "image" | "pdf" | "file";
+export type FileUploadKind = "image" | "pdf";
 
 export type UploadedFileInfo = {
   /** Filename shown in the preview card. */
@@ -32,8 +32,8 @@ export type FileUploadProps = {
   label?: React.ReactNode;
   /** Optional mono tag right-aligned beside the label (e.g. "Optional"). */
   tag?: React.ReactNode;
-  /** Preset copy and icon for "image" (logos), "pdf" (resumes), or generic "file". */
-  kind?: FileUploadKind;
+  /** Preset copy and icon for "image" (logos) or "pdf" (resumes). */
+  kind: FileUploadKind;
   /** Native accept attribute, e.g. "application/pdf" or "image/png,image/jpeg,image/webp". */
   accept?: string;
   /** Allowed MIME types for client-side check before calling `onSelect`. */
@@ -70,8 +70,8 @@ export type FileUploadProps = {
 /** Format byte sizes cleanly for UI readouts ("420 KB", "2.4 MB"). */
 export function formatFileSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return "";
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, "")}\u00a0MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))}\u00a0KB`;
 }
 
 // `touchPrompt` replaces the prompt on coarse pointers, where nothing can be dropped.
@@ -88,24 +88,16 @@ const DEFAULT_COPY: Record<FileUploadKind, { prompt: string; touchPrompt: string
     browse: "Choose PDF",
     typeError: "Choose a PDF file.",
   },
-  file: {
-    prompt: "Drop a file or choose one",
-    touchPrompt: "No file yet",
-    browse: "Choose file",
-    typeError: "Unsupported file type.",
-  },
 };
 
 function EmptyIcon({ kind }: { kind: FileUploadKind }) {
   if (kind === "image") return <ImageUp aria-hidden="true" className="h-4 w-4 text-ink-2" strokeWidth={1.5} />;
-  if (kind === "pdf") return <FileUp aria-hidden="true" className="h-4 w-4 text-ink-2" strokeWidth={1.5} />;
-  return <Upload aria-hidden="true" className="h-4 w-4 text-ink-2" strokeWidth={1.5} />;
+  return <FileUp aria-hidden="true" className="h-4 w-4 text-ink-2" strokeWidth={1.5} />;
 }
 
 function PreviewIcon({ kind }: { kind: FileUploadKind }) {
   if (kind === "image") return <ImageIcon aria-hidden="true" className="h-4 w-4 text-ink-2" strokeWidth={1.5} />;
-  if (kind === "pdf") return <FileText aria-hidden="true" className="h-4 w-4 text-ink-2" strokeWidth={1.5} />;
-  return <FileIcon aria-hidden="true" className="h-4 w-4 text-ink-2" strokeWidth={1.5} />;
+  return <FileText aria-hidden="true" className="h-4 w-4 text-ink-2" strokeWidth={1.5} />;
 }
 
 export function FileUpload({
@@ -113,7 +105,7 @@ export function FileUpload({
   name,
   label,
   tag,
-  kind = "file",
+  kind,
   accept,
   acceptedTypes,
   maxBytes,
@@ -139,6 +131,17 @@ export function FileUpload({
   const hintId = `${id}-hint`;
   const successId = `${id}-success`;
   const inputRef = useRef<HTMLInputElement>(null);
+  const actionRef = useRef<HTMLButtonElement>(null);
+  // Choosing or removing a file swaps the button that was pressed for another
+  // one, which takes the focus it would drop.
+  const usedHere = useRef(false);
+  const hasFile = Boolean(file);
+  useEffect(() => {
+    if (!usedHere.current) return;
+    if (document.activeElement === null || document.activeElement === document.body) {
+      actionRef.current?.focus({ preventScroll: true });
+    }
+  }, [hasFile]);
   const dragDepthRef = useRef(0);
   const [dragging, setDragging] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -169,11 +172,13 @@ export function FileUpload({
     if (!candidate || isDisabled) return;
     const problem = validate(candidate);
     if (problem) {
-      setLocalError(problem);
-      onReject?.(problem);
+      // A parent that handles rejections shows the message itself.
+      if (onReject) onReject(problem);
+      else setLocalError(problem);
       return;
     }
     setLocalError(null);
+    usedHere.current = true;
     onSelect?.(candidate);
   }
 
@@ -189,10 +194,10 @@ export function FileUpload({
     setDragging(true);
   }
 
+  // Always handled, or the browser would open a dropped file and leave the page.
   function onDragOver(event: React.DragEvent) {
-    if (isDisabled) return;
     event.preventDefault();
-    event.dataTransfer.dropEffect = "copy";
+    event.dataTransfer.dropEffect = isDisabled ? "none" : "copy";
   }
 
   function onDragLeave(event: React.DragEvent) {
@@ -203,8 +208,8 @@ export function FileUpload({
   }
 
   function onDrop(event: React.DragEvent) {
-    if (isDisabled) return;
     event.preventDefault();
+    if (isDisabled) return;
     dragDepthRef.current = 0;
     setDragging(false);
     const dropped = event.dataTransfer.files?.[0];
@@ -304,8 +309,11 @@ export function FileUpload({
           <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
             {fileAction}
             <Button
+              ref={actionRef}
               variant="secondary"
               size="xs"
+              data-upload-action="replace"
+              aria-describedby={describedBy}
               disabled={disabled}
               loading={loading}
               loadingLabel={loadingLabel}
@@ -314,7 +322,18 @@ export function FileUpload({
               {replaceLabel}
             </Button>
             {onRemove && (
-              <Button variant="danger" size="xs" disabled={isDisabled} onClick={onRemove}>
+              <Button
+                variant="danger"
+                size="xs"
+                data-upload-action="remove"
+                disabled={disabled}
+                aria-disabled={loading || undefined}
+                onClick={() => {
+                  if (loading) return;
+                  usedHere.current = true;
+                  onRemove();
+                }}
+              >
                 <Trash2 aria-hidden="true" strokeWidth={1.5} />
                 {removeLabel}
               </Button>
@@ -376,6 +395,7 @@ export function FileUpload({
           </div>
 
           <Button
+            ref={actionRef}
             variant="secondary"
             size="sm"
             disabled={disabled}

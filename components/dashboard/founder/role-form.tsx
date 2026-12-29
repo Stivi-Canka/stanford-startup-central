@@ -1,11 +1,13 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import { createRole, updateRole, type RoleField, type RoleInput } from "@/app/actions/roles";
-import { buttonClass } from "@/components/paper/button";
+import { Button } from "@/components/paper/button";
 import { Field, Input, Textarea } from "@/components/paper/field";
 import { Select } from "@/components/paper/select";
 import { META, SMALL } from "@/components/paper/tokens";
+import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
+import { reach } from "@/lib/reach";
 import {
   COMP_PERIODS,
   ROLE_AREAS,
@@ -69,6 +71,7 @@ export function RoleForm({
   role,
   onDone,
   onCancel,
+  onDirtyChange,
   className,
 }: {
   /** The role being edited; omit to add one. */
@@ -76,15 +79,27 @@ export function RoleForm({
   /** After a successful save. */
   onDone: (message: string) => void;
   onCancel: () => void;
+  /** Tells the caller when there are changes to lose, so closing can ask first. */
+  onDirtyChange: (dirty: boolean) => void;
   className?: string;
 }) {
   const uid = useId();
-  const [values, setValues] = useState<Values>(() => initialValues(role));
+  const [initial] = useState<Values>(() => initialValues(role));
+  const [values, setValues] = useState(initial);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<RoleField, string>>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const id = (field: RoleField) => `${uid}-${field}`;
   const editing = Boolean(role);
+  const dirty = ORDER.some((field) => values[field] !== initial[field]);
+  useUnsavedChangesWarning(dirty);
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
+
+  // Opened in place by "Add a role": start at the title. (The edit dialog moves focus itself.)
+  const titleId = id("title");
+  useEffect(() => {
+    if (!editing) document.getElementById(titleId)?.focus();
+  }, [editing, titleId]);
 
   const set = (field: RoleField) => (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const value = event.target.value;
@@ -111,13 +126,13 @@ export function RoleForm({
     setError(null);
     const input: RoleInput = values;
     startTransition(async () => {
-      const result = role ? await updateRole(role.id, input) : await createRole(input);
+      const result = await reach(() => (role ? updateRole(role.id, input) : createRole(input)));
       if (result.ok) {
         onDone(role ? "Role saved" : "Role added");
         return;
       }
       setError(result.error);
-      const errors = result.fieldErrors ?? {};
+      const errors = "fieldErrors" in result ? (result.fieldErrors ?? {}) : {};
       setFieldErrors(errors);
       const first = ORDER.find((f) => errors[f]);
       if (first) document.getElementById(id(first))?.focus();
@@ -292,12 +307,12 @@ export function RoleForm({
       </p>
       {/* Primary first, then a quiet Cancel, as in every other founder form. */}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" aria-disabled={pending || undefined} className={buttonClass({ loading: pending })}>
+        <Button type="submit" loading={pending} loadingLabel={editing ? "Saving…" : "Adding…"}>
           {editing ? "Save role" : "Add role"}
-        </button>
-        <button type="button" onClick={onCancel} className={buttonClass({ variant: "quiet" })}>
+        </Button>
+        <Button variant="quiet" disabled={pending} onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   );

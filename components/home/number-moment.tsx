@@ -53,7 +53,7 @@ export function NumberMoment() {
             <details className={cn("group mt-4", styles.method)}>
               <summary
                 className={cn(
-                  "-mx-1 inline-flex cursor-pointer list-none items-center gap-1.5 rounded-control px-1 py-0.5 text-[13px] leading-5 transition-colors duration-120 ease-out hover:text-white [&::-webkit-details-marker]:hidden",
+                  "-mx-1 inline-flex cursor-pointer list-none items-center gap-1.5 rounded-control px-1 py-0.5 text-sm leading-5 transition-colors duration-120 ease-out hover:text-white [&::-webkit-details-marker]:hidden",
                   TOUCH,
                   FOCUS_SCENE,
                 )}
@@ -65,7 +65,7 @@ export function NumberMoment() {
                   className="size-4 transition-transform duration-200 ease-out group-open:rotate-180 motion-reduce:transition-none"
                 />
               </summary>
-              <div className={cn("mt-2 text-[13px] leading-5", styles.methodBody)}>
+              <div className={cn("mt-2 text-sm leading-5", styles.methodBody)}>
                 <ul className="space-y-1 text-pretty">
                   <li>Stanford study, 2012: ${STUDY_REVENUE_TRILLIONS}T a year, from a 2011 survey.</li>
                   <li>

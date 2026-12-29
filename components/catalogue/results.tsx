@@ -8,7 +8,7 @@ import { InviteFolderSlot } from "@/components/catalogue/invite-folder-slot";
 import { CatalogueError, EmptyCatalogue, NoResults } from "@/components/catalogue/states";
 import { buttonClass } from "@/components/paper/button";
 import { StartupFolder } from "@/components/paper/folder";
-import { META } from "@/components/paper/tokens";
+import { META, SMALL } from "@/components/paper/tokens";
 import {
   CATALOGUE_MAX_PAGE,
   CATALOGUE_PAGE_SIZE,
@@ -149,7 +149,7 @@ export async function CatalogueResults({
               Show {num(Math.min(CATALOGUE_PAGE_SIZE, total - startups.length))} more
             </FocusIntentLink>
           ) : (
-            <p className={cn(META, "max-w-sm")}>First {num(limit)} shown. Narrow your search.</p>
+            <p className={cn(SMALL, "max-w-sm text-ink-2")}>First {num(limit)} shown. Narrow your search.</p>
           )}
         </div>
       )}

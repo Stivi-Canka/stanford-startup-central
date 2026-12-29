@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { saveNotificationPreferences, type PreferencesState } from "@/app/actions/notifications";
-import { submitWithoutReset } from "@/components/paper/form";
+import { submitWithoutReset, useServerForm } from "@/components/paper/form";
 import { SaveRow } from "@/components/paper/save-row";
 import { FOCUS, LINK, META, SMALL } from "@/components/paper/tokens";
+import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import { NOTIFICATION_GROUPS } from "@/lib/intros";
 import { cn } from "@/lib/utils";
 
@@ -53,14 +54,22 @@ export function NotificationPreferencesForm({
   const start = initial ?? DEFAULTS;
   const [values, setValues] = useState<NotificationPreferences>(start);
   const [saved, setSaved] = useState<NotificationPreferences>(start);
-  const [state, formAction, pending] = useActionState<PreferencesState, FormData>(async (prev, formData) => {
-    const result = await saveNotificationPreferences(prev, formData);
-    if (result.status === "ok") setSaved(values);
-    return result;
-  }, { status: "idle" });
+  const [state, formAction, pending] = useServerForm<PreferencesState>(
+    async (prev, formData) => {
+      const result = await saveNotificationPreferences(prev, formData);
+      if (result.status === "ok") setSaved(values);
+      return result;
+    },
+    { status: "idle" },
+    (message) => ({ status: "error", message }),
+  );
+  // An answer to the last save stops applying at the next change.
+  const [answered, setAnswered] = useState<PreferencesState | null>(null);
   const dirty = (Object.keys(values) as Key[]).some((k) => values[k] !== saved[k]);
 
-  const box = (key: Key, label: string, disabled = false) => (
+  useUnsavedChangesWarning(dirty && !pending);
+
+  const box = (key: Key, row: string, label: string, disabled = false) => (
     <label className={cn("flex min-h-11 items-center gap-2 text-sm", disabled && "cursor-not-allowed text-ink-3")}>
       <input
         type="checkbox"
@@ -68,13 +77,19 @@ export function NotificationPreferencesForm({
         checked={values[key]}
         disabled={disabled}
         aria-describedby={disabled ? "notification-email-off" : undefined}
-        onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.checked }))}
+        onChange={(e) => {
+          setValues((v) => ({ ...v, [key]: e.target.checked }));
+          setAnswered(state);
+        }}
         className={cn(FOCUS, "size-4 accent-[var(--ink)] disabled:cursor-not-allowed")}
       />
       {/* A disabled box isn't posted: carry its saved value, so a save while
           email can't be sent yet never turns saved email choices off. */}
       {disabled && values[key] && <input type="hidden" name={key} value="on" />}
-      {label}
+      <span>
+        <span className="sr-only">{row}: </span>
+        {label}
+      </span>
     </label>
   );
 
@@ -98,9 +113,9 @@ export function NotificationPreferencesForm({
               <p className={cn(SMALL, "text-ink-2")}>{row.description}</p>
             </div>
             <div className={CONTROLS}>
-              {box(row.inApp, "In app")}
+              {box(row.inApp, row.title, "In app")}
               {row.email ? (
-                box(row.email, "Email", !emailOn)
+                box(row.email, row.title, "Email", !emailOn)
               ) : (
                 <p className={cn(META, "flex min-h-11 items-center")}>In app only</p>
               )}
@@ -115,7 +130,7 @@ export function NotificationPreferencesForm({
           <div className={CONTROLS}>
             {/* Email only: an empty first cell keeps the box in the Email column. */}
             <span aria-hidden="true" />
-            {box("digest_email", "Email", !emailOn)}
+            {box("digest_email", "Weekly digest", "Email", !emailOn)}
           </div>
         </li>
       </ul>
@@ -136,7 +151,7 @@ export function NotificationPreferencesForm({
         pending={pending}
         dirty={dirty}
         savedMessage={state.status === "ok" ? state.message : null}
-        error={state.status === "error" ? state.message : null}
+        error={state.status === "error" && answered !== state ? state.message : null}
       />
     </form>
   );

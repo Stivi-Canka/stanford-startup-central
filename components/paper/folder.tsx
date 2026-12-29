@@ -137,6 +137,8 @@ export type StartupFolderProps = {
   nameAs?: "h2" | "h3" | "span";
   /** A logo URL to show instead of the stored one (the editor's preview of a new upload). */
   logoSrc?: string | null;
+  /** True where the dossier opens as its own page: start at its top. The catalogue's overlay keeps the page where it is. */
+  scroll?: boolean;
   className?: string;
 };
 
@@ -154,6 +156,7 @@ export function StartupFolder({
   preload,
   nameAs,
   logoSrc,
+  scroll = false,
   className,
 }: StartupFolderProps) {
   const link = href === undefined ? startupHref(startup.slug) : href;
@@ -212,8 +215,7 @@ export function StartupFolder({
   return (
     <Link
       href={link}
-      // The catalogue opens the dossier as an overlay; keep the page where it is.
-      scroll={false}
+      scroll={scroll}
       data-folder-link={startup.slug}
       className={cn(styles.folder, styles.live, styles.ring, styles.hit, FRAME_BOX, className)}
     >

@@ -38,7 +38,6 @@ import {
   linkedInUrlProblem,
   normalizeHttpsUrl,
   normalizeLinkedInUrl,
-  type FounderProfile,
 } from "@/lib/profiles";
 import { cn } from "@/lib/utils";
 
@@ -61,30 +60,26 @@ function isNextRedirect(error: unknown): boolean {
 
 export function FounderOnboarding({
   initialDisplayName,
-  initialProfile,
-  initialStep = 0,
 }: {
   initialDisplayName: string;
-  initialProfile: FounderProfile | null;
-  initialStep?: number;
 }) {
   const router = useRouter();
   const { toast } = useToast();
   const containerRef = useRef<HTMLDivElement>(null);
   const lastIncludeStep2Ref = useRef(true);
-  const [step, setStep] = useState(Math.max(0, Math.min(1, initialStep)));
+  const [step, setStep] = useState(0);
   const [saving, startSave] = useTransition();
 
   // Step 1 (required essentials)
   const [displayName, setDisplayName] = useState(initialDisplayName);
-  const [affiliation, setAffiliation] = useState(initialProfile?.stanford_affiliation ?? "");
-  const [currentRole, setCurrentRole] = useState(initialProfile?.founder_role ?? "");
+  const [affiliation, setAffiliation] = useState("");
+  const [currentRole, setCurrentRole] = useState("");
 
   // Step 2 (optional links & cofounder search)
-  const [linkedinUrl, setLinkedinUrl] = useState(initialProfile?.linkedin_url ?? "");
-  const [websiteUrl, setWebsiteUrl] = useState(initialProfile?.website_url ?? "");
-  const [lookingForCofounder, setLookingForCofounder] = useState(initialProfile?.looking_for_cofounder ?? false);
-  const [cofounderNeeds, setCofounderNeeds] = useState<string[]>(initialProfile?.cofounder_needs ?? []);
+  const [linkedinUrl, setLinkedinUrl] = useState("");
+  const [websiteUrl, setWebsiteUrl] = useState("");
+  const [lookingForCofounder, setLookingForCofounder] = useState(false);
+  const [cofounderNeeds, setCofounderNeeds] = useState<string[]>([]);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -93,11 +88,11 @@ export function FounderOnboarding({
   const hasUnsavedInput =
     !completed &&
     (displayName !== initialDisplayName ||
-      affiliation !== (initialProfile?.stanford_affiliation ?? "") ||
-      currentRole !== (initialProfile?.founder_role ?? "") ||
-      linkedinUrl !== (initialProfile?.linkedin_url ?? "") ||
-      websiteUrl !== (initialProfile?.website_url ?? "") ||
-      lookingForCofounder !== (initialProfile?.looking_for_cofounder ?? false) ||
+      affiliation !== "" ||
+      currentRole !== "" ||
+      linkedinUrl !== "" ||
+      websiteUrl !== "" ||
+      lookingForCofounder ||
       cofounderNeeds.length > 0);
   useUnsavedChangesWarning(hasUnsavedInput && !saving);
   useStepFocus(step, containerRef);
@@ -203,12 +198,12 @@ export function FounderOnboarding({
           return;
         }
         setCompleted(true);
-        toast({ tone: "ok", message: "Founder profile ready." });
+        toast({ tone: "ok", message: "Founder profile ready" });
         router.replace("/dashboard");
       } catch (error) {
         if (isNextRedirect(error)) {
           setCompleted(true);
-          toast({ tone: "ok", message: "Founder profile ready." });
+          toast({ tone: "ok", message: "Founder profile ready" });
           throw error;
         }
         setFormError("Couldn't save your profile. Please try again.");
@@ -465,7 +460,7 @@ export function FounderOnboarding({
                 onClick={() => submitFinal(false)}
                 disabled={saving}
               >
-                Skip &amp; finish
+                Skip and finish
               </Button>
               <Button type="submit" loading={saving} loadingLabel="Saving…">
                 Complete setup

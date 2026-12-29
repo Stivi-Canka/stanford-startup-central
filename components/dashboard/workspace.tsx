@@ -45,7 +45,7 @@ export function DashboardWorkspace({
 
   return (
     <div className={cn(GRID_12, "items-start gap-y-10 lg:gap-y-0", className)}>
-      <div className="col-span-4 min-w-0 sm:col-span-8 lg:col-span-8">
+      <div data-workspace-main="" className="col-span-4 min-w-0 sm:col-span-8 lg:col-span-8">
         {tabsNode ? (
           <div className="mb-8">{tabsNode}</div>
         ) : (

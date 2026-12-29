@@ -15,7 +15,7 @@ import { applicationsOpen, EVENT_COLUMNS, eventKindLabel, eventRolesLabel } from
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Events | Admin", robots: { index: false, follow: false } };
 
 const PAGE_SIZE = 25;
 const MAX_EVENTS = 200;
@@ -61,7 +61,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
         .select("id", { count: "exact", head: true })
         .eq("event_id", e.id);
       if (countError) console.error("Counting applications failed:", countError.code, countError.message);
-      return count ?? 0;
+      return countError ? null : (count ?? 0);
     }),
   );
   // createClient() has awaited io(), so reading the clock is safe here.
@@ -163,7 +163,11 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
                         </div>
                       </td>
                       <td role="cell" className={cn(TD, TABULAR, "whitespace-nowrap")}>
-                        <span className="font-semibold text-ink">{count.toLocaleString("en-US")}</span>
+                        {count === null ? (
+                          <span className="text-danger">Unavailable</span>
+                        ) : (
+                          <span className="font-semibold text-ink">{count.toLocaleString("en-US")}</span>
+                        )}
                         {e.capacity != null && (
                           <span className={cn(SMALL, "text-ink-3")}> / {e.capacity.toLocaleString("en-US")}</span>
                         )}

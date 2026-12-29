@@ -1,12 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { saveStudentProfile, type ProfileActionState } from "@/app/actions/profiles";
 import { ChipGroup } from "@/components/paper/chips";
 import { ChoiceList } from "@/components/paper/choice-list";
 import { Field, Input } from "@/components/paper/field";
-import { useFocusFirstError, useHydrated } from "@/components/paper/form";
+import { useFocusFirstError, useHydrated, useServerForm } from "@/components/paper/form";
 import { SaveRow } from "@/components/paper/save-row";
 import { Select } from "@/components/paper/select";
 import { TagInput } from "@/components/paper/tag-input";
@@ -63,6 +63,7 @@ import { cn } from "@/lib/utils";
 import { ResumeControl } from "./resume-control";
 
 const INITIAL: ProfileActionState = { status: "idle" };
+const failed = (message: string): ProfileActionState => ({ status: "error", message });
 
 const STATIC_AVAILABILITY_WHEN = [
   { value: "now", label: "Now" },
@@ -162,7 +163,7 @@ export function StudentProfileForm({
   const router = useRouter();
   const { toast } = useToast();
   const hydrated = useHydrated();
-  const [state, formAction, pending] = useActionState(saveStudentProfile, INITIAL);
+  const [state, formAction, pending] = useServerForm(saveStudentProfile, INITIAL, failed);
   const formRef = useRef<HTMLFormElement>(null);
   useFocusFirstError(formRef, state);
   useHashFocus();
@@ -248,6 +249,9 @@ export function StudentProfileForm({
   const currentRef = useRef(current);
   currentRef.current = current;
   const dirty = snapshot(current) !== snapshot(baseline);
+  const hasCofounderAnswers = Boolean(
+    baseline.cofounderStatus || baseline.cofounderBring.length || baseline.cofounderLookingFor.length,
+  );
   useUnsavedChangesWarning(dirty);
 
   const clearFeedback = (field?: string) => {
@@ -347,6 +351,7 @@ export function StudentProfileForm({
     return next;
   }
 
+  const submittedRef = useRef<string | null>(null);
   const lastStateRef = useRef(state);
   useEffect(() => {
     if (lastStateRef.current === state) return;
@@ -384,28 +389,31 @@ export function StudentProfileForm({
         visibility: savedVisibility,
       };
       setBaseline(saved);
-      setDisplayName(saved.displayName);
-      setHeadline(saved.headline);
-      setAffiliation(saved.affiliation);
-      setMajor(saved.major);
-      setGraduationYear(saved.graduationYear);
-      setLinkedinUrl(saved.linkedinUrl);
-      setGithubUrl(saved.githubUrl);
-      setPortfolioUrl(saved.portfolioUrl);
-      setAvailabilityWhen(saved.availabilityWhen);
-      setAvailabilityCommitment(saved.availabilityCommitment);
-      setWorkLocation(saved.workLocation);
-      setWorkAuthorization(saved.workAuthorization);
-      setSkills(saved.skills);
-      setOpportunities(saved.opportunities);
-      setIndustries(saved.industries);
-      setExpertise(saved.expertise);
-      setConnections(saved.connections);
-      setOpenToCofounding(saved.openToCofounding);
-      setCofounderStatus(saved.cofounderStatus);
-      setCofounderBring(saved.cofounderBring);
-      setCofounderLookingFor(saved.cofounderLookingFor);
-      setVisibility(saved.visibility);
+      // Anything typed while it saved stays, as unsaved changes.
+      if (submittedRef.current === snapshot(snap)) {
+        setDisplayName(saved.displayName);
+        setHeadline(saved.headline);
+        setAffiliation(saved.affiliation);
+        setMajor(saved.major);
+        setGraduationYear(saved.graduationYear);
+        setLinkedinUrl(saved.linkedinUrl);
+        setGithubUrl(saved.githubUrl);
+        setPortfolioUrl(saved.portfolioUrl);
+        setAvailabilityWhen(saved.availabilityWhen);
+        setAvailabilityCommitment(saved.availabilityCommitment);
+        setWorkLocation(saved.workLocation);
+        setWorkAuthorization(saved.workAuthorization);
+        setSkills(saved.skills);
+        setOpportunities(saved.opportunities);
+        setIndustries(saved.industries);
+        setExpertise(saved.expertise);
+        setConnections(saved.connections);
+        setOpenToCofounding(saved.openToCofounding);
+        setCofounderStatus(saved.cofounderStatus);
+        setCofounderBring(saved.cofounderBring);
+        setCofounderLookingFor(saved.cofounderLookingFor);
+        setVisibility(saved.visibility);
+      }
       setFieldErrors({});
       setFormError(null);
       // SaveRow answers in place, so success doesn't also toast.
@@ -417,11 +425,11 @@ export function StudentProfileForm({
       if (Object.keys(nextFieldErrors).length > 0) {
         setFieldErrors(nextFieldErrors);
         setFormError(null);
+        toast({ message: state.message ?? "Couldn't save your profile. Please try again.", tone: "danger" });
       } else {
         setFieldErrors({});
         setFormError(state.message ?? "Couldn't save your profile. Please try again.");
       }
-      toast({ message: state.message ?? "Couldn't save your profile. Please try again.", tone: "danger" });
     }
   }, [state, router, toast]);
 
@@ -487,6 +495,7 @@ export function StudentProfileForm({
       cofounderLookingFor.forEach((v) => fd.append("cofounder_looking_for", v));
     }
     fd.set("visibility", visibility);
+    submittedRef.current = snapshot(current);
     startTransition(() => formAction(fd));
   }
 
@@ -674,6 +683,7 @@ export function StudentProfileForm({
                 {...control}
                 name="linkedin_url"
                 type="url"
+                autoComplete="off"
                 inputMode="url"
                 spellCheck={false}
                 value={linkedinUrl}
@@ -704,6 +714,7 @@ export function StudentProfileForm({
                 {...control}
                 name="github_url"
                 type="url"
+                autoComplete="off"
                 inputMode="url"
                 spellCheck={false}
                 value={githubUrl}
@@ -734,6 +745,7 @@ export function StudentProfileForm({
                 {...control}
                 name="portfolio_url"
                 type="url"
+                autoComplete="url"
                 inputMode="url"
                 spellCheck={false}
                 value={portfolioUrl}
@@ -942,6 +954,12 @@ export function StudentProfileForm({
               className="shrink-0"
             />
           </div>
+
+          {!openToCofounding && baseline.openToCofounding && hasCofounderAnswers && (
+            <p role="status" className={cn(SMALL, "text-ink-2")}>
+              Saving clears your cofounder answers.
+            </p>
+          )}
 
           {openToCofounding && (
             <div className={cn("space-y-5", PROFILE_REVEAL)}>

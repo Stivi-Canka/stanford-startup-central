@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { setNewPassword, type AccountFormState } from "@/app/actions/account";
 import { PasswordInput } from "@/components/auth/password-input";
 import { PasswordStrength } from "@/components/auth/password-strength";
@@ -9,9 +9,11 @@ import { PASSWORD_HINT, PASSWORD_MIN, passwordProblem } from "@/components/auth/
 import { authButtonClass } from "@/components/auth/styles";
 import { Button } from "@/components/paper/button";
 import { Field } from "@/components/paper/field";
-import { useFocusFirstError } from "@/components/paper/form";
+import { focusSubmit, useFocusFirstError, useServerForm } from "@/components/paper/form";
+import { useOnHide } from "@/components/paper/use-on-hide";
 
 const INITIAL: AccountFormState = { status: "idle" };
+const failed = (message: string): AccountFormState => ({ status: "error", message });
 
 /**
  * New password + confirmation, saved on the server (Server Action), then on
@@ -19,16 +21,19 @@ const INITIAL: AccountFormState = { status: "idle" };
  * (/auth/confirm signs them in) or from their account.
  */
 export function UpdatePasswordForm() {
-  const [state, formAction, pending] = useActionState(setNewPassword, INITIAL);
+  const [state, formAction, pending] = useServerForm(setNewPassword, INITIAL, failed);
   const [, startTransition] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
-  const errorId = useId();
 
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  useOnHide(() => {
+    setPassword("");
+    setConfirm("");
+  });
 
   const lastStateRef = useRef(state);
   useEffect(() => {
@@ -142,14 +147,17 @@ export function UpdatePasswordForm() {
       </Field>
 
       {formError && (
-        <div id={errorId} role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <p className="text-sm leading-5 text-danger">{formError}</p>
           {!pending && (
             <Button
               type="button"
               variant="secondary"
               size="xs"
-              onClick={() => formRef.current && submitForm(formRef.current)}
+              onClick={() => {
+                focusSubmit(formRef.current);
+                if (formRef.current) submitForm(formRef.current);
+              }}
             >
               Retry
             </Button>

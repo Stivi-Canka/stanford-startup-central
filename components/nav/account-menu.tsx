@@ -56,7 +56,7 @@ export function AccountMenu({
     <>
       <form ref={form} action={signOut} hidden />
       <Menu open={open} onOpenChange={(next) => { if (!switchingTo) setOpen(next); }}>
-        <MenuTrigger className={ICON_BUTTON.scene}>
+        <MenuTrigger title="Account menu" className={ICON_BUTTON.scene}>
           <UserRound aria-hidden="true" strokeWidth={1.5} />
           <span className="sr-only">Account menu, signed in as {name}</span>
         </MenuTrigger>
@@ -101,6 +101,8 @@ export function AccountMenu({
               return (
                 <MenuItem
                   key={role}
+                  role="menuitemradio"
+                  aria-checked={isActive}
                   disabled={switchingTo !== null}
                   onSelect={(event) => {
                     if (isActive) return;

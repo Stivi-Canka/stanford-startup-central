@@ -1,14 +1,18 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { applyToEvent } from "@/app/actions/event-applications";
-import { buttonClass } from "@/components/paper/button";
+import { Button } from "@/components/paper/button";
 import { ChoiceList } from "@/components/paper/choice-list";
 import { Field, Input, Textarea } from "@/components/paper/field";
+import { focusHeading } from "@/components/paper/form";
+import { useToast } from "@/components/paper/toast";
 import { FOCUS, LABEL, SMALL } from "@/components/paper/tokens";
+import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import { EVENT_ANSWER_MAX, type EventQuestion, type EventRole } from "@/lib/events";
+import { reach } from "@/lib/reach";
 import { cn } from "@/lib/utils";
-import { answerLength, checkEventAnswers } from "./answers";
+import { answerLength, APPLY_HEADING_ID, checkEventAnswers } from "./answers";
 import { EventApplicationStatusCard } from "./application-status";
 
 // The apply form on an event page, for a signed-in viewer who holds at least
@@ -42,6 +46,7 @@ export function ApplyForm({
   questions: EventQuestion[];
 }) {
   const formId = useId();
+  const { toast } = useToast();
   const firstAvailable = options.find((o) => o.available)?.role ?? null;
   const [role, setRole] = useState<EventRole | null>(firstAvailable);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -51,11 +56,7 @@ export function ApplyForm({
   const [sent, setSent] = useState<{ asRole: EventRole; status: string; createdAt: string } | null>(null);
   const [pending, startTransition] = useTransition();
   const controls = useRef(new Map<string, HTMLInputElement | HTMLTextAreaElement>());
-  const sentHeading = useRef<HTMLHeadingElement>(null);
-
-  useEffect(() => {
-    if (sent) sentHeading.current?.focus();
-  }, [sent]);
+  useUnsavedChangesWarning(!sent && Object.values(answers).some((answer) => answer.trim()));
 
   if (sent) {
     return (
@@ -64,12 +65,7 @@ export function ApplyForm({
         aria-live="polite"
         className="motion-safe:duration-200 motion-safe:ease-out motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1"
       >
-        <EventApplicationStatusCard
-          asRole={sent.asRole}
-          status={sent.status}
-          createdAt={sent.createdAt}
-          headingRef={sentHeading}
-        />
+        <EventApplicationStatusCard asRole={sent.asRole} status={sent.status} createdAt={sent.createdAt} />
       </div>
     );
   }
@@ -96,20 +92,24 @@ export function ApplyForm({
     setFieldErrors({});
     setError(null);
     startTransition(async () => {
-      const result = await applyToEvent({
-        eventId,
-        asRole: chosen.role,
-        answers: checked.answers,
-        shareLinkedin: chosen.role !== "founder" && chosen.hasLinkedin && shareLinkedin,
-      });
+      const result = await reach(() =>
+        applyToEvent({
+          eventId,
+          asRole: chosen.role,
+          answers: checked.answers,
+          shareLinkedin: chosen.role !== "founder" && chosen.hasLinkedin && shareLinkedin,
+        }),
+      );
       if (!result.ok) {
         setError(result.error);
-        if (result.fieldErrors) {
+        if ("fieldErrors" in result && result.fieldErrors) {
           setFieldErrors(result.fieldErrors);
           focusFirstInvalid(result.fieldErrors);
         }
         return;
       }
+      focusHeading(APPLY_HEADING_ID);
+      toast({ message: "Application sent", tone: "ok" });
       setSent({ asRole: chosen.role, status: result.status, createdAt: result.createdAt });
     });
   };
@@ -241,17 +241,13 @@ export function ApplyForm({
         </div>
       )}
 
-      <p aria-live="polite" className={error ? "text-sm leading-5 text-danger" : "sr-only"}>
+      <p role="alert" className={error ? "text-sm leading-5 text-danger" : "sr-only"}>
         {error}
       </p>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <button
-          type="submit"
-          aria-disabled={pending || !chosen?.available || undefined}
-          className={buttonClass({ loading: pending })}
-        >
+        <Button type="submit" loading={pending} loadingLabel="Sending…" aria-disabled={!chosen?.available || undefined}>
           Apply
-        </button>
+        </Button>
         <p className={cn(SMALL, "text-ink-3")}>
           {chosen?.role === "founder"
             ? "One per startup. Status shows here."

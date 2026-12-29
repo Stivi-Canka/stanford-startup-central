@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId } from "react";
 import { Button } from "@/components/paper/button";
 import { PaperDialog } from "@/components/paper/dialog";
 import { H3, SMALL } from "@/components/paper/tokens";
@@ -30,22 +30,16 @@ export function ConfirmDialog({
   onClose: () => void;
 }) {
   const titleId = useId();
-  // Keep the last words while the dialog animates closed, so its text doesn't
-  // blank out when the caller clears what it was confirming.
-  const [shown, setShown] = useState({ title, message, confirmLabel });
-  if (open && (shown.title !== title || shown.message !== message || shown.confirmLabel !== confirmLabel)) {
-    setShown({ title, message, confirmLabel });
-  }
   return (
     <PaperDialog open={open} onClose={onClose} labelledBy={titleId} size="sm">
-      <div className="p-5 sm:p-6">
-        <h2 id={titleId} className={cn(H3, "break-words pr-10 [text-wrap:balance]")}>
-          {shown.title}
+      <div className="p-5 text-left sm:p-6">
+        <h2 id={titleId} className={cn(H3, "pr-10 [overflow-wrap:anywhere] [text-wrap:balance]")}>
+          {title}
         </h2>
-        {shown.message && <p className={cn(SMALL, "mt-2 text-ink-2")}>{shown.message}</p>}
+        {message && <p className={cn(SMALL, "mt-2 text-ink-2")}>{message}</p>}
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <Button variant={danger ? "danger" : "primary"} onClick={onConfirm}>
-            {shown.confirmLabel}
+            {confirmLabel}
           </Button>
           <Button variant="quiet" onClick={onClose}>
             Cancel

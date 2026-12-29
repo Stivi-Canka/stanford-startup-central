@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { AdminLoadError } from "@/components/admin/load-error";
 import { AdminPagination, clampPage, TABLE, TABLE_SHELL, TBODY, TH, THEAD } from "@/components/admin/admin-table";
+import { buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
 import { GRID_12, H2, META, SMALL, TABULAR } from "@/components/paper/tokens";
 import { CLAIM_LINK_DAYS } from "@/lib/events";
@@ -31,7 +33,7 @@ export function DraftsPanel({
 
   return (
     <div className="space-y-10 sm:space-y-12">
-      <section id="new-draft" aria-labelledby="new-draft-title" className={cn(GRID_12, "items-start")}>
+      <section id="new-draft" aria-labelledby="new-draft-title" className={cn(GRID_12, "scroll-mt-8 items-start")}>
         <div className="col-span-full lg:col-span-4">
           <h2 id="new-draft-title" className={H2}>
             New draft dossier
@@ -54,7 +56,7 @@ export function DraftsPanel({
             <p className={cn(SMALL, "mt-1 text-ink-2")}>
               Claim links work once, for {CLAIM_LINK_DAYS} days.
             </p>
-            {!loadFailed && (
+            {!loadFailed && drafts.length > 0 && (
               <p className={cn(META, TABULAR, "mt-1")}>
                 {drafts.length.toLocaleString("en-US")} {drafts.length === 1 ? "draft" : "drafts"} ·{" "}
                 {active.toLocaleString("en-US")} active · {claimed.toLocaleString("en-US")} claimed
@@ -66,7 +68,16 @@ export function DraftsPanel({
         {loadFailed ? (
           <AdminLoadError title="Couldn't load drafts" />
         ) : drafts.length === 0 ? (
-          <EmptyState art="none" title="No drafts yet" message="Create one above to get a claim link." />
+          <EmptyState
+            art="none"
+            title="No drafts yet"
+            message="A draft gives you a claim link to send its founder."
+            action={
+              <Link href="#new-draft" className={buttonClass({ variant: "secondary", size: "sm" })}>
+                Create a draft
+              </Link>
+            }
+          />
         ) : (
           <>
             <div className={TABLE_SHELL}>

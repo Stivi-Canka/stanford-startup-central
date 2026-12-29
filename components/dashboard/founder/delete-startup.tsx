@@ -1,12 +1,11 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useId, useRef, useState } from "react";
+import { startTransition, useEffect, useId, useRef, useState } from "react";
 import { deleteStartup } from "@/app/dashboard/startup/actions";
 import { oneLine, type ActionState } from "@/components/dashboard/founder/startup-model";
 import { Button } from "@/components/paper/button";
 import { Field, Input } from "@/components/paper/field";
-import { useHydrated } from "@/components/paper/form";
-import { useToast } from "@/components/paper/toast";
+import { useHydrated, useServerForm } from "@/components/paper/form";
 import { cn } from "@/lib/utils";
 
 // Delete startup, under the sheet: a quiet button that opens the confirm,
@@ -14,10 +13,10 @@ import { cn } from "@/lib/utils";
 // (the server checks again), then the action deletes and goes to /dashboard.
 
 const idle: ActionState = { status: "idle" };
+const failed = (message: string): ActionState => ({ status: "error", message });
 
 export function DeleteStartup({ name, className }: { name: string; className?: string }) {
-  const { toast } = useToast();
-  const [state, formAction, pending] = useActionState(deleteStartup, idle);
+  const [state, formAction, pending] = useServerForm(deleteStartup, idle, failed);
   const hydrated = useHydrated();
   const ids = useId();
   const [open, setOpen] = useState(false);
@@ -34,12 +33,10 @@ export function DeleteStartup({ name, className }: { name: string; className?: s
     if (lastStateRef.current === state) return;
     lastStateRef.current = state;
     if (state.status === "error") {
-      const msg = state.message ?? "Couldn't delete your startup. Please try again.";
-      setError(msg);
-      toast({ message: msg, tone: "danger" });
+      setError(state.message ?? "Couldn't delete your startup. Please try again.");
       inputRef.current?.focus();
     }
-  }, [state, toast]);
+  }, [state]);
 
   const returnFocus = useRef(false);
   useEffect(() => {
@@ -104,14 +101,15 @@ export function DeleteStartup({ name, className }: { name: string; className?: s
             // Full sheet width on a neutral frame: red is kept for the delete button itself.
             className="space-y-4 rounded-paper border border-rule-strong bg-paper-sheet p-5 duration-150 ease-out animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
           >
-            <p className="text-sm leading-5 text-ink">
-              Deletes {shownName}, its updates, logo and follows. This can&apos;t be undone.
+            <p className="text-sm leading-5 text-ink [overflow-wrap:anywhere]">
+              Deletes {shownName}, its updates, roles, applications, intro requests, logo and follows. This can&apos;t be
+              undone.
             </p>
             <Field
               id={`${ids}-name`}
               label={
                 <>
-                  Type <span className="text-ink">{shownName}</span> to confirm
+                  Type <span className="text-ink [overflow-wrap:anywhere]">{shownName}</span> to confirm
                 </>
               }
               error={error}
@@ -143,7 +141,15 @@ export function DeleteStartup({ name, className }: { name: string; className?: s
                 Delete startup
               </Button>
               {error && matches && !pending && (
-                <Button type="button" variant="secondary" size="sm" onClick={submitDelete}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    // Retry goes away once pressed.
+                    inputRef.current?.focus();
+                    submitDelete();
+                  }}
+                >
                   Retry
                 </Button>
               )}

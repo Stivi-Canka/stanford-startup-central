@@ -7,7 +7,9 @@ import { Field, Textarea } from "@/components/paper/field";
 import { SaveRow } from "@/components/paper/save-row";
 import { Select } from "@/components/paper/select";
 import { FOCUS, META } from "@/components/paper/tokens";
+import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import { FOLLOW_NOTE_MAX, PIPELINE_STAGES, pipelineStageLabel } from "@/lib/intros";
+import { reach } from "@/lib/reach";
 import { cn } from "@/lib/utils";
 
 /**
@@ -18,13 +20,11 @@ export function NotesPanel({
   startupId,
   initialNote,
   initialStage,
-  defaultOpen = false,
   className,
 }: {
   startupId: string;
   initialNote: string | null;
   initialStage: string | null;
-  defaultOpen?: boolean;
   className?: string;
 }) {
   const [note, setNote] = useState(initialNote ?? "");
@@ -38,17 +38,20 @@ export function NotesPanel({
   const [closes, setCloses] = useState(0);
   const ids = useId();
   const dirty = note !== saved.note || stage !== saved.stage;
+  useUnsavedChangesWarning(dirty);
   // Closed, the summary still says whether a note exists.
   const summary = [pipelineStageLabel(saved.stage), saved.note ? "Notes" : null].filter(Boolean).join(" · ");
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
+    if (pending) return;
     setStatus(null);
     startTransition(async () => {
-      const result = await saveFollowNote(startupId, note, stage);
+      const result = await reach(() => saveFollowNote(startupId, note, stage));
       if (!result.ok) return setStatus({ tone: "error", message: result.error });
       setSaved({ note: note.trim(), stage });
-      setNote(note.trim());
+      // Whatever was typed while it saved stays.
+      setNote((current) => (current === note ? note.trim() : current));
       setStatus({ tone: "ok", message: "Saved" });
     });
   };
@@ -57,7 +60,6 @@ export function NotesPanel({
     // A hairline box with no icon: under every followed folder it should read
     // as part of the folder's record, not as another card.
     <details
-      open={defaultOpen || undefined}
       onToggle={(event) => {
         if (!event.currentTarget.open) setCloses((n) => n + 1);
       }}

@@ -38,7 +38,7 @@ export const HEADER_LINK = {
   current: "font-semibold text-white",
 };
 
-/** Sign in: small secondary button in the sky's tone. */
+/** Sign up: small secondary button in the sky's tone. */
 export const HEADER_BUTTON = buttonClass({ variant: "secondary", size: "sm", scene: true });
 
 /** 36px square icon buttons (account menu, sun/moon, phone menu), 44px on touch, 16px Lucide stroke 1.5. */

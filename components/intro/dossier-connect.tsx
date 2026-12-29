@@ -72,6 +72,7 @@ async function IntroControl({ startup }: { startup: DossierTarget }) {
       : Promise.resolve({ data: null, error: null }),
   ]);
   if (existing.error) console.error("Loading intro state failed:", existing.error.code, existing.error.message);
+  if (student.error) console.error("Loading the student profile failed:", student.error.code, student.error.message);
   return (
     <IntroButton
       startupId={startup.id}

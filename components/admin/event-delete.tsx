@@ -6,6 +6,7 @@ import { deleteEvent } from "@/app/actions/admin-events";
 import { Button } from "@/components/paper/button";
 import { useToast } from "@/components/paper/toast";
 import { GRID_12, H3 } from "@/components/paper/tokens";
+import { reach } from "@/lib/reach";
 import { cn } from "@/lib/utils";
 
 // Delete event, at the end of the edit page: a quiet button that opens a
@@ -20,7 +21,8 @@ export function EventDelete({
 }: {
   eventId: string;
   title: string;
-  applicationCount: number;
+  /** null when they couldn't be counted. */
+  applicationCount: number | null;
   className?: string;
 }) {
   const router = useRouter();
@@ -50,7 +52,7 @@ export function EventDelete({
     if (pending) return;
     setError(null);
     startTransition(async () => {
-      const result = await deleteEvent(eventId);
+      const result = await reach(() => deleteEvent(eventId));
       if (!result.ok) {
         setError(result.error);
         return;
@@ -63,7 +65,9 @@ export function EventDelete({
   const applications =
     applicationCount === 0
       ? `This permanently deletes ${title}.`
-      : `This permanently deletes ${title} and its ${applicationCount === 1 ? "application" : `${applicationCount.toLocaleString("en-US")} applications`}.`;
+      : applicationCount === null
+        ? `This permanently deletes ${title} and any applications to it.`
+        : `This permanently deletes ${title} and its ${applicationCount === 1 ? "application" : `${applicationCount.toLocaleString("en-US")} applications`}.`;
 
   return (
     <section aria-labelledby={`${ids}-heading`} className={cn(GRID_12, className)}>
@@ -110,7 +114,7 @@ export function EventDelete({
                 <Button ref={confirmRef} variant="danger" loading={pending} loadingLabel="Deleting…" onClick={confirm}>
                   {error ? "Try again" : "Delete event"}
                 </Button>
-                <Button variant="quiet" disabled={pending} onClick={close}>
+                <Button variant="quiet" aria-disabled={pending || undefined} onClick={close}>
                   Cancel
                 </Button>
               </div>

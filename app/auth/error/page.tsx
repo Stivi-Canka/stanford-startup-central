@@ -116,7 +116,7 @@ async function ErrorDetails({ searchParams }: { searchParams: SearchParams }) {
       title="Link didn't work"
       description="Open it again from your email."
     >
-      <Actions actions={[SIGN_IN]} />
+      <Actions actions={flow === "recovery" ? [NEW_RESET_LINK, SIGN_IN] : [SIGN_IN]} />
     </AuthCard>
   );
 }

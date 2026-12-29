@@ -71,8 +71,8 @@ export function Meter({
         className="mt-2 h-1.5 w-full overflow-hidden rounded-paper bg-paper-back"
       >
         <div
-          className="h-full bg-gold transition-[width] duration-200 ease-out motion-reduce:transition-none"
-          style={{ width: `${pct}%` }}
+          className="h-full origin-left bg-gold transition-transform duration-200 ease-out motion-reduce:transition-none"
+          style={{ transform: `scaleX(${pct / 100})` }}
         />
       </div>
 
@@ -113,6 +113,3 @@ export function Meter({
     </div>
   );
 }
-
-/** Alias for `Meter` when callers prefer an explicit name. */
-export const CompletenessMeter = Meter;

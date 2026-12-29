@@ -2,11 +2,11 @@
 
 import { Check, Plus } from "lucide-react";
 import Link from "next/link";
-import { useId, useRef, useState, useTransition } from "react";
-import { setFollowing } from "@/app/actions/follows";
+import { useRef, useState, useTransition } from "react";
+import { setFollowing, type FollowNotes } from "@/app/actions/follows";
 import { buttonClass } from "@/components/paper/button";
 import { useToast } from "@/components/paper/toast";
-import { cn } from "@/lib/utils";
+import { reach } from "@/lib/reach";
 
 /** Who is looking, as far as following goes. */
 export type FollowViewer = "signed-out" | "member";
@@ -19,8 +19,6 @@ export type FollowButtonProps = {
   initialFollowing: boolean;
   /** Where to come back to after signing in, e.g. "/startups/acme". */
   returnTo: string;
-  /** Kept for callers; unified M1 paper styling applies everywhere. */
-  variant?: "marketing" | "app";
   className?: string;
 };
 
@@ -36,10 +34,8 @@ export function FollowButton({
   viewer,
   initialFollowing,
   returnTo,
-  variant = "marketing",
   className,
 }: FollowButtonProps) {
-  void variant;
   const { toast, dismiss } = useToast();
   // The last toast this button showed: a new answer replaces it, so following
   // then unfollowing never leaves two contradictory toasts stacked.
@@ -49,10 +45,11 @@ export function FollowButton({
     toastRef.current = toast(options);
   };
   const [following, setFollowingState] = useState(initialFollowing);
-  const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const pendingRef = useRef(false);
-  const messageId = useId();
+  // Unfollowing removes an investor's private notes with the follow: kept here,
+  // so Undo (or following again) puts them back.
+  const dropped = useRef<FollowNotes | null>(null);
 
   if (viewer === "signed-out") {
     return (
@@ -72,72 +69,51 @@ export function FollowButton({
     // keyboard focus to <body>.
     if (pendingRef.current) return;
     pendingRef.current = true;
-    setError(null);
     setFollowingState(next);
     startTransition(async () => {
-      try {
-        const result = await setFollowing(startupId, next);
-        if (!result.ok) {
-          setFollowingState(!next);
-          setError(result.error);
-          show({
-            message: result.error,
-            tone: "danger",
-            action: {
-              label: "Retry",
-              onClick: () => runToggle(next),
-            },
-          });
-          return;
-        }
-        show({
-          message: next ? `Following ${startupName}` : "Unfollowed",
-          tone: "ok",
-        });
-      } catch {
+      const result = await reach(() => setFollowing(startupId, next, next ? dropped.current : null));
+      pendingRef.current = false;
+      if (!result.ok) {
         setFollowingState(!next);
-        const fallbackError = "Couldn't update follow status. Try again.";
-        setError(fallbackError);
-        show({
-          message: fallbackError,
-          tone: "danger",
-          action: {
-            label: "Retry",
-            onClick: () => runToggle(next),
-          },
-        });
-      } finally {
-        pendingRef.current = false;
+        show({ message: result.error, tone: "danger", action: { label: "Retry", onClick: () => runToggle(next) } });
+        return;
       }
+      if (!next) {
+        dropped.current = result.dropped;
+        show(
+          result.dropped
+            ? {
+                message: "Unfollowed. Your private notes went with it",
+                tone: "ok",
+                action: { label: "Undo", onClick: () => runToggle(true) },
+              }
+            : { message: "Unfollowed", tone: "ok" },
+        );
+        return;
+      }
+      dropped.current = null;
+      if (result.restored) show({ message: `Following ${startupName}`, tone: "ok" });
+      else show({ message: "Following again, but your notes couldn't be put back", tone: "danger" });
     });
   };
 
   return (
-    <span className={cn("inline-flex flex-col items-start gap-1.5", className)}>
-      <button
-        type="button"
-        onClick={() => runToggle(!following)}
-        aria-disabled={pending || undefined}
-        aria-busy={pending || undefined}
-        aria-pressed={following}
-        aria-describedby={error ? messageId : undefined}
-        className={buttonClass({
-          variant: following ? "secondary" : "primary",
-          size: "sm",
-          loading: pending,
-        })}
-      >
-        {following ? (
-          <Check aria-hidden="true" strokeWidth={1.5} />
-        ) : (
-          <Plus aria-hidden="true" strokeWidth={1.5} />
-        )}
-        {following ? "Following" : "Follow"}
-        <span className="sr-only"> {startupName}</span>
-      </button>
-      <span id={messageId} aria-live="polite" className={error ? "text-sm leading-5 text-danger" : "sr-only"}>
-        {error}
-      </span>
-    </span>
+    <button
+      type="button"
+      onClick={() => runToggle(!following)}
+      aria-disabled={pending || undefined}
+      aria-busy={pending || undefined}
+      aria-pressed={following}
+      className={buttonClass({
+        variant: following ? "secondary" : "primary",
+        size: "sm",
+        loading: pending,
+        className,
+      })}
+    >
+      {following ? <Check aria-hidden="true" strokeWidth={1.5} /> : <Plus aria-hidden="true" strokeWidth={1.5} />}
+      {following ? "Following" : "Follow"}
+      <span className="sr-only"> {startupName}</span>
+    </button>
   );
 }

@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { saveFounderProfile, type ProfileActionState } from "@/app/actions/profiles";
 import { ChipGroup } from "@/components/paper/chips";
 import { Field, Input } from "@/components/paper/field";
-import { useFocusFirstError } from "@/components/paper/form";
+import { useFocusFirstError, useServerForm } from "@/components/paper/form";
 import { SaveRow } from "@/components/paper/save-row";
 import { Select } from "@/components/paper/select";
 import { useToast } from "@/components/paper/toast";
@@ -36,6 +36,7 @@ import { charLength } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 
 const INITIAL: ProfileActionState = { status: "idle" };
+const failed = (message: string): ProfileActionState => ({ status: "error", message });
 
 type FounderSnapshot = {
   displayName: string;
@@ -68,7 +69,7 @@ export function FounderProfileForm({
 }) {
   const router = useRouter();
   const { toast } = useToast();
-  const [state, formAction, pending] = useActionState(saveFounderProfile, INITIAL);
+  const [state, formAction, pending] = useServerForm(saveFounderProfile, INITIAL, failed);
   const formRef = useRef<HTMLFormElement>(null);
   useFocusFirstError(formRef, state);
   useHashFocus();
@@ -153,6 +154,7 @@ export function FounderProfileForm({
     return next;
   }
 
+  const submittedRef = useRef<string | null>(null);
   const lastStateRef = useRef(state);
   useEffect(() => {
     if (lastStateRef.current === state) return;
@@ -171,13 +173,16 @@ export function FounderProfileForm({
         cofounderNeeds: state.values?.cofounder_needs ?? (savedLooking ? snap.cofounderNeeds : []),
       };
       setBaseline(saved);
-      setDisplayName(saved.displayName);
-      setAffiliation(saved.affiliation);
-      setCurrentRole(saved.currentRole);
-      setLinkedinUrl(saved.linkedinUrl);
-      setWebsiteUrl(saved.websiteUrl);
-      setLookingForCofounder(saved.lookingForCofounder);
-      setCofounderNeeds(saved.cofounderNeeds);
+      // Anything typed while it saved stays, as unsaved changes.
+      if (submittedRef.current === snapshot(snap)) {
+        setDisplayName(saved.displayName);
+        setAffiliation(saved.affiliation);
+        setCurrentRole(saved.currentRole);
+        setLinkedinUrl(saved.linkedinUrl);
+        setWebsiteUrl(saved.websiteUrl);
+        setLookingForCofounder(saved.lookingForCofounder);
+        setCofounderNeeds(saved.cofounderNeeds);
+      }
       setFieldErrors({});
       setFormError(null);
       // SaveRow answers in place, so success doesn't also toast.
@@ -189,11 +194,11 @@ export function FounderProfileForm({
       if (Object.keys(nextFieldErrors).length > 0) {
         setFieldErrors(nextFieldErrors);
         setFormError(null);
+        toast({ message: state.message ?? "Couldn't save your profile. Please try again.", tone: "danger" });
       } else {
         setFieldErrors({});
         setFormError(state.message ?? "Couldn't save your profile. Please try again.");
       }
-      toast({ message: state.message ?? "Couldn't save your profile. Please try again.", tone: "danger" });
     }
   }, [state, router, toast]);
 
@@ -233,6 +238,7 @@ export function FounderProfileForm({
     if (lookingForCofounder) {
       cofounderNeeds.forEach((v) => fd.append("cofounder_needs", v));
     }
+    submittedRef.current = snapshot(current);
     startTransition(() => formAction(fd));
   }
 
@@ -344,6 +350,7 @@ export function FounderProfileForm({
                 {...control}
                 name="linkedin_url"
                 type="url"
+                autoComplete="off"
                 inputMode="url"
                 spellCheck={false}
                 value={linkedinUrl}
@@ -376,6 +383,7 @@ export function FounderProfileForm({
                 {...control}
                 name="website_url"
                 type="url"
+                autoComplete="url"
                 inputMode="url"
                 spellCheck={false}
                 value={websiteUrl}

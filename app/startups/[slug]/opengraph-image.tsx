@@ -26,8 +26,8 @@ const H = OG_IMAGE_SIZE.height;
 
 // Paper and ink (tailwind.config.ts, app/globals.css; the day stock).
 const C = {
-  board: "#F8F7F4",
-  back: "#E7E4DD",
+  board: "#F7F6F2",
+  back: "#E9E6DF",
   sheet: "#FFFFFF",
   rule: "#CFCBC2",
   ruleStrong: "#B2ADA2",

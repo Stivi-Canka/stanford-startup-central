@@ -5,7 +5,7 @@ import { Monogram, type MonogramTone } from "./monogram";
 import { CARD, EASE, FOCUS, H3, LABEL, LINK, META, TOUCH_LINK } from "./tokens";
 
 // Profile summary card for dashboards (DESIGN.md): sits on paper-board stock
-// with hairline rules, monogram/avatar, display name, account type label,
+// with hairline rules, monogram, display name, account type label,
 // metadata rows, optional completeness meter slot, and action links.
 
 export type ProfileCardMeta = {
@@ -26,9 +26,7 @@ export type ProfileCardProps = {
   accountType: string;
   /** Optional concise line under the name, e.g. program or firm. */
   subtitle?: string | null;
-  /** Optional custom avatar slot; defaults to <Monogram />. */
-  avatar?: React.ReactNode;
-  /** Monogram initials override when using the default <Monogram />. */
+  /** Monogram initials override. */
   initials?: string;
   /** Monogram surface tone. Default: "paper". */
   monogramTone?: MonogramTone;
@@ -42,8 +40,6 @@ export type ProfileCardProps = {
   links?: readonly ProfileCardLink[];
   /** Optional custom action controls (buttons/links) in the card footer. */
   actions?: React.ReactNode;
-  /** Optional extra body content. */
-  children?: React.ReactNode;
   className?: string;
 };
 
@@ -51,7 +47,6 @@ export function ProfileCard({
   name,
   accountType,
   subtitle,
-  avatar,
   initials,
   monogramTone = "paper",
   badge,
@@ -59,7 +54,6 @@ export function ProfileCard({
   meter,
   links,
   actions,
-  children,
   className,
 }: ProfileCardProps) {
   const displayName = name.trim() || "Account";
@@ -74,7 +68,7 @@ export function ProfileCard({
       className={cn(CARD, "p-5", className)}
     >
       <div className="flex items-start gap-3.5">
-        {avatar ?? <Monogram name={displayName} initials={initials} tone={monogramTone} size="md" />}
+        <Monogram name={displayName} initials={initials} tone={monogramTone} size="md" />
         <div className="min-w-0 flex-1">
           {(accountType || badge) && (
             <div className="mb-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -104,8 +98,6 @@ export function ProfileCard({
       )}
 
       {meter && <div className="mt-4 border-t border-rule pt-4">{meter}</div>}
-
-      {children && <div className="mt-4 border-t border-rule pt-4">{children}</div>}
 
       {hasFooter && (
         // On touch each link is a 44px row target, so the rows sit flush instead of 8px apart.

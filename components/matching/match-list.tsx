@@ -1,4 +1,5 @@
 import { Check, Mail } from "lucide-react";
+import { LoadFailed } from "@/components/paper/load-failed";
 import { VerifiedBadge } from "@/components/paper/marks";
 import { Monogram } from "@/components/paper/monogram";
 import { RelativeTime } from "@/components/paper/relative-time";
@@ -24,7 +25,7 @@ export function MatchList({ matches, headingLevel = 3 }: { matches: MatchCard[];
                 {m.verified && <VerifiedBadge compact />}
               </Heading>
               {m.headline && <p className="mt-1 text-[15px] leading-[22px] text-ink-2 [overflow-wrap:anywhere]">{m.headline}</p>}
-              <p className="mt-3 flex flex-wrap items-center gap-1.5 rounded-paper bg-paper-wash p-3 text-sm leading-5">
+              <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-paper bg-paper-wash p-3 text-sm leading-5">
                 <Check aria-hidden="true" className="size-4 text-ok" strokeWidth={1.5} />
                 <strong className="font-semibold">Mutual match.</strong>
                 {m.email ? (
@@ -36,9 +37,9 @@ export function MatchList({ matches, headingLevel = 3 }: { matches: MatchCard[];
                     </a>
                   </>
                 ) : (
-                  "Both emails are now visible."
+                  <LoadFailed>Couldn&apos;t load their email.</LoadFailed>
                 )}
-              </p>
+              </div>
               {m.matchedAt && (
                 <p className={cn(META, "mt-2")}>
                   <RelativeTime date={m.matchedAt} prefix="Matched" />

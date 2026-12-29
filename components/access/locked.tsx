@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 export function VerifyOptionsSkeleton() {
   return (
     <div role="status">
-      <span className="sr-only">Loading the ways to verify</span>
+      <span className="sr-only">Loading the ways to verify…</span>
       <Skeleton className="h-3 w-64 max-w-full" />
       <Skeleton radius="control" className="mt-3 h-10 w-40 [@media(pointer:coarse)]:h-11" />
     </div>

@@ -362,6 +362,7 @@ export function StudentOnboarding({
             res.errors?.graduation_year
           ) {
             goToStep(0);
+            focusFirstInvalid();
           }
           return;
         }
@@ -373,14 +374,12 @@ export function StudentOnboarding({
         const msg = res.message ?? "Couldn't upload your resume. Please try again.";
         setResumeError(msg);
         setResumeRetry("upload");
-        toast({ message: msg, tone: "danger" });
         return;
       }
       lastResumeFileRef.current = null;
       setResumeRetry(null);
       setResumeFile({ name: res.resumeName || file.name, size: file.size, meta: "Uploaded" });
-      setResumeSuccess(res.message ?? "Resume uploaded.");
-      toast({ message: "Resume uploaded.", tone: "ok" });
+      setResumeSuccess(res.message ?? "Resume uploaded");
     });
   }
 
@@ -395,12 +394,10 @@ export function StudentOnboarding({
         const msg = res.message ?? "Couldn't remove your resume. Please try again.";
         setResumeError(msg);
         setResumeRetry("remove");
-        toast({ message: msg, tone: "danger" });
         return;
       }
       setResumeFile(null);
-      setResumeSuccess(res.message ?? "Resume removed.");
-      toast({ message: "Resume removed.", tone: "ok" });
+      setResumeSuccess(res.message ?? "Resume removed");
     });
   }
 
@@ -446,12 +443,12 @@ export function StudentOnboarding({
           return;
         }
         setCompleted(true);
-        toast({ tone: "ok", message: "Student profile ready." });
+        toast({ tone: "ok", message: "Student profile ready" });
         router.replace("/dashboard");
       } catch (error) {
         if (isNextRedirect(error)) {
           setCompleted(true);
-          toast({ tone: "ok", message: "Student profile ready." });
+          toast({ tone: "ok", message: "Student profile ready" });
           throw error;
         }
         setFormError("Couldn't save your profile. Please try again.");
@@ -946,7 +943,7 @@ export function StudentOnboarding({
                 onClick={() => submitFinal(false)}
                 disabled={saving}
               >
-                Skip &amp; finish
+                Skip and finish
               </Button>
               <Button type="submit" loading={saving} loadingLabel="Saving…">
                 Complete setup

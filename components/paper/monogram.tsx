@@ -30,7 +30,7 @@ export function initialsFor(name: string | null | undefined, fallback = "?"): st
   const base = cleaned.includes("@") && !cleaned.includes(" ") ? cleaned.split("@")[0] ?? cleaned : cleaned;
   const parts = base
     .split(/[\s._-]+/)
-    .map((part) => part.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, ""))
+    .map((part) => part.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ""))
     .filter(Boolean);
 
   if (parts.length === 0) return fallback;

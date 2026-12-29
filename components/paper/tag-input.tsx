@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { INPUT } from "./field";
@@ -47,6 +47,7 @@ export function TagInput({
   const hintId = `${inputId}-hint`;
   const errorId = `${inputId}-error`;
 
+  const inputRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
   const [liveMsg, setLiveMsg] = useState("");
@@ -68,7 +69,7 @@ export function TagInput({
       return;
     }
     if ([...cleaned].length > maxTagLength) {
-      setLocalError(`Keep tags under ${maxTagLength} characters.`);
+      setLocalError(`Keep tags to ${maxTagLength} characters or fewer.`);
       return;
     }
     if (value.some((t) => t.toLowerCase() === cleaned.toLowerCase())) {
@@ -121,10 +122,15 @@ export function TagInput({
               <button
                 type="button"
                 disabled={disabled}
-                onClick={() => removeAt(index)}
+                onClick={(event) => {
+                  removeAt(index);
+                  // The pressed button goes with its tag. From the keyboard only: a tap shouldn't open the phone's.
+                  if (event.detail === 0) inputRef.current?.focus();
+                }}
                 aria-label={`Remove ${item}`}
+                title={`Remove ${item}`}
                 className={cn(
-                  "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-paper text-ink-3 hover:bg-paper-back hover:text-ink disabled:opacity-50",
+                  "relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-paper text-ink-3 after:absolute after:-inset-2.5 after:content-[''] hover:bg-paper-back hover:text-ink disabled:opacity-50",
                   EASE,
                   FOCUS,
                 )}
@@ -138,10 +144,13 @@ export function TagInput({
 
       <div className="flex gap-2">
         <input
+          ref={inputRef}
           id={inputId}
           type="text"
+          autoComplete="off"
           value={draft}
-          disabled={disabled || atLimit}
+          disabled={disabled}
+          readOnly={atLimit}
           placeholder={atLimit ? `Maximum of ${maxTags} reached` : placeholder}
           maxLength={maxTagLength + 10}
           aria-invalid={activeError ? true : undefined}
@@ -158,7 +167,7 @@ export function TagInput({
                 const cleaned = part.replace(/\s+/g, " ").trim();
                 if (!cleaned) continue;
                 if ([...cleaned].length > maxTagLength) {
-                  setLocalError(`Keep tags under ${maxTagLength} characters.`);
+                  setLocalError(`Keep tags to ${maxTagLength} characters or fewer.`);
                   continue;
                 }
                 if (running.length >= maxTags) {
@@ -169,13 +178,17 @@ export function TagInput({
                   running = [...running, cleaned];
                 }
               }
-              if (running.length !== value.length) onChange(running);
+              if (running.length !== value.length) {
+                onChange(running);
+                setLiveMsg(`Added ${running.slice(value.length).join(", ")}. ${running.length} of ${maxTags}.`);
+              }
               setDraft(remainder);
             } else {
               setDraft(val);
             }
           }}
           onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
             if (e.key === "Enter") {
               e.preventDefault();
               addRaw(draft);
@@ -190,8 +203,14 @@ export function TagInput({
         />
         <Button
           variant="secondary"
-          disabled={disabled || atLimit || !draft.trim()}
-          onClick={() => addRaw(draft)}
+          disabled={disabled}
+          aria-disabled={atLimit || !draft.trim() || undefined}
+          // Keeps the field focused, so its blur doesn't add the tag first.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            addRaw(draft);
+            inputRef.current?.focus();
+          }}
         >
           <Plus aria-hidden="true" strokeWidth={1.5} />
           Add

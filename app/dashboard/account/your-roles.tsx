@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { addAccountRole, removeAccountRole, switchActiveRole } from "@/app/actions/account";
 import { Button, buttonClass } from "@/components/paper/button";
 import { StatusTag } from "@/components/paper/marks";
@@ -42,6 +42,13 @@ export function YourRolesManager({ activeRole, states, savedRoles, onTeam, decli
   const [running, setRunning] = useState<{ role: Role; action: RoleAction } | null>(null);
   const [outcome, setOutcome] = useState<{ ok: boolean; message: string } | null>(null);
 
+  const outcomeRef = useRef<HTMLParagraphElement>(null);
+
+  // The button that ran is replaced by the role's next step: the outcome takes its focus.
+  useEffect(() => {
+    if (outcome && document.activeElement === document.body) outcomeRef.current?.focus();
+  }, [outcome]);
+
   function run(role: Role, action: RoleAction) {
     if (busy) return;
     setRunning({ role, action });
@@ -69,7 +76,7 @@ export function YourRolesManager({ activeRole, states, savedRoles, onTeam, decli
         size="sm"
         loading={mine}
         loadingLabel={loadingLabel}
-        disabled={busy && !mine}
+        aria-disabled={(busy && !mine) || undefined}
         onClick={() => run(role, action)}
       >
         {label}
@@ -164,8 +171,10 @@ export function YourRolesManager({ activeRole, states, savedRoles, onTeam, decli
         })}
       </ul>
       <p
+        ref={outcomeRef}
+        tabIndex={-1}
         aria-live="polite"
-        className={outcome ? cn("mt-3 text-sm leading-5", outcome.ok ? "text-ok" : "text-danger") : "sr-only"}
+        className={outcome ? cn("mt-3 text-sm leading-5 outline-none", outcome.ok ? "text-ok" : "text-danger") : "sr-only"}
       >
         {outcome?.message}
       </p>

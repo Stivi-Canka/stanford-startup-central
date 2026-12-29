@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/paper/button";
 import { StatusTag } from "@/components/paper/marks";
+import { LoadFailed } from "@/components/paper/load-failed";
 import { Skeleton } from "@/components/paper/skeleton";
 import { LINK, SMALL } from "@/components/paper/tokens";
 import { getMembership, getOwnProfiles, getViewer, rolesToVerify, signInPath, type Viewer } from "@/lib/auth";
@@ -32,18 +33,6 @@ const TEXT = cn(SMALL, "text-ink-2");
 
 function Message({ children }: { children: React.ReactNode }) {
   return <div className={cn(TEXT, "space-y-3")}>{children}</div>;
-}
-
-function CheckFailed({ path }: { path: string }) {
-  return (
-    <div role="alert" className={TEXT}>
-      Couldn&apos;t check your application.{" "}
-      <a href={path} className={LINK}>
-        Reload the page
-      </a>{" "}
-      to try again.
-    </div>
-  );
 }
 
 /** What the viewer can apply as, with the reason when they can't yet. */
@@ -114,7 +103,7 @@ export async function ApplyControl({ event }: { event: PublicEvent }) {
     .maybeSingle();
   if (error) {
     console.error("Loading the event application failed:", error.code, error.message);
-    return <CheckFailed path={path} />;
+    return <LoadFailed>Couldn&apos;t check your application.</LoadFailed>;
   }
   if (existing) {
     return <EventApplicationStatusCard asRole={existing.as_role} status={existing.status} createdAt={existing.created_at} />;
@@ -131,7 +120,7 @@ export async function ApplyControl({ event }: { event: PublicEvent }) {
     const { data: teamApplications, error: teamError } = await supabase.rpc("startup_event_applications");
     if (teamError) {
       console.error("Loading the startup's event applications failed:", teamError.code, teamError.message);
-      return <CheckFailed path={path} />;
+      return <LoadFailed>Couldn&apos;t check your application.</LoadFailed>;
     }
     startupApplication = teamApplications?.find((a) => a.event_id === event.id) ?? null;
     if (startupApplication) eligible = eligible.filter((r) => r !== "founder");
@@ -204,13 +193,7 @@ export async function ApplyControl({ event }: { event: PublicEvent }) {
   const options = await roleOptions(viewer, eligible);
   if (!options) {
     return (
-      <div role="alert" className={TEXT}>
-        Couldn&apos;t load your profile.{" "}
-        <a href={path} className={LINK}>
-          Reload the page
-        </a>{" "}
-        to try again.
-      </div>
+      <LoadFailed>Couldn&apos;t load your profile.</LoadFailed>
     );
   }
   if (!options.some((o) => o.available)) {
@@ -246,7 +229,8 @@ export async function ApplyControl({ event }: { event: PublicEvent }) {
 /** The Apply section while the session loads. */
 export function ApplyControlSkeleton() {
   return (
-    <div role="status" aria-label="Loading">
+    <div role="status">
+      <span className="sr-only">Loading…</span>
       <Skeleton className="h-5 w-2/3" />
       <Skeleton radius="control" tone="strong" className="mt-3 h-10 w-36 [@media(pointer:coarse)]:h-11" />
     </div>

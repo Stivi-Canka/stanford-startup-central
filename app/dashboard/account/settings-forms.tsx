@@ -1,15 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { changePassword, updateDisplayName, type AccountFormState } from "@/app/actions/account";
 import { PasswordInput } from "@/components/auth/password-input";
 import { PasswordStrength } from "@/components/auth/password-strength";
 import { PASSWORD_HINT, PASSWORD_MIN, passwordProblem } from "@/components/auth/passwords";
 import { Field, Input } from "@/components/paper/field";
-import { useFocusFirstError } from "@/components/paper/form";
+import { useFocusFirstError, useServerForm } from "@/components/paper/form";
 import { SaveRow } from "@/components/paper/save-row";
-import { useToast } from "@/components/paper/toast";
 import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import { DISPLAY_NAME_MAX, cleanSingleLine, hasControlCharacters } from "@/lib/profiles";
 import { charLength } from "@/lib/startups";
@@ -21,11 +20,11 @@ import { charLength } from "@/lib/startups";
 // changes warning pattern.
 
 const INITIAL: AccountFormState = { status: "idle" };
+const failed = (message: string): AccountFormState => ({ status: "error", message });
 
 export function DisplayNameForm({ current }: { current: string | null }) {
   const router = useRouter();
-  const { toast } = useToast();
-  const [state, formAction, pending] = useActionState(updateDisplayName, INITIAL);
+  const [state, formAction, pending] = useServerForm(updateDisplayName, INITIAL, failed);
   const formRef = useRef<HTMLFormElement>(null);
 
   const [saved, setSaved] = useState(current ?? "");
@@ -37,6 +36,8 @@ export function DisplayNameForm({ current }: { current: string | null }) {
   const dirty = cleanSingleLine(value) !== saved;
   useUnsavedChangesWarning(dirty);
   useFocusFirstError(formRef, state);
+
+  const submittedRef = useRef<string | null>(null);
 
   function validateDisplayName(raw: string): string | null {
     const cleaned = cleanSingleLine(raw);
@@ -57,7 +58,8 @@ export function DisplayNameForm({ current }: { current: string | null }) {
     if (state.status === "ok") {
       const nextSaved = state.value ?? "";
       setSaved(nextSaved);
-      setValue(nextSaved);
+      // Anything typed while it saved stays, as an unsaved change.
+      setValue((typed) => (typed === submittedRef.current ? nextSaved : typed));
       setFieldError(null);
       setSaveError(null);
       // SaveRow answers in place, so success doesn't also toast.
@@ -73,9 +75,8 @@ export function DisplayNameForm({ current }: { current: string | null }) {
         setFieldError(null);
         setSaveError(message);
       }
-      toast({ message, tone: "danger" });
     }
-  }, [state, router, toast]);
+  }, [state, router]);
 
   function submitForm() {
     if (pending) return;
@@ -92,6 +93,7 @@ export function DisplayNameForm({ current }: { current: string | null }) {
     setSavedMessage(null);
     const formData = new FormData();
     formData.set("displayName", value);
+    submittedRef.current = value;
     startTransition(() => formAction(formData));
   }
 
@@ -145,8 +147,7 @@ export function DisplayNameForm({ current }: { current: string | null }) {
 }
 
 export function PasswordForm() {
-  const { toast } = useToast();
-  const [state, formAction, pending] = useActionState(changePassword, INITIAL);
+  const [state, formAction, pending] = useServerForm(changePassword, INITIAL, failed);
   const formRef = useRef<HTMLFormElement>(null);
 
   const [password, setPassword] = useState("");
@@ -188,9 +189,8 @@ export function PasswordForm() {
         setConfirmError(null);
         setSaveError(message);
       }
-      toast({ message, tone: "danger" });
     }
-  }, [state, toast]);
+  }, [state]);
 
   function submitForm() {
     if (pending) return;

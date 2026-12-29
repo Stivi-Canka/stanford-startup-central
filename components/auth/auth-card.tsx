@@ -15,9 +15,6 @@ export function AuthCard({
   description,
   children,
   footer,
-  // Kept for backwards compatibility; outer card width is governed by <CardPage maxWidth>.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  size = "form",
   className,
 }: {
   title: React.ReactNode;
@@ -26,8 +23,6 @@ export function AuthCard({
   description?: React.ReactNode;
   children?: React.ReactNode;
   footer?: React.ReactNode;
-  /** @deprecated Width is now controlled by <CardPage maxWidth="sm" | "md" | "lg">. */
-  size?: "form" | "message";
   className?: string;
 }) {
   return (

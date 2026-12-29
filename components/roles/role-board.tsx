@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FocusIntentLink } from "@/components/catalogue/focus-intent";
 import { buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
 import { Skeleton } from "@/components/paper/skeleton";
@@ -80,9 +81,9 @@ export async function RoleBoard({ searchParams }: { searchParams: Promise<RoleSe
             message="Try a different title or fewer filters."
             className="border-t-0"
             action={
-              <Link href={ROLES_PATH} className={buttonClass({ variant: "secondary" })}>
+              <FocusIntentLink href={ROLES_PATH} focus="search" className={buttonClass({ variant: "secondary" })}>
                 Clear filters
-              </Link>
+              </FocusIntentLink>
             }
           />
         ) : (
@@ -108,13 +109,13 @@ export async function RoleBoard({ searchParams }: { searchParams: Promise<RoleSe
       <ResultsBar>
         <Count>{capped ? `Newest ${count(roles.length)}` : count(roles.length)}</Count>
         {filtered && (
-          <Link
+          <FocusIntentLink
             href={ROLES_PATH}
-            scroll={false}
+            focus="search"
             className={buttonClass({ variant: "quiet", size: "xs", className: "-mr-2.5 ml-auto shrink-0" })}
           >
             Clear filters
-          </Link>
+          </FocusIntentLink>
         )}
       </ResultsBar>
       <ul className={cn(GRID, "mt-6")}>
@@ -131,7 +132,8 @@ export async function RoleBoard({ searchParams }: { searchParams: Promise<RoleSe
 /** The board's loading state: the results bar and card-shaped placeholders (RoleCard's structure). */
 export function RoleBoardSkeleton() {
   return (
-    <div role="status" aria-label="Loading roles">
+    <div role="status">
+      <span className="sr-only">Loading roles…</span>
       <ResultsBar />
       <ul aria-hidden="true" className={cn(GRID, "mt-6")}>
         {Array.from({ length: 4 }, (_, i) => (

@@ -8,9 +8,8 @@ import { StudentAside } from "@/components/dashboard/student/student-home";
 import { DashboardWorkspace } from "@/components/dashboard/workspace";
 import { MyEventApplications } from "@/components/events/my-event-applications";
 import { MastheadPage } from "@/components/masthead-page";
+import { SwitchToStudent } from "@/components/matching/switch-to-student";
 import { MyApplications } from "@/components/opportunities/my-applications";
-import { SwitchToStudent } from "@/components/opportunities/switch-to-student";
-import { Notice } from "@/components/paper/notice";
 import { MyIntrosSection } from "@/components/recommendations/my-intros-section";
 import { OpportunitiesSkeleton } from "@/components/recommendations/skeletons";
 import { StudentRecommendations } from "@/components/recommendations/student-recommendations";
@@ -53,12 +52,7 @@ async function Opportunities() {
   if (viewer.role !== "student") {
     // A multi-role account in another mode (often from a notification or a
     // bookmark): offer the switch instead of bouncing to /dashboard.
-    // The same notice as on Matches (components/matching/switch-to-student.tsx).
-    return (
-      <Notice as="div" headingLevel="h2" title="Switch to student mode" actions={<SwitchToStudent />}>
-        <p>{viewer.role ? `You're in ${roleLabel(viewer.role).toLowerCase()} mode.` : "Your student tabs need student mode."}</p>
-      </Notice>
-    );
+    return <SwitchToStudent modeLabel={viewer.role ? roleLabel(viewer.role) : null} />;
   }
   if (!(await hasProfileForRole(viewer.id, "student"))) redirect("/onboarding?role=student");
   return (
@@ -75,7 +69,7 @@ async function Opportunities() {
         <MyEventApplications viewerId={viewer.id} />
       </Suspense>
       <Suspense fallback={null}>
-        <MyIntrosSection viewerId={viewer.id} title="Your interest" retryHref={OPPORTUNITIES_PATH} />
+        <MyIntrosSection viewerId={viewer.id} title="Your interest" />
       </Suspense>
     </div>
   );

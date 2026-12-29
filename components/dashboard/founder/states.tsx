@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
 import type { Tab } from "@/components/paper/tabs";
@@ -47,5 +48,20 @@ export function LoadError({ what, retryHref }: { what: string; retryHref: string
         }
       />
     </div>
+  );
+}
+
+/** A tab that needs a startup, before there is one. */
+export function NoStartupYet() {
+  return (
+    <EmptyState
+      title="No startup yet"
+      message="List your startup to use this tab."
+      action={
+        <Link href={FOUNDER_STARTUP_PATH} className={buttonClass()}>
+          List your startup
+        </Link>
+      }
+    />
   );
 }

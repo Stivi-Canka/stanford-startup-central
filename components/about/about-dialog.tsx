@@ -3,7 +3,6 @@
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { EASE_IN, EASE_OUT, prefersReducedMotion, useModalDialog } from "@/components/nav/dialog";
-import { type NavVariant } from "@/components/nav/styles";
 import { buttonClass } from "@/components/paper/button";
 import { cn } from "@/lib/utils";
 
@@ -13,10 +12,7 @@ const GAP = 12;      // between the trigger and the panel
 // The plaque is a paper sheet in every context (DESIGN.md §6.13, §8): on the
 // scene it's the first paper a visitor touches. Scrim matches DESIGN.md §6.13.
 const PANEL = "rounded-paper bg-paper-sheet text-ink shadow-scene [color-scheme:light]";
-const SCRIM: Record<NavVariant, string> = {
-  scene: "bg-[rgb(14_13_12/0.48)]",
-  paper: "bg-[rgb(14_13_12/0.48)]",
-};
+const SCRIM = "bg-[rgb(14_13_12/0.48)]";
 const CLOSE = cn(buttonClass({ variant: "quiet", size: "icon" }), "absolute right-2 top-2");
 
 /** Below 640px the panel is a bottom sheet, like the compact PaperDialogs (DESIGN.md §6.13). */
@@ -72,7 +68,6 @@ export function AboutDialog({
   onNavigate,
   anchor,
   labelledBy,
-  variant = "scene",
   children,
 }: {
   id: string;
@@ -82,7 +77,6 @@ export function AboutDialog({
   /** The trigger: where the panel unfolds from and where focus returns. */
   anchor: React.RefObject<HTMLElement | null>;
   labelledBy: string;
-  variant?: NavVariant;
   children: React.ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -172,7 +166,7 @@ export function AboutDialog({
       className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden border-0 bg-transparent p-0 text-inherit backdrop:bg-transparent"
     >
       {/* A click outside the panel lands on the scrim and closes it. */}
-      <div ref={scrimRef} aria-hidden="true" className={cn("absolute inset-0", SCRIM[variant])} onClick={onClose} />
+      <div ref={scrimRef} aria-hidden="true" className={cn("absolute inset-0", SCRIM)} onClick={onClose} />
       <div
         ref={panelRef}
         tabIndex={-1}
@@ -186,7 +180,7 @@ export function AboutDialog({
           "max-sm:bottom-0 max-sm:left-0 max-sm:top-auto max-sm:max-h-[calc(100dvh-2.5rem)] max-sm:w-full max-sm:rounded-b-none max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))]",
         )}
       >
-        <button type="button" onClick={onClose} className={CLOSE}>
+        <button type="button" title="Close" onClick={onClose} className={CLOSE}>
           <X aria-hidden="true" strokeWidth={1.5} />
           <span className="sr-only">Close</span>
         </button>

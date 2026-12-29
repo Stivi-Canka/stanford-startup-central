@@ -175,7 +175,7 @@ export function FoundersField({
                           value={row.program}
                           onChange={(e) => update(i, { program: e.target.value })}
                           onBlur={() => onRowBlur?.(i, "program")}
-                          placeholder="e.g. MBA '26"
+                          placeholder="MBA ’26"
                           autoComplete="off"
                           state={rowError?.program ? "error" : undefined}
                           aria-describedby={rowError?.program ? `${programId}-error` : undefined}

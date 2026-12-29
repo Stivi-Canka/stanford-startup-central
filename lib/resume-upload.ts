@@ -7,7 +7,7 @@ import {
   type ResumeActionState,
 } from "@/app/actions/resumes";
 import { RESUME_BUCKET, RESUME_MAX_BYTES, RESUME_MIME } from "@/lib/resumes";
-import { createClient } from "@/lib/supabase/client";
+import { loadClient } from "@/lib/supabase/lazy";
 
 // Browser side of a resume upload. The file goes straight from the browser to
 // the private `resumes` bucket (owner-only insert policy, server-issued path),
@@ -26,7 +26,7 @@ export async function uploadResumeFile(file: File): Promise<ResumeActionState> {
     const ticket = await prepareResumeUpload();
     if (!ticket.ok) return { status: "error", message: ticket.error };
 
-    const { error } = await createClient()
+    const { error } = await (await loadClient())
       .storage.from(RESUME_BUCKET)
       .upload(ticket.path, file, { contentType: RESUME_MIME, upsert: false });
     if (error) {

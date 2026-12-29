@@ -2,8 +2,8 @@
 
 import { Check, Copy, Crown, Link2, UserMinus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
-import { createInvite, leaveTeam, removeMember, revokeInvite } from "@/app/actions/team";
+import { useEffect, useId, useState, useTransition } from "react";
+import { createInvite, leaveTeam, removeMember, revokeInvite, type TeamResult } from "@/app/actions/team";
 import { transferStartupOwnership } from "@/app/actions/team-ownership";
 import { Button, buttonClass } from "@/components/paper/button";
 import { PaperDialog } from "@/components/paper/dialog";
@@ -11,8 +11,10 @@ import { INPUT } from "@/components/paper/field";
 import { VerifiedBadge } from "@/components/paper/marks";
 import { Monogram } from "@/components/paper/monogram";
 import { RelativeTime } from "@/components/paper/relative-time";
+import { RemovableItem } from "@/components/paper/removable-item";
 import { useToast } from "@/components/paper/toast";
 import { H3, META, SMALL } from "@/components/paper/tokens";
+import { reach } from "@/lib/reach";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "./confirm-dialog";
 import type { OpenInvite, TeamMember } from "./connect-data";
@@ -21,6 +23,16 @@ import type { OpenInvite, TeamMember } from "./connect-data";
 // one-time invite links. A new link is shown once, right after it is made:
 // only its hash is stored. The owner can hand the startup to an editor ("Make
 // owner", confirmed in a small dialog) and becomes an editor.
+
+type Section = "members" | "invites";
+
+function SectionError({ children }: { children: string | null }) {
+  return (
+    <p aria-live="polite" className={children ? "mt-3 text-sm leading-5 text-danger" : "sr-only"}>
+      {children}
+    </p>
+  );
+}
 
 export function TeamPanel({
   members,
@@ -38,48 +50,55 @@ export function TeamPanel({
   const [pending, startTransition] = useTransition();
   const [link, setLink] = useState<{ url: string; expiresAt: string } | null>(null);
   const [copied, setCopied] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Shown under the section it happened in.
+  const [error, setError] = useState<{ section: Section; text: string } | null>(null);
+  const [making, setMaking] = useState(false);
   const linkId = useId();
   const handoverTitleId = useId();
   // The editor the owner is about to hand the startup to (the confirm dialog).
   const [handover, setHandover] = useState<{ userId: string; name: string } | null>(null);
   const [handing, startHanding] = useTransition();
+  const [removing, setRemoving] = useState<{ userId: string; name: string } | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
+
+  // A new link takes focus, already selected: it's shown only once.
+  useEffect(() => {
+    if (link) document.getElementById(linkId)?.focus();
+  }, [link, linkId]);
 
   const leave = () => {
     setConfirmLeave(false);
+    if (pending) return;
     setError(null);
     startTransition(async () => {
-      const result = await leaveTeam();
-      if (!result.ok) return setError(result.error);
+      const result = await reach(() => leaveTeam());
+      if (!result.ok) return setError({ section: "members", text: result.error });
       toast({ message: "You left the team", tone: "ok" });
       router.push("/dashboard");
       router.refresh();
     });
   };
 
-  const run = (work: () => Promise<{ ok: boolean; error?: string }>, done?: string) => {
+  const run = (section: Section, work: () => Promise<TeamResult>, done: string) => {
+    if (pending) return;
     setError(null);
     startTransition(async () => {
-      const result = await work();
-      if (!result.ok) {
-        setError(result.error ?? "Something went wrong. Please try again.");
-        return;
-      }
-      if (done) toast({ message: done, tone: "ok" });
+      const result = await reach(work);
+      if (!result.ok) return setError({ section, text: result.error });
+      toast({ message: done, tone: "ok" });
       router.refresh();
     });
   };
 
   const makeLink = () => {
+    if (pending) return;
     setError(null);
     setCopied(false);
+    setMaking(true);
     startTransition(async () => {
-      const result = await createInvite();
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
+      const result = await reach(() => createInvite());
+      setMaking(false);
+      if (!result.ok) return setError({ section: "invites", text: result.error });
       setLink({ url: result.url, expiresAt: result.expiresAt });
       router.refresh();
     });
@@ -90,12 +109,9 @@ export function TeamPanel({
     const { userId, name } = handover;
     setError(null);
     startHanding(async () => {
-      const result = await transferStartupOwnership(userId);
+      const result = await reach(() => transferStartupOwnership(userId));
       setHandover(null);
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
+      if (!result.ok) return setError({ section: "members", text: result.error });
       setLink(null);
       toast({ message: `${name} is now the owner`, tone: "ok" });
       router.refresh();
@@ -125,11 +141,11 @@ export function TeamPanel({
             const you = m.userId === viewerId;
             const name = m.name ?? (m.role === "owner" ? "Owner" : "Teammate");
             return (
-              <li key={m.userId} className="flex flex-wrap items-center gap-3 py-3">
+              <RemovableItem key={m.userId} headingId="team-members-title" className="flex flex-wrap items-center gap-3 py-3">
                 <Monogram name={name} size="sm" tone="paper" />
                 <div className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2 font-semibold">
-                    {name}
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
                     {you && <span className={META}>You</span>}
                     {m.verified && <VerifiedBadge compact />}
                   </span>
@@ -156,9 +172,11 @@ export function TeamPanel({
                     <button
                       type="button"
                       aria-disabled={pending || handing || undefined}
+                      aria-haspopup="dialog"
                       onClick={() => {
                         if (pending || handing) return;
-                        run(() => removeMember(m.userId), "Teammate removed");
+                        setError(null);
+                        setRemoving({ userId: m.userId, name });
                       }}
                       className={buttonClass({ variant: "quiet", size: "xs" })}
                     >
@@ -181,10 +199,11 @@ export function TeamPanel({
                     Leave team
                   </button>
                 )}
-              </li>
+              </RemovableItem>
             );
           })}
         </ul>
+        <SectionError>{error?.section === "members" ? error.text : null}</SectionError>
       </section>
 
       {isOwner && (
@@ -216,22 +235,28 @@ export function TeamPanel({
               </span>
             </div>
           ) : null}
-          <button
-            type="button"
+          <Button
+            variant={link ? "secondary" : "primary"}
             onClick={makeLink}
-            aria-disabled={pending || undefined}
-            className={buttonClass({ variant: link ? "secondary" : "primary", loading: pending, className: "mt-4" })}
+            loading={making}
+            loadingLabel="Creating…"
+            className="mt-4"
           >
             <Link2 aria-hidden="true" strokeWidth={1.5} />
             {link ? "Create another link" : "Create invite link"}
-          </button>
+          </Button>
+          <SectionError>{error?.section === "invites" ? error.text : null}</SectionError>
 
           {invites.length > 0 && (
             <div className="mt-8">
               <p className={META}>Open invite links</p>
               <ul className="mt-2 divide-y divide-rule border-y border-rule">
                 {invites.map((invite) => (
-                  <li key={invite.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+                  <RemovableItem
+                    key={invite.id}
+                    headingId="team-invite-title"
+                    className="flex flex-wrap items-center justify-between gap-3 py-2.5"
+                  >
                     <span className="text-sm leading-5 text-ink-2">
                       <RelativeTime date={invite.createdAt} prefix="Made" /> · expires{" "}
                       <RelativeTime date={invite.expiresAt} />
@@ -239,22 +264,22 @@ export function TeamPanel({
                     <button
                       type="button"
                       aria-disabled={pending || undefined}
-                      onClick={() => run(() => revokeInvite(invite.id), "Invite link revoked")}
+                      onClick={() => run("invites", () => revokeInvite(invite.id), "Invite link revoked")}
                       className={buttonClass({ variant: "quiet", size: "xs" })}
                     >
                       Revoke
+                      <span className="sr-only">
+                        {" "}
+                        the link that expires <RelativeTime date={invite.expiresAt} />
+                      </span>
                     </button>
-                  </li>
+                  </RemovableItem>
                 ))}
               </ul>
             </div>
           )}
         </section>
       )}
-
-      <p aria-live="polite" className={error ? "text-sm leading-5 text-danger" : "sr-only"}>
-        {error}
-      </p>
 
       {!isOwner && (
         <ConfirmDialog
@@ -269,14 +294,31 @@ export function TeamPanel({
       )}
 
       {isOwner && (
+        <ConfirmDialog
+          open={removing !== null}
+          title={`Remove ${removing?.name ?? "this teammate"}?`}
+          message="They can't edit your startup anymore. Their updates stay."
+          confirmLabel="Remove"
+          danger
+          onConfirm={() => {
+            const gone = removing;
+            setRemoving(null);
+            if (gone) run("members", () => removeMember(gone.userId), "Teammate removed");
+          }}
+          onClose={() => setRemoving(null)}
+        />
+      )}
+
+      {isOwner && (
         <PaperDialog
           open={handover !== null}
           onClose={() => setHandover(null)}
+          busy={handing}
           labelledBy={handoverTitleId}
           size="sm"
         >
           <div className="p-5 sm:p-6">
-            <h2 id={handoverTitleId} className={cn(H3, "pr-10")}>
+            <h2 id={handoverTitleId} className={cn(H3, "pr-10 [overflow-wrap:anywhere]")}>
               Make {handover?.name ?? "this teammate"} the owner?
             </h2>
             <p className={cn(SMALL, "mt-2 text-ink-2")}>

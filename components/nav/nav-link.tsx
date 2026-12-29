@@ -30,13 +30,15 @@ type Props = {
   className?: string;
   /** Added when this is the current section. */
   currentClassName?: string;
+  /** A tooltip, for links that show only an icon. */
+  title?: string;
   children: React.ReactNode;
 };
 
-function CurrentNavLink({ href, section, className, currentClassName, children }: Props) {
+function CurrentNavLink({ href, section, className, currentClassName, title, children }: Props) {
   const current = currentFor(section, usePathname());
   return (
-    <Link href={href} aria-current={current} className={cn(className, current && currentClassName)}>
+    <Link href={href} title={title} aria-current={current} className={cn(className, current && currentClassName)}>
       {children}
     </Link>
   );
@@ -51,7 +53,7 @@ export function NavLink(props: Props) {
   return (
     <Suspense
       fallback={
-        <Link href={props.href} className={props.className}>
+        <Link href={props.href} title={props.title} className={props.className}>
           {props.children}
         </Link>
       }

@@ -38,7 +38,8 @@ export function CopyLinkButton({
   /** Name the link destination when showing only the icon, e.g. "<startup name> profile". */
   iconLabel?: string;
 }) {
-  const { toast } = useToast();
+  const { toast, dismiss } = useToast();
+  const lastToast = useRef<ReturnType<typeof toast> | null>(null);
   const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
   const [url, setUrl] = useState("");
   const wrapRef = useRef<HTMLSpanElement>(null);
@@ -49,7 +50,7 @@ export function CopyLinkButton({
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => {
-    if (state === "manual") fieldRef.current?.select();
+    if (state === "manual") fieldRef.current?.focus();
   }, [state]);
 
   const copy = async () => {
@@ -77,7 +78,8 @@ export function CopyLinkButton({
     window.clearTimeout(timer.current);
     if (copied) {
       setState("copied");
-      toast({ message: "Link copied", tone: "ok" });
+      if (lastToast.current) dismiss(lastToast.current);
+      lastToast.current = toast({ message: "Link copied", tone: "ok" });
       timer.current = window.setTimeout(() => setState("idle"), 2500);
     } else {
       setUrl(full);
@@ -133,7 +135,7 @@ export function CopyLinkButton({
             readOnly
             value={url}
             onFocus={(e) => e.currentTarget.select()}
-            className={cn(INPUT, "w-72 max-w-full font-mono text-xs sm:text-xs")}
+            className={cn(INPUT, "w-72 max-w-full font-mono text-base sm:text-xs")}
           />
         </span>
       )}

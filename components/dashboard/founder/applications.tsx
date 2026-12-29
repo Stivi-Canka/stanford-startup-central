@@ -2,13 +2,15 @@
 
 import { ArrowUpRight, Ban, Check, FileText, Mail } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState, useTransition } from "react";
-import { blockApplicant, getApplicationResumeUrl, setApplicationStatus } from "@/app/actions/applicants";
+import { blockApplicant, getApplicationResumeUrl, setApplicationStatus, type ApplicantActionResult } from "@/app/actions/applicants";
 import { buttonClass } from "@/components/paper/button";
+import { LoadFailed } from "@/components/paper/load-failed";
 import { StatusTag, VerifiedBadge } from "@/components/paper/marks";
 import { Monogram } from "@/components/paper/monogram";
 import { RelativeTime } from "@/components/paper/relative-time";
+import { RemovableItem } from "@/components/paper/removable-item";
 import { Select } from "@/components/paper/select";
 import { useToast } from "@/components/paper/toast";
 import { FOCUS, H3, LABEL, LINK, META, SMALL, TABULAR } from "@/components/paper/tokens";
@@ -21,6 +23,7 @@ import {
   workAuthorizationLabel,
   workLocationLabel,
 } from "@/lib/profiles";
+import { reach } from "@/lib/reach";
 import { APPLICATION_STATUSES, applicationStatusLabel, type ApplicationStatus } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import type { InboxApplication } from "./applications-data";
@@ -153,20 +156,22 @@ function ApplicationCard({ application }: { application: InboxApplication }) {
   const a = application.applicant;
   const name = a.name ?? "A student";
 
-  const act = (work: () => Promise<{ ok: boolean; error?: string }>, message: string) => {
+  const act = (work: () => Promise<ApplicantActionResult>, message: string) => {
+    if (pending) return;
     setError(null);
     startTransition(async () => {
-      const result = await work();
-      if (!result.ok) return setError(result.error ?? "Something went wrong. Please try again.");
+      const result = await reach(work);
+      if (!result.ok) return setError(result.error);
       toast({ message, tone: "ok" });
       router.refresh();
     });
   };
 
   const openResume = () => {
+    if (pending) return;
     setError(null);
     startTransition(async () => {
-      const result = await getApplicationResumeUrl(application.id);
+      const result = await reach(() => getApplicationResumeUrl(application.id));
       if (!result.ok) return setError(result.error);
       // Served as an attachment, so the page stays put; same-tab navigation
       // avoids pop-up blockers after the await.
@@ -177,12 +182,16 @@ function ApplicationCard({ application }: { application: InboxApplication }) {
   const canOpenResume = application.shareResume && application.status !== "not_a_fit";
 
   return (
-    <li className="rounded-paper border border-rule-strong bg-paper-sheet p-4 sm:p-5" id={`application-${application.id}`}>
+    <RemovableItem
+      headingId="inbox-applications-title"
+      className="rounded-paper border border-rule-strong bg-paper-sheet p-4 sm:p-5"
+      id={`application-${application.id}`}
+    >
       <div className="flex items-start gap-3">
         <Monogram name={name} size="sm" tone="paper" />
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 font-semibold leading-5">
-            {name}
+            <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
             {a.verified && <VerifiedBadge compact />}
           </p>
           <p className={cn(META, "mt-1 flex flex-wrap gap-x-2")}>
@@ -227,7 +236,7 @@ function ApplicationCard({ application }: { application: InboxApplication }) {
               </a>
             </p>
           ) : (
-            <p className="mt-1 text-sm leading-5 text-ink-2">Couldn&apos;t load their email. Reload to try again.</p>
+            <LoadFailed className="mt-1">Couldn&apos;t load their email.</LoadFailed>
           )}
           <p className={cn(SMALL, "mt-1 text-ink-2")}>They see the email of whoever marked them Contacted.</p>
         </div>
@@ -269,7 +278,7 @@ function ApplicationCard({ application }: { application: InboxApplication }) {
         }}
         onClose={() => setConfirmBlock(false)}
       />
-    </li>
+    </RemovableItem>
   );
 }
 
@@ -283,9 +292,13 @@ export function ApplicationsPanel({
   /** Whether the startup has an open role (what the empty line offers next). */
   hiring: boolean;
 }) {
-  const [roleFilter, setRoleFilter] = useState(ALL_ROLES);
+  // The filter lives in the URL (?role=), so the Roles tab can link to one role's applicants.
+  const params = useSearchParams();
+  const requested = params.get("role");
   const roles = Array.from(new Map(applications.map((a) => [a.roleId, a.roleTitle])).entries());
-  const filter = roles.some(([id]) => id === roleFilter) ? roleFilter : ALL_ROLES;
+  const filter = roles.find(([id]) => id === requested)?.[0] ?? ALL_ROLES;
+  const setRoleFilter = (roleId: string) =>
+    window.history.replaceState(null, "", roleId === ALL_ROLES ? window.location.pathname : `?role=${roleId}`);
   const shown = filter === ALL_ROLES ? applications : applications.filter((a) => a.roleId === filter);
   const newCount = applications.filter((a) => a.status === "new").length;
 

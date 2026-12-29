@@ -5,7 +5,7 @@ import { EventForm } from "@/components/admin/event-form";
 import { H2 } from "@/components/paper/tokens";
 import { recordAdminView, requireAdmin } from "@/lib/admin";
 
-export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "New event | Admin", robots: { index: false, follow: false } };
 
 // /admin/events/new: create an event (a draft until published).
 export default function NewEventPage() {

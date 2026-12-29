@@ -3,14 +3,16 @@
 import { Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
+import { startTransition, useEffect, useId, useRef, useState, useTransition } from "react";
 import { addAccountRole, deleteAccount, switchActiveRole, type DeleteAccountState } from "@/app/actions/account";
 import { Button, buttonClass } from "@/components/paper/button";
 import { PaperDialog } from "@/components/paper/dialog";
 import { Field, Input } from "@/components/paper/field";
+import { useServerForm } from "@/components/paper/form";
 import { useToast } from "@/components/paper/toast";
 import { H3, LABEL, LINK, SMALL } from "@/components/paper/tokens";
 import type { Role } from "@/lib/profiles";
+import { reach } from "@/lib/reach";
 import { cn } from "@/lib/utils";
 
 // Settings' danger section: "Delete account" opens a small paper dialog where
@@ -25,6 +27,7 @@ const TEAM_PATH = "/dashboard/startup/team";
 const STARTUP_PATH = "/dashboard";
 
 const IDLE: DeleteAccountState = { status: "idle" };
+const failed = (message: string): DeleteAccountState => ({ status: "error", message });
 
 const normalize = (value: string) => value.trim().toLowerCase();
 
@@ -62,9 +65,12 @@ function TransferFirst({ activeRole, holdsFounder }: { activeRole: Role | null; 
     if (pending) return;
     setGoing(path);
     startSwitch(async () => {
-      const result = holdsFounder ? await switchActiveRole("founder") : await addAccountRole("founder");
-      if (result.status !== "ok") {
-        toast({ message: result.message, tone: "danger" });
+      const result = await reach(async () => {
+        const answer = holdsFounder ? await switchActiveRole("founder") : await addAccountRole("founder");
+        return answer.status === "ok" ? { ok: true as const } : { ok: false as const, error: answer.message };
+      });
+      if (!result.ok) {
+        toast({ message: result.error, tone: "danger" });
         setGoing(null);
         return;
       }
@@ -76,8 +82,13 @@ function TransferFirst({ activeRole, holdsFounder }: { activeRole: Role | null; 
     <div className="max-w-prose space-y-4">
       <p className={cn(SMALL, "text-ink-2")}>
         Your startup has teammates. Switch to Founder to transfer ownership or{" "}
-        <button type="button" className={LINK} disabled={pending} onClick={() => goAsFounder(STARTUP_PATH)}>
-          delete your startup
+        <button
+          type="button"
+          className={LINK}
+          aria-disabled={pending || undefined}
+          onClick={() => goAsFounder(STARTUP_PATH)}
+        >
+          {pending && going === STARTUP_PATH ? "Switching…" : "delete your startup"}
         </button>{" "}
         first.
       </p>
@@ -85,7 +96,7 @@ function TransferFirst({ activeRole, holdsFounder }: { activeRole: Role | null; 
         variant="secondary"
         loading={pending && going === TEAM_PATH}
         loadingLabel="Switching…"
-        disabled={pending}
+        aria-disabled={pending || undefined}
         onClick={() => goAsFounder(TEAM_PATH)}
       >
         <Users aria-hidden="true" strokeWidth={1.5} />
@@ -109,8 +120,7 @@ export function DeleteAccount(props: {
 }
 
 function DeleteAccountDialog({ email, hasStartup }: { email: string; hasStartup: boolean }) {
-  const { toast } = useToast();
-  const [state, formAction, pending] = useActionState(deleteAccount, IDLE);
+  const [state, formAction, pending] = useServerForm(deleteAccount, IDLE, failed);
   const ids = useId();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
@@ -124,12 +134,10 @@ function DeleteAccountDialog({ email, hasStartup }: { email: string; hasStartup:
     if (lastStateRef.current === state) return;
     lastStateRef.current = state;
     if (state.status === "error") {
-      const msg = state.message ?? "Couldn't delete your account. Please try again.";
-      setError(msg);
-      toast({ message: msg, tone: "danger" });
+      setError(state.message ?? "Couldn't delete your account. Please try again.");
       inputRef.current?.focus();
     }
-  }, [state, toast]);
+  }, [state]);
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
@@ -141,8 +149,6 @@ function DeleteAccountDialog({ email, hasStartup }: { email: string; hasStartup:
     setOpen(true);
   }
 
-  // Esc, the close button and a click outside always close (the dialog has
-  // already played its exit); Cancel is off while the deletion runs.
   function close() {
     setOpen(false);
     setTyped("");
@@ -168,7 +174,7 @@ function DeleteAccountDialog({ email, hasStartup }: { email: string; hasStartup:
         Delete account
       </Button>
 
-      <PaperDialog open={open} onClose={close} labelledBy={headingId} size="sm">
+      <PaperDialog open={open} onClose={close} busy={pending} labelledBy={headingId} size="sm">
         <div className="p-5 sm:p-6">
           <h2 id={headingId} className={cn(H3, "pr-10")}>
             Delete your account?
@@ -194,7 +200,7 @@ function DeleteAccountDialog({ email, hasStartup }: { email: string; hasStartup:
               </ul>
             </div>
           </div>
-          <form action={formAction} onSubmit={handleSubmit} noValidate className="mt-5 space-y-5">
+          <form action={formAction} onSubmit={handleSubmit} noValidate className="mt-5 flex flex-col gap-5">
             <Field
               id={`${ids}-email`}
               label={
@@ -230,7 +236,7 @@ function DeleteAccountDialog({ email, hasStartup }: { email: string; hasStartup:
                   Retry
                 </Button>
               )}
-              <Button variant="quiet" disabled={pending} onClick={close}>
+              <Button variant="quiet" aria-disabled={pending || undefined} onClick={close}>
                 Cancel
               </Button>
             </div>

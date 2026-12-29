@@ -18,6 +18,7 @@ export function SiteName({
   return (
     <Link
       href="/"
+      translate="no"
       className={cn(
         "relative inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-paper text-base font-semibold leading-6 tracking-[-0.01em] transition-colors duration-120 ease-out sm:text-lg",
         SITE_NAME_CLASS[variant],

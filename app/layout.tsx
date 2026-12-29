@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Backdrop } from "@/components/backdrop/backdrop";
-import { CommandPalette } from "@/components/paper/command-palette";
+import { CommandPaletteShortcut } from "@/components/paper/command-palette-shortcut";
 import { PaperTint } from "@/components/paper/tint";
 import { ToastProvider } from "@/components/paper/toast";
 import { PAPER_FONT_VARS } from "@/lib/fonts";
@@ -45,7 +45,7 @@ export default function RootLayout({
         <Backdrop />
         <ToastProvider>
           {children}
-          <CommandPalette />
+          <CommandPaletteShortcut />
         </ToastProvider>
       </body>
     </html>

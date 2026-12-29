@@ -1,23 +1,16 @@
-import { Doto, IBM_Plex_Mono, Schibsted_Grotesk } from "next/font/google";
+import { IBM_Plex_Mono, Schibsted_Grotesk } from "next/font/google";
 
 // The faces (DESIGN.md §4), set as CSS variables:
 // - Schibsted Grotesk: primary face across the entire product — masthead titles,
 //   startup and event names, headings, body, controls, and tabular numbers.
 // - IBM Plex Mono: small labels and metadata ONLY (<= 13px: dates, counts,
 //   field labels, status tags, card type labels). Never headings or sentences.
-// - Doto: dot-matrix display face (`ROND 100`), used ONLY for the homepage hero
-//   wordmark. (The landing estimate readout is an SVG dot-matrix, not Doto.)
+// - Doto, the homepage wordmark's face, is in lib/fonts-home.ts so other pages
+//   don't preload it.
 
 export const grotesk = Schibsted_Grotesk({
   subsets: ["latin"],
   variable: "--font-grotesk",
-  display: "swap",
-});
-
-export const doto = Doto({
-  subsets: ["latin"],
-  variable: "--font-doto",
-  axes: ["ROND"],
   display: "swap",
 });
 
@@ -29,5 +22,5 @@ export const plexMono = IBM_Plex_Mono({
 });
 
 /** The faces as CSS variables, set on <html> (app/layout.tsx). */
-export const PAPER_FONT_VARS = `${grotesk.variable} ${doto.variable} ${plexMono.variable}`;
+export const PAPER_FONT_VARS = `${grotesk.variable} ${plexMono.variable}`;
 

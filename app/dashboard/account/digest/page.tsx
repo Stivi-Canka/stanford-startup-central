@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { MastheadPage } from "@/components/masthead-page";
 import { buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
+import { LoadFailed } from "@/components/paper/load-failed";
 import { Skeleton, SkeletonRow } from "@/components/paper/skeleton";
 import { H3, LINK, META, SMALL, TOUCH_LINK } from "@/components/paper/tokens";
 import { requireViewer } from "@/lib/auth";
@@ -43,7 +44,7 @@ export default function DigestPreviewPage() {
 function DigestSkeleton() {
   return (
     <div role="status">
-      <span className="sr-only">Loading your digest</span>
+      <span className="sr-only">Loading your digest…</span>
       <div aria-hidden="true">
         <Skeleton className="my-1 h-3 w-64" />
         <div className="mt-6 border-t border-rule">
@@ -69,9 +70,7 @@ async function DigestPreview() {
   if (preview.error) {
     console.error("Loading digest preview failed:", preview.error.code, preview.error.message);
     return (
-      <p role="alert" className={cn(SMALL, "text-danger")}>
-        Digest preview failed to load. Reload to retry.
-      </p>
+      <LoadFailed>Couldn&apos;t load your digest.</LoadFailed>
     );
   }
   if (prefs.error) console.error("Loading notification preferences failed:", prefs.error.code, prefs.error.message);
@@ -82,15 +81,18 @@ async function DigestPreview() {
   const emailOn = configured && ready?.data === true;
   const digestOn = prefs.data?.digest_email === true;
 
+  // Without the preferences there's no saying whether it's sent.
   const status = !emailOn
     ? "Email delivery is off; previewing this week's digest."
-    : digestOn
-      ? "Sent weekly when followed startups post updates or new matches appear."
-      : "Weekly digest is off; enable it under Notifications in Settings.";
+    : prefs.error
+      ? null
+      : digestOn
+        ? "Sent weekly when followed startups post updates or new matches appear."
+        : "Weekly digest is off; enable it under Notifications in Settings.";
 
   return (
     <div>
-      <p className={cn(SMALL, "mb-8 text-ink-2")}>{status}</p>
+      {status && <p className={cn(SMALL, "mb-8 text-ink-2")}>{status}</p>}
 
       {updates.length === 0 && startups.length === 0 ? (
         <EmptyState
@@ -112,11 +114,11 @@ async function DigestPreview() {
               <ul className="mt-3 divide-y divide-rule border-y border-rule">
                 {updates.map((u) => (
                   <li key={`${u.href}-${u.title}`} className="py-3">
-                    <p className={META}>
+                    <p className={cn(META, "[overflow-wrap:anywhere]")}>
                       {u.startupName}
                       {u.day ? ` · ${u.day}` : ""}
                     </p>
-                    <p className={cn(SMALL, "mt-1 font-semibold")}>
+                    <p className={cn(SMALL, "mt-1 font-semibold [overflow-wrap:anywhere]")}>
                       <Link href={u.href} className={LINK}>
                         {u.title}
                       </Link>
@@ -135,12 +137,12 @@ async function DigestPreview() {
               <ul className="mt-3 divide-y divide-rule border-y border-rule">
                 {startups.map((s) => (
                   <li key={s.href} className="py-3">
-                    <p className={cn(SMALL, "font-semibold")}>
+                    <p className={cn(SMALL, "font-semibold [overflow-wrap:anywhere]")}>
                       <Link href={s.href} className={LINK}>
                         {s.name}
                       </Link>
                     </p>
-                    {s.oneLiner && <p className={cn(SMALL, "mt-0.5 text-ink-2")}>{s.oneLiner}</p>}
+                    {s.oneLiner && <p className={cn(SMALL, "mt-0.5 text-ink-2 [overflow-wrap:anywhere]")}>{s.oneLiner}</p>}
                     {s.reason && <p className={cn(META, "mt-1 text-gold-ink")}>{s.reason}</p>}
                   </li>
                 ))}

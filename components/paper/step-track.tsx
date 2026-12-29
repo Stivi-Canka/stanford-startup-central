@@ -10,7 +10,6 @@ import { EASE, FOCUS, META } from "./tokens";
 export type StepItem = {
   id?: string;
   label: string;
-  description?: string;
 };
 
 export type StepTrackProps = {
@@ -19,8 +18,6 @@ export type StepTrackProps = {
   current: number;
   /** Accessible landmark label. Default: "Progress". */
   ariaLabel?: string;
-  /** Show step names below each bar. Default: true. */
-  showLabels?: boolean;
   /** Optional handler to jump back to an already-completed step. */
   onStepSelect?: (index: number) => void;
   className?: string;
@@ -30,7 +27,6 @@ export function StepTrack({
   steps,
   current,
   ariaLabel = "Progress",
-  showLabels = true,
   onStepSelect,
   className,
 }: StepTrackProps) {
@@ -60,7 +56,7 @@ export function StepTrack({
             />
           );
 
-          const labelContent = showLabels && (
+          const labelContent = (
             <span
               className={cn(
                 "mt-2 flex items-center gap-1 text-xs leading-4",
@@ -99,14 +95,12 @@ export function StepTrack({
                 >
                   {bar}
                   {labelContent}
-                  {!showLabels && <span className="sr-only">{step.label}</span>}
                   <span className="sr-only">{srStatus}</span>
                 </button>
               ) : (
                 <div className="min-w-0">
                   {bar}
                   {labelContent}
-                  {!showLabels && <span className="sr-only">{step.label}</span>}
                   <span className="sr-only">{srStatus}</span>
                 </div>
               )}

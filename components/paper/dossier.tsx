@@ -388,9 +388,9 @@ export function Dossier({
             </>
           ) : (
             <>
-              <strong>Hidden from the catalogue.</strong> Only your team can see it.
+              <strong>Unlisted.</strong> Only your team can see it.
               <Link href="/dashboard" className={LINK}>
-                Change
+                Change listing
               </Link>
             </>
           )}

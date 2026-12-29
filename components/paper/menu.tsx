@@ -125,7 +125,7 @@ export const MenuContent = forwardRef<HTMLDivElement, React.ComponentPropsWithou
 );
 
 export const MENU_ITEM =
-  "relative flex h-9 cursor-default select-none items-center gap-2.5 rounded-paper px-2.5 text-sm text-ink outline-none transition-colors duration-120 ease-out active:bg-paper-back data-[disabled]:pointer-events-none data-[highlighted]:bg-paper-wash data-[disabled]:text-ink-3 [@media(pointer:coarse)]:h-11 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>svg]:text-ink-2";
+  "relative flex h-9 cursor-default select-none items-center gap-2.5 rounded-paper px-2.5 text-sm text-ink outline-none transition-colors duration-120 ease-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold-ink focus-visible:[outline-style:solid] active:bg-paper-back data-[disabled]:pointer-events-none data-[highlighted]:bg-paper-wash data-[disabled]:text-ink-3 [@media(pointer:coarse)]:h-11 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>svg]:text-ink-2";
 
 export const MenuItem = forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef<typeof Dropdown.Item>>(
   function MenuItem({ className, ...props }, ref) {

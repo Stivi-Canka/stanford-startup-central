@@ -1,21 +1,23 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { applyAsInvestor, type InvestorApplicationState, type InvestorField } from "@/app/actions/investor";
 import { STEP_LEDE, STEP_TITLE } from "@/components/onboarding/shared";
 import { Button } from "@/components/paper/button";
 import { Field, Input } from "@/components/paper/field";
-import { submitWithoutReset, useFocusFirstError } from "@/components/paper/form";
+import { submitWithoutReset, useFocusFirstError, useServerForm } from "@/components/paper/form";
 import { Select } from "@/components/paper/select";
+import { useUnsavedChangesWarning } from "@/components/paper/use-unsaved-warning";
 import { DISPLAY_NAME_MAX, FIRM_NAME_MAX, INVESTOR_TYPES, TITLE_MAX } from "@/lib/profiles";
 
 const INITIAL: InvestorApplicationState = { status: "idle" };
+const failed = (message: string): InvestorApplicationState => ({ status: "error", message });
 
 export type InvestorApplicationDefaults = Partial<Record<InvestorField, string | null>>;
 
 /** The investor application: what the admins check before founders see an intro request. */
 export function InvestorApplication({ defaults, again }: { defaults: InvestorApplicationDefaults; again: boolean }) {
-  const [state, formAction, pending] = useActionState(applyAsInvestor, INITIAL);
+  const [state, formAction, pending] = useServerForm(applyAsInvestor, INITIAL, failed);
   const formRef = useRef<HTMLFormElement>(null);
   useFocusFirstError(formRef, state);
 
@@ -32,7 +34,8 @@ export function InvestorApplication({ defaults, again }: { defaults: InvestorApp
   };
 
   const [type, setType] = useState(valueFor("investor_type"));
-  const formError = state.status === "error" && !state.errors ? state.message : null;
+  const formError = state.status === "error" && !state.errors && editedNow.size === 0 ? state.message : null;
+  useUnsavedChangesWarning(editedNow.size > 0 && !pending);
 
   return (
     <form

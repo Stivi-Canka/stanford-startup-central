@@ -1,6 +1,7 @@
 "use client";
 
-import { startTransition, useEffect, useSyncExternalStore, type RefObject } from "react";
+import { startTransition, useActionState, useEffect, useSyncExternalStore, type RefObject } from "react";
+import { reach } from "@/lib/reach";
 
 // Shared helpers for forms backed by server actions.
 
@@ -23,6 +24,41 @@ export function submitWithoutReset(formAction: (payload: FormData) => void) {
     const formData = new FormData(event.currentTarget);
     startTransition(() => formAction(formData));
   };
+}
+
+/**
+ * useActionState for a server action whose request may never arrive: `failed`
+ * turns the message into the form's own error state. The server renders with the
+ * action itself, so the form still posts before JavaScript loads.
+ */
+export function useServerForm<S>(
+  action: (previous: Awaited<S>, formData: FormData) => Promise<S>,
+  initial: Awaited<S>,
+  failed: (message: string, previous: Awaited<S>) => S,
+) {
+  return useActionState<S, FormData>(
+    typeof window === "undefined"
+      ? action
+      : async (previous, formData) => {
+          const result = await reach(async () => ({ ok: true as const, state: await action(previous, formData) }));
+          if (result.ok) return result.state;
+          return failed(result.error, previous);
+        },
+    initial,
+  );
+}
+
+/** Focus a heading by id, for when the control that had focus goes away. */
+export function focusHeading(id: string) {
+  const heading = document.getElementById(id);
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+
+/** Focus a form's submit button: for a Retry button that goes away once it's pressed. */
+export function focusSubmit(form: HTMLFormElement | null) {
+  form?.querySelector<HTMLButtonElement>("[type='submit']")?.focus();
 }
 
 /** After a failed submit, move focus to the first field marked invalid. */

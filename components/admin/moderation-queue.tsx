@@ -2,17 +2,19 @@
 
 import { EyeOff, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
-import { useId, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { moderateReport, type ModerationDecision } from "@/app/actions/admin-moderation";
-import { AdminPagination, clampPage, TABLE, TABLE_SHELL, TBODY, TD, TH, THEAD, TR, PHONE_ONLY } from "@/components/admin/admin-table";
+import { AdminPagination, clampPage, MODERATION_HEADING_ID, TABLE, TABLE_SHELL, TBODY, TD, TH, THEAD, TR, PHONE_ONLY } from "@/components/admin/admin-table";
 import { Button, buttonClass } from "@/components/paper/button";
 import { PaperDialog } from "@/components/paper/dialog";
 import { EmptyState } from "@/components/paper/empty";
 import { StatusTag, type StatusTagTone } from "@/components/paper/marks";
 import { RelativeTime } from "@/components/paper/relative-time";
+import { useFocusHandoff } from "@/components/paper/removable-item";
 import { useToast } from "@/components/paper/toast";
 import { H3, LINK, META, SMALL, TABULAR } from "@/components/paper/tokens";
 import { REPORT_REASONS } from "@/lib/intros";
+import { reach } from "@/lib/reach";
 import { startupHref } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 
@@ -163,15 +165,19 @@ function ReportRow({ report }: { report: ReportItem }) {
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<HideDecision | null>(null);
   const titleId = useId();
+  const rowRef = useRef<HTMLTableRowElement>(null);
+  useFocusHandoff(rowRef, MODERATION_HEADING_ID);
   const status = STATUS[report.status] ?? STATUS.open;
   const { startup, update } = report;
   const startupName = startup?.name.trim() || "this startup";
+  // What a button acts on, for screen readers: the rows all have the same buttons.
+  const reported = report.targetKind === "update" ? `“${update?.title ?? "deleted update"}”` : startupName;
 
   const decide = (decision: ModerationDecision) => {
     if (pending) return;
     setError(null);
     startTransition(async () => {
-      const result = await moderateReport({ reportId: report.id, decision, slug: startup?.slug ?? null });
+      const result = await reach(() => moderateReport({ reportId: report.id, decision, slug: startup?.slug ?? null }));
       setConfirming(null);
       if (!result.ok) {
         setError(result.error);
@@ -185,7 +191,7 @@ function ReportRow({ report }: { report: ReportItem }) {
   const updateActions = update !== null && report.targetKind === "update";
 
   return (
-    <tr role="row" className={TR}>
+    <tr ref={rowRef} role="row" className={TR}>
       <td role="cell" className={TD}>
         <TargetCell report={report} />
       </td>
@@ -201,7 +207,7 @@ function ReportRow({ report }: { report: ReportItem }) {
             <p className={cn(META, TABULAR)}>Reported {report.sameTarget.toLocaleString("en-US")} times</p>
           )}
           {error && (
-            <p aria-live="polite" className={cn(SMALL, "pt-1 text-danger")}>
+            <p role="alert" className={cn(SMALL, "pt-1 text-danger")}>
               {error}
             </p>
           )}
@@ -217,38 +223,38 @@ function ReportRow({ report }: { report: ReportItem }) {
       <td role="cell" className={cn(TD, "sm:text-right")}>
         <div className="inline-flex flex-wrap items-center sm:justify-end gap-1.5">
           {report.status === "open" && (
-            <Button variant="secondary" size="xs" disabled={pending} onClick={() => decide("dismiss")}>
+            <Button variant="secondary" size="xs" aria-disabled={pending || undefined} onClick={() => decide("dismiss")}>
               <X aria-hidden="true" strokeWidth={1.5} />
-              Dismiss
+              Dismiss<span className="sr-only"> the report on {reported}</span>
             </Button>
           )}
           {updateActions &&
             (update.hidden ? (
-              <Button variant="secondary" size="xs" disabled={pending} onClick={() => decide("restore_update")}>
+              <Button variant="secondary" size="xs" aria-disabled={pending || undefined} onClick={() => decide("restore_update")}>
                 <RotateCcw aria-hidden="true" strokeWidth={1.5} />
-                Restore update
+                Restore update<span className="sr-only"> {reported}</span>
               </Button>
             ) : (
-              <Button variant="danger" size="xs" disabled={pending} onClick={() => setConfirming("hide_update")}>
+              <Button variant="danger" size="xs" aria-disabled={pending || undefined} onClick={() => setConfirming("hide_update")}>
                 <EyeOff aria-hidden="true" strokeWidth={1.5} />
-                Hide update
+                Hide update<span className="sr-only"> {reported}</span>
               </Button>
             ))}
           {startupActions &&
             (startup.hidden ? (
-              <Button variant="secondary" size="xs" disabled={pending} onClick={() => decide("restore_startup")}>
+              <Button variant="secondary" size="xs" aria-disabled={pending || undefined} onClick={() => decide("restore_startup")}>
                 <RotateCcw aria-hidden="true" strokeWidth={1.5} />
-                Restore startup
+                Restore startup<span className="sr-only"> {startupName}</span>
               </Button>
             ) : (
-              <Button variant="danger" size="xs" disabled={pending} onClick={() => setConfirming("hide_startup")}>
+              <Button variant="danger" size="xs" aria-disabled={pending || undefined} onClick={() => setConfirming("hide_startup")}>
                 <EyeOff aria-hidden="true" strokeWidth={1.5} />
-                Hide startup
+                Hide startup<span className="sr-only"> {startupName}</span>
               </Button>
             ))}
         </div>
 
-        <PaperDialog open={confirming !== null} onClose={() => !pending && setConfirming(null)} labelledBy={titleId} size="sm">
+        <PaperDialog open={confirming !== null} onClose={() => setConfirming(null)} busy={pending} labelledBy={titleId} size="sm">
           {confirming && (
             // The layout of the founder ConfirmDialog (action first, quiet
             // Cancel), kept local for the action's loading state.
@@ -262,10 +268,10 @@ function ReportRow({ report }: { report: ReportItem }) {
                   : "Leaves the dossier and feeds until restored. The team still sees it."}
               </p>
               <div className="mt-5 flex flex-wrap items-center gap-3">
-                <Button variant="danger" loading={pending} onClick={() => decide(confirming)}>
+                <Button variant="danger" loading={pending} loadingLabel="Hiding…" onClick={() => decide(confirming)}>
                   {confirming === "hide_startup" ? "Hide startup" : "Hide update"}
                 </Button>
-                <Button variant="quiet" onClick={() => setConfirming(null)} disabled={pending}>
+                <Button variant="quiet" onClick={() => setConfirming(null)} aria-disabled={pending || undefined}>
                   Cancel
                 </Button>
               </div>

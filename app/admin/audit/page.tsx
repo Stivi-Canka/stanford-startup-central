@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 // /admin/audit: paginated admin_audit_logs (admins read through RLS),
 // optionally filtered with an allowlisted ?action= and paginated via ?page=.
 
-export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Audit log | Admin", robots: { index: false, follow: false } };
 
 const PAGE_SIZE = 50;
 

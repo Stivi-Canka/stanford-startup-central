@@ -34,11 +34,9 @@ const LABEL_TONE: Record<PasswordStrengthLevel, string> = {
  */
 export function PasswordStrength({
   password,
-  id,
   className,
 }: {
   password: string;
-  id?: string;
   className?: string;
 }) {
   const measured = password.length === 0 ? null : passwordStrength(password);
@@ -47,7 +45,7 @@ export function PasswordStrength({
   const filled = result ? FILLED_SEGMENTS[result.level] : 0;
 
   return (
-    <div id={id} aria-live="polite" aria-atomic="true" className={cn(empty ? "sr-only" : "space-y-1.5", className)}>
+    <div aria-live="polite" aria-atomic="true" className={cn(empty ? "sr-only" : "space-y-1.5", className)}>
       {empty && measured && <p>{measured.label} {measured.hint}</p>}
       {result && (
         <>

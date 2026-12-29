@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AdminLoadError } from "@/components/admin/load-error";
 import { ADMIN_PATHS, AdminPage, AdminSkeleton, AdminTabs } from "@/components/admin/admin-shell";
-import { parsePage } from "@/components/admin/admin-table";
+import { MODERATION_HEADING_ID, parsePage } from "@/components/admin/admin-table";
 import { FilterLinks } from "@/components/admin/audit-filters";
 import { ModerationQueue, type ReportItem } from "@/components/admin/moderation-queue";
 import { H2, META, TABULAR } from "@/components/paper/tokens";
@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 // /admin/moderation: the report queue (public.admin_report_queue, admins only,
 // recorded in the audit log), open reports by default, ?all=1 for every report.
 
-export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Moderation | Admin", robots: { index: false, follow: false } };
 
 type SearchParams = Promise<{ all?: string | string[]; page?: string | string[] }>;
 
@@ -64,7 +64,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
     <>
       <AdminTabs current="moderation" />
       <div className="mb-6">
-        <h2 className={H2}>Moderation</h2>
+        <h2 id={MODERATION_HEADING_ID} className={H2}>Moderation</h2>
         {!error && (
           <p className={cn(META, TABULAR, "mt-1")}>
             {openCount === 1 ? "1 open report" : `${openCount.toLocaleString("en-US")} open reports`}

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/paper/button";
 import { DotPatch } from "@/components/paper/empty";
+import { TryAgain } from "@/components/paper/load-failed";
 import { H3, LABEL, LINK, META, SMALL, TABULAR, TOUCH_LINK } from "@/components/paper/tokens";
 import type { Viewer } from "@/lib/auth";
 import { cn } from "@/lib/utils";
-import { cofounderEligibility, loadCofounderBoard, type CofounderSide, type MissingSetting } from "./data";
+import { cofounderEligibility, loadCofounderBoard, profileHref, type CofounderSide, type MissingSetting } from "./data";
 import { JoinMatching } from "./join-matching";
 import { MatchList } from "./match-list";
 import { SuggestionList } from "./suggestion-list";
@@ -96,13 +97,11 @@ export async function CofounderBoard({
   viewer,
   side,
   headingLevel = 2,
-  retryHref,
 }: {
   viewer: Viewer;
   side: CofounderSide;
   /** Level of the board's section headings ("Your matches", "Suggested for you"). */
   headingLevel?: 2 | 3;
-  retryHref: string;
 }) {
   const eligibility = await cofounderEligibility(viewer, side);
   if (!eligibility.eligible) {
@@ -116,9 +115,7 @@ export async function CofounderBoard({
       <div role="alert" className="flex flex-col items-start">
         <DotPatch className="mb-5" />
         <p className="text-base leading-6 text-ink">Couldn&apos;t load cofounder matching.</p>
-        <a href={retryHref} className={buttonClass({ variant: "secondary", className: "mt-4" })}>
-          Try again
-        </a>
+        <TryAgain size="md" className="mt-4" />
       </div>
     );
   }
@@ -126,6 +123,7 @@ export async function CofounderBoard({
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const cardLevel = headingLevel === 2 ? 3 : 4;
   const ids = `${side}-cofounders`;
+  const detailsLabel = side === "founder" ? "Add the skills you need" : "Finish your cofounder details";
   const { matches, waiting } = board;
   // Safeguard: founders are only ever suggested students.
   const suggestions = side === "founder" ? board.suggestions.filter((s) => s.side !== "founder") : board.suggestions;
@@ -157,7 +155,7 @@ export async function CofounderBoard({
             <>
               {" "}
               <Link href={eligibility.detailsHref} className={LINK}>
-                Add the skills you need
+                {detailsLabel}
               </Link>{" "}
               for better matches.
             </>
@@ -170,10 +168,10 @@ export async function CofounderBoard({
             emptyMessage="New people appear here as they join."
             emptyAction={
               eligibility.detailsHref
-                ? { href: eligibility.detailsHref, label: "Add the skills you need" }
+                ? { href: eligibility.detailsHref, label: detailsLabel }
                 : side === "student"
                   ? { href: "/startups", label: "Browse startups" }
-                  : { href: "/dashboard/startup/roles", label: "Add a cofounder role" }
+                  : { href: profileHref(viewer, "founder", "founder-cofounder"), label: "Edit what you need" }
             }
           />
         </div>

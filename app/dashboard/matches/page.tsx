@@ -53,7 +53,7 @@ async function Matches() {
     redirect("/dashboard");
   }
   if (!(await hasProfileForRole(viewer.id, "student"))) redirect("/onboarding?role=student");
-  return <CofounderBoard viewer={viewer} side="student" headingLevel={2} retryHref={MATCHES_PATH} />;
+  return <CofounderBoard viewer={viewer} side="student" headingLevel={2} />;
 }
 
 async function MatchesAside() {

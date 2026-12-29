@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { authErrorMessage } from "@/components/auth/auth-errors";
 import { connectGoogle, signInWithGoogle } from "@/components/auth/google";
 import { authButtonClass } from "@/components/auth/styles";
@@ -36,14 +36,27 @@ export function GoogleButton({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Back from Google can restore this page exactly as it was left: busy.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setPending(false);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
+
   async function start() {
     if (pending) return;
     setPending(true);
     setError(null);
-    const { error } = await (mode === "connect" ? connectGoogle(next) : signInWithGoogle(next));
-    // Without an error the browser is already on its way to Google.
-    if (!error) return;
-    setError(authErrorMessage(error, "Couldn't reach Google. Please try again."));
+    try {
+      const { error } = await (mode === "connect" ? connectGoogle(next) : signInWithGoogle(next));
+      // Without an error the browser is already on its way to Google.
+      if (!error) return;
+      setError(authErrorMessage(error, "Couldn't reach Google. Please try again."));
+    } catch {
+      setError("Couldn't reach Google. Please try again.");
+    }
     setPending(false);
   }
 

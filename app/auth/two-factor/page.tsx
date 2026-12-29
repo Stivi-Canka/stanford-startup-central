@@ -41,7 +41,7 @@ export default function Page({ searchParams }: Props) {
 function CodeSkeleton() {
   return (
     <div role="status">
-      <span className="sr-only">Loading two-factor</span>
+      <span className="sr-only">Loading two-factor…</span>
       <Skeleton tone="strong" className="h-[34px] w-3/5 sm:h-10" />
       <Skeleton className="mt-3 h-3.5 w-4/5" />
       <Skeleton className="mt-7 h-3 w-10" />
@@ -66,7 +66,7 @@ async function TwoFactor({ searchParams }: Props) {
         description="Open your authenticator app for a 6-digit code."
         footer={
           <>
-            <p>Lost your authenticator? Ask the site team to reset it.</p>
+            <p>Lost your authenticator? Ask the club to reset it.</p>
             <form action={signOut}>
               <button type="submit" className={cn(AUTH_LINK_BLOCK, "text-sm")}>
                 Sign out

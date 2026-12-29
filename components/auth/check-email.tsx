@@ -10,7 +10,7 @@ import { parsePending, readPendingRaw, subscribePending } from "@/components/aut
 import { AUTH_LINK, authButtonClass, authStatusClass } from "@/components/auth/styles";
 import { Field, Input } from "@/components/paper/field";
 import { TOUCH_LINK } from "@/components/paper/tokens";
-import { createClient } from "@/lib/supabase/client";
+import { loadClient } from "@/lib/supabase/lazy";
 import { cn } from "@/lib/utils";
 
 type Status = { kind: "sent" | "error"; message: string } | null;
@@ -28,6 +28,7 @@ export function CheckEmail() {
   const emailId = useId();
   const statusId = useId();
   const [typedEmail, setTypedEmail] = useState("");
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>(null);
   const [sending, setSending] = useState(false);
 
@@ -36,7 +37,7 @@ export function CheckEmail() {
     setSending(true);
     setStatus(null);
     try {
-      const supabase = createClient();
+      const supabase = await loadClient();
       const { error } = await supabase.auth.resend({
         type: "signup",
         email,
@@ -90,7 +91,6 @@ export function CheckEmail() {
     return (
       <AuthCard
         title="Check your email"
-        size="message"
         description={
           <p>
             We sent a link to <AuthEmail email={pending.email} end="." /> Open it in this browser.
@@ -122,7 +122,6 @@ export function CheckEmail() {
     return (
       <AuthCard
         title="Check your email"
-        size="message"
         description="We sent you a link. Open it in this browser."
       >
         <EmailDeliveryNote />
@@ -142,14 +141,14 @@ export function CheckEmail() {
           e.preventDefault();
           const message = emailProblem(e.currentTarget);
           if (message) {
-            setStatus({ kind: "error", message });
+            setEmailError(message);
             return;
           }
           void resend(typedEmail.trim(), DEFAULT_DESTINATION, false);
         }}
         className="flex flex-col gap-5"
       >
-        <Field id={emailId} label="Email">
+        <Field id={emailId} label="Email" error={emailError}>
           {(control) => (
             <Input
               {...control}
@@ -161,9 +160,11 @@ export function CheckEmail() {
               placeholder="you@example.com"
               required
               value={typedEmail}
-              onChange={(e) => setTypedEmail(e.target.value)}
-              aria-invalid={status?.kind === "error" ? true : undefined}
-              aria-describedby={statusId}
+              onChange={(e) => {
+                setTypedEmail(e.target.value);
+                setEmailError(null);
+                setStatus(null);
+              }}
             />
           )}
         </Field>

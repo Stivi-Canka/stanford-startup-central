@@ -62,7 +62,8 @@ export function FolderReasons({ items, nameAs = "h3" }: { items: RecommendedStar
     <ul className={FOLDER_GRID}>
       {items.map(({ startup, reason }, i) => (
         <li key={startup.id} className={FOLDER_ITEM}>
-          <StartupFolder startup={startup} index={i} nameAs={nameAs} className={FOLDER_ROWS} />
+          {/* From here the dossier opens as its own page, so it starts at the top. */}
+          <StartupFolder startup={startup} index={i} nameAs={nameAs} scroll className={FOLDER_ROWS} />
           <div>{reason && <p className={cn(REASON, "mt-3")}>{reason}</p>}</div>
         </li>
       ))}

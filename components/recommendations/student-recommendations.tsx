@@ -27,7 +27,7 @@ export async function StudentRecommendations({ viewer }: { viewer: Viewer }) {
   return (
     <section aria-labelledby="recommended-title">
       <h2 id="recommended-title" className={H3}>
-        {newest ? "New here" : "Recommended for you"}
+        {newest ? "Just added" : "Recommended for you"}
       </h2>
       <p className={cn(SMALL, "mt-1 max-w-[60ch] text-ink-2")}>
         {newest ? "The newest roles and startups." : "Picked from your profile. Only you see these."}

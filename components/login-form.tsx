@@ -13,8 +13,10 @@ import { rememberSignUp } from "@/components/auth/pending-sign-up";
 import { AUTH_LINK, AUTH_LINK_BLOCK, authButtonClass, authErrorClass } from "@/components/auth/styles";
 import { Button } from "@/components/paper/button";
 import { Input } from "@/components/paper/field";
+import { focusSubmit } from "@/components/paper/form";
 import { LABEL, TOUCH_LINK } from "@/components/paper/tokens";
-import { createClient } from "@/lib/supabase/client";
+import { useOnHide } from "@/components/paper/use-on-hide";
+import { loadClient, warmClient } from "@/lib/supabase/lazy";
 import { cn } from "@/lib/utils";
 
 /**
@@ -44,6 +46,12 @@ export function LoginForm({ next = null, google }: { next?: string | null; googl
     field?: "email" | "password";
   } | null>(null);
   const [pending, setPending] = useState(false);
+  useOnHide(() => {
+    setPending(false);
+    setEmail("");
+    setPassword("");
+    setError(null);
+  });
   const destination = destinationAfterAuth(next);
 
   async function submitLogin(form: HTMLFormElement) {
@@ -62,7 +70,7 @@ export function LoginForm({ next = null, google }: { next?: string | null; googl
     setError(null);
 
     try {
-      const supabase = createClient();
+      const supabase = await loadClient();
       const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error) {
         const unconfirmed = error.code === "email_not_confirmed";
@@ -103,8 +111,10 @@ export function LoginForm({ next = null, google }: { next?: string | null; googl
     router.push("/auth/sign-up-success");
   }
 
-  const emailInvalid = error && error.field !== "password";
-  const passwordInvalid = error && error.field !== "email";
+  // Offline, a rate limit or an unconfirmed email isn't something wrong with what was typed.
+  const wrongDetails = error && !error.field && !error.retryable && !error.unconfirmed;
+  const emailInvalid = error?.field === "email" || wrongDetails;
+  const passwordInvalid = error?.field === "password" || wrongDetails;
 
   return (
     <AuthCard
@@ -125,7 +135,7 @@ export function LoginForm({ next = null, google }: { next?: string | null; googl
         </>
       )}
       {/* method="post" noValidate: if it's submitted before the page's script runs, nothing lands in the URL. */}
-      <form ref={formRef} method="post" noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <form ref={formRef} method="post" noValidate onFocus={warmClient} onSubmit={handleSubmit} className="flex flex-col gap-5">
         <div>
           <label htmlFor="email" className={cn(LABEL, "mb-1.5 block")}>
             Email
@@ -193,7 +203,10 @@ export function LoginForm({ next = null, google }: { next?: string | null; googl
                 type="button"
                 variant="secondary"
                 size="xs"
-                onClick={() => formRef.current && void submitLogin(formRef.current)}
+                onClick={() => {
+                  focusSubmit(formRef.current);
+                  if (formRef.current) void submitLogin(formRef.current);
+                }}
               >
                 Retry
               </Button>

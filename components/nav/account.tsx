@@ -3,9 +3,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/actions/auth";
 import { VerifiedBadge } from "@/components/paper/marks";
+import { addStartupHref } from "@/lib/access";
 import { getOwnStartupId, getViewer, type Viewer } from "@/lib/auth";
 import { cn } from "@/lib/utils";
-import { AccountMenu } from "./account-menu";
+import { AccountMenu } from "./account-menu-lazy";
 import { HeldLabel, NavLink, SignInLink } from "./nav-link";
 import { countLabel, NotificationBell, NOTIFICATIONS_PATH, unreadNotificationCount } from "./notifications";
 import { MobileRoleSwitcher } from "./role-switcher";
@@ -23,7 +24,16 @@ function nameOf(viewer: Viewer) {
 
 async function AccountActions() {
   const viewer = await getViewer();
-  if (!viewer) return <SignInLink className={cn(HEADER_BUTTON, "min-w-28")} />;
+  if (!viewer) {
+    return (
+      <>
+        <SignInLink className={HEADER_LINK.base} />
+        <Link href="/auth/sign-up" className={HEADER_BUTTON}>
+          Sign up
+        </Link>
+      </>
+    );
+  }
   return (
     <>
       <NavLink
@@ -72,9 +82,16 @@ export function HeaderAccount() {
 
 function MenuSignedOut() {
   return (
-    <li>
-      <SignInLink className={MENU_ITEM.base} />
-    </li>
+    <>
+      <li>
+        <SignInLink className={MENU_ITEM.base} />
+      </li>
+      <li>
+        <Link href="/auth/sign-up" className={MENU_ITEM.base}>
+          Sign up
+        </Link>
+      </li>
+    </>
   );
 }
 
@@ -192,7 +209,7 @@ async function AddStartupResolved({ className, icon, compact }: AddStartupProps)
   // Investors who aren't also founders (and don't own a startup) don't list startups.
   if (!holdsFounder && !owns && viewer.role === "investor") return null;
   return (
-    <Link href="/dashboard" className={className}>
+    <Link href={addStartupHref(viewer.role, holdsFounder || owns)} className={className}>
       {owns ? null : icon}
       <StartupActionText owns={owns} compact={compact} />
     </Link>
@@ -200,8 +217,8 @@ async function AddStartupResolved({ className, icon, compact }: AddStartupProps)
 }
 
 /**
- * "Add your startup": to the dashboard when signed in (where founders list
- * and edit theirs), else to sign-up as a founder. Founders who already have a
+ * "Add your startup": to wherever a signed-in account can list one
+ * (addStartupHref), else to sign-up as a founder. Founders who already have a
  * startup see "Manage your startup"; investors see nothing. The sign-up link
  * is the fallback while the session is read. Used by the hero, the About
  * panel and the catalogue, each with its own className.

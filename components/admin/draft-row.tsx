@@ -2,17 +2,19 @@
 
 import { Check, Copy, Link2 } from "lucide-react";
 import Link from "next/link";
-import { Fragment, useId, useState, useTransition } from "react";
+import { Fragment, useEffect, useId, useRef, useState, useTransition } from "react";
 import { deleteDraft, makeClaimLink, revokeClaimLink, setDraftArchived } from "@/app/actions/admin-drafts";
 import { TD, TR, TR_WIDE } from "@/components/admin/admin-table";
 import { ConfirmDialog } from "@/components/dashboard/founder/confirm-dialog";
 import { Button, buttonClass } from "@/components/paper/button";
 import { INPUT } from "@/components/paper/field";
 import { StatusTag } from "@/components/paper/marks";
+import { useFocusHandoff } from "@/components/paper/removable-item";
 import { useToast } from "@/components/paper/toast";
 import { LINK, META, SMALL, TABULAR } from "@/components/paper/tokens";
 import { formatAbsoluteDate } from "@/lib/dates";
 import { safeHttpUrl } from "@/lib/intros";
+import { reach } from "@/lib/reach";
 import { displayHost, sectorLabel, stageLabel, startupHref } from "@/lib/startups";
 import { cn } from "@/lib/utils";
 import { DraftForm, type DraftFields } from "./draft-form";
@@ -75,6 +77,22 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
   const [error, setError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const linkId = useId();
+  const rowRef = useRef<HTMLTableRowElement>(null);
+  const editRef = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(false);
+  useFocusHandoff(rowRef, "drafts-title");
+
+  // Editing swaps the row for a form and back: focus follows, first field, then Edit.
+  useEffect(() => {
+    if (editing) document.getElementById(`draft-${draft.id}-name`)?.focus();
+    else if (wasEditing.current) editRef.current?.focus();
+    wasEditing.current = editing;
+  }, [editing, draft.id]);
+
+  // The new link is what the button was for: take the reader to it.
+  useEffect(() => {
+    if (link) document.getElementById(linkId)?.focus();
+  }, [link, linkId]);
 
   const { state } = draft;
   const open = state.kind !== "claimed";
@@ -86,7 +104,7 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
   const run = (work: () => Promise<{ ok: true } | { ok: false; error: string }>, done: string, after?: () => void) => {
     setError(null);
     startTransition(async () => {
-      const result = await work();
+      const result = await reach(work);
       if (!result.ok) {
         setError(result.error);
         return;
@@ -100,7 +118,7 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
     setError(null);
     setCopied(false);
     startTransition(async () => {
-      const result = await makeClaimLink(draft.id);
+      const result = await reach(() => makeClaimLink(draft.id));
       if (!result.ok) {
         setError(result.error);
         return;
@@ -140,7 +158,7 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
 
   return (
     <Fragment>
-      <tr role="row" className={TR}>
+      <tr ref={rowRef} role="row" className={TR}>
         <td role="cell" className={TD}>
           <div className="min-w-[200px] space-y-1">
             <p className="font-semibold text-ink [overflow-wrap:anywhere]">{draft.name}</p>
@@ -156,7 +174,7 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
               </p>
             )}
             {error && (
-              <p aria-live="polite" className={cn(SMALL, "pt-1 text-danger")}>
+              <p role="alert" className={cn(SMALL, "pt-1 text-danger")}>
                 {error}
               </p>
             )}
@@ -168,7 +186,7 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
         <td role="cell" className={cn(TD, "sm:text-right")}>
           <div className="inline-flex flex-wrap items-center gap-1.5 max-sm:gap-x-0.5 sm:flex-nowrap sm:justify-end">
             {open && canLink && (
-              <Button variant="secondary" size="xs" onClick={makeLink} disabled={pending}>
+              <Button variant="secondary" size="xs" onClick={makeLink} aria-disabled={pending || undefined}>
                 <Link2 aria-hidden="true" strokeWidth={1.5} />
                 {state.kind === "unclaimed" && !link ? "Claim link" : "New claim link"}
                 <span className="sr-only"> for {draft.name}</span>
@@ -178,7 +196,7 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
               <Button
                 variant="quiet"
                 size="xs"
-                disabled={pending}
+                aria-disabled={pending || undefined}
                 onClick={() => run(() => revokeClaimLink(draft.id), "Claim link revoked", () => setLink(null))}
               >
                 Revoke<span className="sr-only"> link for {draft.name}</span>
@@ -188,7 +206,8 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
               <Button
                 variant="quiet"
                 size="xs"
-                disabled={pending}
+                ref={editRef}
+                aria-disabled={pending || undefined}
                 onClick={() => {
                   setError(null);
                   setEditing(true);
@@ -202,7 +221,7 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
                 <Button
                   variant="quiet"
                   size="xs"
-                  disabled={pending}
+                  aria-disabled={pending || undefined}
                   onClick={() => run(() => setDraftArchived(draft.id, false), "Draft restored")}
                 >
                   Restore<span className="sr-only"> {draft.name}</span>
@@ -211,7 +230,7 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
                 <Button
                   variant="quiet"
                   size="xs"
-                  disabled={pending}
+                  aria-disabled={pending || undefined}
                   onClick={() => run(() => setDraftArchived(draft.id, true), "Draft archived", () => setLink(null))}
                 >
                   Archive<span className="sr-only"> {draft.name}</span>
@@ -221,7 +240,7 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
               <Button
                 variant="quiet"
                 size="xs"
-                disabled={pending}
+                aria-disabled={pending || undefined}
                 onClick={() => setConfirmingDelete(true)}
                 className="text-danger hover:text-danger"
               >
@@ -265,9 +284,6 @@ export function DraftRow({ draft }: { draft: DraftItem }) {
                 {copied ? "Copied" : "Copy link"}
               </Button>
             </div>
-            <span aria-live="polite" className="sr-only">
-              {copied ? "Claim link copied" : ""}
-            </span>
           </td>
         </tr>
       )}

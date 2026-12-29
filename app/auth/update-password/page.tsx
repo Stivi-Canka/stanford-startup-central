@@ -41,7 +41,7 @@ async function NewPassword() {
 
   return (
     <AuthCard
-      title="Set new password"
+      title="Set a new password"
       description={
         viewer.email ? (
           <p>

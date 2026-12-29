@@ -1,4 +1,4 @@
-import { MASTHEAD_CONTEXT, SMALL, TABULAR } from "@/components/paper/tokens";
+import { MASTHEAD_CONTEXT, TABULAR } from "@/components/paper/tokens";
 import { getCatalogueStats } from "@/lib/public-data";
 import { cn } from "@/lib/utils";
 
@@ -17,24 +17,22 @@ type SecondaryFact = {
 function Line({
   primary,
   secondary,
-  tone = "sky",
 }: {
   primary: string;
   secondary?: SecondaryFact | null;
-  tone?: "sky" | "paper";
 }) {
   return (
     <span
       className={cn(
         "inline-flex flex-wrap items-center gap-x-2 gap-y-1",
         TABULAR,
-        tone === "paper" ? cn(SMALL, "text-ink-2") : MASTHEAD_CONTEXT,
+        MASTHEAD_CONTEXT,
       )}
     >
       <span>{primary}</span>
       {secondary && (
         <>
-          <span aria-hidden="true" className={tone === "paper" ? "text-ink-3/70" : "text-paper-board/60"}>
+          <span aria-hidden="true" className="text-paper-board/60">
             ·
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -50,9 +48,9 @@ function Line({
 }
 
 /** The stats line. Reads the database (cached): render inside <Suspense> with <CatalogueStatsFallback />. */
-export async function CatalogueStats({ tone = "sky" }: { tone?: "sky" | "paper" }) {
+export async function CatalogueStats() {
   const stats = await getCatalogueStats();
-  if (!stats) return tone === "sky" ? <span>Stanford Founders Club community</span> : null;
+  if (!stats) return <span>Stanford Founders Club community</span>;
 
   const primary =
     stats.startups === 0 ? "No startups listed yet" : `${count(stats.startups, "startup", "startups")} listed`;
@@ -64,13 +62,13 @@ export async function CatalogueStats({ tone = "sky" }: { tone?: "sky" | "paper" 
         ? { label: `${count(stats.updates, "update", "updates")} this month` }
         : null;
 
-  return <Line tone={tone} primary={primary} secondary={secondary} />;
+  return <Line primary={primary} secondary={secondary} />;
 }
 
-export function CatalogueStatsFallback({ tone = "sky" }: { tone?: "sky" | "paper" }) {
+export function CatalogueStatsFallback() {
   return (
     <span aria-hidden="true" className="invisible inline-block">
-      <Line tone={tone} primary="0 startups listed" />
+      <Line primary="0 startups listed" />
     </span>
   );
 }

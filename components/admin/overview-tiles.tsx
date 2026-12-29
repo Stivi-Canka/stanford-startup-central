@@ -53,7 +53,7 @@ function CountCell({ cell }: { cell: Cell }) {
           <span className={cn(H3, "mt-auto text-danger")}>Unavailable</span>
         )}
         <span className={cn(SMALL, "text-ink-2")}>
-          {cell.count !== null ? cell.note(n) : "Reload to retry."}
+          {cell.count !== null ? cell.note(n) : "Couldn't load this count."}
         </span>
       </Link>
     </li>

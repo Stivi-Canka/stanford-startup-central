@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { LoadFailed } from "@/components/paper/load-failed";
 import { StatusTag } from "@/components/paper/marks";
 import { RelativeTime } from "@/components/paper/relative-time";
-import { H3, LINK, META, SMALL } from "@/components/paper/tokens";
+import { H3, LINK, META } from "@/components/paper/tokens";
 import { eventApplicationStatusLabel } from "@/lib/events";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -55,9 +56,7 @@ export async function MyEventApplications({ viewerId }: { viewerId: string }) {
     return (
       <section aria-labelledby="my-event-applications-title">
         <Heading />
-        <p role="alert" className={cn(SMALL, "mt-2 text-ink-2")}>
-          Couldn&apos;t load your event applications. Reload to try again.
-        </p>
+        <LoadFailed className="mt-2">Couldn&apos;t load your event applications.</LoadFailed>
       </section>
     );
   }

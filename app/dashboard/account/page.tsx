@@ -94,7 +94,7 @@ async function SettingsSections({ searchParams }: Props) {
             }
           : null
       }
-      preferences={prefs.data ?? null}
+      preferences={prefs.error ? "failed" : prefs.data}
       // Email is offered only once the flag is on AND the worker secret is
       // registered in the database (so queued mail can really be sent).
       emailOn={ready !== null && !ready.error && ready.data === true}

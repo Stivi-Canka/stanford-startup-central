@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AdminLoadError } from "@/components/admin/load-error";
 import { ADMIN_PATHS, AdminPage, AdminSkeleton, AdminTabs } from "@/components/admin/admin-shell";
-import { parsePage } from "@/components/admin/admin-table";
+import { APPROVALS_HEADING_ID, parsePage } from "@/components/admin/admin-table";
 import { FilterLinks } from "@/components/admin/audit-filters";
 import { InvestorQueue, type InvestorApplicationItem } from "@/components/admin/investor-queue";
 import { H2, META, TABULAR } from "@/components/paper/tokens";
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 // with two-factor only, recorded in the audit log), pending ones by default,
 // ?all=1 for every application.
 
-export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Approvals | Admin", robots: { index: false, follow: false } };
 
 type SearchParams = Promise<{ all?: string | string[]; page?: string | string[] }>;
 
@@ -58,7 +58,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
     <>
       <AdminTabs current="approvals" />
       <div className="mb-6">
-        <h2 className={H2}>Approvals</h2>
+        <h2 id={APPROVALS_HEADING_ID} className={H2}>Approvals</h2>
         {!error && (
           <p className={cn(META, TABULAR, "mt-1")}>
             {pending === 1 ? "1 investor waiting" : `${pending.toLocaleString("en-US")} investors waiting`}
