@@ -96,7 +96,7 @@ function Body({
       {startups.length > 0 && (
         <div>
           <h3 className={SUBHEAD}>Startups to follow</h3>
-          <div className="mt-2">
+          <div className="mt-4">
             <FolderReasons items={startups} nameAs="span" />
           </div>
         </div>
