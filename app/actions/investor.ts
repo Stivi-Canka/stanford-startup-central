@@ -22,7 +22,7 @@ import { createClient } from "@/lib/supabase/server";
 
 // Applying to be an investor (public.investor_applications). The database sets
 // who applies and which attempt it is, and refuses a second open application
-// or one sent too soon after a decision; an admin decides (app/actions/admin-approvals.ts).
+// or one sent too soon after a decision; an admin decides (app/actions/admin-accounts.ts).
 
 const PATH = "/onboarding?role=investor";
 

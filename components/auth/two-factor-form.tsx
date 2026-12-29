@@ -2,8 +2,9 @@
 
 import { Check, Copy, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { authErrorMessage } from "@/components/auth/auth-errors";
+import { authHref } from "@/components/auth/landing";
 import { authButtonClass } from "@/components/auth/styles";
 import { Button } from "@/components/paper/button";
 import { Field, Input } from "@/components/paper/field";
@@ -20,6 +21,20 @@ import { cn } from "@/lib/utils";
 
 const CODE_LENGTH = 6;
 const digitsOf = (value: string) => value.replace(/\D/g, "").slice(0, CODE_LENGTH);
+
+/** The session is gone (signed out elsewhere, or an admin reset two-factor): only signing in again helps. */
+function sessionEnded(error: { code?: string; name?: string } | null): boolean {
+  return (
+    error?.name === "AuthSessionMissingError" || error?.code === "session_not_found" || error?.code === "session_expired"
+  );
+}
+
+/** Clear what's left of an ended session in this browser, then sign in and come back. */
+async function signInAgain(next: string) {
+  await createClient().auth.signOut({ scope: "local" });
+  // A full load, so nothing rendered for the old session stays.
+  window.location.assign(authHref("/auth/login", { next }));
+}
 
 /** Six digits, sent as soon as the last one is typed or pasted. */
 function CodeField({
@@ -88,7 +103,10 @@ export function TwoFactorChallenge({ next }: { next: string }) {
   async function check(entered: string): Promise<string | null> {
     const { mfa } = createClient().auth;
     const { data, error } = await mfa.listFactors();
-    if (error) return authErrorMessage(error);
+    if (error) {
+      if (sessionEnded(error)) await signInAgain(next);
+      return authErrorMessage(error);
+    }
     let last: string | null = "No authenticator is set up for this account.";
     // People don't say which app they opened, so a backup's code works too.
     for (const factor of data.totp) {
@@ -191,16 +209,18 @@ export function TwoFactorSetup({ next, backup = false }: { next: string; backup?
       if (error) throw error;
       setEnrollment({ factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret, uri: data.totp.uri });
     } catch (err: unknown) {
+      if (sessionEnded(err as { code?: string; name?: string })) return signInAgain(next);
       setLoadError(authErrorMessage(err as { code?: string; name?: string }, "Couldn't start the setup. Please try again."));
     }
   }
 
-  useEffect(() => {
-    // Once per visit: each call makes a new key.
+  // Once per visit: each call makes a new key.
+  const beginOnce = useEffectEvent(() => {
     if (started.current) return;
     started.current = true;
     void begin();
-  }, []);
+  });
+  useEffect(() => beginOnce(), []);
 
   async function submit(entered: string) {
     if (pending || !enrollment) return;

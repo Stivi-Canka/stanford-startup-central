@@ -5,7 +5,7 @@ The plans written during the December 2026 improvement round shipped in Mileston
 - Schema changes are additive migrations applied through the Supabase MCP, then `get_advisors`.
 - RLS, policies and explicit grants go in the same migration that creates a table.
 - Every Server Action checks the session and team membership or admin rights, and validates its input.
-- Roles (`profiles.roles`, `profiles.role`) are never used for authorization.
+- `profiles.roles` and `profiles.role` are never used for authorization; the rules are in `docs/permissions.md`.
 - User content renders as text only.
 - Founders never see who follows them (their team sees only a count).
 - Contact details are shared only after an explicit yes (an accepted intro, a contacted applicant, a mutual cofounder match).
@@ -32,6 +32,7 @@ The plans written during the December 2026 improvement round shipped in Mileston
 | Email notifications and weekly digests, behind a flag | M7 | `private.email_outbox`, `lib/email/`, `/api/cron/email`, `/api/cron/digest`, `vercel.json` (README "Email") |
 | One-click unsubscribe | M7 | `email_unsubscribe()`, `/email/unsubscribe`, `POST /api/email/unsubscribe` |
 | Stanford badge through a secondary Stanford email | M7 | `secondary_emails`, `/email/verify`, Settings |
+| Personas, investor approval, two-factor and Google sign-in | v9 | `docs/permissions.md`, `investor_applications`, `my_access()`, `/admin/approvals`, `/admin/accounts`, `/auth/two-factor`, `supabase/tests/` |
 | Account deletion for teams | M7 | `account_deletion_blocker()`, `transfer_startup_ownership()`, README "Account deletion" |
 
 How the original plans changed on the way: digests run from a Vercel Cron Route Handler with a hashed worker secret rather than an Edge Function with the service role, so the app still uses only the publishable key. The badge also counts a confirmed stanford.edu sign-in email, with no extra step. Intro requests can't be withdrawn, so the daily limit can't be dodged. Founders' teams see a follower count, never followers.

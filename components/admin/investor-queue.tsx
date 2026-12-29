@@ -165,6 +165,8 @@ function ApplicationRow({ item }: { item: InvestorApplicationItem }) {
               {(control) => (
                 <Textarea
                   {...control}
+                  name="reason"
+                  autoComplete="off"
                   value={reason}
                   maxLength={REASON_MAX}
                   onChange={(event) => {

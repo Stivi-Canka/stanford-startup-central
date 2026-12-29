@@ -143,6 +143,7 @@ function AccountCard({ account, isSelf, onReset }: { account: FoundAccount; isSe
             {(control) => (
               <Input
                 {...control}
+                name="confirmed_by"
                 value={how}
                 maxLength={CONFIRMED_MAX}
                 autoComplete="off"

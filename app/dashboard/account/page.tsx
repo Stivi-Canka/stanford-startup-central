@@ -82,7 +82,8 @@ async function SettingsSections({ searchParams }: Props) {
           id: factor.id,
           name: factor.friendly_name || "Authenticator app",
           addedAt: factor.created_at,
-        }))}
+        }))
+        .sort((a, b) => a.addedAt.localeCompare(b.addedAt))}
       google={
         canConnect || google.length > 0
           ? {
