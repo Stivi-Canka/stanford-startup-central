@@ -12,9 +12,9 @@ import { PasswordInput } from "@/components/auth/password-input";
 import { rememberSignUp } from "@/components/auth/pending-sign-up";
 import { AUTH_LINK, AUTH_LINK_BLOCK, authButtonClass, authErrorClass } from "@/components/auth/styles";
 import { Button } from "@/components/paper/button";
-import { Input } from "@/components/paper/field";
+import { Field, Input } from "@/components/paper/field";
 import { focusSubmit } from "@/components/paper/form";
-import { LABEL, TOUCH_LINK } from "@/components/paper/tokens";
+import { TOUCH_LINK } from "@/components/paper/tokens";
 import { useOnHide } from "@/components/paper/use-on-hide";
 import { loadClient, warmClient } from "@/lib/supabase/lazy";
 import { cn } from "@/lib/utils";
@@ -113,8 +113,9 @@ export function LoginForm({ next = null, google }: { next?: string | null; googl
 
   // Offline, a rate limit or an unconfirmed email isn't something wrong with what was typed.
   const wrongDetails = error && !error.field && !error.retryable && !error.unconfirmed;
-  const emailInvalid = error?.field === "email" || wrongDetails;
-  const passwordInvalid = error?.field === "password" || wrongDetails;
+  const invalid = wrongDetails ? { "aria-invalid": true, "aria-describedby": errorId } : {};
+  // One field's problem shows under that field; anything else sits above the button.
+  const formError = error?.field ? null : error;
 
   return (
     <AuthCard
@@ -136,55 +137,53 @@ export function LoginForm({ next = null, google }: { next?: string | null; googl
       )}
       {/* method="post" noValidate: if it's submitted before the page's script runs, nothing lands in the URL. */}
       <form ref={formRef} method="post" noValidate onFocus={warmClient} onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <Field id="email" label="Email" error={error?.field === "email" ? error.message : null}>
+          {(control) => (
+            <Input
+              {...control}
+              {...invalid}
+              name="email"
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              spellCheck={false}
+              placeholder="you@example.com"
+              required
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (error) setError(null);
+              }}
+              onBlur={(e) => {
+                if (e.currentTarget.value.trim() && !e.currentTarget.validity.valid) {
+                  setError({
+                    message: "Enter a valid email.",
+                    field: "email",
+                    unconfirmed: false,
+                    retryable: false,
+                  });
+                }
+              }}
+            />
+          )}
+        </Field>
         <div>
-          <label htmlFor="email" className={cn(LABEL, "mb-1.5 block")}>
-            Email
-          </label>
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            spellCheck={false}
-            placeholder="you@example.com"
-            required
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (error) setError(null);
-            }}
-            onBlur={(e) => {
-              if (e.currentTarget.value.trim() && !e.currentTarget.validity.valid) {
-                setError({
-                  message: "Enter a valid email.",
-                  field: "email",
-                  unconfirmed: false,
-                  retryable: false,
-                });
-              }
-            }}
-            aria-invalid={emailInvalid ? true : undefined}
-            aria-describedby={emailInvalid ? errorId : undefined}
-          />
-        </div>
-        <div>
-          <label htmlFor="password" className={cn(LABEL, "mb-1.5 block")}>
-            Password
-          </label>
-          <PasswordInput
-            id="password"
-            name="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              if (error) setError(null);
-            }}
-            aria-invalid={passwordInvalid ? true : undefined}
-            aria-describedby={passwordInvalid ? errorId : undefined}
-          />
+          <Field id="password" label="Password" error={error?.field === "password" ? error.message : null}>
+            {(control) => (
+              <PasswordInput
+                {...control}
+                {...invalid}
+                name="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (error) setError(null);
+                }}
+              />
+            )}
+          </Field>
           {/* After the field, so keyboard order runs Email, Password, then the way out. */}
           <div className="mt-2 flex justify-end [@media(pointer:coarse)]:mt-0">
             <Link href="/auth/forgot-password" className={cn(AUTH_LINK_BLOCK, "text-sm")}>
@@ -193,12 +192,12 @@ export function LoginForm({ next = null, google }: { next?: string | null; googl
           </div>
         </div>
         {/* Empty, it takes no room: the -mt cancels the gap it would add. */}
-        <div role={error ? "alert" : undefined} aria-live="polite" className={error ? "space-y-2" : "-mt-5"}>
+        <div role={formError ? "alert" : undefined} aria-live="polite" className={formError ? "space-y-2" : "-mt-5"}>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <p id={errorId} className={authErrorClass(error?.message)}>
-              {error?.message}
+            <p id={errorId} className={authErrorClass(formError?.message)}>
+              {formError?.message}
             </p>
-            {error?.retryable && !pending && (
+            {formError?.retryable && !pending && (
               <Button
                 type="button"
                 variant="secondary"
@@ -212,7 +211,7 @@ export function LoginForm({ next = null, google }: { next?: string | null; googl
               </Button>
             )}
           </div>
-          {error?.unconfirmed && (
+          {formError?.unconfirmed && (
             <button type="button" onClick={resendConfirmation} className={cn(AUTH_LINK_BLOCK, "text-sm")}>
               Resend confirmation email
             </button>
