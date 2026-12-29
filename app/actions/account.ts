@@ -219,6 +219,7 @@ async function listFolder(supabase: SessionClient, bucket: string, folder: strin
 /** Shown when the account owns a startup that has other members. */
 const TRANSFER_REQUIRED =
   "You own a startup with teammates. Make one of them the owner on the Team tab, or delete the startup, then delete your account.";
+const LOGO_NEEDS_TWO_FACTOR = "Set up two-factor in Settings first. Deleting your startup's logo needs it.";
 
 /**
  * Settings: permanently delete the signed-in account.
@@ -291,6 +292,9 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
     console.error("deleteAccount: listing files failed:", (resumes.error ?? logos.error)?.message);
     return { status: "error", message: FAILED };
   }
+  // Without a two-factor session RLS skips logo files silently, and the public
+  // file would outlive the account.
+  if (logos.paths.length > 0 && !viewer.twoFactor) return { status: "error", message: LOGO_NEEDS_TWO_FACTOR };
 
   if (resumes.paths.length > 0) {
     const { error } = await supabase
@@ -325,9 +329,10 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
     [LOGO_BUCKET, logos.paths],
   ] as const) {
     if (paths.length === 0) continue;
-    const { error } = await supabase.storage.from(bucket).remove(paths);
-    if (error) {
-      console.error(`deleteAccount: removing ${bucket} files failed:`, error.message);
+    // Storage reports files it wasn't allowed to remove only by leaving them out.
+    const { data: removed, error } = await supabase.storage.from(bucket).remove(paths);
+    if (error || removed.length < paths.length) {
+      console.error(`deleteAccount: removing ${bucket} files failed:`, error?.message ?? `${removed?.length} of ${paths.length} removed`);
       refresh();
       return { status: "error", message: PARTLY };
     }
