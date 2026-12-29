@@ -21,11 +21,16 @@ import { createClient } from "@/lib/supabase/server";
 
 export type CofounderSide = "student" | "founder";
 
-/** A setting that keeps the viewer out of matching (named as the state needed), with where to change it. */
-export type MissingSetting = { id: string; text: string; href: string; linkLabel: string };
+/**
+ * A setting that keeps the viewer out of matching (named as the state needed),
+ * with where to change it. `joins`: an opt-in the Join button turns on, so it
+ * needs no trip to the profile; `hint` says what turning it on shows.
+ */
+export type MissingSetting = { id: string; text: string; href: string; linkLabel: string; joins?: true; hint?: string };
 
 export type CofounderEligibility =
-  | { eligible: true }
+  /** `detailsHref`: where to say what you bring and need, while the profile doesn't (it ranks suggestions). */
+  | { eligible: true; detailsHref: string | null }
   | { eligible: false; matchesAsStudent?: undefined; missing: MissingSetting[] }
   /** Founder side only: the account already matches as a student (the database checks that side first). */
   | { eligible: false; matchesAsStudent: true };
@@ -86,6 +91,7 @@ const NOT_VERIFIED: MissingSetting = {
  */
 export async function cofounderEligibility(viewer: Viewer, side: CofounderSide): Promise<CofounderEligibility> {
   const missing: MissingSetting[] = [];
+  let detailsHref: string | null = null;
   if (side === "student") {
     const profile = await getOwnStudentProfile(viewer.id);
     if (!profile || !viewer.roles.includes("student")) {
@@ -100,6 +106,8 @@ export async function cofounderEligibility(viewer: Viewer, side: CofounderSide):
         text: "Visible to verified founders",
         href: profileHref(viewer, "student", "visibility"),
         linkLabel: "Update visibility",
+        joins: true,
+        hint: "Resume and work authorization stay private.",
       });
     }
     if (!profile.open_to_cofounding) {
@@ -108,7 +116,12 @@ export async function cofounderEligibility(viewer: Viewer, side: CofounderSide):
         text: "Open to cofounding",
         href: profileHref(viewer, "student", "cofounder"),
         linkLabel: "Edit profile",
+        joins: true,
+        hint: "Verified founders and students can be matched with you.",
       });
+    }
+    if (profile.cofounder_bring.length === 0 || profile.cofounder_looking_for.length === 0) {
+      detailsHref = profileHref(viewer, "student", "cofounder");
     }
   } else {
     const [profile, studentProfile] = await Promise.all([
@@ -135,11 +148,14 @@ export async function cofounderEligibility(viewer: Viewer, side: CofounderSide):
         text: "Looking for a cofounder",
         href: profileHref(viewer, "founder", "founder-cofounder"),
         linkLabel: "Edit profile",
+        joins: true,
+        hint: "Verified students see your name and your startup's sectors.",
       });
     }
+    if (profile.cofounder_needs.length === 0) detailsHref = profileHref(viewer, "founder", "founder-cofounder");
   }
   if (!viewer.stanfordVerified) missing.push(NOT_VERIFIED);
-  return missing.length ? { eligible: false, missing } : { eligible: true };
+  return missing.length ? { eligible: false, missing } : { eligible: true, detailsHref };
 }
 
 const text = (v: string | null | undefined) => v?.trim() || null;

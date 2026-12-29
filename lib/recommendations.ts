@@ -28,6 +28,8 @@ const STUDENT_ROLES_MAX = 6;
 const STUDENT_STARTUPS_MAX = 6;
 /** How many startups an investor sees. */
 const INVESTOR_STARTUPS_MAX = 12;
+/** How many of the newest show before the profile says what to match on. */
+const NEWEST_MAX = 4;
 /** Candidates read before ranking (newest first). */
 const CANDIDATES = 200;
 
@@ -95,6 +97,8 @@ const notExcluded = (ex: { ownTeam: string | null; followed: Set<string> }) => (
  * (preferred industries), location and commitment; a role needs a type, area
  * or sector match to count, so a shared location alone never recommends one.
  * Startups score on shared sectors, and on hiring when the student wants a role.
+ * With nothing in the profile to match on (`hasInputs` false), the newest of
+ * each, without a reason, so the tab is never a dead end.
  */
 export async function recommendForStudent(viewerId: string, profile: StudentProfile): Promise<StudentRecommendations> {
   const wantedTypes = profile.opportunities.filter(isRoleType);
@@ -102,7 +106,6 @@ export async function recommendForStudent(viewerId: string, profile: StudentProf
   const industries = cleanSectors(profile.preferred_industries);
   const wantsRoles = wantedTypes.length > 0;
   const hasInputs = wantsRoles || expertise.length > 0 || industries.length > 0;
-  if (!hasInputs) return { status: "ok", roles: [], startups: [], hasInputs, wantsRoles };
 
   const startupFilters = [
     industries.length > 0 ? `sectors.ov.{${industries.join(",")}}` : null,
@@ -122,12 +125,11 @@ export async function recommendForStudent(viewerId: string, profile: StudentProf
       .order("created_at", { ascending: false })
       .limit(CANDIDATES),
     supabase.from("role_applications").select("role_id").eq("applicant_id", viewerId).limit(500),
-    startupFilters.length > 0
-      ? supabase
-          .from("startups")
-          .select(FOLDER_SELECT)
-          .eq("listed", true)
-          .or(startupFilters.join(","))
+    startupFilters.length > 0 || !hasInputs
+      ? (startupFilters.length > 0
+          ? supabase.from("startups").select(FOLDER_SELECT).eq("listed", true).or(startupFilters.join(","))
+          : supabase.from("startups").select(FOLDER_SELECT).eq("listed", true)
+        )
           .order("updated_at", { ascending: false })
           .limit(CANDIDATES)
       : Promise.resolve({ data: [] as (FolderStartup & { hiring: boolean })[], error: null }),
@@ -151,7 +153,7 @@ export async function recommendForStudent(viewerId: string, profile: StudentProf
       const typeHit = wantedTypes.includes(r.type as (typeof wantedTypes)[number]);
       const areaHit = Boolean(r.area && expertise.includes(r.area));
       const sectors = overlap(cleanSectors(s.sectors), industries);
-      if (!typeHit && !areaHit && sectors.length === 0) return [];
+      if (hasInputs && !typeHit && !areaHit && sectors.length === 0) return [];
       const locationHit = Boolean(
         location && r.location && (r.location === location || r.location === "open" || location === "open"),
       );
@@ -190,7 +192,7 @@ export async function recommendForStudent(viewerId: string, profile: StudentProf
 
   const rankedRoles = roles
     .sort((a, b) => b.score - a.score || newer(a.item.created_at, b.item.created_at))
-    .slice(0, STUDENT_ROLES_MAX)
+    .slice(0, hasInputs ? STUDENT_ROLES_MAX : NEWEST_MAX)
     .map(({ item }) => item);
 
   const startups = (startupsRes.data ?? [])
@@ -199,12 +201,12 @@ export async function recommendForStudent(viewerId: string, profile: StudentProf
       const sectors = overlap(cleanSectors(s.sectors), industries);
       const hiringHit = wantsRoles && s.hiring === true;
       const score = 2 * sectors.length + (hiringHit ? 1 : 0);
-      if (score === 0) return [];
+      if (hasInputs && score === 0) return [];
       const reason = reasonFrom(sectors.map(sectorLabel)) ?? (hiringHit ? "Has open roles" : null);
       return [{ score, item: { startup: s, reason } satisfies RecommendedStartup }];
     })
     .sort((a, b) => b.score - a.score || newer(a.item.startup.updated_at, b.item.startup.updated_at))
-    .slice(0, STUDENT_STARTUPS_MAX)
+    .slice(0, hasInputs ? STUDENT_STARTUPS_MAX : NEWEST_MAX)
     .map(({ item }) => item);
 
   return { status: "ok", roles: rankedRoles, startups, hasInputs, wantsRoles };
@@ -224,19 +226,18 @@ function focusStages(stageFocus: readonly string[]): string[] {
  * industry and a stage focus, a startup must share a sector; a matching stage
  * only raises its score. With just one focus, that one alone decides. Ranked
  * by how much overlaps, then by recency. The investor's own team's startup is
- * left out.
+ * left out. With no focus at all (`hasInputs` false), the newest listings.
  */
 export async function recommendForInvestor(viewerId: string, profile: InvestorProfile): Promise<InvestorRecommendations> {
   const industries = cleanSectors(profile.industry_focus);
   const stages = focusStages(profile.stage_focus);
   const hasInputs = industries.length > 0 || stages.length > 0;
-  if (!hasInputs) return { status: "ok", startups: [], hasInputs };
-
   const supabase = await createClient();
   let query = supabase.from("startups").select(FOLDER_SELECT).eq("listed", true);
   // A sector overlap is required whenever there is an industry focus; only a
   // stage focus on its own filters by stage.
-  query = industries.length > 0 ? query.overlaps("sectors", industries) : query.in("stage", stages);
+  if (industries.length > 0) query = query.overlaps("sectors", industries);
+  else if (stages.length > 0) query = query.in("stage", stages);
   const [excluded, res] = await Promise.all([
     exclusions(viewerId),
     query.order("updated_at", { ascending: false }).limit(CANDIDATES),
@@ -254,12 +255,12 @@ export async function recommendForInvestor(viewerId: string, profile: InvestorPr
       // A sector match is required when the investor has an industry focus.
       if (industries.length > 0 && sectors.length === 0) return [];
       const score = sectors.length + (stageHit ? 1 : 0);
-      if (score === 0) return [];
+      if (hasInputs && score === 0) return [];
       const reason = reasonFrom([...sectors.map(sectorLabel), stageHit ? stageLabel(s.stage) : null]);
       return [{ score, item: { startup: s, reason } satisfies RecommendedStartup }];
     })
     .sort((a, b) => b.score - a.score || newer(a.item.startup.updated_at, b.item.startup.updated_at))
-    .slice(0, INVESTOR_STARTUPS_MAX)
+    .slice(0, hasInputs ? INVESTOR_STARTUPS_MAX : NEWEST_MAX)
     .map(({ item }) => item);
 
   return { status: "ok", startups, hasInputs };

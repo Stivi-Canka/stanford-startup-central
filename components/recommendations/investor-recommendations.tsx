@@ -19,19 +19,19 @@ export async function InvestorRecommendations({ viewer }: { viewer: Viewer }) {
   const noIndustries = profile.industry_focus.length === 0;
   const noStages = profile.stage_focus.length === 0;
 
+  const newest = result.status === "ok" && !result.hasInputs;
+
   let body: React.ReactNode;
   if (result.status === "error") {
     body = <LoadError message="Couldn't load your recommendations." retryHref={DISCOVER_PATH} />;
-  } else if (!result.hasInputs) {
-    body = (
-      <EmptyState
-        title="Add your focus"
-        message="Add target industries and stages to see matching startups."
-        action={{ href: `${profileBase}#investor-industries`, label: "Edit profile" }}
-      />
-    );
   } else if (result.startups.length === 0) {
-    body = (
+    body = newest ? (
+      <EmptyState
+        title="You're up to date"
+        message="Add your focus to get matches as startups join."
+        action={{ href: `${profileBase}#investor-industries`, label: "Add your focus" }}
+      />
+    ) : (
       <EmptyState
         title="No new matches"
         message="Nothing new matches your focus."
@@ -41,8 +41,22 @@ export async function InvestorRecommendations({ viewer }: { viewer: Viewer }) {
   } else {
     body = (
       <>
+        {/* Before there's a focus to match on, the way to get matches comes first. */}
+        {newest && (
+          <p className={cn(SMALL, "mb-6 text-ink-2")}>
+            Add your{" "}
+            <Link href={`${profileBase}#investor-industries`} className={LINK}>
+              industries
+            </Link>{" "}
+            and{" "}
+            <Link href={`${profileBase}#investor-stages`} className={LINK}>
+              stages
+            </Link>{" "}
+            to get matches.
+          </p>
+        )}
         <FolderReasons items={result.startups} nameAs="h3" />
-        {(noIndustries || noStages) && (
+        {!newest && (noIndustries || noStages) && (
           <p className={cn(SMALL, "mt-8 text-ink-2")}>
             Add your{" "}
             <Link href={`${profileBase}#${noIndustries ? "investor-industries" : "investor-stages"}`} className={LINK}>
@@ -58,10 +72,10 @@ export async function InvestorRecommendations({ viewer }: { viewer: Viewer }) {
   return (
     <section aria-labelledby="recommended-title">
       <h2 id="recommended-title" className={H3}>
-        Recommended startups
+        {newest ? "New startups" : "Recommended startups"}
       </h2>
       <p className={cn(SMALL, "mt-1 max-w-[60ch] text-ink-2")}>
-        Matched to your industry and stage focus.
+        {newest ? "The newest listings." : "Matched to your industry and stage focus."}
       </p>
       <div className="mt-6">{body}</div>
     </section>
