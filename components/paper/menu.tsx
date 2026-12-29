@@ -72,12 +72,41 @@ export const MenuButton = forwardRef<
 export const MENU_SHEET =
   "z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[200px] overflow-y-auto overscroll-contain rounded-control border border-rule-strong bg-paper-sheet p-1 text-ink shadow-menu [color-scheme:light]";
 
+/**
+ * A press outside an open menu only closes it. Radix gives the page back as
+ * soon as the finger goes down, and touch browsers aim the click afterwards,
+ * so it would open whatever link is underneath: drop that one click. The next
+ * press or key ends the wait if no click came (the finger scrolled instead).
+ */
+function dropClickOfThisPress() {
+  const stop = () => {
+    window.removeEventListener("click", drop, true);
+    window.removeEventListener("pointerdown", stop, true);
+    window.removeEventListener("keydown", stop, true);
+  };
+  const drop = (event: MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    stop();
+  };
+  window.addEventListener("click", drop, true);
+  window.addEventListener("pointerdown", stop, true);
+  window.addEventListener("keydown", stop, true);
+}
+
 export const MenuContent = forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef<typeof Dropdown.Content>>(
-  function MenuContent({ className, sideOffset = 6, collisionPadding = 12, align = "start", ...props }, ref) {
+  function MenuContent(
+    { className, sideOffset = 6, collisionPadding = 12, align = "start", onPointerDownOutside, ...props },
+    ref,
+  ) {
     return (
       <Dropdown.Portal>
         <Dropdown.Content
           ref={ref}
+          onPointerDownOutside={(event) => {
+            onPointerDownOutside?.(event);
+            if (!event.defaultPrevented) dropClickOfThisPress();
+          }}
           // Phones restyle every paper menu as a bottom sheet (app/globals.css).
           data-paper-menu=""
           sideOffset={sideOffset}
