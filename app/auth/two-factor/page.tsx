@@ -8,6 +8,7 @@ import { DEFAULT_DESTINATION, destinationAfterAuth } from "@/components/auth/lan
 import { AUTH_LINK, AUTH_LINK_BLOCK } from "@/components/auth/styles";
 import { TwoFactorChallenge, TwoFactorSetup } from "@/components/auth/two-factor-form";
 import { CardPage } from "@/components/card-page";
+import { Skeleton } from "@/components/paper/skeleton";
 import { TOUCH_LINK } from "@/components/paper/tokens";
 import { getViewer, signInPath, TWO_FACTOR_PATH } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -28,17 +29,28 @@ export default function Page({ searchParams }: Props) {
   return (
     <CardPage maxWidth="sm">
       <Suspense
-        fallback={
-          <AuthCard title="Two-factor">
-            <p role="status" className="text-sm leading-5 text-ink-2">
-              Loading…
-            </p>
-          </AuthCard>
-        }
+        fallback={<CodeSkeleton />}
       >
         <TwoFactor searchParams={searchParams} />
       </Suspense>
     </CardPage>
+  );
+}
+
+/** The "Enter your code" card's shape (the usual visit), while the session loads. */
+function CodeSkeleton() {
+  return (
+    <div role="status">
+      <span className="sr-only">Loading two-factor</span>
+      <Skeleton tone="strong" className="h-[34px] w-3/5 sm:h-10" />
+      <Skeleton className="mt-3 h-3.5 w-4/5" />
+      <Skeleton className="mt-7 h-3 w-10" />
+      <Skeleton radius="control" className="mt-2 h-11 w-full" />
+      <Skeleton radius="control" tone="strong" className="mt-5 h-11 w-full" />
+      <div className="mt-6 border-t border-rule pt-5">
+        <Skeleton className="h-3.5 w-4/5" />
+      </div>
+    </div>
   );
 }
 

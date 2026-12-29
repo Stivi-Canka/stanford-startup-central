@@ -9,6 +9,7 @@ import { InboxPanel } from "@/components/dashboard/founder/inbox";
 import {
   founderTabs,
   FOUNDER_INBOX_PATH,
+  FOUNDER_ROLES_PATH,
   FOUNDER_TEAM_PATH,
   FOUNDER_UPDATES_PATH,
   LoadError,
@@ -297,6 +298,31 @@ export async function FounderInboxHome({ viewer }: { viewer: Viewer }) {
   if (frame.result.status === "error") return <LoadError what="your inbox" retryHref={FOUNDER_INBOX_PATH} />;
   if (!frame.membership) return <NoStartupYet />;
   const [applications, inbox] = await Promise.all([loadApplications(frame.startup.id), loadInbox(frame.startup.id)]);
+  const { startup } = frame;
+  const noApplications = applications.status === "ok" && applications.applications.length === 0;
+  const noIntros = inbox.status === "ok" && inbox.requests.length === 0;
+  const applicationsSection =
+    applications.status === "error" ? (
+      <LoadError what="your applications" retryHref={FOUNDER_INBOX_PATH} />
+    ) : (
+      <ApplicationsPanel applications={applications.applications} hiring={startup.hiring} />
+    );
+  const introsSection = (
+    <section aria-labelledby="inbox-intros-title">
+      <h2 id="inbox-intros-title" className={H3}>
+        Intro requests
+      </h2>
+      {inbox.status === "error" ? (
+        <div className="mt-6">
+          <LoadError what="your intro requests" retryHref={FOUNDER_INBOX_PATH} />
+        </div>
+      ) : (
+        <InboxPanel requests={inbox.requests} />
+      )}
+    </section>
+  );
+  // Whichever section has something to answer comes first.
+  const introsFirst = noApplications && !noIntros;
   return (
     <DashboardWorkspace
       tabs={founderTabs("inbox", { updates: frame.updatesTotal, inbox: frame.inboxCount })}
@@ -306,24 +332,37 @@ export async function FounderInboxHome({ viewer }: { viewer: Viewer }) {
           <Suspense fallback={null}>
             <MyEventApplications viewerId={viewer.id} />
           </Suspense>
-          {applications.status === "error" ? (
-            <LoadError what="your applications" retryHref={FOUNDER_INBOX_PATH} />
+          {noApplications && noIntros ? (
+            <EmptyInbox startup={startup} />
           ) : (
-            <ApplicationsPanel applications={applications.applications} />
+            <>
+              {introsFirst ? introsSection : applicationsSection}
+              <div className="border-t border-rule pt-10">{introsFirst ? applicationsSection : introsSection}</div>
+            </>
           )}
-          <section aria-labelledby="inbox-intros-title" className="border-t border-rule pt-10">
-            <h2 id="inbox-intros-title" className={cn(H3, "mb-6")}>
-              Intro requests
-            </h2>
-            {inbox.status === "error" ? (
-              <LoadError what="your intro requests" retryHref={FOUNDER_INBOX_PATH} />
-            ) : (
-              <InboxPanel requests={inbox.requests} />
-            )}
-          </section>
         </div>
       }
       aside={frame.aside}
+    />
+  );
+}
+
+/** Nothing has arrived: say what lands here, and what brings it in next. */
+function EmptyInbox({ startup }: { startup: OwnStartup }) {
+  const next = !startup.listed
+    ? { message: "List your startup so people can reach you.", href: "/dashboard", label: "Go to your listing" }
+    : !startup.hiring
+      ? { message: "Applications and intro requests land here. An open role brings in students.", href: FOUNDER_ROLES_PATH, label: "Add a role" }
+      : { message: "Applications and intro requests land here. An update keeps followers interested.", href: FOUNDER_UPDATES_PATH, label: "Post an update" };
+  return (
+    <EmptyState
+      title="Nothing yet"
+      message={next.message}
+      action={
+        <Link href={next.href} className={buttonClass()}>
+          {next.label}
+        </Link>
+      }
     />
   );
 }

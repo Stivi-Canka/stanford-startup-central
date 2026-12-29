@@ -3,12 +3,13 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useId, useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { deleteRole, setRoleOpen, type RoleActionResult } from "@/app/actions/roles";
 import { FOUNDER_INBOX_PATH } from "@/components/dashboard/founder/states";
 import { buttonClass } from "@/components/paper/button";
 import { PaperDialog } from "@/components/paper/dialog";
 import { EmptyState } from "@/components/paper/empty";
+import { Facts } from "@/components/paper/facts";
 import { StatusTag } from "@/components/paper/marks";
 import { RelativeTime } from "@/components/paper/relative-time";
 import { useToast } from "@/components/paper/toast";
@@ -155,20 +156,7 @@ export function RolesPanel({
                         <h3 className={cn(H3, "min-w-0 break-words [text-wrap:balance]")}>{role.title}</h3>
                         <StatusTag tone={role.is_open ? "ok" : "muted"}>{role.is_open ? "Open" : "Closed"}</StatusTag>
                       </div>
-                      {/* The role cards' quiet facts line: it breaks only between facts. */}
-                      {facts.length > 0 && (
-                        <p className={cn(LABEL, "mt-1.5 text-ink-3")}>
-                          {facts.map((fact, i) => (
-                            <Fragment key={`${i}-${fact}`}>
-                              {i > 0 && " "}
-                              <span className="whitespace-nowrap">
-                                {i > 0 && "· "}
-                                {fact}
-                              </span>
-                            </Fragment>
-                          ))}
-                        </p>
-                      )}
+                      <Facts items={facts} className={cn(LABEL, "mt-1.5 text-ink-3")} />
                       {pay && <p className={cn(LABEL, TABULAR, "mt-1 text-ink-2")}>{pay}</p>}
                       {role.description && (
                         <p className="mt-2 line-clamp-2 whitespace-pre-line break-words text-sm leading-5 text-ink-3">

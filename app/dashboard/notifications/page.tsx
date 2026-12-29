@@ -150,7 +150,12 @@ async function Notifications() {
     return (
       <EmptyState
         title="No notifications"
-        message="Intro requests, applications, matches, and followed updates appear here."
+        message="Requests, applications, matches and followed updates appear here."
+        action={
+          <Link href="/startups" className={buttonClass({ variant: "secondary" })}>
+            Browse startups
+          </Link>
+        }
       />
     );
   }

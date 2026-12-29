@@ -146,7 +146,14 @@
 }
 
 .about .prose { margin-top: 12px; }
-.about + .updates { margin-top: 32px; }
+.story > section + section { margin-top: 32px; }
+
+/* The record and team, when they fill the reading page of a bare listing. */
+.story > :is(.metadata, .founders):first-child {
+  margin-top: 0;
+  border-top: 0;
+  padding-top: 0;
+}
 
 .feedHead {
   justify-content: space-between;
@@ -155,30 +162,13 @@
   padding-bottom: 6px;
 }
 
-.updates:first-child .feedHead { margin-top: -8px; }
-
-.emptyUpdates {
-  max-width: 44ch;
-  padding-top: 24px;
-}
-
-.emptyDots {
-  display: none;
-  margin-bottom: 16px;
-}
-
-.emptyTitle {
-  color: var(--ink);
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
-}
+.story > section:first-child .feedHead { margin-top: -8px; }
 
 .emptyNote {
-  margin-top: 4px;
-  color: var(--ink-3);
-  font-size: 14px;
-  line-height: 20px;
+  padding-top: 16px;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 24px;
   text-wrap: pretty;
 }
 
@@ -296,8 +286,6 @@
 
 @media screen and (min-width: 1000px) {
   :global(dialog) .story { padding-right: max(var(--inset), 62px); }
-  .updates:first-child .emptyUpdates { padding-top: 32px; }
-  .updates:first-child .emptyDots { display: block; }
 }
 
 /* One column below 1000px: under that, a 2/5 jacket is too narrow for Follow, the intro control and the icon pair on one line. */
@@ -325,7 +313,6 @@
   .actions { margin-top: 16px; }
   .metadata { row-gap: 4px; }
   .prose { font-size: 15px; line-height: 24px; }
-  .emptyUpdates { padding-top: 16px; }
   .timeline { padding-top: 20px; }
   .post { --tile: 34px; gap: 12px; padding-bottom: 28px; }
   .node > span:first-child { width: var(--tile) !important; height: var(--tile) !important; }
@@ -342,8 +329,7 @@
   .metadata { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; }
   .metadata:not(:empty), .founders, .about, .updates { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--rule); }
   .founders ul, .timeline, .about .prose { margin-top: 6px; padding: 0; gap: 4px; }
-  .emptyUpdates { padding-top: 6px; }
-  .emptyTitle { font-size: 13px; }
+  .emptyNote { padding-top: 6px; font-size: 13px; }
   .founders li { break-inside: avoid; }
   .founders li span { display: inline; margin-right: 6px; }
   .founders li .initials { display: none; }

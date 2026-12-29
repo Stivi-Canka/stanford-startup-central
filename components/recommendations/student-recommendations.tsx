@@ -17,6 +17,7 @@ export async function StudentRecommendations({ viewer }: { viewer: Viewer }) {
   const profileBase = viewer.roles.length > 1 ? "/dashboard/profile?role=student" : "/dashboard/profile";
   const result = await recommendForStudent(viewer.id, profile);
 
+  const newest = result.status === "ok" && !result.hasInputs;
   const missing = [
     profile.opportunities.length === 0 ? { label: "opportunities", anchor: "opportunities" } : null,
     profile.expertise.length === 0 ? { label: "expertise", anchor: "expertise" } : null,
@@ -26,10 +27,10 @@ export async function StudentRecommendations({ viewer }: { viewer: Viewer }) {
   return (
     <section aria-labelledby="recommended-title">
       <h2 id="recommended-title" className={H3}>
-        Recommended for you
+        {newest ? "New here" : "Recommended for you"}
       </h2>
       <p className={cn(SMALL, "mt-1 max-w-[60ch] text-ink-2")}>
-        Picked from your profile. Only you see these.
+        {newest ? "The newest roles and startups." : "Picked from your profile. Only you see these."}
       </p>
       <div className="mt-6">
         <Body result={result} profileBase={profileBase} missing={missing} />
@@ -50,20 +51,10 @@ function Body({
   if (result.status === "error") {
     return <LoadError message="Couldn't load your recommendations." retryHref={OPPORTUNITIES_PATH} />;
   }
-  if (!result.hasInputs) {
-    return (
-      <EmptyState
-        title="Add your interests"
-        message="Pick opportunities, expertise and industries to get suggestions."
-        action={{ href: `${profileBase}#opportunities`, label: "Edit profile" }}
-      />
-    );
-  }
-
-  const { roles, startups } = result;
+  const { roles, startups, hasInputs } = result;
   const hint =
     missing.length > 0 ? (
-      <p className={cn(SMALL, "mt-4 text-ink-2")}>
+      <p className={cn(SMALL, "text-ink-2")}>
         Add your{" "}
         {missing.map((m, i) => (
           <span key={m.anchor}>
@@ -73,7 +64,7 @@ function Body({
             </Link>
           </span>
         ))}{" "}
-        for better matches.
+        {hasInputs ? "for better matches." : "to get matches."}
       </p>
     ) : null;
 
@@ -81,17 +72,19 @@ function Body({
     return (
       <>
         <EmptyState
-          title="Nothing matches yet"
-          message="No open roles or startups fit your profile yet."
+          title={hasInputs ? "Nothing matches yet" : "Nothing new yet"}
+          message={hasInputs ? "No open roles or startups fit your profile yet." : "New roles and startups appear here."}
           action={{ href: "/startups", label: "Browse startups" }}
         />
-        {hint}
+        {hint && <div className="mt-4">{hint}</div>}
       </>
     );
   }
 
   return (
     <div className="space-y-10">
+      {/* Before there's anything to match on, the way to get matches comes first. */}
+      {!hasInputs && hint}
       {roles.length > 0 && (
         <div>
           <h3 className={SUBHEAD}>Open roles</h3>
@@ -108,7 +101,7 @@ function Body({
           </div>
         </div>
       )}
-      {hint}
+      {hasInputs && hint}
     </div>
   );
 }

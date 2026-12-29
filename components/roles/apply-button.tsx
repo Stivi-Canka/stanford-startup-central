@@ -8,7 +8,8 @@ import { buttonClass } from "@/components/paper/button";
 import { PaperDialog } from "@/components/paper/dialog";
 import { Field, Textarea } from "@/components/paper/field";
 import { useToast } from "@/components/paper/toast";
-import { FOCUS, H3, LABEL, META, SMALL } from "@/components/paper/tokens";
+import { H3, META, SMALL } from "@/components/paper/tokens";
+import { ShareFields } from "@/components/share-fields";
 import { APPLICATION_NOTE_MAX, applicantStatusLabel } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +26,8 @@ export type ApplyButtonProps = {
   /** The work authorization's label, or null when unset. */
   workAuthorization: string | null;
   hasLinkedin: boolean;
+  /** The student profile editor, for whatever isn't there yet. */
+  profileHref: string;
 };
 
 /**
@@ -44,6 +47,7 @@ export function ApplyButton({
   hasResume,
   workAuthorization,
   hasLinkedin,
+  profileHref,
 }: ApplyButtonProps) {
   const { toast } = useToast();
   const [sent, setSent] = useState<{ status: string } | null>(existing);
@@ -94,8 +98,19 @@ export function ApplyButton({
     });
   };
 
-  const checkbox = cn("mt-0.5 size-4 shrink-0 accent-[var(--ink)]", FOCUS);
-  const option = (enabled: boolean) => cn("flex items-start gap-3 text-sm leading-5", !enabled && "text-ink-3");
+  const details = [
+    { has: hasResume, label: "Resume", name: "resume", anchor: "resume", checked: shareResume, set: setShareResume },
+    {
+      has: Boolean(workAuthorization),
+      label: "Work authorization",
+      detail: workAuthorization,
+      name: "work authorization",
+      anchor: "student-work-authorization",
+      checked: shareWorkAuthorization,
+      set: setShareWorkAuthorization,
+    },
+    { has: hasLinkedin, label: "LinkedIn", name: "LinkedIn", anchor: "linkedin", checked: shareLinkedin, set: setShareLinkedin },
+  ];
 
   return (
     <>
@@ -129,50 +144,7 @@ export function ApplyButton({
               </p>
             </div>
 
-            <fieldset className="space-y-3">
-              <legend className={cn(LABEL, "mb-2")}>Share with the team</legend>
-              <label className={option(hasResume)}>
-                <input
-                  type="checkbox"
-                  className={checkbox}
-                  checked={shareResume}
-                  disabled={!hasResume}
-                  onChange={(e) => setShareResume(e.target.checked)}
-                />
-                <span>
-                  Resume
-                  {!hasResume && <span className="block text-sm leading-5 text-ink-3">Add a resume in your profile first.</span>}
-                </span>
-              </label>
-              <label className={option(Boolean(workAuthorization))}>
-                <input
-                  type="checkbox"
-                  className={checkbox}
-                  checked={shareWorkAuthorization}
-                  disabled={!workAuthorization}
-                  onChange={(e) => setShareWorkAuthorization(e.target.checked)}
-                />
-                <span>
-                  Work authorization
-                  <span className="block text-sm leading-5 text-ink-3">
-                    {workAuthorization ?? "Add it in your profile first."}
-                  </span>
-                </span>
-              </label>
-              <label className={option(hasLinkedin)}>
-                <input
-                  type="checkbox"
-                  className={checkbox}
-                  checked={shareLinkedin}
-                  disabled={!hasLinkedin}
-                  onChange={(e) => setShareLinkedin(e.target.checked)}
-                />
-                <span>
-                  LinkedIn
-                  {!hasLinkedin && <span className="block text-sm leading-5 text-ink-3">Add LinkedIn in your profile first.</span>}
-                </span>
-              </label>
-            </fieldset>
+            <ShareFields items={details} profileHref={profileHref} />
 
             <Field id={noteId} label="Note" tag="Optional" count={noteLength} max={APPLICATION_NOTE_MAX}>
               {(control) => (

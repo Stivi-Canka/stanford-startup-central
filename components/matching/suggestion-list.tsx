@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { decideCofounder, type CofounderChoice } from "@/app/actions/matching";
-import { Button } from "@/components/paper/button";
+import { Button, buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
 import { VerifiedBadge } from "@/components/paper/marks";
 import { Monogram } from "@/components/paper/monogram";
@@ -142,12 +143,15 @@ export function SuggestionList({
   headingLevel = 3,
   emptyTitle = "No suggestions",
   emptyMessage,
+  emptyAction,
 }: {
   suggestions: SuggestionCard[];
   /** The level of each card's name heading (one below the section heading). */
   headingLevel?: 3 | 4;
   emptyTitle?: string;
   emptyMessage: string;
+  /** What to do meanwhile. */
+  emptyAction: { href: string; label: string };
 }) {
   // Cards the viewer answered leave at once. The server's list (refreshed
   // after each choice) drops them too, so the two stay in step without
@@ -180,7 +184,15 @@ export function SuggestionList({
     <>
       {items.length === 0 ? (
         <div ref={listEnd} tabIndex={-1} className={cn("rounded-paper", FOCUS)}>
-          <EmptyState title={emptyTitle} message={emptyMessage} />
+          <EmptyState
+            title={emptyTitle}
+            message={emptyMessage}
+            action={
+              <Link href={emptyAction.href} className={buttonClass({ variant: "secondary" })}>
+                {emptyAction.label}
+              </Link>
+            }
+          />
         </div>
       ) : (
         <ul className="space-y-4">

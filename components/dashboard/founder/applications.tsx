@@ -6,13 +6,12 @@ import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { blockApplicant, getApplicationResumeUrl, setApplicationStatus } from "@/app/actions/applicants";
 import { buttonClass } from "@/components/paper/button";
-import { EmptyState } from "@/components/paper/empty";
 import { StatusTag, VerifiedBadge } from "@/components/paper/marks";
 import { Monogram } from "@/components/paper/monogram";
 import { RelativeTime } from "@/components/paper/relative-time";
 import { Select } from "@/components/paper/select";
 import { useToast } from "@/components/paper/toast";
-import { FOCUS, H3, LABEL, LINK, META, SMALL, TABULAR, TOUCH_LINK } from "@/components/paper/tokens";
+import { FOCUS, H3, LABEL, LINK, META, SMALL, TABULAR } from "@/components/paper/tokens";
 import { safeHttpUrl } from "@/lib/intros";
 import {
   availabilityCommitmentLabel,
@@ -276,7 +275,14 @@ function ApplicationCard({ application }: { application: InboxApplication }) {
 
 const ALL_ROLES = "all";
 
-export function ApplicationsPanel({ applications }: { applications: InboxApplication[] }) {
+export function ApplicationsPanel({
+  applications,
+  hiring,
+}: {
+  applications: InboxApplication[];
+  /** Whether the startup has an open role (what the empty line offers next). */
+  hiring: boolean;
+}) {
   const [roleFilter, setRoleFilter] = useState(ALL_ROLES);
   const roles = Array.from(new Map(applications.map((a) => [a.roleId, a.roleTitle])).entries());
   const filter = roles.some(([id]) => id === roleFilter) ? roleFilter : ALL_ROLES;
@@ -301,15 +307,12 @@ export function ApplicationsPanel({ applications }: { applications: InboxApplica
         )}
       </div>
       {applications.length === 0 ? (
-        <EmptyState
-          className="mt-6"
-          message="Student applications land here."
-          action={
-            <Link href={FOUNDER_ROLES_PATH} className={cn(LINK, TOUCH_LINK, "font-medium")}>
-              Manage roles
-            </Link>
-          }
-        />
+        <p className={cn(SMALL, "mt-2 text-ink-2")}>
+          None yet.{" "}
+          <Link href={FOUNDER_ROLES_PATH} className={LINK}>
+            {hiring ? "Manage roles" : "Add a role"}
+          </Link>
+        </p>
       ) : (
         <>
           <p className={cn(SMALL, "mt-2 text-ink-2")}>Contacted and Not a fit notify the applicant. Contacted shares your email.</p>

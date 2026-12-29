@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Fragment } from "react";
+import { Facts } from "@/components/paper/facts";
 import { StatusTag } from "@/components/paper/marks";
 import { FOCUS_WITHIN, H3, LABEL, SMALL } from "@/components/paper/tokens";
 import { applicationsOpen, eventEndMs, eventKindLabel, eventRolesLabel } from "@/lib/events";
@@ -80,20 +80,10 @@ export function EventCard({ event, nowMs, past = false }: { event: PublicEvent; 
       </p>
       {event.location && <p className={cn(SMALL, "text-ink-2 [overflow-wrap:anywhere]")}>{event.location}</p>}
 
-      {/* One quiet line rather than icon rows (the role cards'). Lines break only between facts. */}
+      {/* One quiet line rather than icon rows (the role cards'). */}
       {facts.length > 0 && (
         <div className="mt-auto pt-4">
-          <p className={cn(LABEL, "border-t border-rule pt-3 text-ink-3")}>
-            {facts.map((fact, i) => (
-              <Fragment key={fact}>
-                {i > 0 && " "}
-                <span className="whitespace-nowrap">
-                  {i > 0 && "· "}
-                  {fact}
-                </span>
-              </Fragment>
-            ))}
-          </p>
+          <Facts items={facts} className={cn(LABEL, "border-t border-rule pt-3 text-ink-3")} />
         </div>
       )}
     </article>

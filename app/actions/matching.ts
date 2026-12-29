@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { CofounderSide } from "@/components/matching/data";
 import { getViewer } from "@/lib/auth";
 import { kickEmailWorker } from "@/lib/email/worker";
 import { isUuid } from "@/lib/startups";
@@ -10,12 +11,14 @@ import { createClient } from "@/lib/supabase/server";
 // cofounder. The database checks both people take part (Stanford-verified,
 // opted in), caps changes at 30 a day and reports whether the yes is mutual.
 // Emails are never returned here: they come only from cofounder_matches().
+// joinCofounderMatching turns on the viewer's own opt-ins in one step.
 
 export type CofounderChoice = "yes" | "no";
 
 export type DecideCofounderResult = { ok: true; mutual: boolean } | { ok: false; error: string };
 
 const SIGNED_OUT = "Your session has ended. Sign in again, then retry.";
+const JOIN_FAILED = "Couldn't join matching. Please try again.";
 const NOT_AVAILABLE = "This person isn't available for matching anymore.";
 
 /** A database refusal, in words. */
@@ -30,6 +33,43 @@ function decideError(error: { code?: string; hint?: string | null }): string {
   }
   if (error.code === "42501") return SIGNED_OUT;
   return "Couldn't save your choice. Please try again.";
+}
+
+export type JoinMatchingResult = { ok: true } | { ok: false; error: string };
+
+/**
+ * Join matching: turn on, together, the profile settings it needs on one side
+ * (a student's founder visibility and Open to cofounding, or a founder's
+ * Looking for a cofounder). The button lists them first; each can be turned off
+ * again in the profile. The database decides who actually takes part.
+ */
+export async function joinCofounderMatching(side: CofounderSide): Promise<JoinMatchingResult> {
+  if (side !== "student" && side !== "founder") return { ok: false, error: JOIN_FAILED };
+  const viewer = await getViewer();
+  if (!viewer) return { ok: false, error: SIGNED_OUT };
+  if (!viewer.stanfordVerified || !viewer.roles.includes(side)) {
+    return { ok: false, error: "Verify your Stanford email to join matching." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } =
+    side === "student"
+      ? await supabase
+          .from("student_profiles")
+          .update({ visibility: "verified_founders", open_to_cofounding: true })
+          .eq("user_id", viewer.id)
+          .select("user_id")
+      : await supabase
+          .from("founder_profiles")
+          .update({ looking_for_cofounder: true })
+          .eq("user_id", viewer.id)
+          .select("user_id");
+  if (error || data.length === 0) {
+    console.error("joinCofounderMatching failed:", error?.code ?? "no row", error?.message ?? "");
+    return { ok: false, error: JOIN_FAILED };
+  }
+  revalidatePath("/dashboard", "layout");
+  return { ok: true };
 }
 
 /** Say yes ("Interested") or no ("Not now") to a suggested cofounder. */

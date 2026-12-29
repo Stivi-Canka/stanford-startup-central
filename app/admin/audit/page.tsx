@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AdminLoadError } from "@/components/admin/load-error";
 import { ADMIN_PATHS, AdminPage, AdminSkeleton, AdminTabs } from "@/components/admin/admin-shell";
 import { AdminPagination, parsePage } from "@/components/admin/admin-table";
 import { FilterLinks } from "@/components/admin/audit-filters";
 import { AuditLog, type AuditRow } from "@/components/admin/audit-log";
-import { EmptyState } from "@/components/paper/empty";
 import { H2, META, TABULAR } from "@/components/paper/tokens";
 import { recordAdminView, requireAdmin } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -127,7 +127,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
         ]}
       />
       {error ? (
-        <EmptyState art="none" title="Audit log unavailable" message="Reload the page to try again." />
+        <AdminLoadError title="Couldn't load the audit log" />
       ) : (
         <>
           <AuditLog rows={rows} adminId={admin.id} filtered={filter !== null} />

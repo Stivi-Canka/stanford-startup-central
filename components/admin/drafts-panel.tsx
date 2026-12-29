@@ -1,3 +1,4 @@
+import { AdminLoadError } from "@/components/admin/load-error";
 import { AdminPagination, clampPage, TABLE, TABLE_SHELL, TBODY, TH, THEAD } from "@/components/admin/admin-table";
 import { EmptyState } from "@/components/paper/empty";
 import { GRID_12, H2, META, SMALL, TABULAR } from "@/components/paper/tokens";
@@ -63,7 +64,7 @@ export function DraftsPanel({
         </div>
 
         {loadFailed ? (
-          <EmptyState art="none" title="Drafts unavailable" message="Reload the page to try again." />
+          <AdminLoadError title="Couldn't load drafts" />
         ) : drafts.length === 0 ? (
           <EmptyState art="none" title="No drafts yet" message="Create one above to get a claim link." />
         ) : (

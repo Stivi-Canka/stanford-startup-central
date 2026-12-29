@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Download } from "lucide-react";
 import { Suspense } from "react";
+import { AdminLoadError } from "@/components/admin/load-error";
 import { AdminBackLink, AdminPage, AdminSkeleton, AdminTabs } from "@/components/admin/admin-shell";
 import { parsePage } from "@/components/admin/admin-table";
 import {
@@ -13,7 +14,6 @@ import {
 import { parseAnswers, parseEventSnapshot } from "@/components/admin/event-snapshot";
 import { formatEventRange } from "@/components/events/format";
 import { buttonClass } from "@/components/paper/button";
-import { EmptyState } from "@/components/paper/empty";
 import { H2, LABEL, SMALL } from "@/components/paper/tokens";
 import { recordAdminView, requireAdmin } from "@/lib/admin";
 import { eventKindLabel, isEventApplicationStatus, parseQuestions, type EventApplicationStatus } from "@/lib/events";
@@ -113,15 +113,17 @@ async function Content({ params, searchParams }: Props) {
             <span>{formatEventRange(event.starts_at, event.ends_at)}</span>
           </p>
         </div>
-        {/* A plain link: the route answers with a file download. */}
-        <a
-          href={`/admin/events/${event.id}/export`}
-          download
-          className={buttonClass({ variant: "secondary", size: "sm" })}
-        >
-          <Download aria-hidden="true" strokeWidth={1.5} />
-          Export CSV
-        </a>
+        {/* A plain link: the route answers with a file download. Nothing to export until someone applies. */}
+        {applications.length > 0 && (
+          <a
+            href={`/admin/events/${event.id}/export`}
+            download
+            className={buttonClass({ variant: "secondary", size: "sm" })}
+          >
+            <Download aria-hidden="true" strokeWidth={1.5} />
+            Export CSV
+          </a>
+        )}
       </div>
 
       {reviewsError && !error && (
@@ -130,7 +132,7 @@ async function Content({ params, searchParams }: Props) {
         </p>
       )}
       {error ? (
-        <EmptyState art="none" title="Applications unavailable" message="Reload the page to try again." />
+        <AdminLoadError title="Couldn't load applications" />
       ) : (
         <EventApplicationsTable
           eventId={event.id}

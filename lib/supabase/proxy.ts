@@ -102,6 +102,18 @@ export async function updateSession(request: NextRequest) {
       hidden.headers.set("Cache-Control", "private, no-store");
       return hidden;
     }
+    // Admin tools need a two-factor session (requireAdmin and RLS decide): send
+    // page visits to the code first, so no admin page starts to render.
+    if (request.method === "GET" && user.aal !== "aal2") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/auth/two-factor";
+      url.search = "";
+      url.searchParams.set("next", `${path}${request.nextUrl.search}`);
+      const redirect = NextResponse.redirect(url);
+      supabaseResponse.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+      Object.entries(authHeaders).forEach(([key, value]) => redirect.headers.set(key, value));
+      return redirect;
+    }
   }
 
   if (!user && !isPublic(path)) {
