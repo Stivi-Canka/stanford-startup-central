@@ -122,7 +122,7 @@ export const STUDENT_EXPERTISE = [
   { value: "product_management", label: "Product management" },
   { value: "design", label: "Design" },
   { value: "business_development", label: "Business development" },
-  { value: "sales_marketing", label: "Sales & marketing" },
+  { value: "sales_marketing", label: "Sales and marketing" },
   { value: "operations", label: "Operations" },
   { value: "finance", label: "Finance" },
   { value: "strategy", label: "Strategy" },

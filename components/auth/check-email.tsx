@@ -123,8 +123,16 @@ export function CheckEmail() {
       <AuthCard
         title="Check your email"
         description="We sent you a link. Open it in this browser."
+        footer={footer}
       >
-        <EmailDeliveryNote />
+        {/* The resend form's shape, so nothing moves once the address is known. */}
+        <div className="flex flex-col gap-4">
+          <button type="button" aria-disabled="true" className={authButtonClass("secondary")}>
+            Resend email
+          </button>
+          {statusLine}
+          <EmailDeliveryNote />
+        </div>
       </AuthCard>
     );
   }

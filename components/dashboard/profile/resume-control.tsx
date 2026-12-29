@@ -183,7 +183,7 @@ export function ResumeControl({
         accept={RESUME_ACCEPT}
         acceptedTypes={[RESUME_MIME]}
         maxBytes={RESUME_MAX_BYTES}
-        hint="PDF only, up to 5\u00a0MB."
+        hint={"PDF only, up to 5\u00a0MB."}
         file={fileInfo}
         onSelect={handleSelect}
         onReject={handleReject}

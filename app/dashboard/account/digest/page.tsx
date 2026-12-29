@@ -26,7 +26,7 @@ const PATH = "/dashboard/account/digest";
 export default function DigestPreviewPage() {
   return (
     <MastheadPage title="Settings" context="Weekly digest preview">
-      <div className="mx-auto w-full max-w-2xl">
+      <div className="w-full max-w-2xl">
         <p className={cn(SMALL, "mb-6")}>
           <Link href="/dashboard/account#notifications" className={cn(LINK, TOUCH_LINK)}>
             Back to Settings

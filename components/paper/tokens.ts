@@ -91,9 +91,13 @@ export const MASTHEAD_TITLE = `${DISPLAY} text-paper-board`;
 export const MASTHEAD_CONTEXT =
   "font-sans text-[15px] font-normal leading-[22px] text-paper-board/90 sm:text-base sm:leading-6";
 
-/** Back link rendered inside the masthead context slot (e.g. "All startups", "All events"). */
+/**
+ * Back link rendered inside the masthead context slot (e.g. "All startups", "All events").
+ * It takes one context line's height, also with its 44px touch target, so the title
+ * sits exactly where it does on the page it leads back to.
+ */
 export const MASTHEAD_BACK_LINK =
-  "inline-flex items-center gap-1.5 rounded-paper font-sans text-[15px] font-medium leading-[22px] text-paper-board/90 hover:text-white sm:text-base sm:leading-6 " +
+  "inline-flex align-top [@media(pointer:coarse)]:-my-[11px] sm:[@media(pointer:coarse)]:-my-2.5 items-center gap-1.5 rounded-paper font-sans text-[15px] font-medium leading-[22px] text-paper-board/90 hover:text-white sm:text-base sm:leading-6 " +
   EASE +
   " " +
   FOCUS_SCENE +

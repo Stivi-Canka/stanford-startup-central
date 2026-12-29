@@ -56,21 +56,13 @@ async function Opportunities() {
   }
   if (!(await hasProfileForRole(viewer.id, "student"))) redirect("/onboarding?role=student");
   return (
-    // SECTION_RHYTHM as a flex gap: the sections stream in, and a gap ignores
-    // React's hidden <template> markers where space-y would count them.
+    // The sections load side by side and appear together (the page's one
+    // <Suspense>), so none pushes another down after it's on screen.
     <div className="flex flex-col gap-8 sm:gap-10 lg:gap-12">
-      <Suspense fallback={<OpportunitiesSkeleton />}>
-        <StudentRecommendations viewer={viewer} />
-      </Suspense>
-      <Suspense fallback={null}>
-        <MyApplications viewerId={viewer.id} />
-      </Suspense>
-      <Suspense fallback={null}>
-        <MyEventApplications viewerId={viewer.id} />
-      </Suspense>
-      <Suspense fallback={null}>
-        <MyIntrosSection viewerId={viewer.id} title="Your interest" />
-      </Suspense>
+      <StudentRecommendations viewer={viewer} />
+      <MyApplications viewerId={viewer.id} />
+      <MyEventApplications viewerId={viewer.id} />
+      <MyIntrosSection viewerId={viewer.id} title="Your interest" />
     </div>
   );
 }

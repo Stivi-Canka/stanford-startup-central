@@ -269,7 +269,12 @@ export function CommandPalette() {
     return results.startups.filter((startup) => startup.name.toLowerCase().includes(words));
   }, [results, normalized]);
 
-  const matchingPages = useMemo(() => PAGES.filter((page) => matchesPage(page, normalized)), [normalized]);
+  // Pages named like the search come before pages that only mention it.
+  const matchingPages = useMemo(() => {
+    const matches = PAGES.filter((page) => matchesPage(page, normalized));
+    const named = (page: PageEntry) => normalized !== "" && page.label.toLowerCase().startsWith(normalized.toLowerCase());
+    return [...matches.filter(named), ...matches.filter((page) => !named(page))];
+  }, [normalized]);
 
   // Order: when typing, startups first so typing a company name selects it immediately;
   // when empty, pages first then recent startups.
