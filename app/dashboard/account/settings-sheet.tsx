@@ -1,7 +1,7 @@
 import { signOut } from "@/app/actions/auth";
 import { buttonClass } from "@/components/paper/button";
 import { VerifiedBadge } from "@/components/paper/marks";
-import { Skeleton } from "@/components/paper/skeleton";
+import { Skeleton, SkeletonField } from "@/components/paper/skeleton";
 import { GRID_12, H3, META, SMALL } from "@/components/paper/tokens";
 import type { Viewer } from "@/lib/auth";
 import type { Role } from "@/lib/profiles";
@@ -147,61 +147,58 @@ export function SettingsContent({
   );
 }
 
-/** Static paper blocks while the session loads (no shimmer). */
+/** The settings sections while the session loads: real titles and hints, placeholder controls. */
 export function SettingsSkeleton() {
-  const section = (titleWidth: string, body: React.ReactNode) => (
-    <div className={ROW}>
-      <Skeleton className={cn("col-span-full h-6 lg:col-span-4", titleWidth)} />
-      <div className="col-span-full lg:col-span-8">{body}</div>
-    </div>
-  );
-  const field = (
-    <div className="h-10 w-full max-w-md rounded-control border border-rule bg-paper-sheet [@media(pointer:coarse)]:h-11" />
-  );
   const button = (width: string) => (
-    <Skeleton radius="control" className={cn("mt-5 h-10 [@media(pointer:coarse)]:h-11", width)} />
+    <Skeleton radius="control" className={cn("h-10 [@media(pointer:coarse)]:h-11", width)} />
   );
-
   return (
-    <div role="status" aria-label="Loading your settings">
+    <div role="status">
+      <span className="sr-only">Loading your settings</span>
       <div aria-hidden="true">
-        {section(
-          "w-24",
-          <div className="space-y-3">
-            <div className="h-32 rounded-paper border border-rule bg-paper-board" />
-            <div className="h-32 rounded-paper border border-rule bg-paper-board" />
-            <div className="h-32 rounded-paper border border-rule bg-paper-board" />
-          </div>,
-        )}
-        {section(
-          "w-28",
-          <>
-            <Skeleton className="mb-2 h-3 w-24" />
-            {field}
-            {button("w-40")}
-          </>,
-        )}
-        {section("w-14", <Skeleton className="h-4 w-56" />)}
-        {section(
-          "w-32",
-          <>
-            <Skeleton className="mb-2 h-3 w-24" />
-            {field}
-            {button("w-44")}
-          </>,
-        )}
-        {section(
-          "w-24",
-          <>
-            <Skeleton className="mb-2 h-3 w-28" />
-            {field}
-            <Skeleton className="mb-2 mt-5 h-3 w-40" />
-            {field}
-            {button("w-36")}
-          </>,
-        )}
-        {section("w-20", <Skeleton radius="control" className="h-10 w-24 [@media(pointer:coarse)]:h-11" />)}
-        {section("w-32", <Skeleton radius="control" className="h-10 w-36 [@media(pointer:coarse)]:h-11" />)}
+        <SettingsSection id="loading-roles" title="Your roles" hint="Removing a role keeps its saved answers.">
+          <div className="space-y-2">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-paper border border-rule bg-paper-board px-4 py-3.5">
+                <div className="min-w-0 flex-1 basis-56">
+                  <div className="flex h-5 items-center">
+                    <Skeleton tone="strong" className="h-3 w-20" />
+                  </div>
+                  <div className="mt-0.5 flex h-5 items-center">
+                    <Skeleton className="h-3 w-3/5" />
+                  </div>
+                </div>
+                <Skeleton radius="control" className="h-9 w-24 [@media(pointer:coarse)]:h-11" />
+              </div>
+            ))}
+          </div>
+        </SettingsSection>
+        <SettingsSection id="loading-name" title="Display name" hint="Shown on your dashboard.">
+          <SkeletonField className="mb-5 max-w-md" />
+          {button("w-36")}
+        </SettingsSection>
+        <SettingsSection id="loading-email" title="Email" hint="Primary sign-in address.">
+          <Skeleton className="my-1 h-3 w-56" />
+        </SettingsSection>
+        <SettingsSection id="loading-stanford" title="Stanford email" hint="Adds the Stanford-verified badge.">
+          <SkeletonField className="mb-3 max-w-md" />
+          {button("w-44")}
+        </SettingsSection>
+        <SettingsSection id="loading-password" title="Password" hint="Update your sign-in password.">
+          <SkeletonField className="mb-5 max-w-md" />
+          <SkeletonField className="mb-5 max-w-md" />
+          {button("w-40")}
+        </SettingsSection>
+        <SettingsSection id="loading-notifications" title="Notifications" hint="What you hear about in the app.">
+          <div className="divide-y divide-rule border-y border-rule">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="flex h-[65px] items-center justify-between gap-6">
+                <Skeleton className="h-3 w-1/2" />
+                <Skeleton radius="control" className="h-5 w-20" />
+              </div>
+            ))}
+          </div>
+        </SettingsSection>
       </div>
     </div>
   );

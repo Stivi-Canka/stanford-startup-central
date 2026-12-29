@@ -6,7 +6,7 @@ import { MastheadPage } from "@/components/masthead-page";
 import { buttonClass } from "@/components/paper/button";
 import { EmptyState } from "@/components/paper/empty";
 import { RelativeTime } from "@/components/paper/relative-time";
-import { SkeletonText } from "@/components/paper/skeleton";
+import { Skeleton } from "@/components/paper/skeleton";
 import { FOCUS, LINK, META, TABULAR } from "@/components/paper/tokens";
 import { requireViewer } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -25,11 +25,38 @@ export default function NotificationsPage() {
   return (
     <MastheadPage title="Notifications" context="Activity and followed updates">
       <div className="w-full max-w-2xl">
-        <Suspense fallback={<SkeletonText lines={6} />}>
+        <Suspense fallback={<NotificationsSkeleton />}>
           <Notifications />
         </Suspense>
       </div>
     </MastheadPage>
+  );
+}
+
+/** The count line, then rows with the unread dot's indent. */
+function NotificationsSkeleton() {
+  return (
+    <div role="status">
+      <span className="sr-only">Loading your notifications</span>
+      <div aria-hidden="true">
+        <div className="flex h-8 items-center justify-between [@media(pointer:coarse)]:h-11">
+          <Skeleton className="h-3 w-16" />
+          <Skeleton className="h-3 w-20" />
+        </div>
+        <div className="mt-4 divide-y divide-rule border-y border-rule">
+          {["w-3/5", "w-2/3", "w-1/2", "w-3/5"].map((width, i) => (
+            <div key={i} className="py-3.5 pl-7 pr-2">
+              <div className="flex h-6 items-center">
+                <Skeleton tone="strong" className={cn("h-3.5", width)} />
+              </div>
+              <div className="mt-0.5 flex h-4 items-center">
+                <Skeleton className="h-2.5 w-20" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import type { UnsubscribeScope } from "@/app/actions/email-unsubscribe";
 import { CardPage } from "@/components/card-page";
 import { UnsubscribeExpired, UnsubscribeForm } from "@/components/email/unsubscribe-form";
-import { Skeleton } from "@/components/paper/skeleton";
+import { SkeletonCardBody } from "@/components/paper/skeleton";
 
 export const metadata: Metadata = {
   title: "Unsubscribe",
@@ -21,7 +21,7 @@ const TOKEN = /^[A-Za-z0-9_-]{32,128}$/;
 export default function UnsubscribePage({ searchParams }: Props) {
   return (
     <CardPage maxWidth="sm">
-      <Suspense fallback={<Skeleton className="h-40 w-full" />}>
+      <Suspense fallback={<SkeletonCardBody />}>
         <UnsubscribeContent searchParams={searchParams} />
       </Suspense>
     </CardPage>

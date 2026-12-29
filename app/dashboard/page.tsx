@@ -4,7 +4,7 @@ import { DashboardContext } from "@/components/dashboard/context";
 import { FounderHome } from "@/components/dashboard/founder/founder-home";
 import { InvestorHome } from "@/components/dashboard/investor/investor-home";
 import { RolePicker } from "@/components/dashboard/role-picker";
-import { DashboardSkeleton } from "@/components/dashboard/skeleton";
+import { DashboardSkeleton, FounderSkeleton } from "@/components/dashboard/skeleton";
 import { StudentHome } from "@/components/dashboard/student/student-home";
 import { MastheadPage } from "@/components/masthead-page";
 import { hasProfileForRole, requireViewer } from "@/lib/auth";
@@ -33,6 +33,13 @@ async function DashboardForViewer() {
   if (!onboarded) redirect(`/onboarding?role=${viewer.role}`);
 
   if (viewer.role === "student") return <StudentHome viewer={viewer} />;
-  if (viewer.role === "founder") return <FounderHome viewer={viewer} />;
+  if (viewer.role === "founder") {
+    // The role is known now, so the rest of the wait shows the founder's own shape.
+    return (
+      <Suspense fallback={<FounderSkeleton tab="startup" />}>
+        <FounderHome viewer={viewer} />
+      </Suspense>
+    );
+  }
   return <InvestorHome viewer={viewer} />;
 }
